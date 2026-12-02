@@ -1,3 +1,40 @@
+## 2.18.0 (2026-12-02)
+
+### 🚀 Features
+
+- **Breaking:** Move to TanStack Table v9 (`@tanstack/angular-table` 9.3). Tables are built with one fixed feature set (filtering, global filter, sorting, pagination, visibility, ordering, pinning, sizing, resizing, row selection), and `ng-advanced-table` exports TanStack's types with that feature set applied, so `ColumnDef<Row>`, `Row<Row>`, `Column<Row>`, `CellContext<Row>`, `TableOptions<Row>`, `TableState`, the column definition variants, and the other forwarded types keep their v8 generic shape. `NatTableFeatures` is exported for TanStack types the library does not alias. ([#408](https://github.com/VaggelisKa/angular-advanced-table/pull/408))
+
+  Consumer changes:
+
+  - `columnPinning` state uses `start`/`end` instead of `left`/`right`, and needs both keys.
+  - Column definitions use `sortFn` instead of `sortingFn`.
+  - `table.getState().<slice>` becomes `table.atoms.<slice>.get()`; the whole state is `table.store.get()`.
+  - `RowSelectionState` is typed `Record<string, true>`, and `getIsSomeRowsSelected()` is also `true` when every row is selected.
+  - A cell renderer typed with a concrete value (`CellContext<Row, number>`) takes `CellContext<Row, unknown>` and narrows with `getValue<number>()`.
+  - `ColumnMeta` and `TableMeta` augmentations take the feature set as their first type parameter.
+  - `*flexRender` `props` must keep the same object until its inputs change.
+  - The `datetime` sort function compares `Date` subclasses by `getTime()`, and two `undefined` values with `sortUndefined: 'first' | 'last'` now tie instead of being ordered.
+
+  Pinned columns now stick with `inset-inline-start`/`inset-inline-end`, the pinned edge shadows mirror in right-to-left tables, and keyboard focus scrolls a cell out from under the pinned columns in both directions, so a start-pinned column stays in view in RTL.
+
+  The package ships a codemod for these changes: `npx -p ng-advanced-table ng-advanced-table-migrate-v9 [--dry-run] src`. The new "TanStack v9 migration" docs topic lists every change and how the codemod handles it.
+
+- Add projected cell templates. `<ng-template natTableCell="<column id>">` (`NatTableCellTemplate`, exported from `ng-advanced-table`) declares a column's cell content in the host template instead of the column definition's `cell`. It works in `<nat-table>`, `<nat-table-static>`, and as the field value in `<nat-list>`; a projected template wins over the column definition, and removing it falls back to the column definition. The template context (`NatTableCellTemplateContext`) carries the value, row, column, cell, row index, renderer, and table, typed through the new `NatTableRow`, `NatTableColumn`, and `NatTableCellRef` aliases; `[natTableCellOf]="columns"` types `row` with the consumer's row type. `ngGridCellWidget` controls inside a projected template register with the grid in `<nat-table>`. A template whose id matches no column warns once in development. ([#402](https://github.com/VaggelisKa/angular-advanced-table/pull/402))
+
+  Add a projected list item template. `<ng-template natListItem>` (`NatListItemTemplate`) replaces the fields, labels, and field layout of every `<nat-list>` item with consumer markup, while the list keeps the item element, selection, item navigation, and row activation. The context (`NatListItemTemplateContext`) carries the row object, row, row index, selected flag, visible column ids, and table; `[natListItemOf]="columns"` types the row. With `enableRowActivation`, the element marked `natListItemLabel` (`NatListItemLabel`) names the item's activator button; without one the list warns once in development and names the button with the row's first visible value.
+
+  Two behaviours change for every `<nat-list>` with `enableRowActivation`, whether or not it uses the new templates. Interactive controls inside rendered cell components and projected templates are now raised above the stretched activator (the rule used to match only the list's own markup), so they stay clickable; the raise sits in the `nat-list-guard` cascade layer, so any unlayered consumer rule for `position` or `z-index` wins. A click on field or item content that paints over the activator (a wrapper that forms its own layer) now emits `rowActivate`; clicks that start on an interactive control, a `label`, a `[tabindex]` element, or a field whose column sets `meta.rowActivation: false` still do not.
+
+- Add styling hooks that replace common `::ng-deep` overrides on sub-headers, headers, and list items. ([#401](https://github.com/VaggelisKa/angular-advanced-table/pull/401))
+
+  - Sub-header content now fills its row in `<nat-table>` (up to the visible region width) and `<nat-list>` instead of shrinking to its content, so a `natTableSubHeader` template can put a title at the start and a total at the end. New `--nat-table-sub-header-content-display`/`-gap`/`-align`/`-justify` and `--nat-list-sub-header-content-display`/`-gap`/`-align`/`-justify` tokens lay out the template's root nodes.
+  - `--nat-list-sub-header-columns` sets the grid tracks of a list sub-header whose content display is `grid`; it defaults to `--nat-list-item-columns`, so the sub-header follows the item columns.
+  - `--nat-table-group-last-row-border-width` and `--nat-list-group-last-item-border-width` style the last row or item of each group (the one before a sub-header). Both fall back to the regular divider, and the list token takes the 1-4 value `border-width` shorthand.
+  - `--nat-list-item-align` sets `align-items` for the fields of one list item (`stretch` by default); `start` keeps fields content-sized for projected components that use `height: 100%`.
+  - `--nat-table-header-background-hover` tints the header of a sortable column on hover; off by default. Header cells of sortable columns carry an `is-sortable` class.
+  - A custom `sortIndicator` now inherits the `--nat-table-sort-icon-color-idle`/`-hover`/`-active`/`-disabled` tokens through its text color. With the stock `theme.css` this changes the color of custom indicators drawn with `currentColor`; without those tokens set nothing changes.
+  - New `sortButtonFill` option on `withNatTableHeaderActions(...)` and `meta.headerActions` stretches the sort button's hit area over the whole header cell. The column menu and resize handle keep working, and the header can still be dragged to reorder.
+
 ## 2.17.0 (2026-10-16)
 
 ### 🚀 Features
