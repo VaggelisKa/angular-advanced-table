@@ -108,7 +108,7 @@ jobs:
       # pnpm-workspace.yaml; npm then publishes the finished tarball.
       #
       # No token: npm exchanges the job's OIDC token for a short-lived publish
-      # credential (trusted publishing), which needs npm 11.5.1+. Node 24's
+      # credential (trusted publishing), which needs npm 11.5.1+. Node 26's
       # bundled npm satisfies that; the guard turns a downgrade into a clear
       # error instead of an opaque ENEEDAUTH.
       - name: Publish to npm under the `next` tag

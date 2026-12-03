@@ -12,7 +12,9 @@ type RegisteredTool = {
   readonly execute: (args: Record<string, unknown>, client: WebMcpClient) => unknown;
 };
 
-type ModelContextDocument = Document & {
+// Angular now ships a global, read-only `Document.modelContext` type. The spec
+// installs its own fake, so it writes through a narrower view of the document.
+type ModelContextDocument = {
   modelContext?: {
     readonly registerTool: (tool: RegisteredTool, options: { readonly signal: AbortSignal }) => Promise<void>;
   };
@@ -77,7 +79,7 @@ describe('FEATURE: Showcase WebMCP tools', () => {
   });
 
   afterEach(() => {
-    delete (document as ModelContextDocument).modelContext;
+    delete (document as unknown as ModelContextDocument).modelContext;
     document.body.innerHTML = '';
   });
 
@@ -104,7 +106,7 @@ describe('FEATURE: Showcase WebMCP tools', () => {
       it('THEN: it registers every tool through Angular and unregisters them on destroy', async () => {
         const registered: { tool: RegisteredTool; signal: AbortSignal }[] = [];
 
-        (document as ModelContextDocument).modelContext = {
+        (document as unknown as ModelContextDocument).modelContext = {
           registerTool: async (tool, { signal }): Promise<void> => {
             registered.push({ tool, signal });
             await Promise.resolve();
