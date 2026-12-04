@@ -6,7 +6,7 @@ import { Component, ViewContainerRef, computed, inject, signal, viewChild } from
 import { Router } from '@angular/router';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -51,11 +51,14 @@ export class StickyShowDetailedView {
     }
   ];
 
-  public readonly tableState = signal<Partial<NatTableUserState>>({
+  public readonly tableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,
       pageSize: 5
-    },
+    }
+  });
+
+  public readonly tableState = signal<Partial<NatTableViewState>>({
     columnVisibility: {
       customer: false,
       owner: false,
@@ -67,11 +70,14 @@ export class StickyShowDetailedView {
     }
   });
 
-  public readonly detailedTableState = signal<Partial<NatTableUserState>>({
+  public readonly detailedTableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,
       pageSize: 25
-    },
+    }
+  });
+
+  public readonly detailedTableState = signal<Partial<NatTableViewState>>({
     columnVisibility: {
       customer: true,
       owner: true,

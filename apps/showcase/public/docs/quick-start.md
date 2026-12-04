@@ -195,7 +195,7 @@ Start with these defaults unless the feature needs something else:
 | Row header                 | `meta.rowHeader: true` on the primary identifying column                           |
 | Numeric columns            | `meta.align: 'end'`                                                                |
 | Initial page size or sort  | `[initialState]`                                                                   |
-| Persisting one state slice | `[state]` with only that slice plus the matching `*Change` output                  |
+| Persisting one state slice | `[query]` or `[state]` with only that slice plus the matching `*Change` output     |
 | Search and domain filters  | Consumer-owned controls that patch table state                                     |
 | Loading, empty, and error  | `dataStatus` plus `natTableLoading`, `natTableEmpty`, or `natTableError` templates |
 

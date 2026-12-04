@@ -1,4 +1,4 @@
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableViewState } from 'ng-advanced-table';
 
 import type { MockOrderRow } from '../../../mock-order/mock-order.type';
 
@@ -60,7 +60,7 @@ export const mockOrderRows: readonly MockOrderRow[] = [
   }
 ];
 
-export const preconfiguredTableState: Partial<NatTableUserState> = {
+export const preconfiguredTableState: Partial<NatTableViewState> = {
   columnPinning: {
     start: ['owner'],
     end: ['actions']

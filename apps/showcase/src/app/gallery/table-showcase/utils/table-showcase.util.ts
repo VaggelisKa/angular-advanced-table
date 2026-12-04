@@ -1,4 +1,4 @@
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 
 import type { SimulationStatus } from '../common/table-simulation.type';
 
@@ -77,10 +77,10 @@ export const statusTone = (status: SimulationStatus): 'positive' | 'negative' | 
 };
 
 export const upsertColumnFilter = (
-  currentFilters: NonNullable<Partial<NatTableUserState>['columnFilters']>,
+  currentFilters: NonNullable<Partial<NatTableQueryState>['columnFilters']>,
   columnId: string,
   value: unknown
-): NonNullable<Partial<NatTableUserState>['columnFilters']> => {
+): NonNullable<Partial<NatTableQueryState>['columnFilters']> => {
   const nextFilters = currentFilters.filter((filter) => filter.id !== columnId);
 
   if (value === null) {

@@ -1,28 +1,35 @@
-The table can own all of its state, or your app can control only the slices it cares about through the `[state]` input on `NatTableSurface`. The most important rule is simple: a state slice is controlled only when its property is present in `[state]`. Omitted slices stay internal.
+The table can own all of its state, or your app can control only the slices it cares about. `NatTableSurface` splits controlled state into two two-way bindings:
+
+- `[(query)]` takes the **query slices** (`NatTableQueryState`): the slices that decide which rows come back.
+- `[(state)]` takes the **view slices** (`NatTableViewState`): the slices that only change how those rows are shown.
+
+The split keeps data requests honest. A server request or an Angular `resource` with `params: () => this.query()` refetches only when sorting, search, filters, or the page change; resizing, reordering, pinning, hiding a column, or selecting a row never triggers a refetch.
+
+The most important rule is simple: a slice is controlled only when its property is present in the binding that owns it. Omitted slices stay internal, and each binding reads only its own keys, so a `sorting` passed through `[state]` is ignored.
 
 ## State Slices
 
-`NatTableUserState` contains the serializable view state exposed by the table and companion surface.
+`NatTableUserState` contains the serializable view state exposed by the table and companion surface. It is `NatTableQueryState` plus `NatTableViewState`.
 
-| Slice              | Use it for                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `sorting`          | Active sort entries                                                                   |
-| `globalFilter`     | Current global search query                                                           |
-| `columnFilters`    | Column-specific filters keyed by column id                                            |
-| `pagination`       | `pageIndex` and `pageSize`                                                            |
-| `columnVisibility` | Hideable column visibility map                                                        |
-| `columnOrder`      | Leaf-column order                                                                     |
-| `columnPinning`    | Pinned column ids in the `start` and `end` zones                                      |
-| `columnSizing`     | Resized column widths in pixels                                                       |
-| `rowSelection`     | Selected row ids keyed by `getRowId`, `row.id`, or the namespaced positional fallback |
+| Slice              | Binding     | Use it for                                                                            |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------- |
+| `sorting`          | `[(query)]` | Active sort entries                                                                   |
+| `globalFilter`     | `[(query)]` | Current global search query                                                           |
+| `columnFilters`    | `[(query)]` | Column-specific filters keyed by column id                                            |
+| `pagination`       | `[(query)]` | `pageIndex` and `pageSize`                                                            |
+| `columnVisibility` | `[(state)]` | Hideable column visibility map                                                        |
+| `columnOrder`      | `[(state)]` | Leaf-column order                                                                     |
+| `columnPinning`    | `[(state)]` | Pinned column ids in the `start` and `end` zones                                      |
+| `columnSizing`     | `[(state)]` | Resized column widths in pixels                                                       |
+| `rowSelection`     | `[(state)]` | Selected row ids keyed by `getRowId`, `row.id`, or the namespaced positional fallback |
 
-The `pagination` slice always exists in emitted state. Pagination affects rendered rows only when pagination is enabled by a pagination companion control or a table setup that registers pagination.
+The `pagination` slice always exists in emitted query state. Pagination affects rendered rows only when pagination is enabled by a pagination companion control or a table setup that registers pagination.
 
-`globalFilter` works the same way: it filters rows only while a search control is registered with `NatTableService.registerSearch()`. Without one, the table ignores the filter for rows but keeps your value in emitted state, so a `[(state)]` binding never has its `globalFilter` cleared.
+`globalFilter` works the same way: it filters rows only while a search control is registered with `NatTableService.registerSearch()`. Without one, the table ignores the filter for rows but keeps your value in emitted state, so a `[(query)]` binding never has its `globalFilter` cleared.
 
 ## Start Uncontrolled
 
-Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally.
+Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally. `initialState` accepts any slice from either half.
 
 ```ts
 readonly initialState: Partial<NatTableUserState> = {
@@ -40,7 +47,7 @@ readonly initialState: Partial<NatTableUserState> = {
 </nat-table-surface>
 ```
 
-`initialState` is read as a seed. It is not a live binding for subsequent resets. If a slice also appears in `[state]`, the controlled value wins.
+`initialState` is read as a seed. It is not a live binding for subsequent resets. If a slice is also present in `[query]` or `[state]`, the controlled value wins.
 
 ## Own One Slice
 
@@ -48,12 +55,12 @@ When your application needs to persist, synchronize, or inspect one state slice,
 
 ```ts
 import { Component, computed, signal } from '@angular/core';
-import type { NatTableUserState, PaginationState, SortingState, VisibilityState } from 'ng-advanced-table';
+import type { NatTableQueryState, SortingState } from 'ng-advanced-table';
 
 export class PositionsTable {
   readonly sorting = signal<SortingState>([]);
 
-  readonly tableState = computed<Partial<NatTableUserState>>(() => ({
+  readonly query = computed<Partial<NatTableQueryState>>(() => ({
     sorting: this.sorting()
   }));
 
@@ -64,7 +71,7 @@ export class PositionsTable {
 ```
 
 ```html
-<nat-table-surface [state]="tableState()" (sortingChange)="onSortingChange($event)">
+<nat-table-surface [query]="query()" (sortingChange)="onSortingChange($event)">
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
@@ -73,141 +80,111 @@ This keeps sorting controlled and leaves filters, pagination, pinning, sizing, o
 
 ## Own Multiple Slices
 
-Use one signal when several slices belong to the same workflow, such as URL persistence or a saved table view.
+Use one signal per half when several slices belong to the same workflow, such as URL persistence or a saved table view.
 
 ```ts
-readonly viewState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [{ id: 'symbol', desc: false }],
-  columnVisibility: { desk: true, exchange: false },
   pagination: { pageIndex: 0, pageSize: 25 },
 });
 
-protected onPaginationChange(pagination: PaginationState): void {
-  this.viewState.update((state) => ({ ...state, pagination }));
-}
-
-protected onColumnVisibilityChange(columnVisibility: VisibilityState): void {
-  this.viewState.update((state) => ({ ...state, columnVisibility }));
-}
+readonly view = signal<Partial<NatTableViewState>>({
+  columnVisibility: { desk: true, exchange: false },
+});
 ```
 
 ```html
-<nat-table-surface
-  [state]="viewState()"
-  (paginationChange)="onPaginationChange($event)"
-  (columnVisibilityChange)="onColumnVisibilityChange($event)">
+<nat-table-surface [(query)]="query" [(state)]="view">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
   <nat-table-column-visibility />
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
-Prefer granular outputs when the app controls known slices. Use `(stateChange)` when you intentionally need a broad table state snapshot.
+The surface writes each half back only when one of that half's slices changed, and keeps your current value for every slice in it that did not change: `(queryChange)` carries only query slices and `(stateChange)` only view slices. Granular outputs (`sortingChange`, `paginationChange`, `columnVisibilityChange`, ...) are still available when you control known slices one way.
 
-## Full State Snapshots
+Only the slices you set yourself are controlled. The value the surface writes back does not turn the other slices into controlled ones, and neither does spreading it to change one slice (`query.update((query) => ({ ...query, sorting }))`): only `sorting` becomes controlled, while the slices carried over unchanged keep following the table. Set a new object without a slice to release control of it; a new object that is not a spread of the written-back value controls every slice it has.
 
-`(stateChange)` is typed as `Partial<NatTableUserState>` because it pairs with the partial `[state]` input. The emitted value is useful for telemetry, local storage, or "save current view" commands.
+## Snapshots
+
+`(queryChange)` and `(stateChange)` are useful for telemetry, local storage, or "save current view" commands without controlling anything.
 
 ```ts
-readonly latestState = signal<Partial<NatTableUserState> | null>(null);
-
-protected rememberState(state: Partial<NatTableUserState>): void {
-  this.latestState.set(state);
-}
+readonly latestQuery = signal<Partial<NatTableQueryState> | null>(null);
+readonly latestView = signal<Partial<NatTableViewState> | null>(null);
 ```
 
 ```html
-<nat-table-surface (stateChange)="rememberState($event)">
+<nat-table-surface (queryChange)="latestQuery.set($event)" (stateChange)="latestView.set($event)">
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
-
-Be careful with two-way full-state binding:
-
-```html
-<nat-table-surface [(state)]="tableState">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
-</nat-table-surface>
-```
-
-After the first emitted state is assigned back into `[state]`, every slice is present and therefore every slice becomes controlled. Use this only when that is what you want.
 
 ## URL Persistence
 
-For URL-backed views, store only the slices that should survive reloads. Keep volatile slices such as `columnSizing` or `rowSelection` out unless the product specifically needs them.
+For URL-backed views, store only the slices that should survive reloads. These are usually query slices; keep volatile view slices such as `columnSizing` or `rowSelection` out unless the product specifically needs them.
 
 ```ts
-readonly stateFromUrl = signal<Partial<NatTableUserState>>({
+readonly queryFromUrl = signal<Partial<NatTableQueryState>>({
   sorting: [{ id: 'price', desc: true }],
   pagination: { pageIndex: 0, pageSize: 50 },
 });
 
 protected onSortingChange(sorting: SortingState): void {
-  this.stateFromUrl.update((state) => ({ ...state, sorting, pagination: firstPage(state) }));
+  this.queryFromUrl.update((query) => ({ ...query, sorting, pagination: firstPage(query) }));
   this.writeUrl();
 }
 
 protected onPaginationChange(pagination: PaginationState): void {
-  this.stateFromUrl.update((state) => ({ ...state, pagination }));
+  this.queryFromUrl.update((query) => ({ ...query, pagination }));
   this.writeUrl();
 }
 
 private writeUrl(): void {
-  const state = this.stateFromUrl();
+  const query = this.queryFromUrl();
   // Serialize only the slices that are part of the route contract.
 }
 
-function firstPage(state: Partial<NatTableUserState>): PaginationState {
-  const pagination = state.pagination ?? { pageIndex: 0, pageSize: 25 };
+function firstPage(query: Partial<NatTableQueryState>): PaginationState {
+  const pagination = query.pagination ?? { pageIndex: 0, pageSize: 25 };
 
   return { ...pagination, pageIndex: 0 };
 }
+```
+
+```html
+<nat-table-surface [query]="queryFromUrl()" (sortingChange)="onSortingChange($event)" (paginationChange)="onPaginationChange($event)">
+  <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
+  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+</nat-table-surface>
 ```
 
 Global filter and column-filter updates reset `pagination.pageIndex` to `0` inside the table. If your app owns filter slices and pagination together, mirror that behavior when updating your signal.
 
 ## Manual Data Handling
 
-Use manual mode when your app owns sorting, filtering, or pagination outside the table. The table still emits state changes; your container prepares rows and passes back the current page or current row set.
+Use manual mode when your app owns sorting, filtering, or pagination outside the table. Bind the query half and derive the request from it; view changes never reach the request.
 
 ```html
 <nat-table-surface
   [mode]="{ pagination: 'manual', sorting: 'manual', filtering: 'manual' }"
   [manualPageCount]="pageCount()"
-  [state]="tableState()"
-  (stateChange)="loadPage($event)">
+  [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Manual positions" />
+  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="page.error()" accessibleName="Manual positions" />
 </nat-table-surface>
 ```
 
 ```ts
-protected loadPage(state: Partial<NatTableUserState>): void {
-  this.tableState.set(state);
-  this.status.set(NAT_TABLE_DATA_STATUS.loading);
-  const pagination = state.pagination ?? { pageIndex: 0, pageSize: 25 };
+readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 0, pageSize: 25 } });
 
-  this.positionsApi
-    .list({
-      pageIndex: pagination.pageIndex,
-      pageSize: pagination.pageSize,
-      sorting: state.sorting ?? [],
-      globalFilter: state.globalFilter ?? '',
-      columnFilters: state.columnFilters ?? [],
-    })
-    .subscribe({
-      next: (result) => {
-        this.rows.set(result.rows);
-        this.pageCount.set(result.pageCount);
-        this.status.set(NAT_TABLE_DATA_STATUS.success);
-      },
-      error: (error: unknown) => {
-        this.error.set(error);
-        this.status.set(NAT_TABLE_DATA_STATUS.error);
-      },
-    });
-}
+readonly page = resource({
+  params: () => this.query(),
+  loader: ({ params, abortSignal }) => this.positionsApi.list(params, abortSignal),
+});
 ```
+
+See [Manual Data Handling](/docs/data-lifecycle#manual-data-handling) for the full `resource` setup, including `status` and `rows`.
 
 You can also mix modes. For example, `{ pagination: 'manual', sorting: 'auto' }` prepares pages externally while sorting the rows currently held by the client.
 

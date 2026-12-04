@@ -23,11 +23,7 @@ readonly columns = computed(() =>
 Sort, pin, and resize UI are all gated by surface enablers that default off. Bind the same breakpoint signal to `[enableSorting]`, `[enablePinning]`, and `[enableColumnResizing]` so every capability's header UI drops out together on mobile. The `enableSortActions` / `enableColumnPinActions` helper options above are a complementary per-column-action layer: the header control shows only when both the surface enabler and the helper option resolve true.
 
 ```html
-<nat-table-surface
-  [enableSorting]="!isMobile()"
-  [enablePinning]="!isMobile()"
-  [enableColumnResizing]="!isMobile()"
-  [(state)]="tableState">
+<nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(query)]="query">
   <nat-table [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
 </nat-table-surface>
 ```

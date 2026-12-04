@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableViewState } from 'ng-advanced-table';
 import { NatList } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
@@ -66,7 +66,7 @@ export class TableToListRowSelection {
   protected readonly exampleCss = EXAMPLE_CSS;
 
   protected readonly selectionMode = signal<'single' | 'multiple'>('multiple');
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly state = signal<Partial<NatTableViewState>>({});
 
   protected readonly selectedCount = computed(() => Object.values(this.state().rowSelection ?? {}).filter(Boolean).length);
 

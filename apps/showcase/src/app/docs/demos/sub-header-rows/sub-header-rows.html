@@ -31,7 +31,7 @@
   </div>
 </div>
 
-<nat-table-surface [enablePinning]="true" [(state)]="state">
+<nat-table-surface [enablePinning]="true" [(query)]="query" [(state)]="state">
   @if (view() === 'table') {
     <nat-table
       [columns]="columns"

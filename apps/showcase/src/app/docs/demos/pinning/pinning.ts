@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoLayout, DemoSection, DemoToggleGroup } from '../../../ui';
@@ -50,7 +50,7 @@ export class Pinning {
     }))
   );
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableState = signal<Partial<NatTableViewState>>({
     columnPinning: {
       start: ['name'],
       end: ['value']

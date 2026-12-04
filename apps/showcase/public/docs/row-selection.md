@@ -7,7 +7,7 @@ Use row selection when users need to compare, batch, or act on rows. Do not use 
 Selection is stored by stable row id in the `rowSelection` state slice. Rows with a string or number `id` property use that value automatically. Provide `getRowId` when identity is composite or lives elsewhere.
 
 ```ts
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly view = signal<Partial<NatTableViewState>>({
   rowSelection: {
     'position-1': true,
   },
@@ -15,7 +15,7 @@ readonly tableState = signal<Partial<NatTableUserState>>({
 ```
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(state)]="view">
   <nat-table [data]="rows()" [columns]="columns" [enableRowSelection]="true" accessibleName="Selectable positions" />
 </nat-table-surface>
 ```
@@ -98,18 +98,18 @@ The checkbox component expects the table instance in both modes and the current 
 
 ```ts
 readonly rows = signal<Position[]>([]);
-readonly tableState = signal<Partial<NatTableUserState>>({});
+readonly view = signal<Partial<NatTableViewState>>({});
 readonly getRowId = (row: Position): string => `position-${row.positionId}`;
 
 readonly selectedRows = computed(() => {
-  const selection = this.tableState().rowSelection ?? {};
+  const selection = this.view().rowSelection ?? {};
 
   return this.rows().filter((row) => selection[this.getRowId(row)]);
 });
 ```
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(state)]="view">
   <nat-table
     [data]="rows()"
     [columns]="columns"

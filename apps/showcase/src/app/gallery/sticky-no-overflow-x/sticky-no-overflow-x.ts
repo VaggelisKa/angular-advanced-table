@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable, flexRenderComponent } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 import type { MockOrderRow } from '../../mock-order/mock-order.type';
@@ -73,5 +73,5 @@ export class StickyNoOverflowX {
   protected readonly columns = mockOrderColumns;
   protected readonly getRowId = getMockOrderRowId;
 
-  public readonly tableState = signal<Partial<NatTableUserState>>({});
+  public readonly tableQuery = signal<Partial<NatTableQueryState>>({});
 }
