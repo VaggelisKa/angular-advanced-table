@@ -2,7 +2,7 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatList, NatTable } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { map } from 'rxjs';
@@ -22,7 +22,7 @@ const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions')
 const TABLE_VIEWPORT_QUERY = '(min-width: 768px)';
 
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — the breakpoint picks the renderer. -->
-<nat-table-surface [enableSorting]="true" [(state)]="state">
+<nat-table-surface [enableSorting]="true" [(query)]="query">
   @if (isTableViewport()) {
     <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
@@ -57,7 +57,7 @@ export class TableToListBreakpoint {
   protected readonly rows = mockOrderRows;
   protected readonly columns = demoColumns;
   protected readonly getRowId = getMockOrderRowId;
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
   protected readonly exampleCss = EXAMPLE_CSS;

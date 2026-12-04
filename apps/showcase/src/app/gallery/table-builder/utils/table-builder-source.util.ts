@@ -1,5 +1,15 @@
+import type { NatTableUserState } from 'ng-advanced-table';
+
 import { buildColumns } from './table-builder-source-columns.util';
 import { buildLocaleSourceFragments } from './table-builder-source-locale.util';
+import {
+  buildStateObject,
+  formatStateLiteral,
+  needsQueryBinding,
+  needsViewBinding,
+  pickQueryState,
+  pickViewState
+} from './table-builder.util';
 import type { TableBuilderFlags } from '../common/table-builder.type';
 
 const buildUiImports = (flags: TableBuilderFlags): string[] => {
@@ -37,10 +47,15 @@ const buildSourceHeader = (uiImports: string[], extraImports: string, flags: Tab
   const coreValues = flags.withDataStates
     ? 'NatTable, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate'
     : 'NatTable';
-  const coreTypes = flags.withDataStates
-    ? 'CellContext, ColumnDef, NatTableDataStatus, NatTableUserState'
-    : 'CellContext, ColumnDef, NatTableUserState';
-  const coreImport = `import { Component, signal } from '@angular/core';`;
+  const coreTypes = [
+    'CellContext',
+    'ColumnDef',
+    ...(flags.withDataStates ? ['NatTableDataStatus'] : []),
+    ...(needsQueryBinding(flags) ? ['NatTableQueryState'] : []),
+    ...(needsViewBinding(flags) ? ['NatTableViewState'] : [])
+  ].join(', ');
+  const usesSignal = flags.withDataStates || needsQueryBinding(flags) || needsViewBinding(flags);
+  const coreImport = usesSignal ? `import { Component, signal } from '@angular/core';` : `import { Component } from '@angular/core';`;
   const stateImports = flags.withDataStates
     ? '\n    NatTableEmptyTemplate,\n    NatTableErrorTemplate,\n    NatTableLoadingTemplate,'
     : '';
@@ -81,7 +96,22 @@ const buildExtraFields = (flags: TableBuilderFlags): string => {
   return fields.length ? `${fields.join('\n')}\n` : '';
 };
 
-const buildSourceBody = (columnsBlock: string, formattedState: string, extraFields: string): string =>
+const buildStateFields = (flags: TableBuilderFlags, currentState: Partial<NatTableUserState>): string => {
+  const stateObj = buildStateObject(flags, currentState);
+  const fields: string[] = [];
+
+  if (needsQueryBinding(flags)) {
+    fields.push(`  readonly tableQuery = signal<Partial<NatTableQueryState>>(${formatStateLiteral(pickQueryState(stateObj))});`);
+  }
+
+  if (needsViewBinding(flags)) {
+    fields.push(`  readonly tableState = signal<Partial<NatTableViewState>>(${formatStateLiteral(pickViewState(stateObj))});`);
+  }
+
+  return fields.length ? `\n\n${fields.join('\n')}` : '';
+};
+
+const buildSourceBody = (columnsBlock: string, stateFields: string, extraFields: string): string =>
   `export class CustomTableComponent {
   readonly data: DemoItem[] = [
     { id: 'item-1', name: 'Alpha Searcher', category: 'Analytics', status: 'Active', owner: 'Maya Patel', value: 4500 },
@@ -92,12 +122,10 @@ const buildSourceBody = (columnsBlock: string, formattedState: string, extraFiel
     { id: 'item-6', name: 'Zeta Pipeline', category: 'Data Science', status: 'Halted', owner: 'Ethan Okafor', value: 500 },
   ];
 ${extraFields}
-${columnsBlock}
-
-  readonly tableState = signal<Partial<NatTableUserState>>(${formattedState});
+${columnsBlock}${stateFields}
 }`;
 
-export const buildComponentSource = (flags: TableBuilderFlags, formattedState: string): string => {
+export const buildComponentSource = (flags: TableBuilderFlags, currentState: Partial<NatTableUserState>): string => {
   const uiImports = buildUiImports(flags);
   const extraImports = uiImports
     // Only Angular declarables belong in `@Component({ imports })`; exclude the
@@ -117,5 +145,5 @@ export const buildComponentSource = (flags: TableBuilderFlags, formattedState: s
   const columnsBlock = buildColumns(flags, headerOptions);
 
   return `${buildSourceHeader(uiImports, extraImports, flags)}
-${buildSourceBody(columnsBlock, formattedState, buildExtraFields(flags))}`;
+${buildSourceBody(columnsBlock, buildStateFields(flags, currentState), buildExtraFields(flags))}`;
 };

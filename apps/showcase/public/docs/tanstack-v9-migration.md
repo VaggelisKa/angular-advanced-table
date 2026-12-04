@@ -149,7 +149,7 @@ const pageIndex = table.getState().pagination.pageIndex;
 const pageIndex = table.atoms.pagination.get().pageIndex;
 ```
 
-To read the whole state at once, use `table.store.get()`. Inside a `computed` or `effect`, the atom read is tracked like any signal. Prefer the surface's `[(state)]` binding or `*Change` outputs when your app owns the state.
+To read the whole state at once, use `table.store.get()`. Inside a `computed` or `effect`, the atom read is tracked like any signal. Prefer the surface's `[(query)]` and `[(state)]` bindings or `*Change` outputs when your app owns the state.
 
 ## Row Selection
 

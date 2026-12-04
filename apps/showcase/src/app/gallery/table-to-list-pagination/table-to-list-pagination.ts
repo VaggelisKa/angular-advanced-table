@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatList } from 'ng-advanced-table';
 import { NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
@@ -15,7 +15,7 @@ const mockOrderRows = generateMockOrderRows(42);
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- The pagination companion resolves the list as its controller and pages it. -->
-<nat-table-surface [(state)]="state">
+<nat-table-surface [(query)]="query">
   <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
 
   <nat-table-pagination [pageSizeOptions]="[5, 10, 20]" />
@@ -23,7 +23,7 @@ const EXAMPLE_MARKUP = `<!-- The pagination companion resolves the list as its c
 
 const EXAMPLE_TS = `// component.ts — nothing list-specific: mounting the pagination control
 // registers pagination on the surface, and the engine pages the rows.
-protected readonly state = signal<Partial<NatTableUserState>>({});`;
+protected readonly query = signal<Partial<NatTableQueryState>>({});`;
 
 /**
  * SPIKE demo: a paginated list. The `nat-table-pagination` companion resolves
@@ -41,7 +41,7 @@ export class TableToListPagination {
   protected readonly rows = mockOrderRows;
   protected readonly columns = demoColumns;
   protected readonly getRowId = getMockOrderRowId;
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 }

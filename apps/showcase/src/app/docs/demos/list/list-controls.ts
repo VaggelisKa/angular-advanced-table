@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatList } from 'ng-advanced-table';
 import { NatTableColumnVisibility, NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
@@ -31,7 +31,7 @@ export class ListControls {
   // Seeded so the page-size control and the rendered page agree from the first
   // paint; without it the engine defaults to 10 while the select shows its
   // first option.
-  protected readonly state = signal<Partial<NatTableUserState>>({
+  protected readonly query = signal<Partial<NatTableQueryState>>({
     pagination: { pageIndex: 0, pageSize: PAGE_SIZE }
   });
 }

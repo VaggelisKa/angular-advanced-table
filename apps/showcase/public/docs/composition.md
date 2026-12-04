@@ -15,7 +15,7 @@ Keeping this boundary clear makes the reusable packages stable while still letti
 
 ## Surface And Controller
 
-Most companion controls should live inside `NatTableSurface`. The surface creates the scoped `NatTableService`, passes state inputs to the table, receives table state changes, and lets controls patch the same controller.
+Most companion controls should live inside `NatTableSurface`. The surface creates the scoped `NatTableService` and initiates everything: it hands its inputs to the service, and turns the state changes the service reports into `[(query)]`, `[(state)]`, and the slice outputs. The service is the single owner of the table state, so every renderer and control inside the surface reads and patches the same state.
 
 ```html
 <nat-table-surface [initialState]="initialState">
@@ -34,7 +34,7 @@ The table registers itself as the controller for controls in that surface.
 
 `NatTable` owns the data-shaped inputs: `data`, `columns`, `getRowId`, `accessibleName` or `caption`, `dataStatus` and `error`, row selection (`enableRowSelection`, `selectionMode`), `globalFilterFn`, and sub-header grouping (`subHeaderColumn`, `subHeaderOrder`, `subHeaderLayout`, `enableSubHeaders`).
 
-`NatTableSurface` owns state and the interaction enablers: `[(state)]`, `initialState`, the per-slice `*Change` outputs, `mode` and `manualPageCount`, `enableSorting`, `enableMultiSort`, `enablePinning`, `enableColumnResizing` with `columnResizeMode` and `columnSizingMode`, `enableReordering`, `stickyHeader`, `direction`, `enableAnnouncements`, `locale`, `accessibilityText`, and `keybindings`. These are not inputs on `<nat-table>`; set them on the surface even when the surface wraps a single table.
+`NatTableSurface` owns state and the interaction enablers: `[(query)]`, `[(state)]`, `initialState`, the per-slice `*Change` outputs, `mode` and `manualPageCount`, `enableSorting`, `enableMultiSort`, `enablePinning`, `enableColumnResizing` with `columnResizeMode` and `columnSizingMode`, `enableReordering`, `stickyHeader`, `direction`, `enableAnnouncements`, `locale`, `accessibilityText`, and `keybindings`. These are not inputs on `<nat-table>`; set them on the surface even when the surface wraps a single table.
 
 ### Detached Controls
 
@@ -72,7 +72,7 @@ export class DetachedPositions {
 }
 ```
 
-Without a surface, configure surface-owned settings such as `enableSorting` by calling `patchState({ enableSorting: true })` on the `NatTableService` you provided. Prefer the scoped surface for normal pages. Use direct controller binding only when the layout requires controls outside the surface.
+Without a surface, your host is the initiator: link your signals for surface-owned settings and state with `connect({ enableSorting: this.sortable, initialState: this.seed })` on the `NatTableService` you provided (or set plain values with `configure({ enableSorting: true })`), read the stored state from its `state` signal, and follow the state the renderer resolves (normalized selection, expanded column order) through its `stateChanges` signal. `stateChanges` keeps your `globalFilter` value even while no search control is registered; only the rendered rows ignore it. Prefer the scoped surface for normal pages. Use direct controller binding only when the layout requires controls outside the surface.
 
 ## Stock Controls
 
@@ -273,10 +273,10 @@ protected toggleStatus(status: PositionStatus): void {
     selected.add(status);
   }
 
-  this.tableState.update((state) => ({
-    ...state,
-    columnFilters: upsertColumnFilter(state.columnFilters ?? [], 'status', [...selected]),
-    pagination: { ...(state.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
+  this.query.update((query) => ({
+    ...query,
+    columnFilters: upsertColumnFilter(query.columnFilters ?? [], 'status', [...selected]),
+    pagination: { ...(query.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
   }));
 }
 ```

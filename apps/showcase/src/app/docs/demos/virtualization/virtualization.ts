@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { CellContext, ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { CellContext, ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
@@ -42,7 +42,7 @@ const VIRTUAL_ROWS = generateMockOrderRows(10_000);
 })
 export class Virtualization {
   protected readonly rows = VIRTUAL_ROWS;
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableState = signal<Partial<NatTableViewState>>({
     columnPinning: { start: ['customer'], end: ['total'] }
   });
 

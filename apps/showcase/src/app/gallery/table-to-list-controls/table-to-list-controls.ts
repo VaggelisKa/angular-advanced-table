@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { NatTableUserState, SortingState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
 import { NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -29,15 +29,15 @@ const DEMO_FIELDS = [
 ] as const;
 
 const EXAMPLE_MARKUP = `<!-- The list has no header UI — sort, search, and visibility are consumer-owned. -->
-<nat-table-surface [(state)]="state">
+<nat-table-surface [(query)]="query" [(state)]="state">
   <app-table-search placeholder="Search orders" />
 
   <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
 </nat-table-surface>`;
 
-const EXAMPLE_TS = `// component.ts — sorting and visibility write the surface state signal.
+const EXAMPLE_TS = `// component.ts — sorting writes the surface query signal, visibility the state signal.
 protected sortBy(columnId: string, desc: boolean): void {
-  this.state.update((current) => ({ ...current, sorting: [{ id: columnId, desc }] }));
+  this.query.update((current) => ({ ...current, sorting: [{ id: columnId, desc }] }));
 }
 
 protected toggleField(columnId: string, visible: boolean): void {
@@ -69,12 +69,13 @@ export class TableToListControls {
   protected readonly getRowId = getMockOrderRowId;
   protected readonly fields = DEMO_FIELDS;
 
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
+  protected readonly state = signal<Partial<NatTableViewState>>({});
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 
   protected isSorted(columnId: string, desc: boolean): boolean {
-    const sorting = this.state().sorting ?? [];
+    const sorting = this.query().sorting ?? [];
 
     return sorting.some((sort) => sort.id === columnId && sort.desc === desc);
   }
@@ -82,7 +83,7 @@ export class TableToListControls {
   protected sortBy(columnId: string, desc: boolean): void {
     const sorting: SortingState = this.isSorted(columnId, desc) ? [] : [{ id: columnId, desc }];
 
-    this.state.update((current) => ({ ...current, sorting }));
+    this.query.update((current) => ({ ...current, sorting }));
   }
 
   protected isFieldVisible(columnId: string): boolean {

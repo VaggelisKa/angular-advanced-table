@@ -1,8 +1,8 @@
-import { Component, afterRenderEffect, computed, signal, viewChild } from '@angular/core';
+import { Component, afterRenderEffect, computed, linkedSignal, signal, viewChild } from '@angular/core';
 import type { ElementRef } from '@angular/core';
 
 import { NatTable, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState, NatTableUserState, NatTableViewState } from 'ng-advanced-table';
 import {
   NatTableColumnVisibility,
   NatTableExport,
@@ -41,9 +41,9 @@ import {
   buildBuilderColumns,
   buildComponentSource,
   buildSeedState,
-  buildStateObject,
   buildTemplateSource,
-  formatStateLiteral,
+  pickQueryState,
+  pickViewState,
   reconcileToggleState,
   resolvePreviewData,
   resolvePreviewDataStatus,
@@ -131,16 +131,18 @@ export class TableBuilderPage {
     buildBuilderColumns(toBuilderColumnFlags(this.flags()), this.previewColumnLocale())
   );
 
-  // Table State
-  protected readonly tableState = signal<Partial<NatTableUserState>>(buildSeedState(DEFAULT_FLAGS));
+  // Seeded table state, split into the surface's `[(query)]` and `[(state)]` bindings;
+  // toggles and presets reseed it, user interaction writes the split signals.
+  private readonly seedState = signal<Partial<NatTableUserState>>(buildSeedState(DEFAULT_FLAGS));
+  protected readonly tableQuery = linkedSignal<Partial<NatTableQueryState>>(() => pickQueryState(this.seedState()));
+  protected readonly tableState = linkedSignal<Partial<NatTableViewState>>(() => pickViewState(this.seedState()));
+  private readonly combinedState = computed<Partial<NatTableUserState>>(() => ({ ...this.tableQuery(), ...this.tableState() }));
 
   // Generated HTML code
   protected readonly generatedHtml = computed(() => buildTemplateSource(this.flags()));
 
   // Generated TS code
-  protected readonly generatedTs = computed(() =>
-    buildComponentSource(this.flags(), formatStateLiteral(buildStateObject(this.flags(), this.tableState())))
-  );
+  protected readonly generatedTs = computed(() => buildComponentSource(this.flags(), this.combinedState()));
 
   // Code shown in the active tab (html / ts)
   protected readonly activeCode = computed(() => {
@@ -170,7 +172,7 @@ export class TableBuilderPage {
     const next = !this.flags()[key];
 
     this.flags.update((current) => ({ ...current, [key]: next }));
-    this.tableState.update((current) => reconcileToggleState(current, key, next));
+    this.seedState.set(reconcileToggleState(this.combinedState(), key, next));
   }
 
   protected readonly setColumnSizingMode = (mode: TableBuilderColumnSizingMode): void =>
@@ -180,7 +182,7 @@ export class TableBuilderPage {
     const presetFlags = PRESETS[key];
 
     this.flags.set(presetFlags);
-    this.tableState.set(buildSeedState(presetFlags));
+    this.seedState.set(buildSeedState(presetFlags));
   }
 
   protected setTab(tab: 'html' | 'ts'): void {

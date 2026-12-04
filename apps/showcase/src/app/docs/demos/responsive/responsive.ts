@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoFacts, DemoLayout, DemoSection, DemoToggleGroup } from '../../../ui';
@@ -52,12 +52,12 @@ export class Responsive {
     });
   });
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableQuery = signal<Partial<NatTableQueryState>>({
     sorting: [{ id: 'name', desc: false }]
   });
 
   protected readonly facts = computed<DemoFact[]>(() => {
-    const sorting = this.tableState().sorting;
+    const sorting = this.tableQuery().sorting;
     const entry = sorting?.[0];
 
     return [
@@ -77,7 +77,7 @@ export class Responsive {
   // Proves the sort sheet path: this updates the same state slice the (now hidden)
   // header sort button would have written, so sorting keeps working on mobile.
   protected sortByValue(): void {
-    this.tableState.update((current) => ({
+    this.tableQuery.update((current) => ({
       ...current,
       sorting: [{ id: 'value', desc: true }]
     }));

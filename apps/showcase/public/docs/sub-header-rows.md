@@ -32,7 +32,7 @@ A disabled renderer is fully inert: no forced sort, no group rows, and no dev-mo
 
 The renderer always sorts by the sub-header column first through a hidden forced ascending entry. That entry exists only in the state handed to TanStack:
 
-- `sortingChange`, `[(state)]`, and `initialState` only ever contain user sorting.
+- `sortingChange`, `[(query)]`, and `initialState` only ever contain user sorting.
 - `aria-sort`, sort indicators, and multi-sort priority badges never show the forced sort.
 - The sort button on the sub-header column is suppressed — toggling it would change hidden state with no visible effect.
 
