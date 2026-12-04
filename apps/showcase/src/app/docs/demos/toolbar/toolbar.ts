@@ -2,7 +2,7 @@ import type { ElementRef } from '@angular/core';
 import { Component, computed, signal, viewChild } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState, SortingState, VisibilityState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState, SortingState, VisibilityState } from 'ng-advanced-table';
 import { NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarGroup, NatToolbarItem } from 'ng-advanced-table/components';
 
 import { StencilToolbarExample } from './stencil-controls';
@@ -61,9 +61,11 @@ export class Toolbar {
     { label: 'Last action', value: this.lastAction(), testId: 'last-action' }
   ]);
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableQuery = signal<Partial<NatTableQueryState>>({
     sorting: []
   });
+
+  protected readonly tableState = signal<Partial<NatTableViewState>>({});
 
   // --- search + filter menu (Example 2) ---
   // The overflow menu is a user-defined "quick filter": each item swaps the
@@ -96,7 +98,7 @@ export class Toolbar {
   }
 
   protected onSortingChange(sorting: SortingState): void {
-    this.tableState.update((current) => ({ ...current, sorting }));
+    this.tableQuery.update((current) => ({ ...current, sorting }));
   }
 
   protected onColumnVisibilityChange(columnVisibility: VisibilityState): void {

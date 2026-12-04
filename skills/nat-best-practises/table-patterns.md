@@ -2,7 +2,7 @@
 
 ## Entry Points
 
-- `ng-advanced-table`: `NatTable`, `NatTableService`, `ColumnDef`, TanStack state types, `NatTableUserState`, `NatTableDataStatus`, `NAT_TABLE_DATA_STATUS`, template directives, keybinding helpers.
+- `ng-advanced-table`: `NatTable`, `NatTableService`, `ColumnDef`, TanStack state types, `NatTableQueryState`, `NatTableViewState`, `NatTableUserState`, `NatTableDataStatus`, `NAT_TABLE_DATA_STATUS`, template directives, keybinding helpers.
 - `ng-advanced-table/components`: `NatTableSurface`, pagination controls, column visibility, scroll controls, toolbar primitives, header actions, row selection column, export directive, `provideNatTableExport`.
 - `ng-advanced-table/render-metrics`: `NatTableRenderMetricsStore`, `NatRenderMetricsFilter`, `NatRenderMetricsPanel`, `withRenderMetricsColumn`.
 - `ng-advanced-table/locale`: `provideNatTableLocales`, `provideNatTableControlsLocales`, `provideNatTableRenderMetricsLocales`, and locale contract types.
@@ -23,7 +23,7 @@ Before coding, identify:
 
 ```ts
 import { signal } from '@angular/core';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 type PositionRow = {
@@ -32,7 +32,7 @@ type PositionRow = {
   readonly status: string;
 };
 
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [{ id: 'title', desc: false }]
 });
 
@@ -51,7 +51,7 @@ readonly columns: ColumnDef<PositionRow, unknown>[] = withNatTableHeaderActions(
 ```
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <nat-table [columns]="columns" [data]="rows()" accessibleName="Open positions" />
 </nat-table-surface>
 ```
@@ -168,7 +168,8 @@ Never map a mobile/compact opt-out to TanStack table-level `enableSorting`. Sett
 
 ## State Rules
 
-- Store controlled table state as `Partial<NatTableUserState>`.
+- Bind query slices (`sorting`, `globalFilter`, `columnFilters`, `pagination`) with `[(query)]` as `Partial<NatTableQueryState>`, and view slices (`columnVisibility`, `columnOrder`, `columnPinning`, `columnSizing`, `rowSelection`) with `[(state)]` as `Partial<NatTableViewState>`. Each binding ignores the other half's keys.
+- Only the slices you set are controlled; spreading the echoed value to change one slice controls only that slice.
 - Preserve unrelated slices on every update.
 - Reset pagination when search or filters change the visible data set.
 - Mount the control that applies a slice: a pagination companion for `pagination`, a `registerSearch()` search control for `globalFilter`. Without one, the table keeps the value in emitted state but ignores it for rows.

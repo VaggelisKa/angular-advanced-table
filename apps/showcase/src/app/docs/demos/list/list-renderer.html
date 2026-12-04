@@ -12,7 +12,7 @@
   </button>
 </div>
 
-<nat-table-surface [(state)]="state">
+<nat-table-surface [(query)]="query">
   @if (view() === 'list') {
     <nat-list
       [columns]="columns"

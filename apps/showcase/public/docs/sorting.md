@@ -7,7 +7,7 @@ Use sorting when the table can order the rows it currently receives, or when you
 Sorting lives in the `sorting` state slice. Let the table manage it for simple client-side tables, or own the slice when you need URL persistence, custom buttons, analytics, or a manual row pipeline.
 
 ```ts
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [{ id: 'name', desc: false }]
 });
 ```
@@ -19,13 +19,13 @@ Header sort controls are added by wrapping columns with `withNatTableHeaderActio
 Enable multi-sort on the surface when users need priority order across multiple columns. The first sorting entry has the highest priority. Keep the priority visible when the workflow depends on it.
 
 ```html
-<nat-table-surface [enableSorting]="true" [enableMultiSort]="true" [(state)]="tableState">
+<nat-table-surface [enableSorting]="true" [enableMultiSort]="true" [(query)]="query">
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
 ```ts
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [
     { id: 'sector', desc: false },
     { id: 'marketValue', desc: true },

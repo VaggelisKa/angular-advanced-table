@@ -34,3 +34,24 @@ export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTable
   paginationChanged: hasNatTableStateValueChanged(prev.pagination, next.pagination),
   rowSelectionChanged: serializeSelectedRowIds(prev.rowSelection) !== serializeSelectedRowIds(next.rowSelection)
 });
+
+/**
+ * The slices to emit for `next`: changed since the last report and, for a
+ * controlled slice, also different from its current bound value, so a slice
+ * the consumer already holds is never emitted or written back again.
+ */
+export const computeEmittedStateDiff = (
+  prev: NatTableUserState,
+  next: NatTableUserState,
+  controlled: Partial<NatTableUserState>
+): NatTableStateDiff => {
+  const sincePrevious = computeNatTableStateDiff(prev, next);
+  const fromBound = computeNatTableStateDiff({ ...next, ...controlled }, next);
+
+  return Object.fromEntries(
+    (Object.keys(sincePrevious) as (keyof NatTableStateDiff)[]).map((flag) => [
+      flag,
+      sincePrevious[flag] && (fromBound[flag] || controlled[flag.replace(/Changed$/, '') as keyof NatTableUserState] === undefined)
+    ])
+  ) as NatTableStateDiff;
+};

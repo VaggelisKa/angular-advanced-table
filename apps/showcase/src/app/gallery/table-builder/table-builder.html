@@ -81,6 +81,7 @@
           [enableSorting]="flags().withSorting"
           [locale]="surfaceLocale()"
           [stickyHeader]="flags().withStickyHeader"
+          [(query)]="tableQuery"
           [(state)]="tableState"
           class="table-shell">
           @if (flags().withGlobalFilter || flags().showColumnVisibility || flags().withExport) {

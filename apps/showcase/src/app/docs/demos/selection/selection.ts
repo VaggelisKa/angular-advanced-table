@@ -1,7 +1,7 @@
 import { Component, computed, linkedSignal, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableRowActivateEvent, NatTableUserState, RowSelectionState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableRowActivateEvent, NatTableViewState, RowSelectionState } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
 import type { RowSelectionSource, SelectionMode } from './selection.type';
@@ -56,7 +56,7 @@ export class Selection {
     computation: (source, previous) => computeRowSelection(source, previous)
   });
 
-  protected readonly tableState = computed<Partial<NatTableUserState>>(() => ({
+  protected readonly tableState = computed<Partial<NatTableViewState>>(() => ({
     rowSelection: this.rowSelection()
   }));
 

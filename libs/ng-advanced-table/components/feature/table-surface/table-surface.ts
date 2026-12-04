@@ -1,4 +1,4 @@
-import { Component, booleanAttribute, effect, inject, input, model, output } from '@angular/core';
+import { Component, booleanAttribute, computed, effect, inject, input, model, output, untracked } from '@angular/core';
 
 import type {
   ColumnFiltersState,
@@ -15,13 +15,18 @@ import type {
   NatTableKeybindings,
   NatTableMode,
   NatTableModeConfiguration,
+  NatTableQueryState,
   NatTableUserState,
+  NatTableViewState,
   VisibilityState
 } from 'ng-advanced-table';
 import { NatTableService } from 'ng-advanced-table';
 
-import type { SliceEmitter } from '../../utils/table-state-diff.util';
-import { computeNatTableStateDiff } from '../../utils/table-state-diff.util';
+import { NAT_TABLE_QUERY_STATE_KEYS, NAT_TABLE_VIEW_STATE_KEYS } from '../../common/state-split.const';
+import { createControlledSlices } from '../../domain-logic/controlled-slices';
+import { hasSameControlledState } from '../../utils/controlled-state.util';
+import type { NatTableStateDiff, SliceEmitter } from '../../utils/table-state-diff.util';
+import { computeEmittedStateDiff } from '../../utils/table-state-diff.util';
 
 @Component({
   selector: 'nat-table-surface',
@@ -32,9 +37,18 @@ import { computeNatTableStateDiff } from '../../utils/table-state-diff.util';
   providers: [NatTableService]
 })
 export class NatTableSurface {
-  /** Two-way bindable state representing the current table view state. */
-  public readonly state = model<Partial<NatTableUserState>>({});
-  /** One-time seed configuration for the table state. */
+  /**
+   * Two-way bindable query slices: `sorting`, `globalFilter`, `columnFilters`,
+   * and `pagination`. A slice you set is controlled; the others follow the table.
+   */
+  public readonly query = model<Partial<NatTableQueryState>>({});
+  /**
+   * Two-way bindable view slices: `columnVisibility`, `columnOrder`,
+   * `columnPinning`, `columnSizing`, and `rowSelection`. A slice you set is
+   * controlled; the others follow the table.
+   */
+  public readonly state = model<Partial<NatTableViewState>>({});
+  /** One-time seed for any slice, query or view. */
   public readonly initialState = input<Partial<NatTableUserState>>({});
   /** Operation mode: 'auto' (client-side) or 'manual' (server-side/external), or custom per-slice configuration. */
   public readonly mode = input<NatTableMode | NatTableModeConfiguration>('auto');
@@ -87,68 +101,63 @@ export class NatTableSurface {
 
   private readonly natTableService = inject(NatTableService);
 
-  private previousTableState: NatTableUserState = {
-    sorting: [],
-    globalFilter: '',
-    columnFilters: [],
-    columnVisibility: {},
-    columnOrder: [],
-    columnPinning: { start: [], end: [] },
-    columnSizing: {},
-    rowSelection: {},
-    pagination: { pageIndex: 0, pageSize: 0 }
-  };
+  /** Last state seen from the service; `null` until the first (seed) report, which only sets the baseline. */
+  private previousTableState: NatTableUserState | null = null;
 
-  private firstStateChange = true;
+  private readonly querySlices = createControlledSlices(this.query, NAT_TABLE_QUERY_STATE_KEYS);
+  private readonly viewSlices = createControlledSlices(this.state, NAT_TABLE_VIEW_STATE_KEYS);
+
+  /** The consumer-controlled slices of both halves, with their latest values. */
+  private readonly controlledState = computed(() => ({ ...this.querySlices.controlled(), ...this.viewSlices.controlled() }), {
+    equal: hasSameControlledState
+  });
 
   public constructor() {
+    // State manager → initiator: committed state becomes `[(query)]`, `[(state)]`, and the slice outputs.
     effect(() => {
-      const nextState = this.natTableService.stateChangeEvent();
+      const nextState = this.natTableService.stateChanges();
 
       if (nextState) {
         this.emitStateSliceChanges(nextState);
       }
     });
 
-    effect(() => {
-      this.natTableService.patchState({
-        state: this.state(),
-        initialState: this.initialState(),
-        mode: this.mode(),
-        manualPageCount: this.manualPageCount(),
-        enableAnnouncements: this.enableAnnouncements(),
-        stickyHeader: this.stickyHeader(),
-        enableMultiSort: this.enableMultiSort(),
-        locale: this.locale(),
-        accessibilityText: this.accessibilityText(),
-        keybindings: this.keybindings(),
-        columnResizeMode: this.columnResizeMode(),
-        columnSizingMode: this.columnSizingMode(),
-        enableColumnResizing: this.enableColumnResizing(),
-        enableReordering: this.enableReordering(),
-        enableSorting: this.enableSorting(),
-        enablePinning: this.enablePinning(),
-        direction: this.direction()
-      });
+    // Initiator → state manager: the service reads these signals directly.
+    this.natTableService.connect({
+      state: this.controlledState,
+      initialState: this.initialState,
+      mode: this.mode,
+      manualPageCount: this.manualPageCount,
+      enableAnnouncements: this.enableAnnouncements,
+      stickyHeader: this.stickyHeader,
+      enableMultiSort: this.enableMultiSort,
+      locale: this.locale,
+      accessibilityText: this.accessibilityText,
+      keybindings: this.keybindings,
+      columnResizeMode: this.columnResizeMode,
+      columnSizingMode: this.columnSizingMode,
+      enableColumnResizing: this.enableColumnResizing,
+      enableReordering: this.enableReordering,
+      enableSorting: this.enableSorting,
+      enablePinning: this.enablePinning,
+      direction: this.direction
     });
   }
 
   /** Diff incoming table state against the previous and emit each changed slice. */
   private emitStateSliceChanges(nextState: NatTableUserState): void {
-    if (this.firstStateChange) {
-      this.previousTableState = nextState;
-      this.firstStateChange = false;
-    }
-
-    const prev = this.previousTableState;
+    const prev = this.previousTableState ?? nextState;
 
     this.previousTableState = nextState;
 
-    const diff = computeNatTableStateDiff(prev, nextState);
+    const diff = computeEmittedStateDiff(prev, nextState, untracked(this.controlledState));
 
-    if (Object.values(diff).some((changed) => changed)) {
-      this.state.set(nextState);
-    }
+    const changedKeys = new Set(
+      [...NAT_TABLE_QUERY_STATE_KEYS, ...NAT_TABLE_VIEW_STATE_KEYS].filter((key) => diff[`${key}Changed` as keyof NatTableStateDiff])
+    );
+
+    this.querySlices.echo(nextState, changedKeys);
+    this.viewSlices.echo(nextState, changedKeys);
 
     // One emit per changed slice, in declaration order. Table-driven so the
     // method stays under the complexity budget without losing the 1:1 mapping.

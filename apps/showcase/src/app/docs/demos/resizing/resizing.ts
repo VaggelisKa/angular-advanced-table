@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoLayout, DemoSection, DemoSwitch, DemoToggleGroup } from '../../../ui';
@@ -47,7 +47,7 @@ export class Resizing {
     }));
   });
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableState = signal<Partial<NatTableViewState>>({
     columnSizing: {}
   });
 

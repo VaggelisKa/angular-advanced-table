@@ -18,7 +18,13 @@ import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table
   selector: 'nat-custom-sort-indicator-host',
   imports: [NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [state]="tableState()" (stateChange)="onTableStateChange($event)">
+    <nat-table-surface
+      [enablePinning]="true"
+      [enableSorting]="true"
+      [query]="tableState()"
+      [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
+      (stateChange)="onTableStateChange($event)">
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
@@ -32,7 +38,7 @@ export class CustomSortIndicatorHost {
   public readonly tableState = signal<Partial<NatTableUserState>>({});
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }
 
@@ -44,7 +50,9 @@ export class CustomSortIndicatorHost {
       [enablePinning]="true"
       [enableReordering]="true"
       [enableSorting]="true"
+      [query]="tableState()"
       [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
@@ -60,7 +68,7 @@ export class MoveOnlyHeaderActionsHost {
   public readonly tableState = signal<Partial<NatTableUserState>>({});
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }
 
@@ -68,7 +76,13 @@ export class MoveOnlyHeaderActionsHost {
   selector: 'nat-hidden-header-action-label-host',
   imports: [NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [state]="tableState()" (stateChange)="onTableStateChange($event)">
+    <nat-table-surface
+      [enablePinning]="true"
+      [enableSorting]="true"
+      [query]="tableState()"
+      [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
+      (stateChange)="onTableStateChange($event)">
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
@@ -96,7 +110,7 @@ export class HiddenHeaderActionLabelHost {
   public readonly tableState = signal<Partial<NatTableUserState>>({});
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }
 
@@ -104,7 +118,13 @@ export class HiddenHeaderActionLabelHost {
   selector: 'nat-header-action-composition-host',
   imports: [NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [state]="tableState()" (stateChange)="onTableStateChange($event)">
+    <nat-table-surface
+      [enablePinning]="true"
+      [enableSorting]="true"
+      [query]="tableState()"
+      [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
+      (stateChange)="onTableStateChange($event)">
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
@@ -133,30 +153,6 @@ export class HeaderActionCompositionHost {
   public readonly tableState = signal<Partial<NatTableUserState>>({});
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
-  }
-}
-
-@Component({
-  selector: 'nat-multi-sort-host',
-  imports: [NatTable, NatTableSurface],
-  template: `
-    <nat-table-surface
-      [enableMultiSort]="true"
-      [enablePinning]="true"
-      [enableSorting]="true"
-      [state]="tableState()"
-      (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
-    </nat-table-surface>
-  `
-})
-export class MultiSortHost {
-  protected readonly rows = signal<Row[]>(buildRows(6));
-  protected readonly columns = withNatTableHeaderActions(baseColumns);
-  public readonly tableState = signal<Partial<NatTableUserState>>({});
-
-  protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }

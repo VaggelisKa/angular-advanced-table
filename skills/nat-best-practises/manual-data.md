@@ -5,17 +5,17 @@ Use manual mode when the server handles sorting, filtering, pagination, or refre
 ## Ownership
 
 - Keep API calls, query construction, cancellation, retries, errors, and optimistic updates in the app.
-- Use `NatTableUserState` as the table/view contract.
-- Let table interactions update state, then derive the server request from that state.
+- Bind the query slices (`sorting`, `globalFilter`, `columnFilters`, `pagination`) with `[(query)]` as a `Partial<NatTableQueryState>`; view slices (`columnVisibility`, `columnOrder`, `columnPinning`, `columnSizing`, `rowSelection`) go through `[(state)]` and never trigger a request.
+- Let table interactions update the query, then derive the server request from it (for example an Angular `resource` with `params: () => this.query()`).
 - Use `dataStatus` for loading, empty, and error rows.
 - During background refresh, either keep current rows visible or show loading based on the product flow.
 
 ## State Shape
 
-Track the table state and request state separately.
+Track the table query and request state separately.
 
 ```ts
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [],
   columnFilters: [],
   globalFilter: '',
@@ -31,7 +31,7 @@ readonly manualPageCount = signal<number | undefined>(undefined);
 Use manual mode when the server controls row models.
 
 ```html
-<nat-table-surface [(state)]="tableState" mode="manual" [manualPageCount]="manualPageCount()">
+<nat-table-surface [(query)]="query" mode="manual" [manualPageCount]="manualPageCount()">
   <nat-table [columns]="columns" [data]="rows()" [dataStatus]="requestStatus()" [error]="error()" accessibleName="Invoices">
     <ng-template natTableLoading>Loading invoices</ng-template>
     <ng-template natTableEmpty let-filtered>
@@ -44,18 +44,18 @@ Use manual mode when the server controls row models.
 
 ## Request Derivation
 
-Derive requests from table state. Do not keep duplicate sort/filter/page fields.
+Derive requests from the table query. Do not keep duplicate sort/filter/page fields.
 
 ```ts
 readonly invoiceQuery = computed(() => {
-  const state = this.tableState();
+  const query = this.query();
 
   return {
-    search: state.globalFilter ?? '',
-    sorting: state.sorting ?? [],
-    columnFilters: state.columnFilters ?? [],
-    pageIndex: state.pagination?.pageIndex ?? 0,
-    pageSize: state.pagination?.pageSize ?? 25
+    search: query.globalFilter ?? '',
+    sorting: query.sorting ?? [],
+    columnFilters: query.columnFilters ?? [],
+    pageIndex: query.pagination?.pageIndex ?? 0,
+    pageSize: query.pagination?.pageSize ?? 25
   };
 });
 ```
@@ -64,10 +64,10 @@ When search or filters change, reset pagination to page one before fetching.
 
 ```ts
 setSearch(value: string): void {
-  this.tableState.update((state) => ({
-    ...state,
+  this.query.update((query) => ({
+    ...query,
     globalFilter: value,
-    pagination: { ...(state.pagination ?? { pageSize: 25 }), pageIndex: 0 }
+    pagination: { ...(query.pagination ?? { pageSize: 25 }), pageIndex: 0 }
   }));
 }
 ```
