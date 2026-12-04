@@ -39,7 +39,9 @@ import { NatToolbarItem } from '../ui/toolbar-item/toolbar-item.directive';
       [enableReordering]="true"
       [enableSorting]="true"
       [initialState]="initialState"
+      [query]="tableState()"
       [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
       <nat-table-toolbar>
         <button natToolbarItem type="button">Provider action</button>
@@ -84,6 +86,6 @@ export class ProviderAccessibilityLabelsHost {
   }
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }

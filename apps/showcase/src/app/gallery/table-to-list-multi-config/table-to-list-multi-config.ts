@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { NatList, NatTable } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -38,7 +38,7 @@ const listColumns = tableColumns
   }));
 
 const EXAMPLE_MARKUP = `<!-- One surface, one state — a different column config per renderer. -->
-<nat-table-surface [enableSorting]="true" [(state)]="state">
+<nat-table-surface [enableSorting]="true" [(query)]="query">
   @if (view() === 'table') {
     <nat-table [columns]="tableColumns" [data]="rows" accessibleName="Orders" />
   } @else {
@@ -79,7 +79,7 @@ export class TableToListMultiConfig {
   protected readonly getRowId = getMockOrderRowId;
 
   protected readonly view = signal<DemoViewMode>('table');
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 }

@@ -1,7 +1,7 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatList, NatTable } from 'ng-advanced-table';
 
 import { NatTableSurface } from './table-surface';
@@ -22,7 +22,7 @@ const columns: ColumnDef<Row, unknown>[] = [
   selector: 'nat-swap-host',
   imports: [NatList, NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(state)]="state">
+    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (isTable()) {
         <nat-table [columns]="columns" [data]="rows" accessibleName="Swap table" />
       } @else {
@@ -39,14 +39,15 @@ class SwapHost {
 
   protected readonly columns = columns;
   public readonly isTable = signal(true);
-  public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly query = signal<Partial<NatTableQueryState>>({});
+  public readonly state = signal<Partial<NatTableViewState>>({});
 }
 
 @Component({
   selector: 'nat-swap-subset-host',
   imports: [NatList, NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(state)]="state">
+    <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (isTable()) {
         <nat-table [columns]="tableColumns" [data]="rows" accessibleName="Swap table" />
       } @else {
@@ -64,7 +65,8 @@ class SwapSubsetHost {
   protected readonly tableColumns = columns;
   protected readonly listColumns = columns.slice(1);
   public readonly isTable = signal(true);
-  public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly query = signal<Partial<NatTableQueryState>>({});
+  public readonly state = signal<Partial<NatTableViewState>>({});
 }
 
 describe('FEATURE: table surface renderer swap state retention', () => {
@@ -72,26 +74,26 @@ describe('FEATURE: table surface renderer swap state retention', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
   });
 
-  describe('GIVEN: a surface swapping nat-table for nat-list with two-way state', () => {
+  describe('GIVEN: a surface swapping nat-table for nat-list with two-way query and state', () => {
     describe('WHEN: the renderer swaps to list and back to table', () => {
       it('THEN: it keeps every populated state slice intact', async () => {
         const fixture = TestBed.createComponent(SwapHost);
 
         await fixture.whenStable();
 
-        const seeded: Partial<NatTableUserState> = {
+        fixture.componentInstance.query.set({
           sorting: [{ id: 'name', desc: false }],
+          columnFilters: [{ id: 'status', value: 'ok' }],
+          globalFilter: '',
+          pagination: { pageIndex: 0, pageSize: 10 }
+        });
+        fixture.componentInstance.state.set({
           columnOrder: ['status', 'id', 'name'],
           columnPinning: { start: ['id'], end: [] },
           columnSizing: { name: 240 },
           columnVisibility: { status: true },
-          columnFilters: [{ id: 'status', value: 'ok' }],
-          globalFilter: '',
-          rowSelection: { r1: true },
-          pagination: { pageIndex: 0, pageSize: 10 }
-        };
-
-        fixture.componentInstance.state.set(seeded);
+          rowSelection: { r1: true }
+        });
         await fixture.whenStable();
 
         fixture.componentInstance.isTable.set(false);
@@ -103,13 +105,14 @@ describe('FEATURE: table surface renderer swap state retention', () => {
         await fixture.whenStable();
 
         const afterReturn = fixture.componentInstance.state();
+        const queryAfterReturn = fixture.componentInstance.query();
 
         expect(afterListSwap.columnPinning).toStrictEqual({ start: ['id'], end: [] });
         expect(afterReturn.columnPinning).toStrictEqual({ start: ['id'], end: [] });
-        expect(afterReturn.sorting).toStrictEqual([{ id: 'name', desc: false }]);
+        expect(queryAfterReturn.sorting).toStrictEqual([{ id: 'name', desc: false }]);
         expect(afterReturn.columnOrder).toStrictEqual(['status', 'id', 'name']);
         expect(afterReturn.columnSizing).toStrictEqual({ name: 240 });
-        expect(afterReturn.columnFilters).toStrictEqual([{ id: 'status', value: 'ok' }]);
+        expect(queryAfterReturn.columnFilters).toStrictEqual([{ id: 'status', value: 'ok' }]);
         expect(afterReturn.rowSelection).toStrictEqual({ r1: true });
       });
     });
@@ -122,9 +125,9 @@ describe('FEATURE: table surface renderer swap state retention', () => {
 
         await fixture.whenStable();
 
+        fixture.componentInstance.query.set({ sorting: [{ id: 'id', desc: true }] });
         fixture.componentInstance.state.set({
           columnPinning: { start: ['id'], end: [] },
-          sorting: [{ id: 'id', desc: true }],
           columnSizing: { id: 180 }
         });
         await fixture.whenStable();
@@ -138,7 +141,7 @@ describe('FEATURE: table surface renderer swap state retention', () => {
         const afterReturn = fixture.componentInstance.state();
 
         expect(afterReturn.columnPinning).toStrictEqual({ start: ['id'], end: [] });
-        expect(afterReturn.sorting).toStrictEqual([{ id: 'id', desc: true }]);
+        expect(fixture.componentInstance.query().sorting).toStrictEqual([{ id: 'id', desc: true }]);
         expect(afterReturn.columnSizing).toStrictEqual({ id: 180 });
       });
     });

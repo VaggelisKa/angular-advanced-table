@@ -42,6 +42,21 @@ export type { NatTableSortIndicatorContext } from './sort.type';
 
 export type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from './sub-header.type';
 
-export type { NatTableMode, NatTableModeConfiguration, NatTableUiState, NatTableUserState } from './table-state.type';
+export type {
+  NatTableMode,
+  NatTableModeConfiguration,
+  NatTableQueryState,
+  NatTableUiState,
+  NatTableUserState,
+  NatTableViewState
+} from './table-state.type';
+
+export type {
+  NatTableColumnResizeMode,
+  NatTableColumnSizingMode,
+  NatTableDirection,
+  NatTableSurfaceConfig,
+  NatTableSurfaceSources
+} from './table-surface-config.type';
 
 export type { NatTableUiController } from './ui-controller.type';

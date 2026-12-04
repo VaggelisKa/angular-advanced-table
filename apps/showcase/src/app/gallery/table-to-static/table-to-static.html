@@ -54,7 +54,7 @@
       }
     </section>
 
-    <nat-table-surface [enableSorting]="true" [(state)]="state">
+    <nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (view() === 'grid') {
         <nat-table
           [columns]="columns"

@@ -1,6 +1,7 @@
 import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { withNatTableHeaderActions, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
+import { buildStateBindings } from './table-builder.util';
 import { DEMO_COLUMN_INTL } from '../common/table-builder-locale.const';
 import type { DemoItem, LocalePreview, TableBuilderFlags } from '../common/table-builder.type';
 
@@ -179,7 +180,7 @@ export const buildTemplateSource = (flags: TableBuilderFlags): string => {
     surfaceAttributes += ` [locale]="'da'"`;
   }
 
-  lines.push(`<nat-table-surface [(state)]="tableState"${surfaceAttributes}>`);
+  lines.push(`<nat-table-surface${buildStateBindings(flags)}${surfaceAttributes}>`);
   lines.push(...buildToolbarLines(flags));
 
   if (flags.withPagination) {

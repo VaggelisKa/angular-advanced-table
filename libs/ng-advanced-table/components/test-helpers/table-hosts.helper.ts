@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableUserState } from 'ng-advanced-table';
 
 import { baseColumns, buildRows, getRowId, reorderableColumns } from './table-data.helper';
 import type { Row } from './table-data.helper';
@@ -22,7 +22,9 @@ import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table
       [enableReordering]="true"
       [enableSorting]="true"
       [initialState]="initialState"
+      [query]="tableState()"
       [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
       <nat-table-column-visibility />
       <nat-table-page-size [pageSizeOptions]="pageSizeOptions" />
@@ -53,7 +55,7 @@ export class TableHost {
   public stateChangeCalls = 0;
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
     this.stateChangeCalls++;
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }
 
@@ -83,7 +85,7 @@ export class PaginationToolbarHost {
   selector: 'nat-pagination-before-table-host',
   imports: [NatTable, NatTablePagination, NatTableSurface],
   template: `
-    <nat-table-surface [(state)]="state">
+    <nat-table-surface [(query)]="query">
       <nat-table-pagination [pageSizeOptions]="pageSizeOptions()" />
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
@@ -93,5 +95,5 @@ export class PaginationBeforeTableHost {
   protected readonly rows = signal<Row[]>(buildRows(120));
   protected readonly columns = baseColumns;
   public readonly pageSizeOptions = signal<readonly number[]>([10, 25, 50]);
-  public readonly state = signal<Partial<NatTableUserState>>({ pagination: { pageIndex: 0, pageSize: 10 } });
+  public readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 0, pageSize: 10 } });
 }
