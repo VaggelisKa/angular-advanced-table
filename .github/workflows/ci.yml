@@ -69,6 +69,8 @@ jobs:
         run: pnpm run test:nightly-version
       - name: Test the consumer migration codemod
         run: pnpm run test:migrations
+      - name: Type-check natTableCell template bindings
+        run: pnpm run test:template-types
 
   # Atomized Playwright e2e, in parallel with checks.
   e2e:

@@ -1,0 +1,72 @@
+// Template type-check fixture for `ng-template[natTableCell]`, compiled by
+// `cell-template.spec.mjs` with the Angular compiler (strictTemplates). The line
+// after each `expect-error TSxxxx` comment must fail with that code; every other
+// line must compile. Never imported or built.
+import { Component, input } from '@angular/core';
+
+import { NatTable, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
+import type { ColumnDef, NatTableCellRef } from 'ng-advanced-table';
+
+type Service = {
+  readonly id: string;
+  readonly name: string;
+  readonly throughput: number;
+};
+
+@Component({ selector: 'fixture-number-cell', template: '' })
+class NumberCell {
+  public readonly cell = input.required<NatTableCellRef<Service, number>>();
+}
+
+@Component({ selector: 'fixture-text', template: '' })
+class TextValue {
+  public readonly text = input.required<string>();
+}
+
+const columns = natTableColumns<Service>()([
+  { accessorKey: 'name', header: 'Service' },
+  { accessorKey: 'throughput', header: 'Throughput' },
+  { id: 'doubled', accessorFn: (service): number => service.throughput * 2, header: 'Doubled' }
+]);
+
+const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', header: 'Throughput' }];
+
+@Component({
+  selector: 'fixture-cell-template-host',
+  imports: [NatTable, NatTableCellTemplate, NumberCell, TextValue],
+  template: `
+    <nat-table [columns]="columns" [data]="rows" accessibleName="Services">
+      <ng-template [natTableCellOf]="columns" let-cell="cell" let-row="row" natTableCell="throughput">
+        <fixture-number-cell [cell]="cell" />
+        <fixture-text [text]="row.original.name" />
+      </ng-template>
+      <ng-template [natTableCellOf]="columns" let-cell="cell" natTableCell="doubled">
+        <fixture-number-cell [cell]="cell" />
+      </ng-template>
+      <ng-template [natTableCellOf]="columns" let-cell="cell" let-value natTableCell="name">
+        <fixture-text [text]="value" />
+        <!-- expect-error TS2322 -->
+        <fixture-number-cell [cell]="cell" />
+      </ng-template>
+      <ng-template [natTableCellOf]="columns" let-value natTableCell="throughput">
+        <!-- expect-error TS2322 -->
+        <fixture-text [text]="value" />
+      </ng-template>
+      <!-- expect-error TS2322 -->
+      <ng-template [natTableCellOf]="columns" natTableCell="nope">
+        <span>never rendered</span>
+      </ng-template>
+    </nat-table>
+    <nat-table [columns]="annotatedColumns" [data]="rows" accessibleName="Annotated services">
+      <ng-template [natTableCellOf]="annotatedColumns" let-cell="cell" natTableCell="throughput">
+        <!-- expect-error TS2322 -->
+        <fixture-number-cell [cell]="cell" />
+      </ng-template>
+    </nat-table>
+  `
+})
+export class CellTemplateHost {
+  protected readonly rows: Service[] = [];
+  protected readonly columns = columns;
+  protected readonly annotatedColumns = annotatedColumns;
+}

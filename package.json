@@ -14,6 +14,7 @@
     "test:mcp": "node --test tools/mcp-security.spec.mjs",
     "test:nightly-version": "node --test tools/set-nightly-version.spec.mjs",
     "test:migrations": "node --test libs/ng-advanced-table/migrations/tanstack-v9.spec.mjs",
+    "test:template-types": "node --test libs/ng-advanced-table/template-type-tests/cell-template.spec.mjs",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "lint:fix": "nx run-many -t lint --fix",
