@@ -25,7 +25,8 @@ Prefer a projected `natTableCell` template when the cell markup belongs to one s
 ```
 
 - Key the template by column id (`id`, or `accessorKey` when no `id` is set; dots become underscores, `owner.name` → `owner_name`).
-- The implicit value is `unknown`; bind typed inputs from `row.original`.
+- Bind `[natTableCellOf]="columns"` to type the context. Declare columns with `natTableColumns<Row>()([...])` to type `value`, `column`, and `cell` per column, so typed cell components bind without `$any` and unknown ids fail to compile.
+- With annotated `ColumnDef<Row>[]` arrays the value is `unknown`; bind typed inputs from `row.original` or switch to `natTableColumns`.
 - Keep accessor, sorting, filtering, export, and `meta` on the column definition; the template only replaces the cell content.
 - The template wins over the column's `cell`.
 - The same directive works in `<nat-table-static>` and `<nat-list>`; declare it inside each renderer.

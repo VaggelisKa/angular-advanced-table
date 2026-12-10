@@ -20,6 +20,8 @@ export type {
   NatTableRow
 } from './cell-template.type';
 
+export type { NatTableColumnId, NatTableColumnValue } from './cell-template-inference.type';
+
 export type { NatListItemTemplateContext } from './list-item-template.type';
 
 export type { NatTableCellTone, NatTableColumnMeta, NatTableColumnMoveDirection } from './column-meta.type';

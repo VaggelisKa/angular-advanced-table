@@ -177,7 +177,34 @@ import { NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 - A projected template wins over the column's `cell`. Remove the template and the column definition renders again, so a shared column file can keep a fallback.
 - The template replaces the cell content only. The cell element, alignment, tone, `cellMaxLines`, pinning, and row-activation attributes still come from the column definition and `meta`.
 - `<nat-table>`, `<nat-table-static>`, and `<nat-list>` all accept it. In a list the template renders as the field's value. Templates are projected per renderer, so a host that swaps renderers declares them inside each one.
-- `[natTableCellOf]="columns"` is a typing hint: it types `row` with your row type. `value` is the accessor value and stays `unknown`, so narrow or format it in the template.
+- `[natTableCellOf]="columns"` is a typing hint: it types `row` with your row type. With annotated column arrays (`ColumnDef<Position>[]`), `value`, `column`, and `cell` are typed `unknown`, because the annotation erases which column holds which value.
+
+### Typed cell values
+
+Declare the columns with `natTableColumns<Row>()` and `natTableCellOf` also types each template's value. `value`, `column`, and `cell` get that column's value type: the row field for an `accessorKey` (nested keys included), the return type for an `accessorFn`. A wrong binding, or an id that matches no column, then fails to compile.
+
+```ts
+import { natTableColumns } from 'ng-advanced-table';
+
+readonly columns = natTableColumns<Position>()([
+  { accessorKey: 'symbol', header: 'Symbol' },
+  { accessorKey: 'price', header: 'Price' },
+  { id: 'notional', accessorFn: (position) => position.price * position.quantity, header: 'Notional' },
+]);
+```
+
+```html
+<ng-template natTableCell="price" [natTableCellOf]="columns" let-cell="cell">
+  <!-- cell is NatTableCellRef<Position, number> -->
+  <app-amount-cell [cell]="cell" />
+</ng-template>
+```
+
+- The helper returns the array unchanged at runtime. It names the row type once and keeps each id literal, so `accessorFn` and `cell` callbacks are typed without annotations.
+- A value that cannot be inferred, such as a display column without an accessor, is `unknown`, never `any`.
+- Columns built with TanStack's `createColumnHelper` still type `row`, but their ids are not literal, so `value` and `cell` stay `unknown`.
+- Use the column id TanStack derives: `id`, else the `accessorKey` with dots as underscores (`risk.band` → `risk_band`), else a string `header`.
+- A dynamic `[natTableCell]="columnId"` needs a column id type (`NatTableColumnId<typeof columns>`) when the columns are typed this way.
 
 The template context:
 

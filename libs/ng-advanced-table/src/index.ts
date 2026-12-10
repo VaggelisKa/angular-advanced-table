@@ -67,3 +67,5 @@ export { NatTableResizeService } from './resize/table-resize.service';
 export { hasNatTableStateValueChanged } from './utils/table-state-value-equality.util';
 
 export { stripNatTableSubHeaderSorting } from './utils/sub-header.util';
+
+export { natTableColumns } from './utils/table-columns.util';

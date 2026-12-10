@@ -17,7 +17,11 @@ export type NatTableCellRef<TData extends RowData = RowData, TValue = unknown> =
 /** Renderer drawing a consumer template, for templates shared by `<nat-table>` and `<nat-list>`. */
 export type NatTableCellTemplateRenderer = 'table' | 'list';
 
-/** Context passed to `ng-template[natTableCell]`. */
+/**
+ * Context passed to `ng-template[natTableCell]`. `TValue` is the column's value type
+ * when `natTableCellOf` binds columns declared with `natTableColumns` (see
+ * `NatTableColumnValue`), otherwise `unknown`.
+ */
 export type NatTableCellTemplateContext<TData extends RowData = RowData, TValue = unknown> = {
   /** Alias for `value`, useful for `let-value` style template bindings. */
   readonly $implicit: TValue;
