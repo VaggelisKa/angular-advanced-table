@@ -36,22 +36,29 @@ export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTable
 });
 
 /**
- * The slices to emit for `next`: changed since the last report and, for a
- * controlled slice, also different from its current bound value, so a slice
- * the consumer already holds is never emitted or written back again.
+ * The slices to emit for `next`. An uncontrolled slice is emitted when it changed
+ * since the last report. A controlled slice is emitted when it differs from its
+ * current bound value and either changed since the last report or was committed
+ * again (`touched`), so a request the consumer did not accept is emitted again
+ * when repeated, while a slice the consumer already holds is never written back.
  */
 export const computeEmittedStateDiff = (
   prev: NatTableUserState,
   next: NatTableUserState,
-  controlled: Partial<NatTableUserState>
+  controlled: Partial<NatTableUserState>,
+  touched: ReadonlySet<keyof NatTableUserState> = new Set()
 ): NatTableStateDiff => {
   const sincePrevious = computeNatTableStateDiff(prev, next);
   const fromBound = computeNatTableStateDiff({ ...next, ...controlled }, next);
 
   return Object.fromEntries(
-    (Object.keys(sincePrevious) as (keyof NatTableStateDiff)[]).map((flag) => [
-      flag,
-      sincePrevious[flag] && (fromBound[flag] || controlled[flag.replace(/Changed$/, '') as keyof NatTableUserState] === undefined)
-    ])
+    (Object.keys(sincePrevious) as (keyof NatTableStateDiff)[]).map((flag) => {
+      const key = flag.replace(/Changed$/, '') as keyof NatTableUserState;
+
+      return [
+        flag,
+        controlled[key] === undefined ? sincePrevious[flag] : fromBound[flag] && (sincePrevious[flag] || touched.has(key))
+      ];
+    })
   ) as NatTableStateDiff;
 };

@@ -15,6 +15,8 @@ import { normalizeSortingState } from '../utils/sorting.util';
 import { mergeUncontrolledState, resolveControlledState, resolveSeedState } from '../utils/state-seed.util';
 import { hasConfigValueChanged, isManualMode } from '../utils/surface-config.util';
 
+const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
+
 /**
  * The per-surface state manager. Owns the one copy of the table view state
  * that every renderer under the surface reads and writes, plus the surface
@@ -95,6 +97,7 @@ export class NatTableService<TData extends RowData = RowData> {
   private readonly lastCommit = signal<NatTableUserState | null>(null);
   /** The controlled state when `lastCommit` was reported. */
   private reportBase: Partial<NatTableUserState> = {};
+  private touchedKeys: ReadonlySet<keyof NatTableUserState> = new Set();
 
   /**
    * The single source of table view state: each slice comes from the
@@ -112,6 +115,16 @@ export class NatTableService<TData extends RowData = RowData> {
    * controlled slices. The initiator diffs it to emit one output per changed slice.
    */
   public readonly stateChanges = this.lastCommit.asReadonly();
+
+  /**
+   * The slices the latest `stateChanges` value was committed for; empty for the seed report.
+   * Lets the initiator emit a repeated request for a controlled slice the consumer did not accept.
+   *
+   * @internal Initiator-only.
+   */
+  public get stateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
+    return this.touchedKeys;
+  }
 
   // ─── Active controller and companion registrations ───
 
@@ -187,7 +200,7 @@ export class NatTableService<TData extends RowData = RowData> {
     // Controlled slices are owned at their bound value, so releasing one keeps it.
     this.ownedState.set(resolveControlledState(untracked(this.controlledState), normalized));
     this.seeded.set(true);
-    this.report(report ? report() : untracked(this.state));
+    this.report(report ? report() : untracked(this.state), []);
 
     return true;
   }
@@ -211,12 +224,16 @@ export class NatTableService<TData extends RowData = RowData> {
       const controlled = this.controlledState();
 
       this.ownedState.update((owned) => mergeUncontrolledState(owned, stored, controlled));
-      this.report(touched ? resolveReportedState(next, touched, this.lastCommit(), this.reportBase, controlled) : next);
+      this.report(
+        touched ? resolveReportedState(next, touched, this.lastCommit(), this.reportBase, controlled) : next,
+        touched ? USER_STATE_KEYS.filter((key) => touched[key] !== undefined) : USER_STATE_KEYS
+      );
     });
   }
 
-  private report(state: NatTableUserState): void {
+  private report(state: NatTableUserState, touched: readonly (keyof NatTableUserState)[]): void {
     this.reportBase = untracked(this.controlledState);
+    this.touchedKeys = new Set(touched);
     this.lastCommit.set(state);
   }
 

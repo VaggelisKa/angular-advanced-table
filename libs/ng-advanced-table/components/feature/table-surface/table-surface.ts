@@ -109,7 +109,7 @@ export class NatTableSurface {
 
   private readonly natTableService = inject(NatTableService);
 
-  /** Last state seen from the service, with controlled slices at their bound value; `null` until the first (seed) report. */
+  /** Last state seen from the service; `null` until the first (seed) report, which only sets the baseline. */
   private previousTableState: NatTableUserState | null = null;
 
   private readonly querySlices = createControlledSlices(
@@ -160,13 +160,10 @@ export class NatTableSurface {
   /** Diff incoming table state against the previous and emit each changed slice. */
   private emitStateSliceChanges(nextState: NatTableUserState): void {
     const prev = this.previousTableState ?? nextState;
-    const controlled = untracked(this.controlledState);
 
-    // A controlled slice's baseline is its bound value, not the proposal: a proposal the
-    // consumer rejects (one-way binding) is emitted again when the user requests it again.
-    this.previousTableState = { ...nextState, ...controlled };
+    this.previousTableState = nextState;
 
-    const diff = computeEmittedStateDiff(prev, nextState, controlled);
+    const diff = computeEmittedStateDiff(prev, nextState, untracked(this.controlledState), this.natTableService.stateChangeSlices);
 
     const changedKeys = new Set(
       [...NAT_TABLE_QUERY_STATE_KEYS, ...NAT_TABLE_VIEW_STATE_KEYS].filter((key) => diff[`${key}Changed` as keyof NatTableStateDiff])
