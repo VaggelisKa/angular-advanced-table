@@ -72,11 +72,19 @@ To change a single field, keep the built-in item and use a `natTableCell` templa
 
 ## Shared State And Companion Controls
 
-`NatList` implements `NatTableUiController`, so surface-bound companion controls resolve it exactly as they resolve a table: `nat-table-pagination` pages it, `nat-table-column-visibility` toggles fields, and consumer search registered through `NatTableService` filters it. Programmatic state flows through the same two-way `state` binding or `patchState`:
+`NatList` implements `NatTableUiController`, so surface-bound companion controls resolve it exactly as they resolve a table: `nat-table-pagination` pages it, `nat-table-column-visibility` toggles fields, and consumer search registered through `NatTableService` filters it. Programmatic state flows through the same surface bindings or `patchState`: sorting, filters, and pagination through `[(query)]`, and visibility, order, pinning, sizing, and selection through `[(state)]` (see State).
+
+```html
+<nat-table-surface [(query)]="query">
+  <nat-list [data]="orders()" [columns]="columns" accessibleName="Orders" />
+</nat-table-surface>
+```
 
 ```ts
+readonly query = signal<Partial<NatTableQueryState>>({});
+
 protected sortByTotal(): void {
-  this.state.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
+  this.query.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
 }
 ```
 
