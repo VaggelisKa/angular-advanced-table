@@ -2,12 +2,10 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { ColumnDef, ColumnDefBase } from '../common/table-features.type';
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- columns of mixed value types, as in TanStack's `ColumnDef<TData, any>`. */
 /** `ColumnDefBase` carries the row type for `[natTableCellOf]` without widening the literal ids. */
-type NatTableColumnsDeclarer<TData extends RowData> = <const TColumns extends readonly ColumnDef<TData, any>[]>(
+type NatTableColumnsDeclarer<TData extends RowData> = <const TColumns extends readonly ColumnDef<TData, unknown>[]>(
   columns: TColumns
-) => TColumns & readonly ColumnDefBase<TData, any>[];
-/* eslint-enable @typescript-eslint/no-explicit-any */
+) => TColumns & readonly ColumnDefBase<TData, unknown>[];
 
 /**
  * Declares column definitions for the row type `TData` while keeping each

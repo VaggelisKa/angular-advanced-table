@@ -4,8 +4,10 @@
 // line must compile. Never imported or built.
 import { Component, input } from '@angular/core';
 
+import { createColumnHelper } from '@tanstack/angular-table';
+
 import { NatTable, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
-import type { ColumnDef, NatTableCellRef } from 'ng-advanced-table';
+import type { ColumnDef, NatTableCellRef, NatTableFeatures } from 'ng-advanced-table';
 
 type Service = {
   readonly id: string;
@@ -27,6 +29,12 @@ const columns = natTableColumns<Service>()([
   { accessorKey: 'name', header: 'Service' },
   { accessorKey: 'throughput', header: 'Throughput' },
   { id: 'doubled', accessorFn: (service): number => service.throughput * 2, header: 'Doubled' }
+]);
+
+const helper = createColumnHelper<NatTableFeatures, Service>();
+const tanStackColumns = helper.columns([
+  helper.accessor('name', { header: 'Service' }),
+  helper.accessor('throughput', { header: 'Throughput' })
 ]);
 
 const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', header: 'Throughput' }];
@@ -57,6 +65,11 @@ const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', hea
         <span>never rendered</span>
       </ng-template>
     </nat-table>
+    <nat-table [columns]="tanStackColumns" [data]="rows" accessibleName="TanStack services">
+      <ng-template [natTableCellOf]="tanStackColumns" let-row="row" natTableCell="throughput">
+        <fixture-text [text]="row.original.name" />
+      </ng-template>
+    </nat-table>
     <nat-table [columns]="annotatedColumns" [data]="rows" accessibleName="Annotated services">
       <ng-template [natTableCellOf]="annotatedColumns" let-cell="cell" natTableCell="throughput">
         <!-- expect-error TS2322 -->
@@ -69,4 +82,5 @@ export class CellTemplateHost {
   protected readonly rows: Service[] = [];
   protected readonly columns = columns;
   protected readonly annotatedColumns = annotatedColumns;
+  protected readonly tanStackColumns = tanStackColumns;
 }

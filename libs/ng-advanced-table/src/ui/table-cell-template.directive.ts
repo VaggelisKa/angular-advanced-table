@@ -24,22 +24,19 @@ import type { ColumnDef } from '../common/table-features.type';
 })
 export class NatTableCellTemplate<
   TData extends RowData = RowData,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- columns of mixed value types, as in TanStack.
-  TColumns extends readonly ColumnDef<TData, any>[] = readonly ColumnDef<TData, any>[],
+  TColumns extends readonly ColumnDef<TData, unknown>[] = readonly ColumnDef<TData, unknown>[],
   TId extends NatTableColumnId<TColumns> = NatTableColumnId<TColumns>
 > {
   /** Id of the column whose body cells this template renders. */
   public readonly columnId = input.required<TId>({ alias: 'natTableCell' });
   /** Typing hint only: the column definitions the template's context is typed from. Never read at runtime. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see the class type parameters.
-  public readonly natTableCellOf = input<TColumns & readonly ColumnDef<TData, any>[]>();
+  public readonly natTableCellOf = input<TColumns & readonly ColumnDef<TData, unknown>[]>();
 
   public readonly templateRef = inject(TemplateRef<NatTableCellTemplateContext<TData, NatTableColumnValue<TData, TColumns, TId>>>);
 
   public static ngTemplateContextGuard<
     TData extends RowData,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see the class type parameters.
-    TColumns extends readonly ColumnDef<TData, any>[],
+    TColumns extends readonly ColumnDef<TData, unknown>[],
     TId extends NatTableColumnId<TColumns>
   >(
     _directive: NatTableCellTemplate<TData, TColumns, TId>,
