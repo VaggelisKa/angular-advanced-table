@@ -194,6 +194,22 @@ describe('FEATURE: surface bound state round trip', () => {
         expect(host.grid().table.atoms.sorting.get()).toStrictEqual([{ id: 'name', desc: true }]);
       });
     });
+
+    describe('WHEN: the user requests the same rejected sort again', () => {
+      it('THEN: it emits the proposal again', async () => {
+        const fixture = TestBed.createComponent(OneWayQueryHost);
+        const host = fixture.componentInstance;
+
+        await fixture.whenStable();
+        host.grid().patchState({ sorting: [{ id: 'id', desc: false }] });
+        await fixture.whenStable();
+        host.grid().patchState({ sorting: [{ id: 'id', desc: false }] });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([[{ id: 'id', desc: false }], [{ id: 'id', desc: false }]]);
+        expect(host.grid().table.atoms.sorting.get()).toStrictEqual([{ id: 'name', desc: true }]);
+      });
+    });
   });
 
   describe('GIVEN: a surface whose state binding controls a two-row selection shared by a multiple-select table and a single-select list', () => {
