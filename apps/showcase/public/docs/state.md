@@ -76,7 +76,7 @@ export class PositionsTable {
 </nat-table-surface>
 ```
 
-This keeps sorting controlled and leaves filters, pagination, pinning, sizing, order, visibility, and selection internal.
+This keeps sorting controlled and leaves filters, pagination, pinning, sizing, order, visibility, and selection internal. With a one-way `[query]` binding the table stays on the value you bind: a sort the user requests is only a proposal in `sortingChange`, and it applies once you bind it. Ignore the output to reject it.
 
 ## Own Multiple Slices
 
@@ -103,7 +103,7 @@ readonly view = signal<Partial<NatTableViewState>>({
 
 The surface writes each half back only when one of that half's slices changed, and keeps your current value for every slice in it that did not change: `(queryChange)` carries only query slices and `(stateChange)` only view slices. Granular outputs (`sortingChange`, `paginationChange`, `columnVisibilityChange`, ...) are still available when you control known slices one way.
 
-Only the slices you set yourself are controlled. The value the surface writes back does not turn the other slices into controlled ones, and neither does spreading it to change one slice (`query.update((query) => ({ ...query, sorting }))`): only `sorting` becomes controlled, while the slices carried over unchanged keep following the table. Release one slice by spreading it to `undefined` (`query.update((query) => ({ ...query, sorting: undefined }))`); the other slices keep their status. A new object that is not a spread of the written-back value controls every slice it defines, so `query.set({})` releases them all.
+Only the slices you set yourself are controlled. The value the surface writes back does not turn the other slices into controlled ones, and neither does spreading it to change one slice (`query.update((query) => ({ ...query, sorting }))`): only `sorting` becomes controlled, while the slices carried over unchanged keep following the table. Release one slice by spreading it to `undefined` (`query.update((query) => ({ ...query, sorting: undefined }))`); the other slices keep their status. A new object that is not a spread of the written-back value controls every slice it defines, so `query.set({})` releases them all. A released slice keeps its last controlled value and follows the table from there.
 
 ## Snapshots
 

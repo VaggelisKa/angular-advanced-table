@@ -303,7 +303,7 @@ describe('FEATURE: NatTableService', () => {
         service.configure({ state: { globalFilter: 'bound' } });
         service.seedState();
 
-        expect(service.stateChanges()).toBeNull();
+        expect(service.stateChanges()?.globalFilter).toBe('bound');
 
         service.commitState({ ...service.state(), globalFilter: 'proposed', pagination: { pageIndex: 3, pageSize: 10 } });
 
@@ -321,22 +321,6 @@ describe('FEATURE: NatTableService', () => {
 
         expect(service.stateChanges()?.columnOrder).toStrictEqual(['a', 'b']);
         expect(service.state().columnOrder).toStrictEqual([]);
-      });
-    });
-
-    describe('WHEN: the binding stops controlling a slice', () => {
-      it('THEN: it falls back to the state the service owns for that slice', () => {
-        const service = createService();
-
-        service.seedState();
-        service.commitState({ ...service.state(), globalFilter: 'owned' });
-        service.configure({ state: { globalFilter: 'bound' } });
-
-        expect(service.state().globalFilter).toBe('bound');
-
-        service.configure({ state: {} });
-
-        expect(service.state().globalFilter).toBe('owned');
       });
     });
   });

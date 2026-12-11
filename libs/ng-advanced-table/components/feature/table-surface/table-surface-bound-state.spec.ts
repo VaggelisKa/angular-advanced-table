@@ -40,6 +40,23 @@ class BoundQueryHost {
 }
 
 @Component({
+  selector: 'nat-one-way-query-host',
+  imports: [NatTable, NatTableSurface],
+  template: `
+    <nat-table-surface [enableSorting]="true" [query]="query" (sortingChange)="proposals.push($event)">
+      <nat-table [columns]="columns" [data]="rows" accessibleName="One-way table" />
+    </nat-table-surface>
+  `
+})
+class OneWayQueryHost {
+  protected readonly rows = rows;
+  protected readonly columns = columns;
+  public readonly query: Partial<NatTableQueryState> = { sorting: [{ id: 'name', desc: true }] };
+  public readonly proposals: unknown[] = [];
+  public readonly grid = viewChild.required(NatTable);
+}
+
+@Component({
   selector: 'nat-bound-selection-host',
   imports: [NatList, NatTable, NatTableSurface],
   template: `
@@ -159,6 +176,22 @@ describe('FEATURE: surface bound state round trip', () => {
         await fixture.whenStable();
 
         expect(host.grid().table.atoms.pagination.get()).toStrictEqual({ pageIndex: 1, pageSize: 1 });
+      });
+    });
+  });
+
+  describe('GIVEN: a surface whose one-way query binding controls sorting', () => {
+    describe('WHEN: the user requests another sort and the consumer ignores it', () => {
+      it('THEN: it emits the proposal and keeps the table on the bound sort', async () => {
+        const fixture = TestBed.createComponent(OneWayQueryHost);
+        const host = fixture.componentInstance;
+
+        await fixture.whenStable();
+        host.grid().patchState({ sorting: [{ id: 'id', desc: false }] });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([[{ id: 'id', desc: false }]]);
+        expect(host.grid().table.atoms.sorting.get()).toStrictEqual([{ id: 'name', desc: true }]);
       });
     });
   });

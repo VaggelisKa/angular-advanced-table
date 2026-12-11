@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
 import type { Signal } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -81,7 +81,16 @@ export class NatTableService<TData extends RowData = RowData> {
 
   // ─── View state ───
 
-  private readonly ownedState = signal<NatTableUserState>(DEFAULT_TABLE_STATE);
+  /**
+   * The state this service owns. It also takes in every controlled value as it
+   * changes, so a slice the consumer releases keeps its last controlled value
+   * instead of the one owned before control started.
+   */
+  private readonly ownedState = linkedSignal<Partial<NatTableUserState>, NatTableUserState>({
+    source: () => this.controlledState(),
+    computation: (controlled, previous) => resolveControlledState(controlled, previous?.value ?? DEFAULT_TABLE_STATE)
+  });
+
   private readonly seeded = signal(false);
   private readonly lastCommit = signal<NatTableUserState | null>(null);
   /** The controlled state when `lastCommit` was reported. */
@@ -173,10 +182,12 @@ export class NatTableService<TData extends RowData = RowData> {
     }
 
     const seed = resolveSeedState(this.initialState(), DEFAULT_TABLE_STATE);
+    const normalized = { ...seed, sorting: normalizeSortingState(seed.sorting, this.enableMultiSort()) };
 
-    this.ownedState.set({ ...seed, sorting: normalizeSortingState(seed.sorting, this.enableMultiSort()) });
+    // Controlled slices are owned at their bound value, so releasing one keeps it.
+    this.ownedState.set(resolveControlledState(untracked(this.controlledState), normalized));
     this.seeded.set(true);
-    this.report(report?.() ?? null);
+    this.report(report ? report() : untracked(this.state));
 
     return true;
   }
@@ -195,14 +206,17 @@ export class NatTableService<TData extends RowData = RowData> {
     stored: NatTableUserState = next,
     touched?: Partial<Record<keyof NatTableUserState, unknown>>
   ): void {
-    const controlled = this.controlledState();
+    // Untracked: a commit made from an effect must not make that effect depend on the state it writes.
+    untracked(() => {
+      const controlled = this.controlledState();
 
-    this.ownedState.update((owned) => mergeUncontrolledState(owned, stored, controlled));
-    this.report(touched ? resolveReportedState(next, touched, this.lastCommit(), this.reportBase, controlled) : next);
+      this.ownedState.update((owned) => mergeUncontrolledState(owned, stored, controlled));
+      this.report(touched ? resolveReportedState(next, touched, this.lastCommit(), this.reportBase, controlled) : next);
+    });
   }
 
-  private report(state: NatTableUserState | null): void {
-    this.reportBase = this.controlledState();
+  private report(state: NatTableUserState): void {
+    this.reportBase = untracked(this.controlledState);
     this.lastCommit.set(state);
   }
 
