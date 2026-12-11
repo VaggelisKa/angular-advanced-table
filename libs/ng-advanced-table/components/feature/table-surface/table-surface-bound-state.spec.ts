@@ -141,6 +141,26 @@ describe('FEATURE: surface bound state round trip', () => {
         expect(host.grid().table.atoms.sorting.get()).toStrictEqual([{ id: 'id', desc: false }]);
       });
     });
+    describe('WHEN: the consumer releases sorting by spreading it to undefined, the user pages, and the consumer clears the query', () => {
+      it('THEN: it keeps the page the user moved to', async () => {
+        const fixture = TestBed.createComponent(BoundQueryHost);
+        const host = fixture.componentInstance;
+
+        await fixture.whenStable();
+        host.grid().patchState({ pagination: { pageIndex: 0, pageSize: 1 } });
+        await fixture.whenStable();
+
+        host.query.update((query) => ({ ...query, sorting: undefined }));
+        await fixture.whenStable();
+        host.grid().patchState({ pagination: { pageIndex: 1, pageSize: 1 } });
+        await fixture.whenStable();
+
+        host.query.set({});
+        await fixture.whenStable();
+
+        expect(host.grid().table.atoms.pagination.get()).toStrictEqual({ pageIndex: 1, pageSize: 1 });
+      });
+    });
   });
 
   describe('GIVEN: a surface whose state binding controls a two-row selection shared by a multiple-select table and a single-select list', () => {

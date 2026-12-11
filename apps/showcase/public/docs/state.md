@@ -103,7 +103,7 @@ readonly view = signal<Partial<NatTableViewState>>({
 
 The surface writes each half back only when one of that half's slices changed, and keeps your current value for every slice in it that did not change: `(queryChange)` carries only query slices and `(stateChange)` only view slices. Granular outputs (`sortingChange`, `paginationChange`, `columnVisibilityChange`, ...) are still available when you control known slices one way.
 
-Only the slices you set yourself are controlled. The value the surface writes back does not turn the other slices into controlled ones, and neither does spreading it to change one slice (`query.update((query) => ({ ...query, sorting }))`): only `sorting` becomes controlled, while the slices carried over unchanged keep following the table. Set a new object without a slice to release control of it; a new object that is not a spread of the written-back value controls every slice it has.
+Only the slices you set yourself are controlled. The value the surface writes back does not turn the other slices into controlled ones, and neither does spreading it to change one slice (`query.update((query) => ({ ...query, sorting }))`): only `sorting` becomes controlled, while the slices carried over unchanged keep following the table. Release one slice by spreading it to `undefined` (`query.update((query) => ({ ...query, sorting: undefined }))`); the other slices keep their status. A new object that is not a spread of the written-back value controls every slice it defines, so `query.set({})` releases them all.
 
 ## Snapshots
 
