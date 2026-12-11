@@ -1,4 +1,4 @@
-import { Component, booleanAttribute, computed, effect, inject, input, model, output, untracked } from '@angular/core';
+import { Component, booleanAttribute, computed, effect, inject, input, output, untracked } from '@angular/core';
 
 import type {
   ColumnFiltersState,
@@ -40,14 +40,22 @@ export class NatTableSurface {
   /**
    * Two-way bindable query slices: `sorting`, `globalFilter`, `columnFilters`,
    * and `pagination`. A slice you set is controlled; the others follow the table.
+   * With a one-way `[query]` binding, a controlled slice changes only when you
+   * bind a new value, so you can reject a proposal from `queryChange`.
    */
-  public readonly query = model<Partial<NatTableQueryState>>({});
+  // eslint-disable-next-line @angular-eslint/prefer-signal-model -- a model writes its own value on emit, so a one-way binding could not reject a proposal.
+  public readonly query = input<Partial<NatTableQueryState>>({});
+  /** The committed query slices, for `[(query)]`. */
+  public readonly queryChange = output<Partial<NatTableQueryState>>();
   /**
    * Two-way bindable view slices: `columnVisibility`, `columnOrder`,
    * `columnPinning`, `columnSizing`, and `rowSelection`. A slice you set is
    * controlled; the others follow the table.
    */
-  public readonly state = model<Partial<NatTableViewState>>({});
+  // eslint-disable-next-line @angular-eslint/prefer-signal-model -- see `query`.
+  public readonly state = input<Partial<NatTableViewState>>({});
+  /** The committed view slices, for `[(state)]`. */
+  public readonly stateChange = output<Partial<NatTableViewState>>();
   /** One-time seed for any slice, query or view. */
   public readonly initialState = input<Partial<NatTableUserState>>({});
   /** Operation mode: 'auto' (client-side) or 'manual' (server-side/external), or custom per-slice configuration. */
@@ -104,8 +112,13 @@ export class NatTableSurface {
   /** Last state seen from the service; `null` until the first (seed) report, which only sets the baseline. */
   private previousTableState: NatTableUserState | null = null;
 
-  private readonly querySlices = createControlledSlices(this.query, NAT_TABLE_QUERY_STATE_KEYS);
-  private readonly viewSlices = createControlledSlices(this.state, NAT_TABLE_VIEW_STATE_KEYS);
+  private readonly querySlices = createControlledSlices(
+    this.query,
+    (query) => this.queryChange.emit(query),
+    NAT_TABLE_QUERY_STATE_KEYS
+  );
+
+  private readonly viewSlices = createControlledSlices(this.state, (state) => this.stateChange.emit(state), NAT_TABLE_VIEW_STATE_KEYS);
 
   /** The consumer-controlled slices of both halves, with their latest values. */
   private readonly controlledState = computed(() => ({ ...this.querySlices.controlled(), ...this.viewSlices.controlled() }), {

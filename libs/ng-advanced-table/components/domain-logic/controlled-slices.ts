@@ -1,5 +1,5 @@
-import type { WritableSignal } from '@angular/core';
-import { computed, linkedSignal } from '@angular/core';
+import type { Signal } from '@angular/core';
+import { computed, linkedSignal, untracked } from '@angular/core';
 
 import type { NatTableUserState } from 'ng-advanced-table';
 
@@ -12,13 +12,19 @@ import { getControlledStateKeys, hasSameControlledState, pickControlledState } f
  * derived from the echo (`{ ...query, sorting }`) for the slices it carries
  * over unchanged, so writing the half back never turns every slice into a
  * controlled one.
+ *
+ * The echo goes out through `emit` (the `queryChange`/`stateChange` output)
+ * and never writes `source`: a two-way binding writes it back, while a one-way
+ * binding keeps its value, so a consumer that does not accept a proposal keeps
+ * the table on its controlled value.
  */
 export const createControlledSlices = <K extends keyof NatTableUserState>(
-  source: WritableSignal<Partial<Pick<NatTableUserState, K>>>,
+  source: Signal<Partial<Pick<NatTableUserState, K>>>,
+  emit: (value: Partial<Pick<NatTableUserState, K>>) => void,
   keys: readonly K[]
 ): NatTableControlledSlices => {
   let echoed: Partial<NatTableUserState> | null = null;
-  const value = source as WritableSignal<Partial<NatTableUserState>>;
+  const value = source as Signal<Partial<NatTableUserState>>;
   const ownKeys: readonly (keyof NatTableUserState)[] = keys;
 
   const controlledKeys = linkedSignal<Partial<NatTableUserState>, readonly (keyof NatTableUserState)[]>({
@@ -38,12 +44,12 @@ export const createControlledSlices = <K extends keyof NatTableUserState>(
 
       // Changed slices come from the commit; the others keep the consumer's current value
       // when it has one, so the echo never writes back a value older than the binding.
-      const current = value();
+      const current = untracked(value);
 
       echoed = Object.fromEntries(
         ownKeys.map((key) => [key, changed.has(key) || current[key] === undefined ? next[key] : current[key]])
       );
-      value.set(echoed);
+      emit(echoed as Partial<Pick<NatTableUserState, K>>);
     }
   };
 };
