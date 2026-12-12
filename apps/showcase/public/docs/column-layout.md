@@ -75,6 +75,6 @@ Keyboard mappings for the range input are in [Accessibility](/docs/accessibility
 
 Set the `direction` input on `NatTableSurface` to lay the table out right to left. Without it the table uses the inherited CDK `Directionality`, then `ltr`. Column alignment follows the direction, so `end`-aligned columns sit on the left in RTL, and state rows and sub-header labels stay clamped to the start edge while the table scrolls horizontally. Drag reordering and column resizing (pointer and keyboard) mirror with it as well.
 
-## Sticky header
+## Sticky table header
 
 Use a sticky header when the table has enough rows that users lose column context while scrolling. Keep the vertical region height intentional so the sticky behavior is visible and predictable.
