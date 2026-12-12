@@ -1,6 +1,6 @@
 `NatTable` owns how loading, empty, and error states appear inside the table body. Your app owns data fetching, retry handling, request cancellation, error classification, and Manual Data Handling.
 
-## State Model
+## State model
 
 Use `dataStatus` to tell the table whether rows are loading, errored, or available.
 
@@ -14,7 +14,7 @@ Use `dataStatus` to tell the table whether rows are loading, errored, or availab
 
 The default status is `'success'`.
 
-## Basic Fetching
+## Basic fetching
 
 Keep request state in the consuming component and pass it to the table.
 
@@ -79,9 +79,9 @@ export class PositionsTable {
 
 Focusable controls inside state templates are managed by the table. Use normal buttons, links, and inputs.
 
-State template content is placed in a centered flex column that fills the visible table width, so projected rich content (illustrations, custom elements, block/flex layouts) lays out with a resolvable width — no consumer CSS gymnastics required. Reserve vertical space with `--nat-table-state-min-height` (defaults to `--nat-table-min-height`, else `0`) so the state row does not collapse when the table has no data.
+State template content is placed in a centered flex column that fills the visible table width, so projected rich content (illustrations, custom elements, block or flex layouts) lays out with a resolvable width. Reserve vertical space with `--nat-table-state-min-height` (defaults to `--nat-table-min-height`, else `0`) so the state row does not collapse when the table has no data.
 
-## Background Refresh
+## Background refresh
 
 When refreshing existing data, keep the rows visible and set `dataStatus="loading"`.
 
@@ -102,9 +102,9 @@ refresh(): void {
 }
 ```
 
-If `rows()` still contains data while the status is loading, the table keeps the data rows visible and marks the grid busy. This avoids a disruptive empty loading row for background refreshes.
+If `rows()` still contains data while the status is loading, the table keeps the data rows visible and marks the grid busy. This avoids an empty loading row for background refreshes.
 
-## Empty State
+## Empty state
 
 An empty row is derived from `dataStatus="success"` plus no visible rows. Use the `filtered` template context to distinguish "no data" from "filters removed all rows".
 
@@ -120,7 +120,7 @@ An empty row is derived from `dataStatus="success"` plus no visible rows. Use th
 </ng-template>
 ```
 
-## Error State
+## Error state
 
 Pass the raw error through `[error]` only if the template or logging flow needs it. The visible message should be product copy, not raw exception text.
 
@@ -144,104 +144,13 @@ protected formatError(error: unknown): string {
 
 Keep retry and error classification in the container. The table should not know about HTTP status codes, permissions, or business-specific recovery flows.
 
-## Manual Data Handling
+## Manual data handling
 
-Use manual modes when your app owns pagination, sorting, or filtering outside the table. The surface emits state; your component prepares rows and passes back the current page or row set.
+Use manual modes when your app owns pagination, sorting, or filtering outside the table. The surface emits state. Your component prepares rows and passes back the current page or row set. The `mode` input, mixed auto/manual slices, and a full fetch example are in [Manual data handling](/docs/state#manual-data-handling).
 
-```html
-<nat-table-surface
-  [mode]="{ pagination: 'manual', sorting: 'manual', filtering: 'manual' }"
-  [manualPageCount]="pageCount()"
-  [state]="tableState()"
-  (stateChange)="onTableStateChange($event)">
-  <nat-table-toolbar accessibleName="Positions toolbar">
-    <app-table-search label="Search positions" />
-    <button type="button" natToolbarItem (click)="reload()">Refresh</button>
-  </nat-table-toolbar>
+Pair that pipeline with `dataStatus` so loading, empty, and error still render as table body rows. Cancel or ignore stale requests when a newer table state arrives. Keep that policy in the container or data service.
 
-  <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-
-  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Manual positions">
-    <ng-template natTableLoading>Loading positions</ng-template>
-    <ng-template natTableEmpty>No positions match the current request</ng-template>
-    <ng-template natTableError>Positions could not be loaded</ng-template>
-  </nat-table>
-</nat-table-surface>
-```
-
-```ts
-protected onTableStateChange(state: Partial<NatTableUserState>): void {
-  this.tableState.set(state);
-  this.loadServerRows(state);
-}
-
-private loadServerRows(state: Partial<NatTableUserState>): void {
-  this.status.set(NAT_TABLE_DATA_STATUS.loading);
-  this.error.set(null);
-  const pagination = state.pagination ?? { pageIndex: 0, pageSize: 25 };
-
-  this.positionsApi
-    .list({
-      pageIndex: pagination.pageIndex,
-      pageSize: pagination.pageSize,
-      sorting: state.sorting ?? [],
-      globalFilter: state.globalFilter ?? '',
-      columnFilters: state.columnFilters ?? [],
-    })
-    .subscribe({
-      next: (result) => {
-        this.rows.set(result.rows);
-        this.pageCount.set(result.pageCount);
-        this.status.set(NAT_TABLE_DATA_STATUS.success);
-      },
-      error: (error: unknown) => {
-        this.error.set(error);
-        this.status.set(NAT_TABLE_DATA_STATUS.error);
-      },
-    });
-}
-```
-
-For production request flows, cancel or ignore stale requests when a newer table state arrives. Keep that policy in the container or data service.
-
-## Custom Filter Functions
-
-For client-side tables, define column filter functions on the relevant columns and update `columnFilters` from app-owned controls.
-
-```ts
-import type { ColumnDef, FilterFn } from 'ng-advanced-table';
-
-const statusFilter: FilterFn<PositionRow> = (row, columnId, filterValue) => {
-  const selected = (filterValue ?? []) as PositionStatus[];
-
-  if (!selected.length) {
-    return true;
-  }
-
-  return selected.includes(row.getValue(columnId) as PositionStatus);
-};
-
-readonly columns: ColumnDef<PositionRow>[] = [
-  {
-    accessorKey: 'status',
-    header: 'Status',
-    filterFn: statusFilter,
-    meta: { label: 'Status' },
-  },
-];
-```
-
-```ts
-protected updateStatusFilter(statuses: readonly PositionStatus[]): void {
-  this.tableState.update((state) => ({
-    ...state,
-    columnFilters: upsertColumnFilter(state.columnFilters ?? [], 'status', statuses),
-    pagination: { ...(state.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
-  }));
-}
-```
-
-## Practical Rules
+## Practical rules
 
 - Keep `dataStatus` as the table-owned switch for body state rows.
 - Keep fetching, retries, stale request handling, and error classification outside the table.

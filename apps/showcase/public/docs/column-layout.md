@@ -1,14 +1,16 @@
-## Layout Responsibilities
+Column layout covers how columns present at runtime: pinning, ordering, sizing, visibility, and sticky headers. Keep column meaning and cell rendering in [Columns](/docs/columns). Use this topic for presentation state.
 
-Column layout covers how columns present at runtime: pinning, ordering, sizing, visibility, and sticky headers. Keep column meaning and cell rendering in the Columns topic; use this topic for presentation state.
+## Layout responsibilities
 
-## Pinning And Visibility
+Pinning, order, sizing, and visibility are state slices. App-owned controls and companion controls should patch the same table state.
 
-Pinning keeps important columns at a scroll boundary. Visibility lets users remove columns that are not useful for the current task. Both are state slices, so app-owned controls and companion controls should patch the same table state.
+## Pinning and visibility
 
-Pin controls are disabled by default; set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`.
+Pinning keeps important columns at a scroll boundary. Visibility lets users remove columns that are not useful for the current task.
 
-Pinned boundaries use a one-pixel divider by default. A divider shadow is opt-in: set one shared shadow-color token on a wrapper when the table needs stronger separation during horizontal scrolling. The library renders it as a single soft shadow that fades off the pinned edge, mirrors the direction per zone, and applies it only to the outermost visible cell in each pinned zone.
+Pin controls are disabled by default. Set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`.
+
+Pinned boundaries use a one-pixel divider by default. A divider shadow is opt-in. Set one shared shadow-color token on a wrapper when the table needs stronger separation during horizontal scrolling. The library renders it as a single soft shadow that fades off the pinned edge, mirrors the direction per zone, and applies it only to the outermost visible cell in each pinned zone.
 
 ```css
 .positions-table {
@@ -18,7 +20,7 @@ Pinned boundaries use a one-pixel divider by default. A divider shadow is opt-in
 
 The shadow supplements the existing divider. Leave the token unset or set it to `transparent` to disable the shadow. The stock theme does not enable divider shadows.
 
-To make the fade softer or more pronounced, set the shared `--nat-table-pinned-edge-shadow-size` token. It scales the fade for both pinned zones while keeping the one-pixel divider, and the library still mirrors the direction per zone — the left zone fades rightward and the right zone leftward onto the scrollable content — so you never author a side-specific offset.
+To make the fade softer or more pronounced, set the shared `--nat-table-pinned-edge-shadow-size` token. It scales the fade for both pinned zones while keeping the one-pixel divider. The library still mirrors the direction per zone. The left zone fades rightward and the right zone leftward onto the scrollable content, so you never author a side-specific offset.
 
 ```css
 .positions-table {
@@ -27,9 +29,11 @@ To make the fade softer or more pronounced, set the shared `--nat-table-pinned-e
 }
 ```
 
-## Reordering And Resizing
+## Reordering and resizing
 
-Reordering changes the rendered column order. It is disabled by default; set `[enableReordering]="true"` on the surface to enable drag/drop, header move menus, and keyboard column moves for every column, then opt one out with `meta: { reorderable: false }`. Leave the surface off and set `meta: { reorderable: true }` when only specific columns should expose those reordering paths. Resizing changes width state and is also disabled by default; set `[enableColumnResizing]="true"` on the surface to enable it for all columns, then opt a single column out with `enableResizing: false`. Both need keyboard support because pointer-only layout controls are not accessible enough for this table library.
+Reordering changes the rendered column order. It is disabled by default. Set `[enableReordering]="true"` on the surface to enable drag/drop, header move menus, and keyboard column moves for every column, then opt one out with `meta: { reorderable: false }`. Leave the surface off and set `meta: { reorderable: true }` when only specific columns should expose those reordering paths.
+
+Resizing changes width state and is also disabled by default. Set `[enableColumnResizing]="true"` on the surface to enable it for all columns, then opt a single column out with `enableResizing: false`. Both need keyboard support because pointer-only layout controls are not accessible enough for this table library.
 
 Use `columnSizingMode="fill"` when columns should stretch to the available width. Use `columnSizingMode="fixed"` when column widths should stay authoritative and the table may scroll horizontally.
 
@@ -40,11 +44,13 @@ Use `columnSizingMode="fill"` when columns should stretch to the available width
 </nat-table-surface>
 ```
 
-`columnResizeMode="onEnd"` commits a pointer resize after release. Use `"onChange"` only when live resizing is important enough to update layout continuously during the drag.
+`columnResizeMode="onEnd"` commits a pointer resize after release. Use `"onChange"` only when live resizing should update layout continuously during the drag.
 
-## Horizontal Scroll Controls
+Reordering stays inside the current pinning zone: start, center, or end. In a left-to-right table, start is the left edge and end is the right edge. A column with `meta: { reorderable: false }` is not grabbed, but another reorderable column can still move past it and displace it.
 
-`NatTableScrollControl` provides buttons, a range input, and position text for the table's horizontal scroll container. It is most useful with fixed sizing, pinned columns, or wide comparison tables where native horizontal scrollbars are easy to miss.
+## Horizontal scroll controls
+
+`NatTableScrollControl` provides buttons, a range input, and position text for the table's horizontal scroll container. It is most useful with fixed sizing, pinned columns, or wide comparison tables where native horizontal scrollbars can be missed.
 
 ```html
 <nat-table-scroll-control [scrollStep]="320" groupAriaLabel="Horizontal table scroll" [accessibilityLabels]="scrollLabels" />
@@ -61,12 +67,14 @@ readonly scrollLabels = {
 } satisfies NatTableAccessibilityScrollControlLabels;
 ```
 
-Place the control inside the same `NatTableSurface` as the table. The control resolves the table scroll container through the surface controller and disables itself when there is no horizontal overflow. Keep `scrollStep` large enough to feel useful but smaller than the visible table width, so each button press preserves context.
+Place the control inside the same `NatTableSurface` as the table. The control resolves the table scroll container through the surface controller and disables itself when there is no horizontal overflow. Keep `scrollStep` large enough to preserve context but smaller than the visible table width.
 
-## Right-To-Left Layout
+Keyboard mappings for the range input are in [Accessibility](/docs/accessibility#horizontal-scroll-control).
 
-Set the `direction` input on `NatTableSurface` to lay the table out right to left; without it the table uses the inherited CDK `Directionality`, then `ltr`. Column alignment follows the direction, so `end`-aligned columns sit on the left in RTL, and state rows and sub-header labels stay clamped to the start edge while the table scrolls horizontally. Drag reordering and column resizing (pointer and keyboard) mirror with it as well.
+## Right-to-left layout
 
-## Sticky Header
+Set the `direction` input on `NatTableSurface` to lay the table out right to left. Without it the table uses the inherited CDK `Directionality`, then `ltr`. Column alignment follows the direction, so `end`-aligned columns sit on the left in RTL, and state rows and sub-header labels stay clamped to the start edge while the table scrolls horizontally. Drag reordering and column resizing (pointer and keyboard) mirror with it as well.
+
+## Sticky header
 
 Use a sticky header when the table has enough rows that users lose column context while scrolling. Keep the vertical region height intentional so the sticky behavior is visible and predictable.

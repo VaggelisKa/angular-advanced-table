@@ -1,8 +1,8 @@
 The table theme contract is CSS custom properties. Put tokens on an ancestor of the table and let inheritance flow through the core table, companion controls, and optional render-metrics UI.
 
-## Recommended Shape
+## Recommended shape
 
-Use `NatTableSurface` when you want the shared controller scope and companion-control wiring. The core table is visually headless by default; import the opt-in stock theme (see Opt-in Stock Theme) or scope inherited `--nat-table-*` custom properties on a wrapper around the table, controls, and optional render-metrics UI.
+Use `NatTableSurface` when you want the shared controller scope and companion-control wiring. The core table is visually headless by default. Import the opt-in stock theme, described in [Opt-in stock theme](#opt-in-stock-theme), or scope inherited `--nat-table-*` custom properties on a wrapper around the table, controls, and optional render-metrics UI.
 
 ```html
 <section class="orders-table-theme">
@@ -61,7 +61,7 @@ Use direct `--nat-table-*` overrides when the table needs a table-specific decis
 }
 ```
 
-## Theme Scope
+## Theme scope
 
 Choose the narrowest scope that matches the product decision.
 
@@ -109,7 +109,7 @@ If controls and the table live in different surfaces, put product tokens on thei
 
 The live example below scopes `--nat-table-*` tokens on `NatTableSurface`, with a matching `[data-theme='dark']` override. It intentionally avoids private component classes and `::ng-deep`, so the same CSS can live in a consumer app stylesheet.
 
-## Core Table Tokens
+## Core table tokens
 
 These are the most common stable `ng-advanced-table` tokens to override directly.
 
@@ -165,9 +165,9 @@ These are the most common stable `ng-advanced-table` tokens to override directly
 
 Set the border-width tokens to `0` when a design needs to remove the outer table boundary or internal dividers.
 
-### List Renderer Tokens (spike)
+### List renderer tokens
 
-By default the `nat-list` spike renderer lays every item out as a CSS grid whose field areas are named by column id, so consumers can position each column's field freely. These tokens are spike API and may change or be removed with the `NatList` spike.
+`NatList` is still a spike. These `--nat-list-*` tokens may change or be removed. By default the list lays every item out as a CSS grid whose field areas are named by column id, so you can position each column's field freely.
 
 | Token                                     | Purpose                                                                                                                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -206,7 +206,7 @@ By default the `nat-list` spike renderer lays every item out as a CSS grid whose
 | `--nat-list-sub-header-content-justify`   | `justify-content` for the list sub-header content                                                                                                                   |
 | `--nat-list-sub-header-columns`           | `grid-template-columns` for the list sub-header content when it is a `grid` (falls back to `--nat-list-item-columns`, so it follows the item columns)               |
 
-When overriding `--nat-list-item-areas`, name every visible column in the template (or hide the rest via column visibility) — a field whose column id is missing from the areas template falls back to implicit grid placement.
+When overriding `--nat-list-item-areas`, name every visible column in the template, or hide the rest via column visibility. A field whose column id is missing from the areas template falls back to implicit grid placement.
 
 With `itemLayout="flow"` the item is a wrapping flex row instead of a grid: `--nat-list-item-areas` and `--nat-list-item-columns` are ignored, each field's slot is its `--nat-list-field-width-<column-id>` token, and `--nat-list-flow-column-gap` is carried as a gutter inside the slots, so the percentages still add up to a full line. See the List renderer topic.
 
@@ -230,7 +230,7 @@ The loading, empty, and error items share one base shape, so the tokens below re
 
 Each state item also carries a `data-state` attribute (`loading`, `empty`, or `error`) for consumer styling hooks. The loading indicator animates and honors `prefers-reduced-motion: reduce`.
 
-## UI Control Tokens
+## UI control tokens
 
 `ng-advanced-table/components` controls consume the same theme. Common groups include:
 
@@ -248,7 +248,7 @@ Reach for these direct tokens when a table control needs a local exception.
 
 The motion tokens apply only when motion is allowed: under `prefers-reduced-motion: reduce`, the table, header actions, and companion controls drop their transitions and enter animations, so drag reorder, hover, and menu changes apply instantly.
 
-### Scroll Control Tokens
+### Scroll control tokens
 
 `NatTableScrollControl` keeps its native range input and reads inherited tokens from the wrapper around the control and table. The component does not expose private selectors as theme API. The stock buttons draw as 36 × 36 px squares with a 24 px arrow and no inline padding, while an invisible pseudo-element extends each button's pointer target to `--nat-table-scroll-button-target-size` (44 px, the WCAG 2.5.5 AAA size), so the focus ring hugs the compact box without shrinking the tap area.
 
@@ -324,7 +324,7 @@ The track is intentionally uniform rather than a JavaScript-maintained progress 
 
 Render-metrics widgets intentionally do not expose their own component-specific tokens. They inherit the shared semantic palette (`--nat-table-color-*`) so they remain readable in light and dark themes, while their compact KPI/chip styling stays internal.
 
-## Opt-in Stock Theme
+## Opt-in stock theme
 
 `ng-advanced-table` core is headless by default: with no theme applied, the table and companion controls render with conservative system-color fallbacks and inherit the page's colors. Neither the core table nor `NatTableSurface` ships the stock look as a built-in default.
 
@@ -334,15 +334,15 @@ To get the polished stock look, import the opt-in stylesheet once, for example i
 import 'ng-advanced-table/components/theme.css';
 ```
 
-The stock theme is light/dark responsive: its palette uses `light-dark()` and the theme sets `color-scheme: light dark` on `:root`, so it follows the operating-system preference out of the box. To pin or toggle the mode, set `color-scheme` (and optionally a `[data-theme]` attribute) on a wrapper. Browsers without `light-dark()` (Safari before 17.5, including the Safari 16.5 baseline) get the same palette as plain light values with a `prefers-color-scheme: dark` override, so they follow the operating-system preference but not a `color-scheme` set on a wrapper; to pin or toggle the mode there, set the palette `--nat-table-color-*` tokens on the wrapper as shown in [Theme Scope](#theme-scope).
+The stock theme follows the operating-system color scheme. Its palette uses `light-dark()` and the theme sets `color-scheme: light dark` on `:root`. To pin or toggle the mode, set `color-scheme` (and optionally a `[data-theme]` attribute) on a wrapper. Browsers without `light-dark()` (Safari before 17.5, including the Safari 16.5 baseline) get the same palette as plain light values with a `prefers-color-scheme: dark` override, so they follow the operating-system preference but not a `color-scheme` set on a wrapper; to pin or toggle the mode there, set the palette `--nat-table-color-*` tokens on the wrapper as shown in [Theme scope](#theme-scope).
 
-Token precedence is unchanged: a `--nat-table-*` token set on any ancestor wrapper (or on the surface element itself) still wins over the opt-in theme, and derived stock values (borders, dividers, mixed colors) recompute from your overridden palette tokens. If you inspect computed styles you may see internal `--sys-nat-table-*` bridge variables — they are implementation detail; never set them, set the matching `--nat-table-*` token instead.
+Token precedence is unchanged. A `--nat-table-*` token set on any ancestor wrapper, or on the surface element itself, still wins over the opt-in theme. Derived stock values such as borders, dividers, and mixed colors recompute from your overridden palette tokens. If you inspect computed styles you may see internal `--sys-nat-table-*` bridge variables. They are implementation detail. Never set them. Set the matching `--nat-table-*` token instead.
 
 Product UI should scope tokens on a wrapper or `NatTableSurface` ancestor so all companion controls inherit the same theme, whether or not the opt-in stylesheet is imported.
 
 The tables below list the main stock values and resolved core defaults. Use them as a reference if you want to replicate the stock look, override individual tokens on top of it, or build your own theme from scratch without importing `theme.css` at all.
 
-### Palette And Core
+### Palette and core
 
 The palette is light/dark responsive via `light-dark(<light>, <dark>)`.
 
@@ -391,7 +391,7 @@ The palette is light/dark responsive via `light-dark(<light>, <dark>)`.
 | `--nat-table-pager-background`        | `var(--nat-table-color-surface)`                                                        |
 | `--nat-table-pager-border-color`      | `var(--nat-table-color-border)`                                                         |
 
-### Layout And Stacking
+### Layout and stacking
 
 | Token                                      | Stock value or resolved default  |
 | ------------------------------------------ | -------------------------------- |
@@ -413,11 +413,11 @@ The palette is light/dark responsive via `light-dark(<light>, <dark>)`.
 | `--nat-table-z-index-resize-guide`         | `9`                              |
 | `--nat-table-z-index-drag-preview`         | `12`                             |
 
-## Core-Only Tables
+## Core-only tables
 
 Pinned body and header cells always paint above unpinned cells, including when an unpinned cell has keyboard focus beneath a pin zone. The focus-cell layer is reserved for a focused pinned cell so its inset indicator remains visible without overtaking resize handles, resize guides, or drag previews. Pinned focus and hover tokens are composited as overlays over `--nat-table-pinned-background`; translucent consumer colors therefore keep an opaque pinned base instead of exposing scrolled content.
 
-The core table is unstyled by default whether or not you use `NatTableSurface` — with or without the surface, it renders with system-color fallbacks unless you import the opt-in theme or provide tokens yourself. For a polished core-only table, import `ng-advanced-table/components/theme.css` or provide the core tokens yourself.
+The core table is unstyled by default whether or not you use `NatTableSurface`. With or without the surface, it renders with system-color fallbacks unless you import the opt-in theme or provide tokens yourself. For a polished core-only table, import `ng-advanced-table/components/theme.css` or provide the core tokens yourself.
 
 ```html
 <section class="plain-table">
@@ -438,7 +438,7 @@ The core table is unstyled by default whether or not you use `NatTableSurface` �
 }
 ```
 
-## Semantic Cell Tones
+## Semantic cell tones
 
 Use `meta.cellTone` for semantic coloring and keep the meaning available in text or context.
 
@@ -475,7 +475,7 @@ Then theme the tone tokens.
 
 Do not encode business meaning only through color. Include signs, labels, icons with text alternatives, or nearby text that makes the state clear.
 
-## Theming Checklist
+## Theming checklist
 
 - Put tokens on a wrapper, feature shell, or app theme root.
 - Prefer `--nat-table-*` tokens for new themes.
