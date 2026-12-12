@@ -2,17 +2,9 @@ Render metrics are optional diagnostics from `ng-advanced-table/render-metrics`.
 
 ## Install
 
-Install the table package and Angular companion peers:
+Render metrics ship in the `ng-advanced-table` package. Import from `ng-advanced-table/render-metrics`. Package install is in [Quick start](/docs/quick-start#install).
 
-```bash
-pnpm add ng-advanced-table @angular/aria @angular/cdk
-# or: npm install ng-advanced-table @angular/aria @angular/cdk
-# or: yarn add ng-advanced-table @angular/aria @angular/cdk
-```
-
-Keep `@angular/core` and `@angular/common` in your Angular app dependencies.
-
-## Basic Wiring
+## Basic wiring
 
 Create one `NatTableRenderMetricsStore`, enable row render events on the table, and record each event.
 
@@ -53,9 +45,9 @@ export class PositionsTable {
 
 `emitRowRenderEvents` is off by default because it adds per-row render instrumentation. Keep it disabled in ordinary tables.
 
-## Metrics Column
+## Metrics column
 
-Use `withRenderMetricsColumn(...)` to append a synthetic render-time column. Wrap with header actions after adding synthetic columns.
+Use `withRenderMetricsColumn(...)` to append a synthetic render-time column. Wrap with header actions after adding synthetic columns. See [Helper order](/docs/composition#helper-order).
 
 ```ts
 import { withNatTableHeaderActions } from 'ng-advanced-table/components';
@@ -82,7 +74,7 @@ The generated column:
 - Adds a column filter function driven by render tone.
 - Shows a pending label until a row has been measured.
 
-## Panel And Filter
+## Panel and filter
 
 The panel summarizes the latest render cycle. The filter targets the synthetic metrics column.
 
@@ -107,7 +99,7 @@ The panel summarizes the latest render cycle. The filter targets the synthetic m
 
 Keep `NatRenderMetricsFilter` outside `<nat-table-toolbar>` because it renders its own internal chip buttons as a labeled button group. Use `<nat-table-toolbar>` for controls that can register each interactive element with `natToolbarItem` or `NatToolbarGroup`.
 
-## Reading Measurements
+## Reading measurements
 
 The store exposes read-only row-level and cycle-level metrics. Row history is bounded to the newest 1000 row ids by default so long-lived tables with row churn do not retain unbounded metrics.
 
@@ -141,9 +133,11 @@ Row metrics include `durationMs`, `measuredAt`, and a derived tone: `fast` up to
 
 Set `maxRetainedRowMetrics` to a higher finite value when a table needs a longer diagnostic window. Set it to `Infinity` only when the row-id space is known to be bounded.
 
-## Locale And Labels
+Virtualized tables still emit row render events. A cycle covers the mounted rows, not every logical row. See [Render metrics under virtualization](/docs/virtualization#render-metrics-under-virtualization).
 
-Render-metrics copy can come from `ng-advanced-table/locale`.
+## Locale and labels
+
+Render-metrics copy can come from `ng-advanced-table/locale`. Provider forms and rebuilt column definitions are in [Localization](/docs/localization#static-column-definitions).
 
 ```ts
 import { provideNatTableRenderMetricsLocales } from 'ng-advanced-table/locale';
@@ -189,7 +183,7 @@ readonly columns = computed(() =>
 
 `injectNatTableRenderMetricsIntl()` returns a stable live config. Reading it through the helper inside the computed tracks provider-signal changes, so the column's header, `meta.label`, pending label, formatter, and cell closure are rebuilt together. Without a computed rebuild, an existing column definition remains a snapshot.
 
-## Production Guidance
+## Production guidance
 
 Use render metrics when they answer a specific performance question:
 

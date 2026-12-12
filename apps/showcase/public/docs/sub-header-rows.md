@@ -1,8 +1,8 @@
 Sub-header rows group rows under a visible header row driven by one column: pass a leaf column id through `subHeaderColumn`, and the renderer keeps the groups contiguous by always sorting by that column first. The grouping engine lives in the shared table state, so `<nat-table>` and `<nat-list>` behave identically.
 
-## When To Use Sub-Headers
+## When to use sub-headers
 
-Use sub-headers when one column is really a section, not a value the user compares per row — statuses, categories, owners, dates bucketed by day. The column can stay visible as a normal column or be hidden through column visibility; grouping works either way because it reads row values, not rendered cells.
+Use sub-headers when one column is really a section, not a value the user compares per row. Typical fields are statuses, categories, owners, and dates bucketed by day. The column can stay visible as a normal column or be hidden through column visibility. Grouping works either way because it reads row values, not rendered cells.
 
 ## Composition
 
@@ -10,7 +10,7 @@ Use sub-headers when one column is really a section, not a value the user compar
 <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status" />
 ```
 
-`subHeaderColumn` accepts a leaf column id. When it is unset — or does not match any leaf column — the feature is fully inert: no forced sort, no group rows, and a dev-mode warning for unknown ids.
+`subHeaderColumn` accepts a leaf column id. When it is unset, or does not match any leaf column, the feature is fully inert. There is no forced sort, no group rows, and a dev-mode warning for unknown ids.
 
 The same inputs exist on the list renderer:
 
@@ -18,9 +18,9 @@ The same inputs exist on the list renderer:
 <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status" />
 ```
 
-### Per-Renderer Opt-Out
+### Per-renderer opt-out
 
-`enableSubHeaders` (default `true`) is a renderer-level gate: set it to `false` to ignore the sub-header config on that renderer only — useful when the same bound inputs drive a table and a list and only one of them should group:
+`enableSubHeaders` (default `true`) is a renderer-level gate. Set it to `false` to ignore the sub-header config on that renderer only. Use that when the same bound inputs drive a table and a list and only one of them should group.
 
 ```html
 <nat-table [columns]="columns" [data]="rows" [enableSubHeaders]="false" accessibleName="Orders" subHeaderColumn="status" />
@@ -28,19 +28,19 @@ The same inputs exist on the list renderer:
 
 A disabled renderer is fully inert: no forced sort, no group rows, and no dev-mode warnings about the ignored config.
 
-## Sorting Semantics
+## Sorting semantics
 
 The renderer always sorts by the sub-header column first through a hidden forced ascending entry. That entry exists only in the state handed to TanStack:
 
 - `sortingChange`, `[(state)]`, and `initialState` only ever contain user sorting.
 - `aria-sort`, sort indicators, and multi-sort priority badges never show the forced sort.
-- The sort button on the sub-header column is suppressed — toggling it would change hidden state with no visible effect.
+- The sort button on the sub-header column is suppressed. Toggling it would change hidden state with no visible effect.
 
 User sorting stays the visible primary sort and applies **within groups**: clicking "Total" sorts totals inside each status group, with or without multi-sort enabled.
 
-With `manualSorting`, the server owns row order — the forced entry is inert and never leaked, and sub-header rows still render whenever the column value changes between consecutive rows.
+With `manualSorting`, the server owns row order. The forced entry is inert and never leaked, and sub-header rows still render whenever the column value changes between consecutive rows.
 
-## Custom Group Order
+## Custom group order
 
 `subHeaderOrder` replaces the ascending group order with an explicit value order:
 
@@ -55,7 +55,7 @@ With `manualSorting`, the server owns row order — the forced entry is inert an
 
 Values missing from the array sort after every listed value, in natural ascending order among themselves. `subHeaderOrder` without `subHeaderColumn` is ignored (dev-mode warning).
 
-## Custom Sub-Header Content
+## Custom sub-header content
 
 By default the sub-header renders the group value as text (an empty value renders an empty row). Project `ng-template[natTableSubHeader]` to take over:
 
@@ -68,9 +68,9 @@ By default the sub-header renders the group value as text (an empty value render
 </nat-table>
 ```
 
-The template context carries `value` (also `$implicit`), `rowCountValue` — the group's total size across the sorted and filtered dataset, ignoring pagination — the group's first `row`, and the `table` instance.
+The template context carries `value` (also `$implicit`), `rowCountValue` for the group's total size across the sorted and filtered dataset ignoring pagination, the group's first `row`, and the `table` instance.
 
-## Pagination And Pinned Columns
+## Pagination and pinned columns
 
 - When a group spans a page boundary, the next page repeats the group's sub-header above its first row, and `rowCountValue` still reports the whole group.
 - In the table, the sub-header is a full-width row whose content is sticky to the leading edge, so the label stays visible while pinned columns and horizontal scrolling move the grid under it.

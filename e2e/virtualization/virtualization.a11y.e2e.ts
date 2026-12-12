@@ -89,7 +89,7 @@ test.describe('FEATURE: Row virtualization accessibility', () => {
   test.describe('GIVEN: the ten-thousand-row virtualization example is loaded', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/docs/virtualization');
-      await loadDocsExamplePreview(page, 'virtualization', 'Ten thousand composable rows');
+      await loadDocsExamplePreview(page, 'virtualization', 'Ten thousand virtualized rows');
     });
 
     test.describe('WHEN: accessibility metadata and rules are checked at the top, middle, and end', () => {

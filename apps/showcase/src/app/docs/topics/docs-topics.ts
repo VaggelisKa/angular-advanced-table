@@ -1179,7 +1179,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
   {
     id: 'composition',
     contents: [
-      { label: 'Entry-point responsibilities', path: '#entry-point-responsibilities' },
+      { label: 'Entry point responsibilities', path: '#entry-point-responsibilities' },
       { label: 'Surface and controller', path: '#surface-and-controller' },
       { label: 'Input ownership', path: '#which-element-owns-which-input' },
       { label: 'Detached controls', path: '#detached-controls' },
@@ -1190,6 +1190,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
     blocks: [{ kind: 'markdown', id: 'composition-prose', markdownPath: '/docs/composition.md' }],
     related: [
       { label: 'Toolbar and actions', path: '/docs/toolbar-actions' },
+      { label: 'Filtering and search', path: '/docs/filtering-search' },
       { label: 'Render metrics', path: '/docs/render-metrics' }
     ]
   },
@@ -1293,6 +1294,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
     id: 'filtering-search',
     contents: [
       { label: 'Search is app-owned', path: '#search-is-app-owned' },
+      { label: 'Search control', path: '#search-control' },
       { label: 'Global filters', path: '#global-filters' },
       { label: 'Column filters', path: '#column-filters' }
     ],
@@ -1302,7 +1304,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
         kind: 'example',
         id: 'filtering-search',
         title: 'Consumer-owned search',
-        description: 'A product-owned search input patches table state without becoming a bundled table primitive.',
+        description: 'A product-owned search input patches table state. The library does not ship a search box.',
         component: Search,
         snippets: filteringSnippets
       }
@@ -1354,7 +1356,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
       {
         kind: 'example',
         id: 'virtualization',
-        title: 'Ten thousand composable rows',
+        title: 'Ten thousand virtualized rows',
         description:
           'A fixed-height row window keeps the native table, sticky and pinned columns, sub-header group rows, and shared controller behavior.',
         component: Virtualization,
@@ -1654,6 +1656,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
     contents: [
       { label: 'Grid navigation', path: '#grid-navigation' },
       { label: 'Interactive cells', path: '#interactive-cells' },
+      { label: 'Default shortcuts', path: '#default-shortcuts' },
       { label: 'Custom keybindings', path: '#custom-keybindings' }
     ],
     blocks: [
