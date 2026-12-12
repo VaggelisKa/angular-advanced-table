@@ -119,16 +119,10 @@ jobs:
       # consumers never had a version to install.
       #
       # Two facts have to line up before this counts as soaked:
-      #   - the `next` dist-tag is the nightly built from THIS commit, and
+      #   - the `next` dist-tag's provenance names THIS commit as its source, and
       #   - that nightly went out at least RELEASE_SOAK_DAYS ago.
       # Satisfying the second implies nothing has landed since — any newer
       # commit publishes a newer nightly and moves the tag.
-      #
-      # "Built from this commit" is read from the nightly's npm provenance, not
-      # its `-next.N` suffix. The stamper restarts that counter whenever a plan
-      # raises the preview base and floors it above published counters, so the
-      # suffix is not a commit count since the tag; provenance names the
-      # source commit outright, whatever the version scheme does.
       - name: Check the pending work is live on `@next`, and for how long
         id: soak
         if: github.event_name == 'schedule' && steps.plans.outputs.count != '0'

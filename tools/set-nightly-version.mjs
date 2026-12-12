@@ -45,8 +45,7 @@
 //
 // The version deliberately carries no sha. To trace a nightly back to a commit,
 // use its npm provenance attestation, which links the tarball to the exact
-// workflow run and source commit; tools/nightly-source-commit.mjs reads it that
-// way for the release soak gate.
+// workflow run and source commit.
 //
 // Usage: node tools/set-nightly-version.mjs [<distPackageRoot>]
 //   e.g. node tools/set-nightly-version.mjs dist/libs/ng-advanced-table
