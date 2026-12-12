@@ -6,6 +6,7 @@
     <nat-table-surface
       [enablePinning]="true"
       [enableSorting]="true"
+      [query]="tableQuery()"
       [state]="tableState()"
       (columnVisibilityChange)="onColumnVisibilityChange($event)"
       (sortingChange)="onSortingChange($event)">

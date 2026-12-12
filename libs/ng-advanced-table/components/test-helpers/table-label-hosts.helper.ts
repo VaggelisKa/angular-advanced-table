@@ -29,7 +29,9 @@ import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table
       [enableReordering]="true"
       [enableSorting]="true"
       [initialState]="initialState"
+      [query]="tableState()"
       [state]="tableState()"
+      (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
       <nat-table #grid="natTable" [columns]="columns" [data]="rows()" [getRowId]="getRowId" accessibleName="Operations table" />
       <nat-table-column-visibility [accessibilityLabels]="columnVisibilityLabels" />
@@ -97,7 +99,7 @@ export class CustomAccessibilityLabelsHost {
   };
 
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+    this.tableState.update((current) => ({ ...current, ...state }));
   }
 }
 

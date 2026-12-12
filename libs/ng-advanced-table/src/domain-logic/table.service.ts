@@ -1,179 +1,259 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import type { WritableSignal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal, untracked } from '@angular/core';
+import type { Signal } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
-
-import type { NatTableMode, NatTableModeConfiguration, NatTableUserState } from '../common/table-state.type';
+import { DEFAULT_TABLE_STATE } from '../common/table-state.const';
+import type { NatTableUserState } from '../common/table-state.type';
+import { DEFAULT_SURFACE_CONFIG, UNDEFINED_AS_VALUE_KEYS } from '../common/table-surface-config.const';
+import type { NatTableSurfaceConfig, NatTableSurfaceSources } from '../common/table-surface-config.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NAT_TABLE_KEYBINDINGS } from '../hotkey-a11y/common/keybindings.const';
-import type { NatTableKeybindings } from '../hotkey-a11y/common/keybindings.type';
 import { createNatTableKeyboard, mergeNatTableKeybindings } from '../hotkey-a11y/utils/keybindings.util';
-import { hasNatTableStateValueChanged } from '../utils/table-state-value-equality.util';
+import { resolveReportedState } from '../utils/reported-state.util';
+import { normalizeSortingState } from '../utils/sorting.util';
+import { mergeUncontrolledState, resolveControlledState, resolveSeedState } from '../utils/state-seed.util';
+import { hasConfigValueChanged, isManualMode } from '../utils/surface-config.util';
 
-export type NatTableColumnResizeMode = 'onEnd' | 'onChange';
-
-export type NatTableColumnSizingMode = 'fill' | 'fixed';
-
-export type NatTableDirection = 'ltr' | 'rtl';
-
-/** Set `target` to `value` when they differ, treating `undefined` as a real value. */
-const setSignalIfChanged = <T>(target: WritableSignal<T>, value: T): void => {
-  if (target() !== value) {
-    target.set(value);
-  }
-};
-
-/** Set `target` only when `value` is defined and differs from the current value. */
-const setSignalIfDefinedChanged = <T>(target: WritableSignal<T>, value: T | undefined): void => {
-  if (value !== undefined && target() !== value) {
-    target.set(value);
-  }
-};
-
-export type NatTableConfig = {
-  state: Partial<NatTableUserState>;
-  initialState: Partial<NatTableUserState>;
-  mode: NatTableMode | NatTableModeConfiguration;
-  manualPageCount: number | undefined;
-  enableAnnouncements: boolean;
-  stickyHeader: boolean;
-  enableMultiSort: boolean;
-  locale: string | undefined;
-  accessibilityText: NatTableAccessibilityText;
-  keybindings: NatTableKeybindings;
-  columnResizeMode: NatTableColumnResizeMode;
-  columnSizingMode: NatTableColumnSizingMode;
-  enableColumnResizing: boolean;
-  enableReordering: boolean;
-  enableSorting: boolean;
-  enablePinning: boolean;
-  direction: NatTableDirection | undefined;
-};
+const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
 
 /**
- * Scoped service to share the active table controller instance within a DI hierarchy.
+ * The per-surface state manager. Owns the one copy of the table view state
+ * that every renderer under the surface reads and writes, plus the surface
+ * configuration and companion-control registrations.
+ *
+ * Data flows one way around it:
+ * - the initiator (`NatTableSurface`) links its input signals with `connect()`
+ *   and listens to `stateChanges` to drive its outputs;
+ * - renderers read `state` and the configuration signals, and write user
+ *   intent back with `commitState()`.
+ *
+ * Because the state lives here rather than in a renderer, swapping
+ * `<nat-table>` for `<nat-list>` keeps uncontrolled state too.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatTable / table-surface (providers: [NatTableService]), not root.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-surface state, provided by NatTableSurface (providers: [NatTableService]), not root.
 @Injectable()
 export class NatTableService<TData extends RowData = RowData> {
-  private readonly controllerSignal = signal<NatTableUiController<TData> | null>(null);
-  public readonly controller = this.controllerSignal.asReadonly();
+  // ─── Configuration (linked through `connect`, or set through `configure`) ───
 
-  // Model state bound from the surface component
-  private readonly stateSignal = signal<Partial<NatTableUserState>>({});
-  public readonly state = this.stateSignal.asReadonly();
+  private readonly config = signal<NatTableSurfaceConfig>(DEFAULT_SURFACE_CONFIG);
+  private readonly sources = signal<NatTableSurfaceSources>({});
 
-  public readonly surfaceInitialState = signal<Partial<NatTableUserState>>({});
-  public readonly surfaceMode = signal<NatTableMode | NatTableModeConfiguration>('auto');
+  /** A linked source wins over a configured value; `undefined` from a source falls back to the default. */
+  private select<K extends keyof NatTableSurfaceConfig>(key: K): Signal<NatTableSurfaceConfig[K]> {
+    return computed(
+      () => {
+        const source = this.sources()[key];
+        const value = source ? source() : this.config()[key];
 
-  public readonly manualPageCount = signal<number | undefined>(undefined);
-  public readonly enableAnnouncements = signal(true);
-  public readonly stickyHeader = signal(true);
-  public readonly enableMultiSort = signal(false);
-  public readonly locale = signal<string | undefined>(undefined);
-  public readonly accessibilityText = signal<NatTableAccessibilityText>({});
-  public readonly columnResizeMode = signal<'onEnd' | 'onChange'>('onEnd');
-  public readonly columnSizingMode = signal<'fill' | 'fixed'>('fill');
-  public readonly enableColumnResizing = signal(false);
-  public readonly enableReordering = signal(false);
-  public readonly enableSorting = signal(false);
-  public readonly enablePinning = signal(false);
-  public readonly direction = signal<'ltr' | 'rtl' | undefined>(undefined);
+        return value === undefined && !UNDEFINED_AS_VALUE_KEYS.has(key) ? DEFAULT_SURFACE_CONFIG[key] : value;
+      },
+      { equal: (current, next) => !hasConfigValueChanged(key, current, next) }
+    );
+  }
+
+  /** Slices the initiator controls through `[(query)]` and `[(state)]`; a slice left `undefined` is owned here. */
+  public readonly controlledState = this.select('state');
+  /** One-time seed for the slices this service owns. */
+  public readonly initialState = this.select('initialState');
+  public readonly mode = this.select('mode');
+  public readonly manualPageCount = this.select('manualPageCount');
+  public readonly enableAnnouncements = this.select('enableAnnouncements');
+  public readonly stickyHeader = this.select('stickyHeader');
+  public readonly enableMultiSort = this.select('enableMultiSort');
+  public readonly locale = this.select('locale');
+  public readonly accessibilityText = this.select('accessibilityText');
+  public readonly columnResizeMode = this.select('columnResizeMode');
+  public readonly columnSizingMode = this.select('columnSizingMode');
+  public readonly enableColumnResizing = this.select('enableColumnResizing');
+  public readonly enableReordering = this.select('enableReordering');
+  public readonly enableSorting = this.select('enableSorting');
+  public readonly enablePinning = this.select('enablePinning');
+  public readonly direction = this.select('direction');
+  /** Keybindings set on the surface, before the global `provideNatTableKeybindings()` merge. */
+  public readonly surfaceKeybindings = this.select('keybindings');
+
+  public readonly manualPagination = computed(() => isManualMode(this.mode(), 'pagination'));
+  public readonly manualSorting = computed(() => isManualMode(this.mode(), 'sorting'));
+  public readonly manualFiltering = computed(() => isManualMode(this.mode(), 'filtering'));
 
   private readonly globalKeybindings = inject(NAT_TABLE_KEYBINDINGS, { optional: true }) ?? {};
-  public readonly surfaceKeybindings = signal<NatTableKeybindings>({});
-
   public readonly keybindings = computed(() => mergeNatTableKeybindings(this.surfaceKeybindings(), this.globalKeybindings));
-
   public readonly keyboard = computed(() => createNatTableKeyboard(this.keybindings()));
 
-  public readonly manualPagination = computed(() => {
-    const mode = this.surfaceMode();
+  // ─── View state ───
 
-    return typeof mode === 'string' ? mode === 'manual' : mode.pagination === 'manual';
+  /**
+   * The state this service owns. It also takes in every controlled value as it
+   * changes, so a slice the consumer releases keeps its last controlled value
+   * instead of the one owned before control started.
+   */
+  private readonly ownedState = linkedSignal<Partial<NatTableUserState>, NatTableUserState>({
+    source: () => this.controlledState(),
+    computation: (controlled, previous) => resolveControlledState(controlled, previous?.value ?? DEFAULT_TABLE_STATE)
   });
 
-  public readonly manualSorting = computed(() => {
-    const mode = this.surfaceMode();
+  private readonly seeded = signal(false);
+  private readonly lastCommit = signal<NatTableUserState | null>(null);
+  /** The controlled state when `lastCommit` was reported. */
+  private reportBase: Partial<NatTableUserState> = {};
+  private touchedKeys: ReadonlySet<keyof NatTableUserState> = new Set();
 
-    return typeof mode === 'string' ? mode === 'manual' : mode.sorting === 'manual';
-  });
+  /**
+   * The single source of table view state: each slice comes from the
+   * controlled `[(query)]`/`[(state)]` bindings when set, otherwise from the state this
+   * service owns. Renderers apply their own read-time gating (search
+   * registration, selection mode, column normalization) on top.
+   */
+  public readonly state = computed(() => resolveControlledState(this.controlledState(), this.ownedState()));
 
-  public readonly manualFiltering = computed(() => {
-    const mode = this.surfaceMode();
+  /** @internal Whether the owned state has been seeded from `initialState`. Renderer-only. */
+  public readonly hasSeededState = this.seeded.asReadonly();
 
-    return typeof mode === 'string' ? mode === 'manual' : mode.filtering === 'manual';
-  });
+  /**
+   * The latest committed (or seed-reported) state, including proposed values for
+   * controlled slices. The initiator diffs it to emit one output per changed slice.
+   */
+  public readonly stateChanges = this.lastCommit.asReadonly();
 
-  // Self-registrations for components
+  /**
+   * The slices the latest `stateChanges` value was committed for; empty for the seed report.
+   * Lets the initiator emit a repeated request for a controlled slice the consumer did not accept.
+   *
+   * @internal Initiator-only.
+   */
+  public get stateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
+    return this.touchedKeys;
+  }
+
+  // ─── Active controller and companion registrations ───
+
+  private readonly controllerSignal = signal<NatTableUiController<TData> | null>(null);
+  /** Mounted renderers' controllers, oldest first; the newest is active. */
+  private controllers: readonly NatTableUiController<TData>[] = [];
+  public readonly controller = this.controllerSignal.asReadonly();
+
   private readonly paginationRegistrations = signal(0);
   public readonly hasPagination = computed(() => this.paginationRegistrations() > 0);
 
   private readonly searchRegistrations = signal(0);
   public readonly hasSearch = computed(() => this.searchRegistrations() > 0);
 
-  // Writable signal to emit state updates from NatTable back to NatTableSurface
-  public readonly stateChangeEvent = signal<NatTableUserState | null>(null);
+  // ─── Initiator API ───
 
+  /**
+   * Links initiator signals (the surface inputs) so every configuration read
+   * follows them directly, with no effect copying values in between. A linked
+   * key ignores `configure()` for that key.
+   */
+  public connect(sources: NatTableSurfaceSources): void {
+    this.sources.update((current) => ({ ...current, ...sources }));
+  }
+
+  /**
+   * Sets configuration values, for a host without signals to link. Keys left out of `config` keep their value, and
+   * `undefined` leaves a boolean or mode option unchanged; for
+   * `manualPageCount`, `locale`, and `direction` it is a real value.
+   */
+  public configure(config: Partial<NatTableSurfaceConfig>): void {
+    const current = this.config();
+    let next: Record<string, unknown> | null = null;
+
+    for (const key of Object.keys(config) as (keyof NatTableSurfaceConfig)[]) {
+      const value = config[key];
+
+      if (value === undefined && !UNDEFINED_AS_VALUE_KEYS.has(key)) {
+        continue;
+      }
+
+      if (hasConfigValueChanged(key, current[key], value)) {
+        (next ??= { ...current })[key] = value;
+      }
+    }
+
+    if (next) {
+      this.config.set(next as NatTableSurfaceConfig);
+    }
+  }
+
+  // ─── Renderer API ───
+
+  /**
+   * Seeds the owned state from `initialState` once per service. Returns
+   * `false` when it was already seeded, so a renderer mounting after a swap
+   * keeps the current state instead of resetting it.
+   *
+   * `report` gives the renderer's resolved view of the seed, which goes to the
+   * initiator through `stateChanges` but is not stored: owning the expanded
+   * column order would pin the columns seen at mount over later `[columns]`.
+   *
+   * @internal Renderer-only; consumers write state through the controller or `[(query)]`/`[(state)]`.
+   */
+  public seedState(report?: () => NatTableUserState): boolean {
+    if (this.seeded()) {
+      return false;
+    }
+
+    const seed = resolveSeedState(this.initialState(), DEFAULT_TABLE_STATE);
+    const normalized = { ...seed, sorting: normalizeSortingState(seed.sorting, this.enableMultiSort()) };
+
+    // Controlled slices are owned at their bound value, so releasing one keeps it.
+    this.ownedState.set(resolveControlledState(untracked(this.controlledState), normalized));
+    this.seeded.set(true);
+    this.report(report ? report() : untracked(this.state), []);
+
+    return true;
+  }
+
+  /**
+   * Commits a fully resolved next state. The uncontrolled slices of `stored`
+   * (defaults to `next`) are kept here; `next` goes to the initiator through
+   * `stateChanges`, which writes controlled slices back through `[(query)]`/`[(state)]`.
+   * With `touched` (the slices the change set), only those report `next`; the
+   * others keep their last reported value (see `resolveReportedState`).
+   *
+   * @internal Renderer-only; consumers write state through the controller or `[(query)]`/`[(state)]`.
+   */
+  public commitState(
+    next: NatTableUserState,
+    stored: NatTableUserState = next,
+    touched?: Partial<Record<keyof NatTableUserState, unknown>>
+  ): void {
+    // Untracked: a commit made from an effect must not make that effect depend on the state it writes.
+    untracked(() => {
+      const controlled = this.controlledState();
+
+      this.ownedState.update((owned) => mergeUncontrolledState(owned, stored, controlled));
+      this.report(
+        touched ? resolveReportedState(next, touched, this.lastCommit(), this.reportBase, controlled) : next,
+        touched ? USER_STATE_KEYS.filter((key) => touched[key] !== undefined) : USER_STATE_KEYS
+      );
+    });
+  }
+
+  private report(state: NatTableUserState, touched: readonly (keyof NatTableUserState)[]): void {
+    this.reportBase = untracked(this.controlledState);
+    this.touchedKeys = new Set(touched);
+    this.lastCommit.set(state);
+  }
+
+  /** @internal Renderer-only. */
   public setController(controller: NatTableUiController<TData> | null): void {
+    if (controller) {
+      this.controllers = [...this.controllers.filter((entry) => entry !== controller), controller];
+    }
+
     this.controllerSignal.set(controller);
   }
 
+  /** @internal Renderer-only. */
   public clearController(controller: NatTableUiController<TData>): void {
-    this.controllerSignal.update((current) => (current === controller ? null : current));
+    this.controllers = this.controllers.filter((entry) => entry !== controller);
+    // Another renderer still mounted under this service takes over, so scoped controls stay connected.
+    this.controllerSignal.update((current) => (current === controller ? (this.controllers.at(-1) ?? null) : current));
   }
 
-  public notifyStateChange(state: NatTableUserState): void {
-    this.stateChangeEvent.set(state);
-  }
-
-  public updateState(updater: (current: Partial<NatTableUserState>) => Partial<NatTableUserState>): void {
-    this.stateSignal.update(updater);
-  }
-
-  public setState(value: Partial<NatTableUserState>): void {
-    this.stateSignal.set(value);
-  }
-
-  public patchState(config: Partial<NatTableConfig>): void {
-    if (config.state !== undefined) {
-      this.stateSignal.set(config.state);
-    }
-
-    if (config.initialState !== undefined) {
-      this.surfaceInitialState.set(config.initialState);
-    }
-
-    if (config.mode !== undefined) {
-      this.surfaceMode.set(config.mode);
-    }
-
-    if (config.accessibilityText !== undefined && hasNatTableStateValueChanged(this.accessibilityText(), config.accessibilityText)) {
-      this.accessibilityText.set(config.accessibilityText);
-    }
-
-    if (config.keybindings !== undefined && hasNatTableStateValueChanged(this.surfaceKeybindings(), config.keybindings)) {
-      this.surfaceKeybindings.set(config.keybindings);
-    }
-
-    // `manualPageCount`, `locale`, and `direction` treat `undefined` as a real value.
-    setSignalIfChanged(this.manualPageCount, config.manualPageCount);
-    setSignalIfChanged(this.locale, config.locale);
-    setSignalIfChanged(this.direction, config.direction);
-
-    // Defined-only scalar options: applied when present in the config and actually changed.
-    setSignalIfDefinedChanged(this.enableAnnouncements, config.enableAnnouncements);
-    setSignalIfDefinedChanged(this.stickyHeader, config.stickyHeader);
-    setSignalIfDefinedChanged(this.enableMultiSort, config.enableMultiSort);
-    setSignalIfDefinedChanged(this.columnResizeMode, config.columnResizeMode);
-    setSignalIfDefinedChanged(this.columnSizingMode, config.columnSizingMode);
-    setSignalIfDefinedChanged(this.enableColumnResizing, config.enableColumnResizing);
-    setSignalIfDefinedChanged(this.enableReordering, config.enableReordering);
-    setSignalIfDefinedChanged(this.enableSorting, config.enableSorting);
-    setSignalIfDefinedChanged(this.enablePinning, config.enablePinning);
-  }
+  // ─── Companion registrations ───
 
   public registerPagination(): void {
     this.paginationRegistrations.update((count) => count + 1);

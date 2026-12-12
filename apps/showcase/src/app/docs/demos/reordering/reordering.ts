@@ -2,7 +2,7 @@ import { TitleCasePipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoLayout, DemoSection } from '../../../ui';
@@ -24,7 +24,7 @@ export class Reordering {
     sortButtonFill: true
   });
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableState = signal<Partial<NatTableViewState>>({
     columnOrder: ['name', 'category', 'status', 'value']
   });
 

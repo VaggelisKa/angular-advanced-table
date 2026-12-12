@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
 import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
@@ -28,7 +28,7 @@ export class Pagination {
   protected readonly columns = demoItemColumns;
   protected readonly pageSizeOptions = [3, 5, 10];
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,
       pageSize: PAGE_SIZE
@@ -36,7 +36,7 @@ export class Pagination {
   });
 
   // Mixed Mode State & Computing
-  protected readonly manualTableState = signal<Partial<NatTableUserState>>({
+  protected readonly manualTableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,
       pageSize: PAGE_SIZE
@@ -44,14 +44,14 @@ export class Pagination {
   });
 
   protected readonly manualData = computed(() => {
-    const pageState = this.manualTableState().pagination ?? { pageIndex: 0, pageSize: PAGE_SIZE };
+    const pageState = this.manualTableQuery().pagination ?? { pageIndex: 0, pageSize: PAGE_SIZE };
     const start = pageState.pageIndex * pageState.pageSize;
 
     return DEMO_ITEMS.slice(start, start + pageState.pageSize);
   });
 
   protected readonly manualPageCount = computed(() => {
-    const pageState = this.manualTableState().pagination ?? { pageIndex: 0, pageSize: PAGE_SIZE };
+    const pageState = this.manualTableQuery().pagination ?? { pageIndex: 0, pageSize: PAGE_SIZE };
 
     return Math.ceil(DEMO_ITEMS.length / pageState.pageSize);
   });

@@ -3,7 +3,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { NatTable } from 'ng-advanced-table';
-import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState, NatTableUserState } from 'ng-advanced-table';
 import { NatTablePageSize, NatTablePager, NatTableSurface, NatTableToolbar } from 'ng-advanced-table/components';
 
 import { TableSearch } from './table-search';
@@ -23,7 +23,7 @@ const columns: ColumnDef<Row, unknown>[] = [
   selector: 'app-table-search-host',
   imports: [NatTable, NatTableSurface, NatTablePageSize, NatTablePager, TableSearch],
   template: `
-    <nat-table-surface [initialState]="initialState" [state]="tableState()" (stateChange)="onTableStateChange($event)">
+    <nat-table-surface [initialState]="initialState" [query]="tableQuery()" (queryChange)="onTableQueryChange($event)">
       <app-table-search label="Search rows" placeholder="Search rows" />
       <nat-table-page-size [pageSizeOptions]="pageSizeOptions" />
       <nat-table-pager />
@@ -44,13 +44,13 @@ class Host {
 
   protected readonly columns = columns;
   protected readonly pageSizeOptions = [2, 3, 5] as const;
-  public readonly tableState = signal<Partial<NatTableUserState>>({});
+  public readonly tableQuery = signal<Partial<NatTableQueryState>>({});
   protected readonly initialState: Partial<NatTableUserState> = {
     pagination: { pageIndex: 1, pageSize: 2 }
   };
 
-  protected onTableStateChange(state: Partial<NatTableUserState>): void {
-    this.tableState.set(state);
+  protected onTableQueryChange(query: Partial<NatTableQueryState>): void {
+    this.tableQuery.set(query);
   }
 }
 
@@ -149,8 +149,8 @@ describe('FEATURE: TableSearch (user-defined)', () => {
 
         const element = fixture.nativeElement as HTMLElement;
 
-        expect(host.tableState().globalFilter).toBe('gamma');
-        expect(host.tableState().pagination?.pageIndex).toBe(0);
+        expect(host.tableQuery().globalFilter).toBe('gamma');
+        expect(host.tableQuery().pagination?.pageIndex).toBe(0);
         expect(element.querySelectorAll('tbody tr')).toHaveLength(1);
       });
     });

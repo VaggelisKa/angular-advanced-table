@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import type { NatTableUserState, SortingState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
 import { NatList, NatTable } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -33,7 +33,7 @@ const DEMO_FIELD_LABELS = new Map<string, string>(DEMO_FIELDS.map((field) => [fi
 const getFieldLabel = (columnId: string): string => DEMO_FIELD_LABELS.get(columnId) ?? columnId;
 
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the renderer. -->
-<nat-table-surface [enableSorting]="true" [enableReordering]="true" [(state)]="state">
+<nat-table-surface [enableSorting]="true" [enableReordering]="true" [(query)]="query" [(state)]="state">
   @if (view() === 'table') {
     <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
@@ -43,10 +43,11 @@ const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the renderer. -->
 
 const EXAMPLE_TS = `// component.ts — the list has no header UI; sort and reorder it by writing the state.
 protected readonly view = signal<'table' | 'list'>('table');
-protected readonly state = signal<Partial<NatTableUserState>>({});
+protected readonly query = signal<Partial<NatTableQueryState>>({});
+protected readonly state = signal<Partial<NatTableViewState>>({});
 
 protected sortByTotal(): void {
-  this.state.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
+  this.query.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
 }
 
 protected moveField(columnOrder: string[]): void {
@@ -76,7 +77,8 @@ export class TableToList {
   protected readonly getRowId = getMockOrderRowId;
 
   protected readonly view = signal<DemoViewMode>('table');
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
+  protected readonly state = signal<Partial<NatTableViewState>>({});
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 
@@ -126,7 +128,7 @@ export class TableToList {
   }
 
   protected isSorted(columnId: string, desc: boolean): boolean {
-    const sorting = this.state().sorting ?? [];
+    const sorting = this.query().sorting ?? [];
 
     return sorting.some((sort) => sort.id === columnId && sort.desc === desc);
   }
@@ -134,6 +136,6 @@ export class TableToList {
   protected sortBy(columnId: string, desc: boolean): void {
     const sorting: SortingState = this.isSorted(columnId, desc) ? [] : [{ id: columnId, desc }];
 
-    this.state.update((current) => ({ ...current, sorting }));
+    this.query.update((current) => ({ ...current, sorting }));
   }
 }

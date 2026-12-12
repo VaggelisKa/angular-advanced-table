@@ -13,7 +13,13 @@ import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table
   selector: 'nat-sub-header-actions-host',
   imports: [NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enableMultiSort]="true" [enableSorting]="true" [state]="tableState()" (stateChange)="tableState.set($event)">
+    <nat-table-surface
+      [enableMultiSort]="true"
+      [enableSorting]="true"
+      [query]="tableState()"
+      [state]="tableState()"
+      (queryChange)="mergeTableState($event)"
+      (stateChange)="mergeTableState($event)">
       <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" subHeaderColumn="status" />
     </nat-table-surface>
   `
@@ -22,4 +28,8 @@ export class SubHeaderActionsHost {
   protected readonly rows = signal<Row[]>(buildRows(6));
   protected readonly columns = withNatTableHeaderActions(reorderableColumns, {});
   public readonly tableState = signal<Partial<NatTableUserState>>({});
+
+  protected mergeTableState(slices: Partial<NatTableUserState>): void {
+    this.tableState.update((current) => ({ ...current, ...slices }));
+  }
 }

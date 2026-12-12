@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -20,11 +20,14 @@ export class PaginationStickyAlt {
   protected readonly columns = mockOrderColumns;
   protected readonly getRowId = getMockOrderRowId;
 
-  public readonly tableState = signal<Partial<NatTableUserState>>({
+  public readonly tableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,
       pageSize: 5
-    },
+    }
+  });
+
+  public readonly tableState = signal<Partial<NatTableViewState>>({
     columnPinning: {
       start: ['id'],
       end: ['actions']

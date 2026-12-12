@@ -4,10 +4,10 @@ Use pagination when the user needs a smaller visible working set or when data is
 
 ## Client Pagination
 
-`NatTablePagination` enables the pagination row model and patches the `pagination` state slice. A `pagination` value in `[state]` or `[initialState]` has no effect on rows until a pagination control (`NatTablePagination`, `NatTablePager`, or `NatTablePageSize`) is mounted in the same surface. Provide page-size options that match the density and workflow of the table.
+`NatTablePagination` enables the pagination row model and patches the `pagination` state slice. A `pagination` value in `[query]` or `[initialState]` has no effect on rows until a pagination control (`NatTablePagination`, `NatTablePager`, or `NatTablePageSize`) is mounted in the same surface. Provide page-size options that match the density and workflow of the table.
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
@@ -18,7 +18,7 @@ Use pagination when the user needs a smaller visible working set or when data is
 Use `NatTablePagination` when the page-size chips and previous/next buttons should render as one toolbar. Use `NatTablePageSize` and `NatTablePager` separately when the layout needs them in different regions, such as page size near table filters and paging controls near the table footer.
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <div class="table-controls">
     <nat-table-page-size [pageSizeOptions]="[25, 50, 100]" groupAriaLabel="Rows per page" />
   </div>
@@ -36,7 +36,7 @@ Both split controls register pagination with the table surface, update the same 
 Use manual pagination when your app prepares the visible rows outside the table. Pass `manualPageCount` so the pager knows how many pages exist in the external row pipeline.
 
 ```html
-<nat-table-surface [manualPageCount]="pageCount()" [mode]="{ pagination: 'manual' }" [(state)]="tableState">
+<nat-table-surface [manualPageCount]="pageCount()" [mode]="{ pagination: 'manual' }" [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
   <nat-table [data]="pageRows()" [columns]="columns" accessibleName="Paged results" />
 </nat-table-surface>
@@ -51,7 +51,7 @@ Pagination is a plain control row, not a WAI-ARIA toolbar: the page-size select 
 Compose it **beside** `<nat-table-toolbar>`, never inside it. Projecting it into a toolbar nests `role="toolbar"` inside `role="toolbar"` and hides the pager buttons behind the toolbar's single roving stop.
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <nat-table-toolbar accessibleName="Table actions">
     <button natToolbarItem type="button">Export</button>
   </nat-table-toolbar>

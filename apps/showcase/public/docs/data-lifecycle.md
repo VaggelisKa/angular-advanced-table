@@ -146,22 +146,21 @@ Keep retry and error classification in the container. The table should not know 
 
 ## Manual Data Handling
 
-Use manual modes when your app owns pagination, sorting, or filtering outside the table. The surface emits state; your component prepares rows and passes back the current page or row set.
+Use manual modes when your app owns pagination, sorting, or filtering outside the table. Bind the query slices with `[(query)]` and let an Angular `resource` load rows from them. The resource refetches only when sorting, search, filters, or the page change; view changes such as resizing or selection never reach it.
 
 ```html
 <nat-table-surface
   [mode]="{ pagination: 'manual', sorting: 'manual', filtering: 'manual' }"
   [manualPageCount]="pageCount()"
-  [state]="tableState()"
-  (stateChange)="onTableStateChange($event)">
+  [(query)]="query">
   <nat-table-toolbar accessibleName="Positions toolbar">
     <app-table-search label="Search positions" />
-    <button type="button" natToolbarItem (click)="reload()">Refresh</button>
+    <button type="button" natToolbarItem (click)="page.reload()">Refresh</button>
   </nat-table-toolbar>
 
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
 
-  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Manual positions">
+  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="page.error()" accessibleName="Manual positions">
     <ng-template natTableLoading>Loading positions</ng-template>
     <ng-template natTableEmpty>No positions match the current request</ng-template>
     <ng-template natTableError>Positions could not be loaded</ng-template>
@@ -170,39 +169,38 @@ Use manual modes when your app owns pagination, sorting, or filtering outside th
 ```
 
 ```ts
-protected onTableStateChange(state: Partial<NatTableUserState>): void {
-  this.tableState.set(state);
-  this.loadServerRows(state);
-}
+import { computed, resource, signal } from '@angular/core';
+import { NAT_TABLE_DATA_STATUS, type NatTableDataStatus, type NatTableQueryState } from 'ng-advanced-table';
 
-private loadServerRows(state: Partial<NatTableUserState>): void {
-  this.status.set(NAT_TABLE_DATA_STATUS.loading);
-  this.error.set(null);
-  const pagination = state.pagination ?? { pageIndex: 0, pageSize: 25 };
+readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 0, pageSize: 25 } });
 
-  this.positionsApi
-    .list({
-      pageIndex: pagination.pageIndex,
-      pageSize: pagination.pageSize,
-      sorting: state.sorting ?? [],
-      globalFilter: state.globalFilter ?? '',
-      columnFilters: state.columnFilters ?? [],
-    })
-    .subscribe({
-      next: (result) => {
-        this.rows.set(result.rows);
-        this.pageCount.set(result.pageCount);
-        this.status.set(NAT_TABLE_DATA_STATUS.success);
+readonly page = resource({
+  params: () => this.query(),
+  loader: ({ params, abortSignal }) => {
+    const pagination = params.pagination ?? { pageIndex: 0, pageSize: 25 };
+
+    return this.positionsApi.list(
+      {
+        pageIndex: pagination.pageIndex,
+        pageSize: pagination.pageSize,
+        sorting: params.sorting ?? [],
+        globalFilter: params.globalFilter ?? '',
+        columnFilters: params.columnFilters ?? [],
       },
-      error: (error: unknown) => {
-        this.error.set(error);
-        this.status.set(NAT_TABLE_DATA_STATUS.error);
-      },
-    });
-}
+      { signal: abortSignal },
+    );
+  },
+});
+
+readonly rows = computed(() => (this.page.hasValue() ? this.page.value().rows : []));
+readonly pageCount = computed(() => (this.page.hasValue() ? this.page.value().pageCount : undefined));
+readonly status = computed<NatTableDataStatus>(() => {
+  if (this.page.error()) return NAT_TABLE_DATA_STATUS.error;
+  return this.page.isLoading() ? NAT_TABLE_DATA_STATUS.loading : NAT_TABLE_DATA_STATUS.success;
+});
 ```
 
-For production request flows, cancel or ignore stale requests when a newer table state arrives. Keep that policy in the container or data service.
+`resource` aborts the previous request through `abortSignal` when a newer query arrives, so stale responses never overwrite fresh ones. Keep any further retry policy in the container or data service.
 
 ## Custom Filter Functions
 
@@ -233,10 +231,10 @@ readonly columns: ColumnDef<PositionRow>[] = [
 
 ```ts
 protected updateStatusFilter(statuses: readonly PositionStatus[]): void {
-  this.tableState.update((state) => ({
-    ...state,
-    columnFilters: upsertColumnFilter(state.columnFilters ?? [], 'status', statuses),
-    pagination: { ...(state.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
+  this.query.update((query) => ({
+    ...query,
+    columnFilters: upsertColumnFilter(query.columnFilters ?? [], 'status', statuses),
+    pagination: { ...(query.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
   }));
 }
 ```

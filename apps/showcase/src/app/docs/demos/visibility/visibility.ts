@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableViewState } from 'ng-advanced-table';
 import { NatTableColumnVisibility, NatTableSurface } from 'ng-advanced-table/components';
 
 import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
@@ -20,7 +20,7 @@ export class Visibility {
   protected readonly data = DEMO_ITEMS;
   protected readonly columns = demoItemColumns;
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableState = signal<Partial<NatTableViewState>>({
     columnVisibility: {
       name: true,
       category: true,

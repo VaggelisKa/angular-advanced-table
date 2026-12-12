@@ -6,7 +6,7 @@ Use the list when a grid stops earning its columns:
 
 - Narrow viewports where a table would scroll horizontally — pair it with a consumer-owned breakpoint to swap renderers.
 - Card-like records where each row reads better as a labeled block than as a row of cells.
-- Renderer swaps inside one `nat-table-surface`, because the surface state (sorting, column order, visibility, selection, pagination) survives the swap.
+- Renderer swaps inside one `nat-table-surface` (or one host-provided `NatTableService`), because the state (sorting, column order, visibility, selection, pagination) lives in the service, not in the renderer, and survives the swap.
 
 The list deliberately ships no header UI, resizing, pinning, or reorder affordances. Sorting and field order are consumer-owned: write the surface state instead.
 
@@ -72,11 +72,19 @@ To change a single field, keep the built-in item and use a `natTableCell` templa
 
 ## Shared State And Companion Controls
 
-`NatList` implements `NatTableUiController`, so surface-bound companion controls resolve it exactly as they resolve a table: `nat-table-pagination` pages it, `nat-table-column-visibility` toggles fields, and consumer search registered through `NatTableService` filters it. Programmatic state flows through the same two-way `state` binding or `patchState`:
+`NatList` implements `NatTableUiController`, so surface-bound companion controls resolve it exactly as they resolve a table: `nat-table-pagination` pages it, `nat-table-column-visibility` toggles fields, and consumer search registered through `NatTableService` filters it. Programmatic state flows through the same surface bindings or `patchState`: sorting, filters, and pagination through `[(query)]`, and visibility, order, pinning, sizing, and selection through `[(state)]` (see State).
+
+```html
+<nat-table-surface [(query)]="query">
+  <nat-list [data]="orders()" [columns]="columns" accessibleName="Orders" />
+</nat-table-surface>
+```
 
 ```ts
+readonly query = signal<Partial<NatTableQueryState>>({});
+
 protected sortByTotal(): void {
-  this.state.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
+  this.query.update((current) => ({ ...current, sorting: [{ id: 'total', desc: true }] }));
 }
 ```
 

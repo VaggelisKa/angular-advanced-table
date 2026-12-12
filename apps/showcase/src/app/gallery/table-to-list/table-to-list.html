@@ -73,7 +73,7 @@
       </div>
     </section>
 
-    <nat-table-surface [enableReordering]="true" [enableSorting]="true" [(state)]="state">
+    <nat-table-surface [enableReordering]="true" [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (view() === 'table') {
         <nat-table
           [columns]="columns"
