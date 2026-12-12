@@ -12,7 +12,7 @@
     "e2e": "nx run e2e:e2e",
     "e2e:ci": "nx run e2e:e2e-ci",
     "test:mcp": "node --test tools/mcp-security.spec.mjs",
-    "test:nightly-version": "node --test tools/set-nightly-version.spec.mjs",
+    "test:nightly-version": "node --test tools/set-nightly-version.spec.mjs tools/nightly-source-commit.spec.mjs",
     "test:migrations": "node --test libs/ng-advanced-table/migrations/tanstack-v9.spec.mjs",
     "test:template-types": "node --test libs/ng-advanced-table/template-type-tests/cell-template.spec.mjs",
     "test": "nx run-many -t test",
