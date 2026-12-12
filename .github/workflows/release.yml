@@ -119,7 +119,7 @@ jobs:
       # consumers never had a version to install.
       #
       # Two facts have to line up before this counts as soaked:
-      #   - the `next` dist-tag is the nightly built from THIS commit, and
+      #   - the `next` dist-tag's provenance names THIS commit as its source, and
       #   - that nightly went out at least RELEASE_SOAK_DAYS ago.
       # Satisfying the second implies nothing has landed since — any newer
       # commit publishes a newer nightly and moves the tag.
@@ -147,10 +147,6 @@ jobs:
           soaked=false
           detail=""
 
-          tag="$(git describe --tags --abbrev=0 --match 'v*')"
-          tag_time="$(git log -1 --format=%ct "$tag")"
-          head_count="$(git rev-list --count "${tag}..HEAD")"
-
           # A registry hiccup must not be able to force a release out, so every
           # lookup failure below lands on soaked=false and leaves the backstop
           # as the only way through.
@@ -163,20 +159,13 @@ jobs:
             detail="the \`next\` dist-tag could not be read from the registry"
           else
             published_epoch="$(date -d "$published_at" +%s)"
-            next_count="${published##*-next.}"
-
-            # The counter resets at every stable tag, so a count on its own can
-            # collide with a nightly from the PREVIOUS cycle — today `next` is
-            # `2.16.0-next.6`, published before the v2.16.0 tag it predates.
-            # Requiring the publish to postdate the tag pins it to this cycle,
-            # and within one cycle the count identifies the commit.
-            if [ "$published_epoch" -le "$tag_time" ]; then
-              detail="\`@next\` is still \`${published}\` from before \`${tag}\` — no nightly has shipped this cycle"
-            elif [ "$next_count" != "$head_count" ]; then
-              detail="\`@next\` is \`${published}\` (commit ${next_count} of this cycle) but this release is commit ${head_count} — the nightly for it never published"
+            if ! source_commit="$(node tools/nightly-source-commit.mjs "$published" 2>"${RUNNER_TEMP}/provenance.err")"; then
+              detail="the source commit of \`@next\` (\`${published}\`) could not be read: $(head -n 1 "${RUNNER_TEMP}/provenance.err")"
+            elif [ "$source_commit" != "$GITHUB_SHA" ]; then
+              detail="\`@next\` is \`${published}\`, built from ${source_commit:0:7}, but this release is ${GITHUB_SHA:0:7} — the nightly for it never published"
             else
               soak_age=$(( (now - published_epoch) / 86400 ))
-              detail="\`@next\` has been \`${published}\` for ${soak_age}d"
+              detail="\`@next\` has been \`${published}\` (built from ${GITHUB_SHA:0:7}) for ${soak_age}d"
               if [ "$soak_age" -ge "$RELEASE_SOAK_DAYS" ]; then soaked=true; fi
             fi
           fi
