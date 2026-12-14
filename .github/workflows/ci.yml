@@ -67,6 +67,8 @@ jobs:
         run: pnpm run test:mcp
       - name: Test the nightly version tools
         run: pnpm run test:nightly-version
+      - name: Test the published manifest cleanup
+        run: pnpm run test:publish-manifest
       - name: Test the consumer migration codemod
         run: pnpm run test:migrations
       - name: Type-check natTableCell template bindings

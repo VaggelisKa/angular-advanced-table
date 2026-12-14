@@ -33,8 +33,7 @@
     "@angular/core": "catalog:peers"
   },
   "dependencies": {
-    "@tanstack/angular-table": "catalog:frontend",
-    "tslib": "catalog:shared"
+    "@tanstack/angular-table": "catalog:frontend"
   },
   "bin": {
     "ng-advanced-table-migrate-v9": "./migrations/tanstack-v9.mjs"

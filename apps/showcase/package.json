@@ -16,7 +16,6 @@
     "@tanstack/angular-table": "catalog:frontend",
     "prismjs": "catalog:frontend",
     "rxjs": "catalog:frontend",
-    "tslib": "catalog:shared",
     "ng-advanced-table": "workspace:*"
   },
   "devDependencies": {
