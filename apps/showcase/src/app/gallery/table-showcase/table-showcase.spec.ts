@@ -86,7 +86,7 @@ describe('FEATURE: TableShowcase', () => {
         decliningChip.click();
         fixture.detectChanges();
 
-        expect(component.tableState().columnFilters).toStrictEqual([
+        expect(component.tableQuery().columnFilters).toStrictEqual([
           {
             id: 'status',
             value: ['Declining']
@@ -213,7 +213,7 @@ describe('FEATURE: TableShowcase', () => {
         decliningChip.click();
         fixture.detectChanges();
 
-        expect(component.tableState().columnFilters).toStrictEqual(
+        expect(component.tableQuery().columnFilters).toStrictEqual(
           expect.arrayContaining([
             {
               id: '__rowRenderMetric',

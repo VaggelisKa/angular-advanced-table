@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatList, NatTable, NatTableSubHeaderTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -46,12 +46,13 @@ export class SubHeaderRows {
   protected readonly view = signal<DemoView>('table');
   protected readonly subHeaderLayout = signal<'colspan' | 'cells'>('colspan');
   protected readonly useStatusOrder = signal(false);
-  protected readonly state = signal<Partial<NatTableUserState>>({
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
+  protected readonly state = signal<Partial<NatTableViewState>>({
     columnPinning: { start: ['id'], end: ['total'] }
   });
 
   protected sortDirection(): 'asc' | 'desc' | null {
-    const entry = (this.state().sorting ?? []).find((sort) => sort.id === 'total');
+    const entry = (this.query().sorting ?? []).find((sort) => sort.id === 'total');
 
     if (!entry) {
       return null;
@@ -83,7 +84,7 @@ export class SubHeaderRows {
   /** Cycle: not sorted → descending → ascending → not sorted. */
   protected cycleSortByTotal(): void {
     const direction = this.sortDirection();
-    let sorting: NatTableUserState['sorting'] = [];
+    let sorting: NatTableQueryState['sorting'] = [];
 
     if (direction === null) {
       sorting = [{ id: 'total', desc: true }];
@@ -91,6 +92,6 @@ export class SubHeaderRows {
       sorting = [{ id: 'total', desc: false }];
     }
 
-    this.state.update((current) => ({ ...current, sorting }));
+    this.query.update((current) => ({ ...current, sorting }));
   }
 }

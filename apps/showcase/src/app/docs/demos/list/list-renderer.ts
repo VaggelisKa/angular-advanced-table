@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatList, NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
@@ -17,7 +17,7 @@ const RENDERER_OPTIONS: readonly DemoToggleOption<DemoView>[] = [
 
 /**
  * Docs demo: one shared state driving either renderer. Sorting is written
- * through the surface state (the list has no header UI), so it survives
+ * through the surface query (the list has no header UI), so it survives
  * swapping the renderer.
  */
 @Component({
@@ -32,10 +32,10 @@ export class ListRenderer {
   protected readonly rendererOptions = RENDERER_OPTIONS;
 
   protected readonly view = signal<DemoView>('list');
-  protected readonly state = signal<Partial<NatTableUserState>>({});
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
 
   protected sortDirection(): 'asc' | 'desc' | null {
-    const entry = (this.state().sorting ?? []).find((sort) => sort.id === 'total');
+    const entry = (this.query().sorting ?? []).find((sort) => sort.id === 'total');
 
     if (!entry) {
       return null;
@@ -67,7 +67,7 @@ export class ListRenderer {
   /** Cycle: not sorted → descending → ascending → not sorted. */
   protected cycleSortByTotal(): void {
     const direction = this.sortDirection();
-    let sorting: NatTableUserState['sorting'] = [];
+    let sorting: NatTableQueryState['sorting'] = [];
 
     if (direction === null) {
       sorting = [{ id: 'total', desc: true }];
@@ -75,6 +75,6 @@ export class ListRenderer {
       sorting = [{ id: 'total', desc: false }];
     }
 
-    this.state.update((current) => ({ ...current, sorting }));
+    this.query.update((current) => ({ ...current, sorting }));
   }
 }

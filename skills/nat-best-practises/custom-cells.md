@@ -111,7 +111,7 @@ readonly opened = output<void>();
 - Keep bulk actions in a consumer toolbar, not repeated in every row.
 - Include stable row identity in emitted events.
 - If an action removes rows, clear or reconcile stale `rowSelection` ids.
-- If an action changes filtering, sorting, or pagination, patch the relevant `NatTableUserState` slice and preserve unrelated slices.
+- If an action changes filtering, sorting, or pagination, patch the relevant `NatTableQueryState` slice and preserve unrelated slices.
 - For icon-only or menu actions, apply the naming and keyboard rules in [accessibility.md](accessibility.md).
 
 ## State Updates
@@ -119,4 +119,4 @@ readonly opened = output<void>();
 - Patch table state from the host, not from pure column helper code.
 - For row deletion, remove data by stable row id and clear affected row selection entries.
 - For inline edits, update product state first, then pass the new rows back to the table.
-- For actions that change filtering or sorting, patch the relevant `NatTableUserState` slice and preserve unrelated slices.
+- For actions that change filtering or sorting, patch the relevant `NatTableQueryState` slice and preserve unrelated slices.

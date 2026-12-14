@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoFacts, DemoLayout, DemoSection } from '../../../ui';
@@ -23,12 +23,12 @@ export class Sorting {
   protected readonly data = DEMO_ITEMS;
   protected readonly columns = demoItemColumns;
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableQuery = signal<Partial<NatTableQueryState>>({
     sorting: [{ id: 'name', desc: false }]
   });
 
   protected readonly sortFacts = computed<DemoFact[]>(() => {
-    const sorting = this.tableState().sorting;
+    const sorting = this.tableQuery().sorting;
     const entry = sorting?.[0];
 
     return [
@@ -41,25 +41,25 @@ export class Sorting {
   });
 
   protected sortBy(id: string, dir: 'asc' | 'desc'): void {
-    this.tableState.update((current) => ({
+    this.tableQuery.update((current) => ({
       ...current,
       sorting: [{ id, desc: dir === 'desc' }]
     }));
   }
 
   protected clearSort(): void {
-    this.tableState.update((current) => ({
+    this.tableQuery.update((current) => ({
       ...current,
       sorting: []
     }));
   }
 
-  protected readonly multiSortState = signal<Partial<NatTableUserState>>({
+  protected readonly multiSortQuery = signal<Partial<NatTableQueryState>>({
     sorting: []
   });
 
   protected readonly multiSortFacts = computed<DemoFact[]>(() => {
-    const sorting = this.multiSortState().sorting;
+    const sorting = this.multiSortQuery().sorting;
 
     return [
       {
@@ -73,7 +73,7 @@ export class Sorting {
   });
 
   protected applyMultiPreset(): void {
-    this.multiSortState.update((current) => ({
+    this.multiSortQuery.update((current) => ({
       ...current,
       sorting: [
         { id: 'category', desc: false },
@@ -83,6 +83,6 @@ export class Sorting {
   }
 
   protected clearMultiSort(): void {
-    this.multiSortState.update((current) => ({ ...current, sorting: [] }));
+    this.multiSortQuery.update((current) => ({ ...current, sorting: [] }));
   }
 }

@@ -3,7 +3,7 @@
     [enableColumnResizing]="!isMobile()"
     [enablePinning]="!isMobile()"
     [enableSorting]="!isMobile()"
-    [(state)]="tableState">
+    [(query)]="tableQuery">
     <nat-table [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" class="sc-demo-table" />
   </nat-table-surface>
 

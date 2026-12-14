@@ -146,7 +146,7 @@ Keep retry and error classification in the container. The table should not know 
 
 ## Manual data handling
 
-Use manual modes when your app owns pagination, sorting, or filtering outside the table. The surface emits state. Your component prepares rows and passes back the current page or row set. The `mode` input, mixed auto/manual slices, and a full fetch example are in [Manual data handling](/docs/state#manual-data-handling).
+Use manual modes when your app owns pagination, sorting, or filtering outside the table. Bind the query slices with `[(query)]`. Your component loads rows from them and passes back the current page or row set; view changes such as resizing or selection never change the query. The `mode` input, mixed auto/manual slices, and a full fetch example are in [Manual data handling](/docs/state#manual-data-handling).
 
 Pair that pipeline with `dataStatus` so loading, empty, and error still render as table body rows. Cancel or ignore stale requests when a newer table state arrives. Keep that policy in the container or data service.
 

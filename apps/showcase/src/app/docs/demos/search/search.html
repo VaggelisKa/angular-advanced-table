@@ -1,4 +1,4 @@
-<nat-table-surface [enablePinning]="true" [enableSorting]="true" [(state)]="tableState">
+<nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="tableQuery">
   <app-table-search label="Fuzzy search name, status, or category" placeholder="Search e.g. Analytics, Active, Delta..." />
 
   <nat-table [columns]="columns" [data]="data" accessibleName="Search demo table" class="sc-demo-table" />

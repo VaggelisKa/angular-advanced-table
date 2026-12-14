@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -9,7 +9,7 @@ import { generateMockOrderRows, getMockOrderRowId } from '../../mock-order/mock-
 
 const mockOrderRows = generateMockOrderRows(50);
 
-const preconfiguredTableState: Partial<NatTableUserState> = {
+const preconfiguredTableState: Partial<NatTableViewState> = {
   columnPinning: {
     start: ['id'],
     end: []

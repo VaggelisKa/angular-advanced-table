@@ -41,7 +41,7 @@ const sortingSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [enableSorting]="true" [enablePinning]="true" [(state)]="tableState">
+<nat-table-surface [enableSorting]="true" [enablePinning]="true" [(query)]="query">
   <nat-table [columns]="columns" [data]="data" accessibleName="Sorting demo table" />
 </nat-table-surface>
 
@@ -53,7 +53,7 @@ const sortingSnippets = [
     'TS',
     'typescript',
     `
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   sorting: [{ id: 'name', desc: false }]
 });
 
@@ -63,7 +63,7 @@ readonly columns = withNatTableHeaderActions([
 ]);
 
 sortBy(id: string, dir: 'asc' | 'desc'): void {
-  this.tableState.update((state) => ({
+  this.query.update((state) => ({
     ...state,
     sorting: [{ id, desc: dir === 'desc' }]
   }));
@@ -78,7 +78,7 @@ const columnLayoutSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [enableSorting]="true" [enablePinning]="true" [enableReordering]="true" [enableColumnResizing]="true" [stickyHeader]="true" [(state)]="tableState">
+<nat-table-surface [enableSorting]="true" [enablePinning]="true" [enableReordering]="true" [enableColumnResizing]="true" [stickyHeader]="true" [(state)]="view">
   <nat-table [columns]="columns" [data]="data" accessibleName="Column layout demo table" />
 </nat-table-surface>
 `
@@ -88,7 +88,7 @@ const columnLayoutSnippets = [
     'TS',
     'typescript',
     `
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly view = signal<Partial<NatTableViewState>>({
   columnOrder: ['name', 'status', 'value'],
   columnPinning: { start: ['name'], end: ['value'] },
   columnVisibility: { status: false }
@@ -115,7 +115,7 @@ const paginationSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
   <nat-table [columns]="columns" [data]="rows()" accessibleName="Paginated table" />
 </nat-table-surface>
@@ -126,7 +126,7 @@ const paginationSnippets = [
     'TS',
     'typescript',
     `
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   pagination: { pageIndex: 0, pageSize: 25 }
 });
 `
@@ -336,7 +336,7 @@ const filteringSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [enableSorting]="true" [enablePinning]="true" [(state)]="tableState">
+<nat-table-surface [enableSorting]="true" [enablePinning]="true" [(query)]="query">
   <app-table-search label="Search rows" placeholder="Type to filter" />
   <nat-table [columns]="columns" [data]="rows" accessibleName="Searchable table" />
 </nat-table-surface>
@@ -347,7 +347,7 @@ const filteringSnippets = [
     'TS',
     'typescript',
     `
-readonly tableState = signal<Partial<NatTableUserState>>({
+readonly query = signal<Partial<NatTableQueryState>>({
   globalFilter: ''
 });
 
@@ -365,7 +365,7 @@ const selectionSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [enableSorting]="true" [enablePinning]="true" [state]="tableState()" (rowSelectionChange)="onRowSelectionChange($event)">
+<nat-table-surface [enableSorting]="true" [enablePinning]="true" [state]="view()" (rowSelectionChange)="onRowSelectionChange($event)">
   <nat-table-toolbar accessibleName="Bulk actions">
     <button type="button" natToolbarItem [disabled]="selectedRows().length === 0">Delete selected</button>
   </nat-table-toolbar>
@@ -384,7 +384,7 @@ const selectionSnippets = [
     'TS',
     'typescript',
     `
-readonly tableState = signal<Partial<NatTableUserState>>({ rowSelection: {} });
+readonly view = signal<Partial<NatTableViewState>>({ rowSelection: {} });
 
 readonly columns = withNatTableSelectionColumn(
   withNatTableHeaderActions(baseColumns),
@@ -392,7 +392,7 @@ readonly columns = withNatTableSelectionColumn(
 );
 
 onRowSelectionChange(rowSelection: RowSelectionState): void {
-  this.tableState.update((state) => ({ ...state, rowSelection }));
+  this.view.update((state) => ({ ...state, rowSelection }));
 }
 `
   )
@@ -484,11 +484,11 @@ const listRendererSnippets = [
     'html',
     `
 @if (view() === 'list') {
-  <nat-table-surface [(state)]="state">
+  <nat-table-surface [(query)]="query">
     <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
   </nat-table-surface>
 } @else {
-  <nat-table-surface [(state)]="state">
+  <nat-table-surface [(query)]="query">
     <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
   </nat-table-surface>
 }
@@ -500,14 +500,14 @@ const listRendererSnippets = [
     'typescript',
     `
 protected readonly view = signal<'table' | 'list'>('list');
-protected readonly state = signal<Partial<NatTableUserState>>({});
+protected readonly query = signal<Partial<NatTableQueryState>>({});
 
-// The list has no header UI — sorting is written through the surface state,
+// The list has no header UI — sorting is written through the surface query,
 // so it survives swapping the renderer. The demo button cycles
 // not sorted → descending → ascending and mirrors the direction (↕ / ↓ / ↑).
 protected cycleSortByTotal(): void {
   const direction = this.sortDirection();
-  let sorting: NatTableUserState['sorting'] = [];
+  let sorting: NatTableQueryState['sorting'] = [];
 
   if (direction === null) {
     sorting = [{ id: 'total', desc: true }];
@@ -515,7 +515,7 @@ protected cycleSortByTotal(): void {
     sorting = [{ id: 'total', desc: false }];
   }
 
-  this.state.update((current) => ({ ...current, sorting }));
+  this.query.update((current) => ({ ...current, sorting }));
 }
 `
   ),
@@ -582,7 +582,7 @@ const subHeaderRowsSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [(state)]="state">
+<nat-table-surface [(query)]="query">
   <nat-table
     [columns]="columns"
     [data]="rows"
@@ -603,14 +603,14 @@ const subHeaderRowsSnippets = [
     'typescript',
     `
 protected readonly statusOrder: readonly string[] = ['Ready', 'Review', 'Queued'];
-protected readonly state = signal<Partial<NatTableUserState>>({});
+protected readonly query = signal<Partial<NatTableQueryState>>({});
 
 // User sorting stays the visible sort and applies within groups — the forced
-// group sort never appears in the surface state. The demo button cycles
+// group sort never appears in the surface query. The demo button cycles
 // not sorted → descending → ascending and mirrors the direction (↕ / ↓ / ↑).
 protected cycleSortByTotal(): void {
   const direction = this.sortDirection();
-  let sorting: NatTableUserState['sorting'] = [];
+  let sorting: NatTableQueryState['sorting'] = [];
 
   if (direction === null) {
     sorting = [{ id: 'total', desc: true }];
@@ -618,7 +618,7 @@ protected cycleSortByTotal(): void {
     sorting = [{ id: 'total', desc: false }];
   }
 
-  this.state.update((current) => ({ ...current, sorting }));
+  this.query.update((current) => ({ ...current, sorting }));
 }
 `
   ),
@@ -859,7 +859,7 @@ const listControlsSnippets = [
     'html',
     `
 <!-- Companion controls resolve the list as their controller — nothing list-specific. -->
-<nat-table-surface [(state)]="state">
+<nat-table-surface [(query)]="query">
   <nat-table-column-visibility label="Fields" />
 
   <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
@@ -875,7 +875,7 @@ const listControlsSnippets = [
     `
 // Mounting the pagination companion registers pagination on the surface, and
 // the shared engine pages the list. Column-visibility chips toggle fields.
-protected readonly state = signal<Partial<NatTableUserState>>({});
+protected readonly query = signal<Partial<NatTableQueryState>>({});
 `
   )
 ];
@@ -1107,7 +1107,7 @@ const responsiveSnippets = [
     'HTML',
     'html',
     `
-<nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(state)]="tableState">
+<nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(query)]="query">
   <nat-table [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
 </nat-table-surface>
 
@@ -1138,7 +1138,7 @@ readonly columns = computed(() => {
 // The sort sheet writes the same state slice the (now hidden) header sort
 // button would have written, so sorting keeps working when the UI is hidden.
 sortByValue(): void {
-  this.tableState.update((current) => ({
+  this.query.update((current) => ({
     ...current,
     sorting: [{ id: 'value', desc: true }]
   }));

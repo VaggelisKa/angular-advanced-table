@@ -1,7 +1,7 @@
 <section data-testid="pagination-client">
   <h3 class="demo-heading">Client-side pagination</h3>
 
-  <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(state)]="tableState">
+  <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="tableQuery">
     <nat-table-pagination [pageSizeOptions]="pageSizeOptions" />
 
     <nat-table [columns]="columns" [data]="data" accessibleName="Pagination demo table" class="sc-demo-table" />
@@ -17,7 +17,7 @@
     [enableSorting]="true"
     [manualPageCount]="manualPageCount()"
     [mode]="{ pagination: 'manual', sorting: 'auto' }"
-    [(state)]="manualTableState">
+    [(query)]="manualTableQuery">
     <nat-table-pagination [pageSizeOptions]="pageSizeOptions" />
 
     <nat-table [columns]="columns" [data]="manualData()" accessibleName="Manual pagination demo table" class="sc-demo-table" />

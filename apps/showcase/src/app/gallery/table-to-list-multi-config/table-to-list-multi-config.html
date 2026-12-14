@@ -21,7 +21,7 @@
       </div>
     </section>
 
-    <nat-table-surface [enableSorting]="true" [(state)]="state">
+    <nat-table-surface [enableSorting]="true" [(query)]="query">
       @if (view() === 'table') {
         <nat-table
           [columns]="tableColumns"
