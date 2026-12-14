@@ -103,7 +103,7 @@ test.describe('FEATURE: Row virtualization', () => {
   test.describe('GIVEN: the ten-thousand-row virtualization example is loaded', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/docs/virtualization');
-      await loadDocsExamplePreview(page, 'virtualization', 'Ten thousand composable rows');
+      await loadDocsExamplePreview(page, 'virtualization', 'Ten thousand virtualized rows');
     });
 
     test.describe('WHEN: the table region scrolls from the first row through the middle to the final row', () => {

@@ -1,6 +1,6 @@
 Accessible table authoring is part of the table API. The core table handles grid roles, keyboard movement, state rows, live announcements, row selection attributes, and companion-control wiring. Your app still owns product copy, custom cells, dialogs, menus, and domain workflow accessibility.
 
-## Minimum Checklist
+## Minimum checklist
 
 Before shipping a table, verify this list:
 
@@ -17,7 +17,7 @@ Before shipping a table, verify this list:
 | Generated UI copy is localized                             | `provideNatTableLocales`, `provideNatTableControlsLocales`, `provideNatTableRenderMetricsLocales` |
 | Enabled reordering and resizing have keyboard instructions | `accessibilityText.reorderKeyboardInstructions`, `accessibilityText.resizeKeyboardInstructions`   |
 
-## Table Name
+## Table name
 
 Use `caption` when a visible table title belongs inside the grid. Use `accessibleName` when the page already has visible context and an extra caption would be redundant.
 
@@ -31,56 +31,15 @@ Use `caption` when a visible table title belongs inside the grid. Use `accessibl
 
 A visible caption names the rendered grid. `accessibleName` remains the required captionless fallback for authoring.
 
-## Column Metadata
+## Names and labels
 
-Provide `meta.label` for every column. Mark the primary identifying column as the row header, and align numeric values to the end edge.
+Provide `meta.label` for every column. Mark the primary identifying column as the row header, and align numeric values to the end edge. `meta.label` is used by summaries, live announcements, companion controls, header actions, selection and export helpers, and custom sort indicators. It matters most when the header is a component, function, icon, or non-human id.
 
-```ts
-import type { ColumnDef } from 'ng-advanced-table';
+Use `hiddenHeaderLabel` for compact utility columns where visible text would add clutter but assistive technology still needs a header label. The table renders hidden header labels as screen-reader-only text for both string and non-string headers, including columns wrapped with `withNatTableHeaderActions(...)`.
 
-readonly columns: ColumnDef<PositionRow>[] = [
-  {
-    accessorKey: 'symbol',
-    header: 'Symbol',
-    meta: { label: 'Symbol', rowHeader: true },
-  },
-  {
-    accessorKey: 'marketValue',
-    header: 'Market value',
-    meta: { label: 'Market value', align: 'end' },
-    cell: (context) => currency.format(context.getValue<number>()),
-  },
-];
-```
+Column definition examples are in [Columns](/docs/columns#column-metadata).
 
-`meta.label` is used by summaries, live announcements, companion controls, header actions, selection/export helpers, and custom sort indicators. It is especially important when the header is a component, function, icon, or non-human id.
-
-## Hidden Header Labels
-
-Use `hiddenHeaderLabel` for compact utility columns where visible text would add clutter but assistive technology still needs a header label.
-
-```ts
-{
-  id: 'actions',
-  header: 'Actions',
-  enableSorting: false,
-  enableGlobalFilter: false,
-  enableHiding: false,
-  meta: {
-    label: 'Actions',
-    hiddenHeaderLabel: 'Row actions',
-    align: 'end',
-  },
-  cell: (context) =>
-    flexRenderComponent(RowActionsMenu, {
-      inputs: { row: context.row.original },
-    }),
-}
-```
-
-The table renders hidden header labels as screen-reader-only text for both primitive and non-primitive headers, including columns wrapped with `withNatTableHeaderActions(...)`.
-
-## Table-Specific Copy
+## Table-specific copy
 
 Use `accessibilityText` for product-specific descriptions, state copy, and live-announcement formatters.
 
@@ -109,153 +68,27 @@ readonly accessibilityText: NatTableAccessibilityText = {
 </nat-table-surface>
 ```
 
-Use table-specific copy for the instance. Use locale providers for common generated labels.
-
-## Localization Providers
-
-Generated copy resolves from locale providers. English needs no registration; register the dictionaries for each language you use, and add only the providers for packages you use.
-
-```ts
-import { ApplicationConfig } from '@angular/core';
-import {
-  NAT_DA_CONTROLS_LOCALE_LABELS,
-  NAT_DA_LOCALE_LABELS,
-  provideNatTableControlsLocales,
-  provideNatTableLocales
-} from 'ng-advanced-table/locale';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideNatTableLocales({ da: NAT_DA_LOCALE_LABELS }),
-    // Only when using ng-advanced-table/components.
-    provideNatTableControlsLocales({ da: NAT_DA_CONTROLS_LOCALE_LABELS })
-  ]
-};
-```
-
-See [Built-in Locales](/docs/localization#built-in-locales) for the full list of shipped dictionaries.
-
-When locale changes at runtime, pass the active locale to the surface and rebuild translated column definitions from the same translation source.
-
-```ts
-import type { ColumnDef } from 'ng-advanced-table';
-
-readonly localeId = signal<'en' | 'da'>('en');
-readonly copy = computed(() => translations[this.localeId()]);
-
-readonly columns = computed<ColumnDef<OrderRow>[]>(() => {
-  const labels = this.copy();
-
-  return [
-    {
-      accessorKey: 'id',
-      header: labels.order,
-      meta: { label: labels.order, rowHeader: true },
-    },
-    {
-      accessorKey: 'total',
-      header: labels.total,
-      meta: { label: labels.total, align: 'end' },
-    },
-  ];
-});
-```
-
-```html
-<nat-table-surface [locale]="localeId()">
-  <nat-table [data]="rows()" [columns]="columns()" [accessibleName]="copy().ordersTable" />
-</nat-table-surface>
-```
+Use table-specific copy for the instance. Use locale providers for common generated labels. Dictionaries, runtime locale changes, and rebuilt column definitions are in [Localization](/docs/localization).
 
 Do not rely on placeholder text as a search input's only accessible label. Do not echo raw semantic tokens such as `ascending`, `pin`, or `hidden` directly into localized copy unless those tokens are translated for users.
 
-## State Rows
+## State rows
 
-Use `dataStatus` and state templates for loading, empty, and error rows. The table owns row placement; your app owns fetching, retrying, and error classification.
-
-```html
-<nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
-  <ng-template natTableLoading>
-    <strong>Loading positions</strong>
-    <span>Fetching the latest open positions.</span>
-  </ng-template>
-
-  <ng-template natTableEmpty let-filtered="filtered">
-    <strong>No positions found</strong>
-    <span> {{ filtered ? 'No rows match the active filters.' : 'There are no open positions.' }} </span>
-  </ng-template>
-
-  <ng-template natTableError let-error>
-    <strong>Positions unavailable</strong>
-    <button type="button" (click)="reload()">Retry</button>
-  </ng-template>
-</nat-table>
-```
+Use `dataStatus` and state templates for loading, empty, and error rows. The table owns row placement. Your app owns fetching, retrying, and error classification. Templates and `filtered` empty-state context are in [Data lifecycle](/docs/data-lifecycle).
 
 Custom state templates should include visible text or accessible names that make sense without color or icons. Focusable controls inside state templates can be normal buttons, links, or inputs.
 
-## Custom Interactive Cells
+## Custom interactive cells
 
-Use `flexRenderComponent(...)` for Angular component cells. Put `ngGridCellWidget` from `@angular/aria/grid` on the real focusable element inside the custom component.
+Use `flexRenderComponent(...)` for Angular component cells. Put `ngGridCellWidget` from `@angular/aria/grid` on the real focusable element inside the custom component. Full cell-component examples are in [Custom cell components](/docs/columns#custom-cell-components).
 
-```ts
-import { Component, input, output } from '@angular/core';
-import { GridCellWidget } from '@angular/aria/grid';
-import { flexRenderComponent } from 'ng-advanced-table';
+`(rowActivate)` is for row-level primary actions. It ignores events from interactive descendants such as buttons, links, inputs, menu items, and contenteditable regions. When a cell holds a small control, also set `meta.rowActivation: false` on that column so the cell padding is not a second, larger row target next to it. See [Row activation](/docs/columns#row-activation) for the WCAG 2.5.8 target-spacing reasoning.
 
-@Component({
-  selector: 'app-trade-button',
-  imports: [GridCellWidget],
-  template: ` <button type="button" ngGridCellWidget [attr.aria-label]="accessibleName()" (click)="pressed.emit()">Trade</button> `
-})
-export class TradeButton {
-  readonly accessibleName = input.required<string>();
-  readonly pressed = output<void>();
-}
-```
+## Selection accessibility
 
-```ts
-{
-  id: 'trade',
-  header: 'Trade',
-  enableSorting: false,
-  enableGlobalFilter: false,
-  meta: { label: 'Trade', hiddenHeaderLabel: 'Trade actions' },
-  cell: (context) =>
-    flexRenderComponent(TradeButton, {
-      inputs: {
-        accessibleName: `Trade ${context.row.original.symbol}`,
-      },
-      outputs: {
-        pressed: () => this.openTradeTicket(context.row.original.id),
-      },
-    }),
-}
-```
+Row selection is enabled with `[enableRowSelection]="true"` and optionally a generated checkbox column from `withNatTableSelectionColumn(...)`. Rows expose `aria-selected` while selection is enabled. The grid exposes `aria-multiselectable="true"` only in multiple mode. Selection changes are announced through the table live region. Wiring and select-all behavior are in [Row selection](/docs/row-selection).
 
-`(rowActivate)` is for row-level primary actions. It ignores events from interactive descendants such as buttons, links, inputs, menu items, and contenteditable regions. When a cell holds a small control, also set `meta.rowActivation: false` on that column so the cell padding is not a second, larger row target next to it; see [Row Activation](/docs/columns#row-activation) for the WCAG 2.5.8 target-spacing reasoning.
-
-## Selection Accessibility
-
-Row selection is enabled with `[enableRowSelection]="true"` and optionally a generated checkbox column from `withNatTableSelectionColumn(...)`.
-
-```ts
-readonly columns = withNatTableSelectionColumn(baseColumns, {
-  label: 'Selection',
-  selectAllAriaLabel: 'Select all positions',
-  selectRowAriaLabel: (row) => `Select ${row.original.symbol}`,
-});
-```
-
-```html
-<nat-table-surface [state]="tableState()" (rowSelectionChange)="onRowSelectionChange($event)">
-  <nat-table [data]="rows()" [columns]="columns" [enableRowSelection]="true" accessibleName="Selectable positions" />
-</nat-table-surface>
-```
-
-Rows expose `aria-selected` while selection is enabled. The grid exposes `aria-multiselectable="true"` only in multiple mode. Selection changes are announced through the table live region.
-
-## Horizontal Scroll Control
+## Horizontal scroll control
 
 `NatTableScrollControl` keeps a native `input[type="range"]` slider with its generated accessible name, numeric value, and position text. Do not add a custom role to the range input.
 
@@ -274,7 +107,7 @@ When the range has focus, these keys move the table's horizontal scroll position
 
 The control prevents the browser's native range handling only for those exact mappings. Alt and mixed primary-plus-Shift combinations remain native and unprevented.
 
-## Final Review
+## Final review
 
 Answer these questions before considering a table accessible:
 

@@ -1,7 +1,7 @@
 {
   "name": "ng-advanced-table",
   "version": "2.18.0",
-  "description": "Signals-first Angular data table built on TanStack Table — core primitives plus composable UI, utilities, virtualization, and i18n via subpath entry points (ng-advanced-table/components, /render-metrics, /virtualization, /locale).",
+  "description": "Signals-first Angular data table built on TanStack Table. Core table APIs plus optional UI, virtualization, and i18n through ng-advanced-table/components, /render-metrics, /virtualization, and /locale.",
   "typings": "src/index.ts",
   "license": "MIT",
   "repository": {

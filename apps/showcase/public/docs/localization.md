@@ -1,4 +1,4 @@
-## Locale Providers
+## Locale providers
 
 Generated table copy resolves from the `ng-advanced-table/locale` entry point. Add only the providers for the entry points you use.
 
@@ -10,7 +10,7 @@ provideNatTableRenderMetricsLocales(...);
 
 Core table copy, companion UI controls, and render-metrics utilities have separate locale sections so applications can adopt them independently. The `provideNatTable*Locales(...)` helpers register locale dictionaries. Use the corresponding `provideNatTable*Intl(...)` helper when an application supplies a partial override rather than a map keyed by locale id.
 
-## Built-in Locales
+## Built-in locales
 
 English is registered by default. The translated dictionaries are opt-in: import the ones the application uses and pass them to the `provideNatTable*Locales(...)` helper for each domain in play, so an application bundles only the languages it ships. Select a registered locale per table with `[locale]` on `NatTableSurface`; tables without it use English.
 
@@ -60,7 +60,7 @@ provideNatTableLocales({
 });
 ```
 
-Truncation only follows subtags, so ids that share no prefix need registering separately. `no` and `nb` are the common case — the Norwegian macrolanguage id is not a subtag of Bokmål:
+Truncation only follows subtags, so ids that share no prefix need registering separately. `no` and `nb` are the common case. The Norwegian macrolanguage id is not a subtag of Bokmål:
 
 ```ts
 provideNatTableLocales({ nb: NAT_NB_LOCALE_LABELS, no: NAT_NB_LOCALE_LABELS });
@@ -70,15 +70,15 @@ Nynorsk (`nn`) is a separate written standard and is not covered by the Bokmål 
 
 An unregistered locale id falls back to English, as does any key a registered dictionary leaves out, so a partial override never produces an empty label. Development builds warn once per id when the **table** dictionary is missing; companion controls and render-metrics copy fall back silently, so register every domain the application renders. A locale id set only to drive number formatting can register an empty entry, `{ 'de-DE': {} }`, to keep English copy without the warning. That fallback is also how built-in copy is overridden: an entry merges onto the locale id it names, so `provideNatTableLocales({ en: { accessibilityText: { emptyState: 'No rows' } } })` replaces one string and keeps the rest. Numbers in generated copy are formatted with `Intl.NumberFormat` for the active locale id.
 
-The built-in dictionaries cover generated copy only. Instance copy — `accessibleName`, captions, column headers, and `meta.label` — stays consumer-owned; see [Static Column Definitions](#static-column-definitions).
+The built-in dictionaries cover generated copy only. Instance copy such as `accessibleName`, captions, column headers, and `meta.label` stays consumer-owned. See [Static column definitions](#static-column-definitions).
 
-## Provider Forms
+## Provider forms
 
 All three intl providers accept the same three source forms: a static configuration, an Angular signal containing the current configuration, or a dependency-injection factory returning either form. Their `provideNatTable*Locales(...)` convenience providers likewise accept a static locale map, a signal containing one, or a factory returning either form.
 
-### Static Configuration
+### Static configuration
 
-Static copy remains the simplest option when it will not change while an injector is alive.
+Static copy is the right option when it will not change while an injector is alive.
 
 ```ts
 import { provideNatTableIntl } from 'ng-advanced-table/locale';
@@ -93,7 +93,7 @@ providers: [
 ];
 ```
 
-### Dependency-Injection Factory
+### Dependency-injection factory
 
 A provider factory runs once inside an Angular injection context. It can inject a translation service, but returning a plain object intentionally captures a synchronous snapshot.
 
@@ -117,7 +117,7 @@ providers: [
 
 Use this form for services that are injectable but whose copy does not need to update in the lifetime of the provider scope.
 
-### Signal-Backed Configuration
+### Signal-backed configuration
 
 Return a signal when copy can change at runtime. The factory still runs once, but the signal it returns remains live for that injector.
 
@@ -156,7 +156,7 @@ provideNatTableRenderMetricsLocales(() => renderMetricsLocalesSignal);
 
 Prefer creating mutable signals per application or injector. Do not keep request-specific translation state in a module-global signal in an SSR application.
 
-## How Reactive Copy Reaches the Table
+## How reactive copy reaches the table
 
 Angular dependency injection resolves and caches each locale provider once. The library keeps the returned signal instead of taking its current value as a snapshot:
 
@@ -169,7 +169,7 @@ consumer signal
 
 The injected token remains one stable configuration object. Reading its locale dictionaries from a library `computed(...)` reads the latest provider signal value, so Angular records the dependency. When the consumer signal changes, Angular invalidates the provider merge and the affected table computations. The provider factory, injector, table component, controller state, focus, and DOM node do not need to be recreated.
 
-## Provider Source Snapshot Semantics
+## Provider source snapshot semantics
 
 Each signal value is the complete current override for its injector scope:
 
@@ -196,7 +196,7 @@ intl.set({
 });
 ```
 
-## Observable-Backed Translation Services
+## Observable-backed translation services
 
 Adapt an Observable to a signal inside the provider factory with Angular's [`toSignal`](https://angular.dev/ecosystem/rxjs-interop) API.
 
@@ -236,7 +236,7 @@ Calling `toSignal` inside the provider factory gives it the provider's injection
 
 The provider does not add an async state machine around the adapted signal. The adapter determines whether a reload retains the last successful value, temporarily exposes `{}`, or emits another fallback. If it exposes `{}` during a reload, generated copy temporarily falls back to the parent or built-in locale and may visibly change. Retain the last good value in the adapter when that flicker is undesirable.
 
-## Promise-Backed Translation Loaders
+## Promise-backed translation loaders
 
 Adapt asynchronous loading to a synchronous signal before returning it. Angular [`resource`](https://angular.dev/guide/signals/resource) is a good fit when the request depends on a reactive locale id.
 
@@ -274,7 +274,7 @@ Core, controls, and render-metrics sources settle independently. Updating them f
 
 For SSR, create sources per application injector so requests cannot share mutable locale state. Passing a signal directly does not make that signal injector-local: a module-global signal remains shared by every injector that receives it. Prefer a provider factory that reads request-scoped state. A static or synchronously seeded signal renders deterministically. For asynchronous copy, either preload/transfer the resolved value (a resource `id` can participate in SSR transfer) or ensure server and client render the same fallback first and update after hydration.
 
-## Provider Hierarchy And Precedence
+## Provider hierarchy and precedence
 
 Nested locale providers remain reactive and merge with the latest value from their parent:
 
@@ -297,7 +297,7 @@ per-instance explicit labels
 
 For an atomic language switch across core, controls, and render metrics, derive all three provider signals from the same application translation-bundle signal.
 
-## Renderer-Specific Announcement Copy
+## Renderer-specific announcement copy
 
 `nat-list` has items and fields where `nat-table` has rows and columns, so a few announcement keys come in pairs. The list key wins for a list; when it is absent the list falls back to the shared key, so a table-only override still reaches both renderers.
 
@@ -327,7 +327,7 @@ provideNatTableIntl({
 });
 ```
 
-## Runtime Locale Changes
+## Runtime locale changes
 
 The active locale id and the available locale dictionaries are separate reactive inputs:
 
@@ -336,7 +336,7 @@ The active locale id and the available locale dictionaries are separate reactive
 
 Keeping them separate allows two tables to select different locales. Bind the current locale id to the surface and return reactive provider configurations when either can change at runtime.
 
-## Static Column Definitions
+## Static column definitions
 
 Reactive providers update generated table copy and Angular controls automatically. Static TanStack column definitions remain snapshots.
 
@@ -362,7 +362,7 @@ readonly columns = computed(() =>
 
 The same rule applies to consumer-owned translated column headers and `meta.label`: read the consumer translation signal in the computed and pass the current strings to the column builder. The library does not mutate existing column definitions behind the consumer.
 
-## Accessible Names
+## Accessible names
 
 When visible text changes, keep visible words inside accessible names. This matters for toolbar controls, selection checkboxes, export buttons, render-metrics controls, and custom icon-only buttons.
 
@@ -370,6 +370,6 @@ A copy-only provider update changes visible labels and accessible names together
 
 That stability guarantee assumes structural keys remain stable. Replacing option identifiers, adding or removing options, or otherwise changing control structure can legitimately create or remove DOM nodes. Applications making structural locale changes are responsible for the resulting focus transition.
 
-## Column Labels
+## Column labels
 
 `meta.label` is used by summaries, live announcements, companion controls, header actions, selection/export helpers, and custom sort indicators. Localize it whenever the column header is localized, and rebuild the column definition when that label changes.

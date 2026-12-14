@@ -1,6 +1,6 @@
 Columns are `ColumnDef<TData>[]` imported from `ng-advanced-table`. Put product-specific rendering in your column definitions and keep table-wide wiring in the surface.
 
-## Basic Column Shape
+## Basic column shape
 
 Use `accessorKey` for fields and `id` for display or computed columns. Provide `meta.label` for every column.
 
@@ -35,7 +35,7 @@ readonly columns: ColumnDef<PositionRow>[] = [
 ];
 ```
 
-## Column Metadata
+## Column metadata
 
 `NatTableColumnMeta` adds table-specific behavior to `columnDef.meta`.
 
@@ -46,7 +46,7 @@ readonly columns: ColumnDef<PositionRow>[] = [
 | `align`             | `'start'` or `'end'` header and body alignment                                                                                                                  |
 | `rowHeader`         | Marks body cells in the column as row headers                                                                                                                   |
 | `reorderable`       | Per-column reordering override; `false` blocks grabbing/moving this column, while `true` opts it into reordering (drag, keyboard, menu) when the surface is off |
-| `rowActivation`     | Set `false` to exclude this column's body cells from row activation; see [Row Activation](#row-activation)                                                      |
+| `rowActivation`     | Set `false` to exclude this column's body cells from row activation; see [Row activation](#row-activation)                                                      |
 | `cellTone`          | Semantic tone class for positive, negative, neutral, or warning cells                                                                                           |
 | `cellHeight`        | Fixed body-cell height for this column                                                                                                                          |
 | `cellMaxLines`      | Body-cell line clamp; defaults to `2`, use `Infinity` to disable                                                                                                |
@@ -114,52 +114,11 @@ Configure the table width model on the surface.
 </nat-table-surface>
 ```
 
-`columnSizingMode="fill"` stretches columns to fill the container. `columnSizingMode="fixed"` treats widths as authoritative and lets the table scroll horizontally. Interactive resizing is off until the surface sets `[enableColumnResizing]="true"`; once enabled it applies to every column, and a single column opts out with `enableResizing: false`. `columnResizeMode="onEnd"` commits after pointer release; `"onChange"` updates during the drag.
+`columnSizingMode="fill"` stretches columns to fill the container. `columnSizingMode="fixed"` treats widths as authoritative and lets the table scroll horizontally. Interactive resizing is off until the surface sets `[enableColumnResizing]="true"`. Once enabled it applies to every column, and a single column opts out with `enableResizing: false`. `columnResizeMode="onEnd"` commits after pointer release. `"onChange"` updates during the drag. Pinning, reordering, and horizontal scroll controls are in [Column layout](/docs/column-layout).
 
-## Pinning And Reordering
+## Cell templates
 
-Pinning is enabled where the column allows it. Reordering is disabled by default. Set `[enableReordering]="true"` to enable drag/drop, keyboard moves, and companion move actions for every column, or leave it off and set `meta: { reorderable: true }` on only the columns that should move. Reordering stays inside the current pinning zone: start, center, or end. In a left-to-right table, start is the left edge and end is the right edge.
-
-With surface reordering enabled, every column is reorderable by default. Opt a column out with `meta: { reorderable: false }` to remove its drag, keyboard, and header-menu move affordances. The column is not itself grabbed, but another reorderable column can still move past it and displace it.
-
-```ts
-readonly initialState: Partial<NatTableUserState> = {
-  columnPinning: {
-    start: ['symbol'],
-    end: ['actions'],
-  },
-  columnOrder: ['symbol', 'company', 'price', 'changePercent', 'actions'],
-};
-```
-
-With surface reordering enabled, columns in `baseColumns` reorder by default; add `meta: { reorderable: false }` to any column that should not be grabbed or moved directly.
-
-```ts
-const baseColumns: ColumnDef<PositionRow>[] = [
-  { accessorKey: 'symbol', header: 'Symbol', meta: { label: 'Symbol', rowHeader: true } },
-  { accessorKey: 'company', header: 'Company', meta: { label: 'Company' } },
-  // Cannot be grabbed or moved directly.
-  { accessorKey: 'price', header: 'Last', meta: { label: 'Last', align: 'end', reorderable: false } },
-];
-
-readonly columns = withNatTableHeaderActions(baseColumns, {
-  enableColumnReorderActions: true,
-});
-```
-
-The header actions helper adds sort buttons when the surface enables sorting (`[enableSorting]="true"`) and a column can sort, pin menu items when the surface enables pinning (`[enablePinning]="true"`) and the column can pin, and move menu items when `enableColumnReorderActions` is on and `column.meta.reorderable ?? surface.enableReordering` resolves to `true`. Sorting, pinning, and resizing resolve per column as `column.<flag> ?? surface.<enabler>`; reordering uses `column.meta.reorderable ?? surface.enableReordering`. It also accepts custom sort indicator content through `sortIndicator`, so custom sort icons should compose through the helper rather than through extra header rows.
-
-Use the surface flag for table-wide reordering.
-
-```html
-<nat-table-surface [enableReordering]="true">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
-</nat-table-surface>
-```
-
-## Cell Templates
-
-Declare a column's cell markup in the host template with `natTableCell`, keyed by column id. The column definition keeps the data concerns (accessor, sorting, filtering, export, `meta`); the template owns what the cell shows and can use the host component's state and methods directly.
+Declare a column's cell markup in the host template with `natTableCell`, keyed by column id. The column definition keeps the data concerns (accessor, sorting, filtering, export, `meta`). The template owns what the cell shows and can use the host component's state and methods directly.
 
 ```html
 <nat-table [columns]="columns" [data]="positions()" accessibleName="Open positions">
@@ -177,7 +136,7 @@ import { NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 - A projected template wins over the column's `cell`. Remove the template and the column definition renders again, so a shared column file can keep a fallback.
 - The template replaces the cell content only. The cell element, alignment, tone, `cellMaxLines`, pinning, and row-activation attributes still come from the column definition and `meta`.
 - `<nat-table>`, `<nat-table-static>`, and `<nat-list>` all accept it. In a list the template renders as the field's value. Templates are projected per renderer, so a host that swaps renderers declares them inside each one.
-- `[natTableCellOf]="columns"` is a typing hint: it types `row` with your row type. With annotated column arrays (`ColumnDef<Position>[]`), `value`, `column`, and `cell` are typed `unknown`, because the annotation erases which column holds which value.
+- `[natTableCellOf]="columns"` is a typing hint. It types `row` with your row type. With annotated column arrays (`ColumnDef<Position>[]`), `value`, `column`, and `cell` are typed `unknown`, because the annotation erases which column holds which value.
 
 ### Typed cell values
 
@@ -221,7 +180,7 @@ The template context:
 
 Interactive controls follow the same rules as component cells: inside `<nat-table>`, `ngGridCellWidget` works on a control in a projected template, and plain native controls are managed by the cell-interaction keys. A template shared with `<nat-table-static>` or `<nat-list>` should use plain controls, because `ngGridCellWidget` needs the grid.
 
-## Custom Cell Components
+## Custom cell components
 
 Use `flexRenderComponent(...)` when the column definition itself should render an Angular component, for example in column files shared between tables. Keep data loading, mutations, and dialogs in the container; the cell component should emit intent.
 
@@ -278,7 +237,7 @@ readonly columns: ColumnDef<PositionRow>[] = [
 
 Put `ngGridCellWidget` on the real focusable element. If a design-system component renders the button internally, apply the widget marker inside that component.
 
-## Row Activation
+## Row activation
 
 Use `(rowActivate)` for row-level navigation or primary actions. It fires on a primary click or `Enter` / `Space`, but ignores activations that start inside interactive descendants.
 
@@ -294,7 +253,7 @@ protected openPosition(positionId: string): void {
 
 Keep cell-level buttons, links, menus, and inputs independent. They should emit their own outputs and should not depend on row activation.
 
-### Opting A Column Out Of Row Activation
+### Opting a column out of row activation
 
 The interactive-descendant guard only covers the control itself. The cell padding around a small action button is still part of the row target, so a click that misses the button by a few pixels navigates away. WCAG 2.5.8 (Target Size, AA) also requires a 24 × 24 CSS px target or that much clearance from other targets, and the surrounding row counts as another target. Set `meta.rowActivation: false` on such columns so the whole cell is excluded:
 
@@ -307,11 +266,11 @@ The interactive-descendant guard only covers the control itself. The cell paddin
 }
 ```
 
-Clicks and Enter / Space that start anywhere inside that cell no longer emit `rowActivate`; every other cell in the row still does. The renderer stamps `data-nat-row-activation="false"` on the cell, and you can place that attribute on any element inside a cell template for a finer opt-out. `NatTableStatic` stamps it too. `NatList` honors the flag on its fields for pointer clicks; keyboard focus in a list sits on the whole item, so Enter/Space keep activating until every visible column opts out, at which point the item stops activating entirely (see the list renderer topic).
+Clicks and Enter / Space that start anywhere inside that cell no longer emit `rowActivate`. Every other cell in the row still does. The renderer stamps `data-nat-row-activation="false"` on the cell, and you can place that attribute on any element inside a cell template for a finer opt-out. `NatTableStatic` stamps it too. `NatList` honors the flag on its fields for pointer clicks. Keyboard focus in a list sits on the whole item, so Enter/Space keep activating until every visible column opts out, at which point the item stops activating entirely. See [List renderer](/docs/list-renderer).
 
-## Export Metadata
+## Export metadata
 
-Accessor columns export by default. Display columns opt out unless explicitly enabled. Use `meta.export` when exported data should differ from rendered text.
+Accessor columns export by default. Display columns opt out unless `meta.export.enabled` is set. Use `meta.export` when exported data should differ from rendered text. CSV scope, handlers, and `provideNatTableExport(...)` are in [Export](/docs/export).
 
 ```ts
 {
@@ -329,23 +288,7 @@ Accessor columns export by default. Display columns opt out unless explicitly en
 }
 ```
 
-Disable export for columns that are useful only on screen.
-
-```ts
-{
-  id: 'actions',
-  header: 'Actions',
-  enableSorting: false,
-  enableGlobalFilter: false,
-  meta: {
-    label: 'Actions',
-    export: { enabled: false },
-  },
-  cell: (context) => renderActions(context.row.original),
-}
-```
-
-## Common Mistakes
+## Common mistakes
 
 - Do not omit `meta.label` because the visible `header` happens to be a string today.
 - Do not rely on namespaced positional fallback ids for interactive tables.

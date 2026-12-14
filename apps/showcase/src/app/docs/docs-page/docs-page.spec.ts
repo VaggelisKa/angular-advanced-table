@@ -102,8 +102,8 @@ describe('FEATURE: DocsPage', () => {
 
         const compiled = harness.fixture.nativeElement as HTMLElement;
 
-        expect(compiled.querySelector('.docs-markdown')?.textContent).toContain('Using an AI assistant?');
-        expect(compiled.querySelector('h2')?.textContent).toContain('Recommended Agent Setup');
+        expect(compiled.querySelector('.docs-markdown')?.textContent).toContain('If you use an AI assistant');
+        expect(compiled.querySelector('h2')?.textContent).toContain('Install');
       });
     });
   });
@@ -144,7 +144,7 @@ describe('FEATURE: DocsPage', () => {
 
         const compiled = harness.fixture.nativeElement as HTMLElement;
 
-        expect(compiled.querySelector('.docs-markdown')?.textContent).toContain('Using an AI assistant?');
+        expect(compiled.querySelector('.docs-markdown')?.textContent).toContain('If you use an AI assistant');
       });
     });
   });
