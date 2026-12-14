@@ -2,8 +2,9 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { requireOpenMenu, root, textOf } from '../../test-helpers/table-dom.helper';
-import { HeaderActionCompositionHost, MultiSortHost } from '../../test-helpers/table-header-hosts.helper';
+import { HeaderActionCompositionHost } from '../../test-helpers/table-header-hosts.helper';
 import { LocaleSwitchingHost } from '../../test-helpers/table-label-hosts.helper';
+import { MultiSortHost } from '../../test-helpers/table-multi-sort-host.helper';
 
 describe('FEATURE: NatTable UI', () => {
   beforeEach(async () => {

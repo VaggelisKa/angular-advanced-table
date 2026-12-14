@@ -3,6 +3,7 @@ import { withNatTableHeaderActions, withNatTableSelectionColumn } from 'ng-advan
 
 import { DEMO_COLUMN_INTL } from '../common/table-builder-locale.const';
 import type { DemoItem, LocalePreview, TableBuilderFlags } from '../common/table-builder.type';
+import { buildStateBindings } from './table-builder.util';
 
 type BuilderColumnFlags = {
   enableColumnPinActions: boolean;
@@ -179,7 +180,7 @@ export const buildTemplateSource = (flags: TableBuilderFlags): string => {
     surfaceAttributes += ` [locale]="'da'"`;
   }
 
-  lines.push(`<nat-table-surface [(state)]="tableState"${surfaceAttributes}>`);
+  lines.push(`<nat-table-surface${buildStateBindings(flags)}${surfaceAttributes}>`);
   lines.push(...buildToolbarLines(flags));
 
   if (flags.withPagination) {

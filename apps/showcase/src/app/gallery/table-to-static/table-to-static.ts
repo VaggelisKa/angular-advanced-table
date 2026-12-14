@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import type { ColumnDef, NatTableUserState, SortingState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
 import { NatTable, NatTableStatic, flexRenderComponent } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -19,7 +19,7 @@ const mockOrderRows = generateMockOrderRows(12);
 const demoBaseColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the interaction model. -->
-<nat-table-surface [enableSorting]="true" [(state)]="state">
+<nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state">
   @if (view() === 'grid') {
     <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
@@ -33,7 +33,8 @@ const EXAMPLE_TS = `// component.ts — both renderers consume the same engine s
 protected readonly view = signal<'grid' | 'static'>('grid');
 // The actions column starts right-pinned; pinning is engine state, so it
 // renders sticky in both interaction models.
-protected readonly state = signal<Partial<NatTableUserState>>({
+protected readonly query = signal<Partial<NatTableQueryState>>({});
+protected readonly state = signal<Partial<NatTableViewState>>({
   columnPinning: { start: [], end: ['actions'] }
 });
 
@@ -104,13 +105,14 @@ export class TableToStatic {
   ];
 
   protected readonly view = signal<DemoViewMode>('grid');
+  protected readonly query = signal<Partial<NatTableQueryState>>({});
   /** The actions column starts right-pinned so it stays visible while the region scrolls. */
-  protected readonly state = signal<Partial<NatTableUserState>>({ columnPinning: { start: [], end: ['actions'] } });
+  protected readonly state = signal<Partial<NatTableViewState>>({ columnPinning: { start: [], end: ['actions'] } });
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 
   protected isSorted(columnId: string, desc: boolean): boolean {
-    const sorting = this.state().sorting ?? [];
+    const sorting = this.query().sorting ?? [];
 
     return sorting.some((sort) => sort.id === columnId && sort.desc === desc);
   }
@@ -118,7 +120,7 @@ export class TableToStatic {
   protected sortBy(columnId: string, desc: boolean): void {
     const sorting: SortingState = this.isSorted(columnId, desc) ? [] : [{ id: columnId, desc }];
 
-    this.state.update((current) => ({ ...current, sorting }));
+    this.query.update((current) => ({ ...current, sorting }));
   }
 
   protected isOrderColumnPinned(): boolean {

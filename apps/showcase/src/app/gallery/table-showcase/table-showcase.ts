@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 
 import { NatTable, flexRenderComponent } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import {
   NatTablePagination,
   NatTableScrollControl,
@@ -60,12 +60,12 @@ export class TableShowcase {
   });
 
   protected readonly accessibilityText = showcaseAccessibilityText;
-  public readonly tableState = signal<Partial<NatTableUserState>>({
+  public readonly tableQuery = signal<Partial<NatTableQueryState>>({
     columnFilters: []
   });
 
   protected readonly selectedStatuses = computed(() => {
-    const activeFilter = this.tableState().columnFilters?.find((entry) => entry.id === STATUS_FILTER_ID);
+    const activeFilter = this.tableQuery().columnFilters?.find((entry) => entry.id === STATUS_FILTER_ID);
 
     return Array.isArray(activeFilter?.value) ? (activeFilter.value as SimulationStatus[]) : [];
   });
@@ -125,7 +125,7 @@ export class TableShowcase {
   protected readonly formatTime = formatTime;
 
   private updateColumnFilter(columnId: string, value: unknown | null): void {
-    this.tableState.update((currentState) => ({
+    this.tableQuery.update((currentState) => ({
       columnFilters: upsertColumnFilter(currentState.columnFilters ?? [], columnId, value)
     }));
   }

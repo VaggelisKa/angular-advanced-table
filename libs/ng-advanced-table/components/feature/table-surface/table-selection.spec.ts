@@ -28,7 +28,7 @@ const baseColumns: ColumnDef<Row, unknown>[] = [
   selector: 'nat-selection-host',
   imports: [NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [state]="state()" (stateChange)="state.set($event)">
+    <nat-table-surface [query]="state()" [state]="state()" (queryChange)="mergeState($event)" (stateChange)="mergeState($event)">
       <nat-table
         [columns]="columns"
         [data]="rows()"
@@ -50,6 +50,10 @@ class SelectionHost {
   protected readonly getRowId = getRowId;
   public selectionMode: 'single' | 'multiple' = 'multiple';
   public readonly state = signal<Partial<NatTableUserState>>({});
+
+  protected mergeState(slices: Partial<NatTableUserState>): void {
+    this.state.update((current) => ({ ...current, ...slices }));
+  }
 }
 
 @Component({

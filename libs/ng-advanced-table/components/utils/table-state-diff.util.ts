@@ -34,3 +34,31 @@ export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTable
   paginationChanged: hasNatTableStateValueChanged(prev.pagination, next.pagination),
   rowSelectionChanged: serializeSelectedRowIds(prev.rowSelection) !== serializeSelectedRowIds(next.rowSelection)
 });
+
+/**
+ * The slices to emit for `next`. An uncontrolled slice is emitted when it changed
+ * since the last report. A controlled slice is emitted when it differs from its
+ * current bound value and either changed since the last report or was committed
+ * again (`touched`), so a request the consumer did not accept is emitted again
+ * when repeated, while a slice the consumer already holds is never written back.
+ */
+export const computeEmittedStateDiff = (
+  prev: NatTableUserState,
+  next: NatTableUserState,
+  controlled: Partial<NatTableUserState>,
+  touched: ReadonlySet<keyof NatTableUserState> = new Set()
+): NatTableStateDiff => {
+  const sincePrevious = computeNatTableStateDiff(prev, next);
+  const fromBound = computeNatTableStateDiff({ ...next, ...controlled }, next);
+
+  return Object.fromEntries(
+    (Object.keys(sincePrevious) as (keyof NatTableStateDiff)[]).map((flag) => {
+      const key = flag.replace(/Changed$/, '') as keyof NatTableUserState;
+
+      return [
+        flag,
+        controlled[key] === undefined ? sincePrevious[flag] : fromBound[flag] && (sincePrevious[flag] || touched.has(key))
+      ];
+    })
+  ) as NatTableStateDiff;
+};

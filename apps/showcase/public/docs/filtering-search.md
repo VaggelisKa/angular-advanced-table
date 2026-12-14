@@ -76,10 +76,10 @@ The app owns the input label, placeholder, debounce policy, URL synchronization,
 Use `globalFilter` when one input should narrow rows across the table. Reset `pagination.pageIndex` when a filter changes so users do not stay on an empty later page.
 
 ```ts
-this.tableState.update((state) => ({
-  ...state,
+this.query.update((query) => ({
+  ...query,
   globalFilter: value,
-  pagination: { ...(state.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 }
+  pagination: { ...(query.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 }
 }));
 ```
 
@@ -112,17 +112,17 @@ readonly columns: ColumnDef<PositionRow>[] = [
 
 ```ts
 protected updateStatusFilter(statuses: readonly PositionStatus[]): void {
-  this.tableState.update((state) => {
-    const columnFilters = (state.columnFilters ?? []).filter((filter) => filter.id !== 'status');
+  this.query.update((query) => {
+    const columnFilters = (query.columnFilters ?? []).filter((filter) => filter.id !== 'status');
 
     if (statuses.length > 0) {
       columnFilters.push({ id: 'status', value: statuses });
     }
 
     return {
-      ...state,
+      ...query,
       columnFilters,
-      pagination: { ...(state.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
+      pagination: { ...(query.pagination ?? { pageIndex: 0, pageSize: 25 }), pageIndex: 0 },
     };
   });
 }
@@ -135,7 +135,7 @@ Keep the filter controls accessible as normal application controls. Use button g
 When filtering happens outside the table, set filtering to manual mode and pass already-filtered rows into `NatTable`. The external pipeline may be a backend, local cache, worker, or store. Full mixed-mode examples are in [Manual data handling](/docs/state#manual-data-handling).
 
 ```html
-<nat-table-surface [mode]="{ filtering: 'manual', pagination: 'manual' }" [(state)]="tableState">
+<nat-table-surface [mode]="{ filtering: 'manual', pagination: 'manual' }" [(query)]="query">
   <nat-table [data]="rows()" [columns]="columns" accessibleName="Filtered results" />
 </nat-table-surface>
 ```

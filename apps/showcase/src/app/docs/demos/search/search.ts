@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import { NatTable } from 'ng-advanced-table';
-import type { NatTableUserState } from 'ng-advanced-table';
+import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { TableSearch } from '../../../ui';
@@ -21,7 +21,7 @@ export class Search {
   protected readonly data = DEMO_ITEMS;
   protected readonly columns = demoItemColumns;
 
-  protected readonly tableState = signal<Partial<NatTableUserState>>({
+  protected readonly tableQuery = signal<Partial<NatTableQueryState>>({
     globalFilter: ''
   });
 }

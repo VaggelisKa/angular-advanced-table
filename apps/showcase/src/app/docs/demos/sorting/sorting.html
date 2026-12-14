@@ -1,5 +1,5 @@
 <app-demo-layout>
-  <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(state)]="tableState">
+  <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="tableQuery">
     <nat-table [columns]="columns" [data]="data" accessibleName="Sorting demo table" class="sc-demo-table" />
   </nat-table-surface>
 
@@ -13,7 +13,7 @@
 </app-demo-layout>
 
 <app-demo-layout>
-  <nat-table-surface [enableMultiSort]="true" [enablePinning]="true" [enableSorting]="true" [(state)]="multiSortState">
+  <nat-table-surface [enableMultiSort]="true" [enablePinning]="true" [enableSorting]="true" [(query)]="multiSortQuery">
     <nat-table [columns]="columns" [data]="data" accessibleName="Multi-column sorting demo table" class="sc-demo-table" />
   </nat-table-surface>
 

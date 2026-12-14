@@ -345,14 +345,14 @@ describe('FEATURE: NatTable UI', () => {
         const paginationHost = paginationFixture.componentInstance;
 
         await paginationFixture.whenStable();
-        expect(paginationHost.state().pagination?.pageSize).toBe(10);
+        expect(paginationHost.query().pagination?.pageSize).toBe(10);
 
         // 10 is not among the new options, but the new controlled size (50) is.
-        paginationHost.state.update((state) => ({ ...state, pagination: { pageIndex: 0, pageSize: 50 } }));
+        paginationHost.query.update((query) => ({ ...query, pagination: { pageIndex: 0, pageSize: 50 } }));
         paginationHost.pageSizeOptions.set([25, 50, 100]);
         await paginationFixture.whenStable();
 
-        expect(paginationHost.state().pagination?.pageSize).toBe(50);
+        expect(paginationHost.query().pagination?.pageSize).toBe(50);
         expect(
           (root(paginationFixture).querySelector('nat-table-pagination select.page-size-select') as HTMLSelectElement).value
         ).toBe('50');

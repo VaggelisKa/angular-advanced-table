@@ -69,7 +69,7 @@ export class TableSearch<TData extends RowData = RowData> {
 ## Toolbar Composition
 
 ```html
-<nat-table-surface [(state)]="tableState">
+<nat-table-surface [(query)]="query">
   <nat-table-toolbar accessibleName="Table actions">
     <app-table-search label="Search rows" placeholder="Type to filter" natToolbarItemPosition="start" />
 

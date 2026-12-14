@@ -39,7 +39,7 @@
       </div>
     </section>
 
-    <nat-table-surface [(state)]="state">
+    <nat-table-surface [(query)]="query" [(state)]="state">
       <app-table-search class="demo-search" placeholder="Search orders" showLabel />
 
       <nat-list [columns]="columns" [data]="rows" [getRowId]="getRowId" accessibleName="Orders list" class="sc-demo-list" />
