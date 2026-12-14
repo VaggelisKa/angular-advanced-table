@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { expectNoAxeViolations } from '../support/axe';
+import { placeCaret } from '../support/caret';
 import { loadDocsExamplePreview } from '../support/docs-example';
 import { applyDocumentDirection } from '../support/document-direction';
 
@@ -162,10 +163,7 @@ test.describe('FEATURE: Table toolbar', () => {
         });
 
         await test.step('THEN: with the caret mid-value, Left/Right drive the caret and focus stays', async () => {
-          // caret to the middle: Home, then step right a couple of characters
-          await search.press('Home');
-          await search.press('ArrowRight');
-          await search.press('ArrowRight');
+          await placeCaret(search, 2);
 
           await search.press('ArrowLeft');
           await expect(search).toBeFocused();
@@ -177,7 +175,7 @@ test.describe('FEATURE: Table toolbar', () => {
         });
 
         await test.step('THEN: at the END caret, ArrowRight hands off to the next item', async () => {
-          await search.press('End');
+          await placeCaret(search, 'end');
           await search.press('ArrowRight');
 
           await expect(search).not.toBeFocused();
@@ -186,7 +184,7 @@ test.describe('FEATURE: Table toolbar', () => {
 
         await test.step('THEN: at the START caret, ArrowLeft wraps to the last item', async () => {
           await search.focus();
-          await search.press('Home');
+          await placeCaret(search, 'start');
           await search.press('ArrowLeft');
 
           // search is the first roving item; with wrap enabled ArrowLeft off the
