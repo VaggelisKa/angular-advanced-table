@@ -9,10 +9,10 @@ import { vi } from 'vitest';
 
 import type { NatTableUiController } from 'ng-advanced-table';
 
-import { NatTableToolbar } from './table-toolbar';
 import { NAT_TOOLBAR_ITEM } from '../../common/toolbar.const';
 import type { NatToolbarFocusManagement, NatToolbarItemRef } from '../../common/toolbar.type';
 import { NatToolbarItem } from '../../ui/toolbar-item/toolbar-item.directive';
+import { NatTableToolbar } from './table-toolbar';
 
 @Component({
   selector: 'nat-toolbar-controller-host',

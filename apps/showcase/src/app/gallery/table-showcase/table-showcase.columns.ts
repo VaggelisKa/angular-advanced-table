@@ -2,6 +2,7 @@
 import { flexRenderComponent } from 'ng-advanced-table';
 import type { ColumnDef, FilterFn } from 'ng-advanced-table';
 
+import { NatRowActionsMenu } from '../../ui/nat-row-actions-menu/nat-row-actions-menu';
 import type { SimulationRow, SimulationStatus } from './common';
 import { NatSparkline, NatTickerMark } from './ui';
 import {
@@ -14,7 +15,6 @@ import {
   numberTone,
   statusTone
 } from './utils';
-import { NatRowActionsMenu } from '../../ui/nat-row-actions-menu/nat-row-actions-menu';
 
 export const STATUS_FILTER_ID = 'status';
 

@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 
-import { buildNatTableBodyRenderPlan } from './body-render-plan.util';
 import type { NatTableRowRenderStrategy } from '../common/row-render-strategy.type';
 import type { Row } from '../common/table-features.type';
+import { buildNatTableBodyRenderPlan } from './body-render-plan.util';
 
 type TestRow = { readonly id: string };
 

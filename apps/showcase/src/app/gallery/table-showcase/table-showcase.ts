@@ -17,13 +17,13 @@ import {
 } from 'ng-advanced-table/render-metrics';
 import type { NatTableRenderMetricsController, NatTableRenderMetricsEvent } from 'ng-advanced-table/render-metrics';
 
+import { TableSearch } from '../../ui/table-search/table-search';
 import { DATASET_OPTIONS, PAGE_SIZE_OPTIONS, SIMULATION_PROFILES, SIMULATION_STATUSES } from './common';
 import type { SimulationProfile, SimulationRow, SimulationStatus } from './common';
 import { TableSimulation } from './data-access';
 import { STATUS_FILTER_ID, showcaseAccessibilityText, simulationColumns } from './table-showcase.columns';
 import { MarketSortIndicator } from './ui';
 import { formatCompact, formatCurrency, formatInteger, formatSignedPercent, formatTime, upsertColumnFilter } from './utils';
-import { TableSearch } from '../../ui/table-search/table-search';
 
 @Component({
   selector: 'app-table-showcase',

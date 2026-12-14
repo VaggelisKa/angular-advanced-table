@@ -4,9 +4,9 @@ import type { RowData } from '@tanstack/angular-table';
 import type { ColumnDef, HeaderContext } from 'ng-advanced-table';
 import type { NatTableAccessibilityHeaderActionLabels } from 'ng-advanced-table/locale';
 
-import { NatTableHeaderActions } from './table-header-actions';
 import type { NatTableHeaderActionsOptions, NatTableHeaderRenderContent } from '../../common/header-actions.type';
 import { resolveNatTableColumnLabel } from '../../utils/column-label.util';
+import { NatTableHeaderActions } from './table-header-actions';
 
 const NAT_TABLE_HEADER_ACTIONS_CONTENT = Symbol('NatTableHeaderActionsContent');
 

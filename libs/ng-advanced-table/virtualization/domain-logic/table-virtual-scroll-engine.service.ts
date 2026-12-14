@@ -6,7 +6,6 @@ import type { RowData } from '@tanstack/angular-table';
 import { NAT_TABLE_ROW_WINDOW_HOST } from 'ng-advanced-table';
 import type { NatTableRowWindowHost } from 'ng-advanced-table';
 
-import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 import type { NatTableVirtualRange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
 import { computeNatTableRowWindow } from '../utils/row-window.util';
 import { resolveNatTableScrollTarget } from '../utils/scroll-target.util';
@@ -15,6 +14,7 @@ import {
   createInitialVirtualRange,
   opensSubHeaderGroup
 } from '../utils/table-virtualization.util';
+import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 /**
  * Drives the mounted row window from the table region's scroll state, using

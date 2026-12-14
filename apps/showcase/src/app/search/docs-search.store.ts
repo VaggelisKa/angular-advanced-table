@@ -1,9 +1,9 @@
 import { Injectable, InjectionToken, PendingTasks, inject, signal } from '@angular/core';
 
-import { buildDocsSearchCorpus, buildNavGroupLabelMap } from './docs-search-corpus.util';
-import type { DocsSearchCorpusEntry } from './docs-search.type';
 import type { DocsSearchDocument } from '../docs/docs-search-index';
 import { showcaseDocs, showcaseExamples, showcaseNavSections } from '../shell/showcase-navigation';
+import { buildDocsSearchCorpus, buildNavGroupLabelMap } from './docs-search-corpus.util';
+import type { DocsSearchCorpusEntry } from './docs-search.type';
 
 type DocsSearchIndexModule = {
   readonly docsSearchIndex: Readonly<Record<string, DocsSearchDocument>>;

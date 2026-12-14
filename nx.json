@@ -94,5 +94,8 @@
       "commitMessage": "chore(release): publish"
     }
   },
-  "analytics": true
+  "analytics": true,
+  "affected": {
+    "legacy": true
+  }
 }

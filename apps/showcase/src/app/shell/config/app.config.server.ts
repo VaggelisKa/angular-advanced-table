@@ -2,8 +2,8 @@ import { mergeApplicationConfig } from '@angular/core';
 import type { ApplicationConfig } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 
-import { appConfig } from './app.config';
 import { serverRoutes } from '../routing/app.routes.server';
+import { appConfig } from './app.config';
 
 const serverConfig: ApplicationConfig = {
   providers: [provideServerRendering(withRoutes(serverRoutes))]

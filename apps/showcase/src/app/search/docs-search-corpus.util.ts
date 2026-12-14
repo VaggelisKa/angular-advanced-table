@@ -1,6 +1,6 @@
-import type { DocsSearchCorpusEntry } from './docs-search.type';
 import type { DocsSearchDocument } from '../docs/docs-search-index';
 import type { ShowcaseNavGroup, ShowcaseNavItem, ShowcaseNavSection } from '../shell/showcase-navigation';
+import type { DocsSearchCorpusEntry } from './docs-search.type';
 
 export const DOCS_SEARCH_EXAMPLES_GROUP_LABEL = 'Examples';
 

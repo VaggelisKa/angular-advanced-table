@@ -7,11 +7,11 @@ import { By } from '@angular/platform-browser';
 import { NatTable, NatTableService } from 'ng-advanced-table';
 import type { NatTableDataStatus, NatTableRowActivateEvent, NatTableRowRenderedEvent } from 'ng-advanced-table';
 
-import { NatTableVirtualize } from './table-virtualize.directive';
 import type { NatTableVirtualRangeChange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import { NatTableVirtualize } from './table-virtualize.directive';
 
 const stableRowId = (row: Row): string => row.id;
 

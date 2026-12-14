@@ -1,7 +1,7 @@
 import type { Equal, Expect } from 'ng-advanced-table/testing';
 
-import { natTableColumns } from './table-columns.util';
 import type { NatTableColumnId, NatTableColumnValue } from '../common/cell-template-inference.type';
+import { natTableColumns } from './table-columns.util';
 
 type Position = {
   readonly symbol: string;

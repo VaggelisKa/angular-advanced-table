@@ -5,11 +5,11 @@ import { vi } from 'vitest';
 import { NatTable, NatTableRowRenderStrategyRegistry } from 'ng-advanced-table';
 import type { NatTableRowRenderStrategy } from 'ng-advanced-table';
 
-import { NatTableExport } from '../table-export.directive';
-import { EXPORT_COLUMNS, EXPORT_ROWS } from './table-export-setup.helper';
 import { NatToolbarItem } from '../../../ui/toolbar-item/toolbar-item.directive';
 import { NatTableSurface } from '../../table-surface/table-surface';
 import { NatTableToolbar } from '../../table-toolbar/table-toolbar';
+import { NatTableExport } from '../table-export.directive';
+import { EXPORT_COLUMNS, EXPORT_ROWS } from './table-export-setup.helper';
 
 @Directive({ selector: 'nat-table[remoteWindowStrategy]' })
 export class RemoteWindowStrategy {

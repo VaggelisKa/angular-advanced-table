@@ -2,9 +2,9 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
+import { DOCS_SEARCH_INDEX_LOADER } from '../../search/docs-search.store';
 import { App } from '../app';
 import { configureAppTestBed, getElement, settleApp, waitForFocusHandoff } from './app.testing';
-import { DOCS_SEARCH_INDEX_LOADER } from '../../search/docs-search.store';
 
 const pressSearchShortcut = (): void => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true }));

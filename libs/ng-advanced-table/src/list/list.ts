@@ -22,20 +22,13 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
-import type { Cell, ColumnDef, FilterFn, HeaderContext, Row } from '../common/table-features.type';
-import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
-import type { NatListItemLayout } from './common/list-layout.type';
-import type { NatListStateKey } from './common/list-state.type';
-import { NatListFieldArea } from './list-field-area.directive';
-import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
-import { resolveListFieldWidth } from './utils/list-flow-layout.util';
-import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatListItemTemplateContext } from '../common/list-item-template.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
+import type { Cell, ColumnDef, FilterFn, HeaderContext, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
@@ -55,6 +48,13 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { resolveColumnLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant, originatesFromRaisedControl } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
+import type { NatListItemLayout } from './common/list-layout.type';
+import type { NatListStateKey } from './common/list-state.type';
+import { NatListFieldArea } from './list-field-area.directive';
+import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
+import { resolveListFieldWidth } from './utils/list-flow-layout.util';
+import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
 
 /**
  * SPIKE: list renderer sharing the table engine (`NatTableState`).

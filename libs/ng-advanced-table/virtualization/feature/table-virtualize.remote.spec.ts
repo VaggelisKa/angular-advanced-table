@@ -5,11 +5,11 @@ import { TestBed } from '@angular/core/testing';
 
 import { NatTable, NatTableRowPlaceholderTemplate, NatTableService } from 'ng-advanced-table';
 
-import { NatTableVirtualize } from './table-virtualize.directive';
 import type { NatTableVirtualRangeChange } from '../common/table-virtualization.type';
 import { buildRowWindow, buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import { NatTableVirtualize } from './table-virtualize.directive';
 
 const REMOTE_TOTAL = 100_000;
 const WINDOW_SIZE = 100;

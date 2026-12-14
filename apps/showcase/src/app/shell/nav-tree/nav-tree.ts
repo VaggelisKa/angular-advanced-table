@@ -6,10 +6,10 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 
 import { filter, map, startWith } from 'rxjs';
 
-import * as navUtil from './nav-tree.util';
 import { loadDocsPage } from '../routing/app.routes';
 import { showcaseNavSections } from '../showcase-navigation';
 import type { ShowcaseNavGroup, ShowcaseNavItem, ShowcaseNavSection } from '../showcase-navigation';
+import * as navUtil from './nav-tree.util';
 
 @Component({
   selector: 'app-nav-tree',

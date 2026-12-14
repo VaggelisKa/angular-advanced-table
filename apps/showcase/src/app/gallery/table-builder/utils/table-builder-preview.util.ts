@@ -1,9 +1,9 @@
 import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { withNatTableHeaderActions, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
-import { buildStateBindings } from './table-builder.util';
 import { DEMO_COLUMN_INTL } from '../common/table-builder-locale.const';
 import type { DemoItem, LocalePreview, TableBuilderFlags } from '../common/table-builder.type';
+import { buildStateBindings } from './table-builder.util';
 
 type BuilderColumnFlags = {
   enableColumnPinActions: boolean;

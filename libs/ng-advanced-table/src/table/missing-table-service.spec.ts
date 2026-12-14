@@ -1,13 +1,13 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable } from './table';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatList } from '../list/list';
 import { NatTableStatic } from '../static-table/static-table';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
+import { NatTable } from './table';
 
 const rows = buildRows(2);
 

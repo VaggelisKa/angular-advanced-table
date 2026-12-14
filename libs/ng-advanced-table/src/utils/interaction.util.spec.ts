@@ -1,5 +1,8 @@
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 
+import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction/cell-interaction.const';
+import type { NatTableCellTone } from '../common/column-meta.type';
+import type { CellContext, Column, Header } from '../common/table-features.type';
 import {
   canResizeColumn,
   getCellTone,
@@ -9,9 +12,6 @@ import {
   originatesFromInteractiveDescendant,
   resolveDraggedColumnId
 } from './interaction.util';
-import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction/cell-interaction.const';
-import type { NatTableCellTone } from '../common/column-meta.type';
-import type { CellContext, Column, Header } from '../common/table-features.type';
 
 /** Minimal row shape shared by the column/header stubs below. */
 type Row = { readonly id: string; readonly amount: number };

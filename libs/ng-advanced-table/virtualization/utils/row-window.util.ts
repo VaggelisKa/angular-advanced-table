@@ -1,5 +1,5 @@
-import { rowBlockStartSlot, rowGridSlot } from './table-virtualization.util';
 import type { NatTableVirtualRange, NatTableVirtualRangeContext } from '../common/table-virtualization.type';
+import { rowBlockStartSlot, rowGridSlot } from './table-virtualization.util';
 
 /**
  * Smallest data-row index whose `slotOf` value is at least `slot`. Returns

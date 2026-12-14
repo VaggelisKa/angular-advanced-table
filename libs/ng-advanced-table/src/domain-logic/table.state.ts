@@ -15,10 +15,6 @@ import {
   resolveNatTableIntl
 } from 'ng-advanced-table/locale';
 
-import { NAT_TABLE_FEATURES } from './table-features.const';
-import { NatTableLocaleWarningState } from './table-locale-warning.service';
-import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
-import { NatTableService } from './table.service';
 import { isNatTableDelegatedCellControl } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext, NatTableCellTemplateRenderer } from '../common/cell-template.type';
 import type { NatTableColumnMoveDirection } from '../common/column-meta.type';
@@ -82,6 +78,10 @@ import {
   resolveSubHeaderValueText,
   stripNatTableSubHeaderSorting
 } from '../utils/sub-header.util';
+import { NAT_TABLE_FEATURES } from './table-features.const';
+import { NatTableLocaleWarningState } from './table-locale-warning.service';
+import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
+import { NatTableService } from './table.service';
 
 // ─── Constants ───
 

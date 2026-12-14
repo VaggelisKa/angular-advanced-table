@@ -1,5 +1,6 @@
 import type { ColumnPinningState } from '@tanstack/angular-table';
 
+import type { Column } from '../common/table-features.type';
 import {
   accumulatePinnedOffsets,
   getColumnMoveTargetIndex,
@@ -14,7 +15,6 @@ import {
   retainColumnOrder,
   retainColumnPinning
 } from './column-order.util';
-import type { Column } from '../common/table-features.type';
 
 type FixtureRow = { readonly id: string };
 

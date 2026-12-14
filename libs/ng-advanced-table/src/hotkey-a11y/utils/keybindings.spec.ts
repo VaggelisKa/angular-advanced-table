@@ -1,4 +1,6 @@
 /* eslint-disable max-lines -- large integration spec */
+import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
+import type { NatTableKeybindings, NatTableShortcut } from '../common/keybindings.type';
 import {
   createNatTableKeyboard,
   matchShortcut,
@@ -8,8 +10,6 @@ import {
   validateKeybindings
 } from './keybindings.util';
 import { areShortcutValuesOverlapping, areShortcutsEqual, normalizeShortcut, parseShortcutString } from './shortcut-parsing.util';
-import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
-import type { NatTableKeybindings, NatTableShortcut } from '../common/keybindings.type';
 
 describe('FEATURE: NatTable Keybindings Utilities', () => {
   describe('GIVEN: parseShortcutString', () => {

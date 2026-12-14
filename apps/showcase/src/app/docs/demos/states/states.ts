@@ -10,9 +10,9 @@ import {
 import type { ColumnDef, NatTableAccessibilityText, NatTableDataStatus } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { formatError } from './states.util';
 import { DemoSection, DemoToggleGroup } from '../../../ui';
 import type { DemoToggleOption } from '../../../ui';
+import { formatError } from './states.util';
 
 type IncidentRow = {
   readonly id: string;

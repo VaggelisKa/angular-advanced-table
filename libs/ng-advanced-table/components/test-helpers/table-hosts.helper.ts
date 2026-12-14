@@ -3,8 +3,6 @@ import { Component, signal } from '@angular/core';
 import { NatTable } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableUserState } from 'ng-advanced-table';
 
-import { baseColumns, buildRows, getRowId, reorderableColumns } from './table-data.helper';
-import type { Row } from './table-data.helper';
 import { NatTableColumnVisibility } from '../feature/table-column-visibility/table-column-visibility';
 import { NatTablePageSize } from '../feature/table-page-size/table-page-size';
 import { NatTablePager } from '../feature/table-pager/table-pager';
@@ -12,6 +10,8 @@ import { NatTablePagination } from '../feature/table-pagination/table-pagination
 import { NatTableScrollControl } from '../feature/table-scroll-control/table-scroll-control';
 import { NatTableSurface } from '../feature/table-surface/table-surface';
 import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
+import { baseColumns, buildRows, getRowId, reorderableColumns } from './table-data.helper';
+import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'nat-table-host',

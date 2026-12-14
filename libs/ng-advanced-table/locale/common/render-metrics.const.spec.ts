@@ -1,3 +1,5 @@
+import { expectDefined, formatsNumber, isNonEmptyText, producesText } from '../test-helpers/locale-copy.helper';
+import { SHIPPED_RENDER_METRICS_LOCALES, collectKeyPaths } from '../test-helpers/shipped-locales.helper';
 import { NAT_EN_LOCALE_ID } from './locale-id.const';
 import { NAT_EN_RENDER_METRICS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from './render-metrics.const';
 import type {
@@ -6,8 +8,6 @@ import type {
   NatTableRenderMetricsRowCountContext,
   RowRenderTone
 } from './render-metrics.type';
-import { expectDefined, formatsNumber, isNonEmptyText, producesText } from '../test-helpers/locale-copy.helper';
-import { SHIPPED_RENDER_METRICS_LOCALES, collectKeyPaths } from '../test-helpers/shipped-locales.helper';
 
 const localeIds = Object.keys(SHIPPED_RENDER_METRICS_LOCALES);
 const translatedLocaleIds = localeIds.filter((localeId) => localeId !== NAT_EN_LOCALE_ID);

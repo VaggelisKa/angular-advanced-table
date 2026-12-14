@@ -7,12 +7,12 @@ import type {
   NatTableAccessibilityText
 } from 'ng-advanced-table/locale';
 
-import { hasSameColumnVisibility } from './row-state.util';
-import { resolveFilterState, sortDirection } from './sorting.util';
-import { describePageChange, describePageSizeChange } from './table-pagination-announcement.util';
 import type { TableColumnAccessibilityState } from '../common/column-render.type';
 import type { FormatAccessibilityNumber, NatTableRendererKind, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { hasSameColumnVisibility } from './row-state.util';
+import { resolveFilterState, sortDirection } from './sorting.util';
+import { describePageChange, describePageSizeChange } from './table-pagination-announcement.util';
 
 /** Announcement text for a data-lifecycle change captured in the snapshot. */
 export const describeDataStatusChange = (snapshot: TableAccessibilitySnapshot, text: NatTableAccessibilityText): string => {

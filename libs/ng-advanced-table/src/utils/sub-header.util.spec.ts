@@ -1,5 +1,6 @@
 import type { SortingState } from '@tanstack/angular-table';
 
+import type { Row } from '../common/table-features.type';
 import {
   buildSubHeaderRowGroups,
   buildSubHeaderRowOffsets,
@@ -8,7 +9,6 @@ import {
   resolveSubHeaderValueText,
   stripNatTableSubHeaderSorting
 } from './sub-header.util';
-import type { Row } from '../common/table-features.type';
 
 type TestRowData = { readonly status: unknown };
 

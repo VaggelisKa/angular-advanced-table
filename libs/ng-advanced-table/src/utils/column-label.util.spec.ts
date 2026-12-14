@@ -1,3 +1,4 @@
+import type { Column, ColumnDef, Header, HeaderGroup } from '../common/table-features.type';
 import {
   getHeaderRowColumnIds,
   isPrimitiveHeaderContent,
@@ -5,7 +6,6 @@ import {
   resolveColumnLabel,
   shouldHidePrimitiveHeaderLabel
 } from './column-label.util';
-import type { Column, ColumnDef, Header, HeaderGroup } from '../common/table-features.type';
 
 type FixtureRow = { readonly id: string };
 

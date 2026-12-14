@@ -1,5 +1,5 @@
-import { NatTableRenderMetricsStore } from './store';
 import type { RowRenderMeasurement, RowRenderMetric } from '../common/type';
+import { NatTableRenderMetricsStore } from './store';
 
 type Mutable<T> = {
   -readonly [K in keyof T]: T[K];

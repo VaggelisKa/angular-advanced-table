@@ -5,10 +5,10 @@ import { TestBed } from '@angular/core/testing';
 import { NatList, NatTable, NatTableService, flexRenderComponent } from 'ng-advanced-table';
 import type { ColumnDef } from 'ng-advanced-table';
 
-import { NatTableVirtualize } from './table-virtualize.directive';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import { NatTableVirtualize } from './table-virtualize.directive';
 
 const NESTED_ROW_COUNT = 12;
 const OUTER_ROW_COUNT = 60;

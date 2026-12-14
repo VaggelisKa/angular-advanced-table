@@ -1,6 +1,6 @@
+import type { NatTableVirtualRangeContext } from '../common/table-virtualization.type';
 import { computeNatTableRowWindow } from './row-window.util';
 import { createVirtualItems } from './table-virtualization.util';
-import type { NatTableVirtualRangeContext } from '../common/table-virtualization.type';
 
 const context = (overrides: Partial<NatTableVirtualRangeContext>): NatTableVirtualRangeContext => ({
   scrollOffset: 0,

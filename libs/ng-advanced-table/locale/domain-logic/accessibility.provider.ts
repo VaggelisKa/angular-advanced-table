@@ -1,7 +1,6 @@
 import { InjectionToken } from '@angular/core';
 import type { Provider } from '@angular/core';
 
-import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 import { NAT_TABLE_BUILT_IN_LOCALES } from '../common/accessibility.const';
 import type {
   NatTableIntlConfig,
@@ -10,6 +9,7 @@ import type {
   NatTableLocalesProviderConfig
 } from '../common/accessibility.type';
 import { mergeNatTableIntlConfig } from '../utils/accessibility.util';
+import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 
 /** Built-in locale defaults used when no provider is configured. */
 const NAT_TABLE_DEFAULT_INTL: NatTableIntlConfig = {

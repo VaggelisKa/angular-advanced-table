@@ -3,9 +3,9 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { ColumnDef, Row, Table } from 'ng-advanced-table';
 
-import { NatTableSelectionCheckbox } from './table-selection';
 import { SELECTION_COLUMN_ID } from '../../common/selection.const';
 import type { NatTableSelectionColumnOptions } from '../../common/selection.type';
+import { NatTableSelectionCheckbox } from './table-selection';
 
 /**
  * Prepends a leading selection column with a select-all header checkbox and a

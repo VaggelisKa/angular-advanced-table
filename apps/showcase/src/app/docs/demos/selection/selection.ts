@@ -4,12 +4,12 @@ import { NatTable } from 'ng-advanced-table';
 import type { ColumnDef, NatTableRowActivateEvent, NatTableViewState, RowSelectionState } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
-import type { RowSelectionSource, SelectionMode } from './selection.type';
-import { computeRowSelection } from './selection.util';
 import { DemoAside, DemoFacts, DemoLayout, DemoSection, DemoToggleGroup } from '../../../ui';
 import type { DemoFact, DemoToggleOption } from '../../../ui';
 import { DEMO_ITEMS, demoItemBaseColumns } from '../demo-data';
 import type { DemoItem } from '../demo-data';
+import type { RowSelectionSource, SelectionMode } from './selection.type';
+import { computeRowSelection } from './selection.util';
 
 const MODE_OPTIONS: readonly DemoToggleOption<SelectionMode>[] = [
   { value: 'multiple', label: 'Multiple' },

@@ -1,7 +1,6 @@
 import { Component, input, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable } from './table';
 import type { NatTableCellRef } from '../common/cell-template.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { buildRows } from '../test-helpers/table-data.helper';
@@ -10,6 +9,7 @@ import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { natTableColumns } from '../utils/table-columns.util';
+import { NatTable } from './table';
 
 /** A shared cell component that declares its value type, as consumer design systems do. */
 @Component({

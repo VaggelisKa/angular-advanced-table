@@ -3,10 +3,10 @@ import { Component, signal } from '@angular/core';
 import { NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
-import { buildRows, reorderableColumns } from './table-data.helper';
-import type { Row } from './table-data.helper';
 import { NatTableSurface } from '../feature/table-surface/table-surface';
 import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
+import { buildRows, reorderableColumns } from './table-data.helper';
+import type { Row } from './table-data.helper';
 
 /** Header-actions host with an active sub-header column and multi-sort enabled. */
 @Component({

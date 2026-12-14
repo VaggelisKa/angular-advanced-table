@@ -5,12 +5,12 @@ import { NatTable } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableViewState, SortingState, VisibilityState } from 'ng-advanced-table';
 import { NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarGroup, NatToolbarItem } from 'ng-advanced-table/components';
 
-import { StencilToolbarExample } from './stencil-controls';
-import { WrappedToolbarExample } from './wrapped-controls';
 import { DemoAside, DemoFacts, DemoLayout, DemoSection, TableSearch } from '../../../ui';
 import type { DemoFact } from '../../../ui';
 import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
 import type { DemoItem } from '../demo-data';
+import { StencilToolbarExample } from './stencil-controls';
+import { WrappedToolbarExample } from './wrapped-controls';
 
 /** A user-defined quick filter exposed through the overflow menu. */
 type FilterPreset = {

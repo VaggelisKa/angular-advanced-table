@@ -3,10 +3,10 @@ import { Component, signal } from '@angular/core';
 import { NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
-import { baseColumns, buildRows, buildSortActionsColumnOverrideColumns } from './table-data.helper';
-import type { Row } from './table-data.helper';
 import { NatTableSurface } from '../feature/table-surface/table-surface';
 import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
+import { baseColumns, buildRows, buildSortActionsColumnOverrideColumns } from './table-data.helper';
+import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'nat-pin-only-header-actions-host',

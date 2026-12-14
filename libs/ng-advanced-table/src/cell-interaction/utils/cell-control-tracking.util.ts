@@ -1,5 +1,5 @@
-import { getNatTableCellsWithin } from './cell-control-preparation.util';
 import { NAT_TABLE_HOST_SELECTOR } from '../cell-interaction.const';
+import { getNatTableCellsWithin } from './cell-control-preparation.util';
 
 /**
  * Forgets known cells that sit outside this table once removal records are

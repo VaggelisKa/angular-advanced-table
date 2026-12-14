@@ -4,10 +4,10 @@ import type { NatTableDataStatus } from 'ng-advanced-table';
 import { NAT_TABLE_DATA_STATUS, NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
-import type { ListDemoOrder } from './list-demo-data';
 import { DemoToggleGroup } from '../../../ui';
 import type { DemoToggleOption } from '../../../ui';
+import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
+import type { ListDemoOrder } from './list-demo-data';
 
 type DemoDataScenario = 'success' | 'loading' | 'empty' | 'error';
 

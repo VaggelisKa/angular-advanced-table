@@ -1,6 +1,3 @@
-import { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from './accessibility.const';
-import type { NatTableAccessibilityText } from './accessibility.type';
-import { NAT_EN_LOCALE_ID } from './locale-id.const';
 import {
   FILTERING_CONTEXTS,
   PAGINATION_CONTEXTS,
@@ -16,6 +13,9 @@ import {
 import { expectDefined, formatsNumber, isNonEmptyText } from '../test-helpers/locale-copy.helper';
 import { SHIPPED_TABLE_LOCALES, collectKeyPaths } from '../test-helpers/shipped-locales.helper';
 import { SUMMARY_CONTEXTS } from '../test-helpers/summary-contexts.helper';
+import { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from './accessibility.const';
+import type { NatTableAccessibilityText } from './accessibility.type';
+import { NAT_EN_LOCALE_ID } from './locale-id.const';
 
 const localeIds = Object.keys(SHIPPED_TABLE_LOCALES);
 const translatedLocaleIds = localeIds.filter((localeId) => localeId !== NAT_EN_LOCALE_ID);

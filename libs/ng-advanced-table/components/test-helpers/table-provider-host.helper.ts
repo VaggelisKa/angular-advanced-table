@@ -4,9 +4,6 @@ import { NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 import { provideNatTableControlsIntl } from 'ng-advanced-table/locale';
 
-import type { Row } from './table-data.helper';
-import { buildRows, getRowId, reorderableColumns } from './table-data.helper';
-import { PROVIDER_CONTROLS_INTL, REACTIVE_CONTROLS_INTL, createProviderControlsIntl } from './table-provider-intl.helper';
 import { NatTableColumnVisibility } from '../feature/table-column-visibility/table-column-visibility';
 import { NatTablePageSize } from '../feature/table-page-size/table-page-size';
 import { NatTablePager } from '../feature/table-pager/table-pager';
@@ -16,6 +13,9 @@ import { NatTableToolbar } from '../feature/table-toolbar/table-toolbar';
 import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
 import { withNatTableSelectionColumn } from '../ui/table-selection/with-table-selection-column';
 import { NatToolbarItem } from '../ui/toolbar-item/toolbar-item.directive';
+import type { Row } from './table-data.helper';
+import { buildRows, getRowId, reorderableColumns } from './table-data.helper';
+import { PROVIDER_CONTROLS_INTL, REACTIVE_CONTROLS_INTL, createProviderControlsIntl } from './table-provider-intl.helper';
 
 @Component({
   selector: 'nat-provider-accessibility-labels-host',

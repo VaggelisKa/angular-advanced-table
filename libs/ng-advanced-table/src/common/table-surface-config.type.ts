@@ -2,8 +2,8 @@ import type { Signal } from '@angular/core';
 
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import type { NatTableMode, NatTableModeConfiguration, NatTableUserState } from './table-state.type';
 import type { NatTableKeybindings } from '../hotkey-a11y/common/keybindings.type';
+import type { NatTableMode, NatTableModeConfiguration, NatTableUserState } from './table-state.type';
 
 export type NatTableColumnResizeMode = 'onEnd' | 'onChange';
 

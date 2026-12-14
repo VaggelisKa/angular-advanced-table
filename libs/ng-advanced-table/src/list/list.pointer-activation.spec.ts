@@ -2,7 +2,6 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatList } from './list';
 import type { NatTableRowActivateEvent } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
@@ -12,6 +11,7 @@ import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatListItemLabel } from '../ui/list-item-label.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
+import { NatList } from './list';
 
 // Region opts out of row activation; the other columns keep it.
 const fieldColumns: ColumnDef<Row, unknown>[] = columns.map((column) =>

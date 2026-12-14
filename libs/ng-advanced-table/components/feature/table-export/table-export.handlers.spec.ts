@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { vi } from 'vitest';
 
+import { provideNatTableExport } from '../../domain-logic/table-export.provider';
 import { CustomHandlerHost, DelegatingHandlerHost } from './test-helpers/table-export-hosts.helper';
 import { RemoteWindowExportHost } from './test-helpers/table-export-remote-hosts.helper';
 import {
@@ -14,7 +15,6 @@ import {
   installExportDownloadMock
 } from './test-helpers/table-export-setup.helper';
 import type { ExportRow } from './test-helpers/table-export-setup.helper';
-import { provideNatTableExport } from '../../domain-logic/table-export.provider';
 
 describe('FEATURE: NatTableExport', () => {
   installExportDownloadMock();

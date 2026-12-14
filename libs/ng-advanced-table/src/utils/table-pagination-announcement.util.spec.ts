@@ -1,8 +1,8 @@
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import { describePageChange, describePageSizeChange, getPaginationAnnouncementContext } from './table-pagination-announcement.util';
 import type { FormatAccessibilityNumber, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { describePageChange, describePageSizeChange, getPaginationAnnouncementContext } from './table-pagination-announcement.util';
 
 const formatNumber: FormatAccessibilityNumber = (value) => `#${value}`;
 

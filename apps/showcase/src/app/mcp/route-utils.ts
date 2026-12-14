@@ -1,4 +1,3 @@
-import type { JsonSchema, WebMcpToolInput, WebMcpToolResult } from './types';
 import {
   SHOWCASE_DEFAULT_EXAMPLE_ROUTE_PATH,
   SHOWCASE_DEFAULT_ROUTE_PATH,
@@ -8,6 +7,7 @@ import {
   showcaseExampleRouteDescriptors
 } from '../shell/routing/app.route-paths';
 import type { ShowcaseRouteDescriptor } from '../shell/routing/app.route-paths';
+import type { JsonSchema, WebMcpToolInput, WebMcpToolResult } from './types';
 
 export const SITE_ORIGIN = 'https://angular-advanced-table.vercel.app';
 

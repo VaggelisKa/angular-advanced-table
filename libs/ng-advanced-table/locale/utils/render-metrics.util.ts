@@ -1,4 +1,3 @@
-import { matchNatTableLocaleId } from './locale-lookup.util';
 import { DEFAULT_NUMBER_FORMATTER } from '../common/locale-formatter.const';
 import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
 import { NAT_EN_RENDER_METRICS_LOCALE_LABELS } from '../common/render-metrics.const';
@@ -12,6 +11,7 @@ import type {
   NatTableRenderMetricsPanelIntl,
   NatTableRenderMetricsWidgetsIntl
 } from '../common/render-metrics.type';
+import { matchNatTableLocaleId } from './locale-lookup.util';
 
 /** Merges the render-metrics filter text fields, override values winning. */
 const mergeRenderMetricsFilterText = (

@@ -1,5 +1,8 @@
 import type { RowSelectionState } from '@tanstack/angular-table';
 
+import type { TableColumnAccessibilityState } from '../common/column-render.type';
+import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import type { NatTableDataStatus } from '../common/table-status.type';
 import {
   hasSameColumnVisibility,
   hasSameWidths,
@@ -8,9 +11,6 @@ import {
   normalizeRowSelection,
   serializeRowSelection
 } from './row-state.util';
-import type { TableColumnAccessibilityState } from '../common/column-render.type';
-import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import type { NatTableDataStatus } from '../common/table-status.type';
 
 describe('FEATURE: row-state utilities', () => {
   describe('GIVEN: normalizeRowSelection', () => {

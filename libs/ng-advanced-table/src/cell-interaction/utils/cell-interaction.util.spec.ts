@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- dense ARIA cell-interaction keyboard matrix */
-import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './cell-interaction.util';
 import type { NatTableKeyboard } from '../../hotkey-a11y/common/keybindings.type';
 import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
+import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './cell-interaction.util';
 
 /** Mirrors the default keybindings' cell-interaction shortcuts (Enter / Escape / Tab / Shift+Tab). */
 const cellInteraction: NatTableKeyboard['cellInteraction'] = {

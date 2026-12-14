@@ -2,7 +2,6 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
-import { NatTableStatic } from './static-table';
 import type { NatTableRowActivateEvent } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
@@ -12,6 +11,7 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
+import { NatTableStatic } from './static-table';
 
 const columns: ColumnDef<Row, unknown>[] = [
   {

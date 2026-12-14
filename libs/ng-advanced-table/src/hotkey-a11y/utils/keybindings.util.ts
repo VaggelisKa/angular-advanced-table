@@ -1,11 +1,11 @@
+import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
+import type { NatTableKeybindings, NatTableKeyboard, NatTableShortcut, NatTableShortcutValue } from '../common/keybindings.type';
 import {
   areShortcutValuesOverlapping,
   isSpaceShortcutKey,
   normalizeShortcut,
   normalizeShortcutKeyForComparison
 } from './shortcut-parsing.util';
-import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
-import type { NatTableKeybindings, NatTableKeyboard, NatTableShortcut, NatTableShortcutValue } from '../common/keybindings.type';
 
 /** Checks if a keyboard event matches a given shortcut. */
 export const matchShortcut = (event: KeyboardEvent, shortcut: string | NatTableShortcut): boolean => {

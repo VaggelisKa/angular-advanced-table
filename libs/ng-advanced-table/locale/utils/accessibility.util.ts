@@ -1,4 +1,3 @@
-import { matchNatTableLocaleId } from './locale-lookup.util';
 import { NAT_EN_LOCALE_LABELS } from '../common/accessibility.const';
 import type {
   NatTableAccessibilityText,
@@ -9,6 +8,7 @@ import type {
 } from '../common/accessibility.type';
 import { DEFAULT_NUMBER_FORMATTER } from '../common/locale-formatter.const';
 import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
+import { matchNatTableLocaleId } from './locale-lookup.util';
 
 /** Merges the description and keyboard instruction text, override values winning. */
 const mergeAccessibilityInstructions = (

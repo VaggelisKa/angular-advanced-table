@@ -6,13 +6,13 @@ import type { RowData } from '@tanstack/angular-table';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_ROW_WINDOW_HOST } from 'ng-advanced-table';
 import type { NatTableRowWindowHost } from 'ng-advanced-table';
 
-import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 import type { NatTableVirtualNavigationRequest, NatTableVirtualizerController } from '../common/table-virtualization.type';
 import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '../utils/active-body-focus.util';
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
 import { findOwnedNatTableBodyRow, findOwnedNatTableCell, findOwnedNatTablePlaceholderRow } from '../utils/table-ownership.util';
 import { resolveNatTableVirtualNavigation } from '../utils/table-virtual-keyboard.util';
+import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 type PendingVirtualFocus = {
   readonly rowIndex: NatTableVirtualNavigationRequest['rowIndex'] | null;

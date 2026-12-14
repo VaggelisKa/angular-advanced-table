@@ -29,8 +29,6 @@ import type {
 import { provideNatTableIntl } from 'ng-advanced-table/locale';
 import type { NatTableAccessibilityText, NatTableIntlStaticProviderConfig } from 'ng-advanced-table/locale';
 
-import { buildRows, columns, formatErrorMessage, reorderableColumns } from './table-data.helper';
-import type { Row } from './table-data.helper';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { ColumnDef, VisibilityState } from '../common/table-features.type';
 import type { NatTableMode, NatTableModeConfiguration, NatTableUserState } from '../common/table-state.type';
@@ -41,6 +39,8 @@ import { NatTableState } from '../domain-logic/table.state';
 import type { NatTableKeybindings } from '../hotkey-a11y/common/keybindings.type';
 import { NatTable } from '../table/table';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
+import { buildRows, columns, formatErrorMessage, reorderableColumns } from './table-data.helper';
+import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'test-pager',

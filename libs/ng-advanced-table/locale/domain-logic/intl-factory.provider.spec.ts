@@ -2,13 +2,13 @@ import { EnvironmentInjector, InjectionToken, createEnvironmentInjector, inject,
 import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NAT_TABLE_INTL, provideNatTableIntl } from './accessibility.provider';
-import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl } from './controls.provider';
-import { NAT_TABLE_RENDER_METRICS_INTL, provideNatTableRenderMetricsIntl } from './render-metrics.provider';
 import { NAT_EN_LOCALE_LABELS } from '../common/accessibility.const';
 import type { NatTableAccessibilityText, NatTableIntlConfig } from '../common/accessibility.type';
 import type { NatTableControlsIntl, NatTableControlsIntlConfig } from '../common/controls.type';
 import type { NatTableRenderMetricsIntlConfig, NatTableRenderMetricsWidgetsIntl } from '../common/render-metrics.type';
+import { NAT_TABLE_INTL, provideNatTableIntl } from './accessibility.provider';
+import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl } from './controls.provider';
+import { NAT_TABLE_RENDER_METRICS_INTL, provideNatTableRenderMetricsIntl } from './render-metrics.provider';
 
 type RuntimeLocaleCopy = {
   readonly tableEmptyState: string;

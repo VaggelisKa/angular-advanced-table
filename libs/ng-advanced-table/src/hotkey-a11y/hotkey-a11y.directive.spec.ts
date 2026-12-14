@@ -4,12 +4,12 @@ import { TestBed } from '@angular/core/testing';
 
 import { NAT_DA_LOCALE_LABELS, provideNatTableLocales } from 'ng-advanced-table/locale';
 
+import { NatTableService } from '../domain-logic/table.service';
 import { DEFAULT_NAT_TABLE_KEYBINDINGS } from './common/keybindings.const';
 import type { NatTableKeybindings } from './common/keybindings.type';
 import { NatTableHotkeyA11y } from './hotkey-a11y.directive';
 import { provideNatTableKeybindings } from './keybindings.provider';
 import { serializeShortcutValue } from './utils/keybindings.util';
-import { NatTableService } from '../domain-logic/table.service';
 
 const queryRequired = <T extends HTMLElement = HTMLElement>(f: ComponentFixture<unknown>, sel: string): T => {
   const element = (f.nativeElement as HTMLElement).querySelector<T>(sel);

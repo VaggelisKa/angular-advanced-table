@@ -1,9 +1,9 @@
 import type { RowData, SortingState } from '@tanstack/angular-table';
 import { createSortedRowModel, tableMemo } from '@tanstack/angular-table';
 
+import type { ColumnDefBase, NatTableFeatures, Row, RowModel, SortingFn, Table } from '../common/table-features.type';
 import { resolveKeyedSortingFn } from './sort-key.util';
 import { lazyByIndex, readValues } from './sort-values.util';
-import type { ColumnDefBase, NatTableFeatures, Row, RowModel, SortingFn, Table } from '../common/table-features.type';
 
 /**
  * A resolved sort entry for one column. Secondary values and keys are read

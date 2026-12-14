@@ -5,8 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
 import { NatTable } from 'ng-advanced-table';
 
-import { NatTableSurface } from './table-surface';
 import { withNatTableSelectionColumn } from '../../ui/table-selection/with-table-selection-column';
+import { NatTableSurface } from './table-surface';
 
 type Row = {
   readonly id: string;

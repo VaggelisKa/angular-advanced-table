@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import type { RowData, SortingState, TableOptions } from '@tanstack/angular-table';
 import { createSortedRowModel, injectTable, rowSortingFeature, sortFns, tableFeatures } from '@tanstack/angular-table';
 
-import { natGetSortedRowModel } from './sorted-row-model.util';
 import type { ColumnDef, NatTableFeatures, Table } from '../common/table-features.type';
+import { natGetSortedRowModel } from './sorted-row-model.util';
 
 type SortRow = {
   readonly id: string;

@@ -1,11 +1,11 @@
 import { InjectionToken } from '@angular/core';
 import type { Provider } from '@angular/core';
 
-import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 import type { NatTableControlsIntlProviderConfig, NatTableControlsLocalesProviderConfig } from '../common/controls-provider.type';
 import { NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from '../common/controls.const';
 import type { NatTableControlsIntlConfig, NatTableControlsIntlStaticProviderConfig } from '../common/controls.type';
 import { mergeNatTableControlsIntlConfig } from '../utils/controls.util';
+import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 
 /** Built-in locale defaults used when no components locale provider is configured. */
 const NAT_TABLE_CONTROLS_DEFAULT_INTL: NatTableControlsIntlConfig = {

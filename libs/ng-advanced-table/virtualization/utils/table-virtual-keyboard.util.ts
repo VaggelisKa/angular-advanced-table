@@ -1,6 +1,6 @@
+import type { NatTableVirtualNavigationRequest } from '../common/table-virtualization.type';
 import { lowerBoundBySlot } from './row-window.util';
 import { rowGridSlot } from './table-virtualization.util';
-import type { NatTableVirtualNavigationRequest } from '../common/table-virtualization.type';
 
 const PAGE_DELTAS: Readonly<Record<string, -1 | 1 | undefined>> = {
   PageDown: 1,

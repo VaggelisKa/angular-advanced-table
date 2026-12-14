@@ -1,12 +1,12 @@
 import { Component, DestroyRef, Directive, inject, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable } from './table';
 import type { NatTableRowRenderStrategy } from '../common/row-render-strategy.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
+import { NatTable } from './table';
 
 type TestRow = { readonly id: string; readonly name: string };
 

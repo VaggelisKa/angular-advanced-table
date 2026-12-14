@@ -1,8 +1,8 @@
-import { resolveNatTableControlsIntl } from './controls.util';
 import { NAT_EN_CONTROLS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from '../common/controls.const';
 import type { NatTableControlsIntl } from '../common/controls.type';
 import { expectDefined } from '../test-helpers/locale-copy.helper';
 import { SHIPPED_CONTROLS_LOCALES } from '../test-helpers/shipped-locales.helper';
+import { resolveNatTableControlsIntl } from './controls.util';
 
 const shippedLocaleIds = Object.keys(SHIPPED_CONTROLS_LOCALES);
 const englishToolbar = expectDefined(NAT_EN_CONTROLS_LOCALE_LABELS.toolbar, 'English toolbar copy');

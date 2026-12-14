@@ -17,11 +17,6 @@ import {
 } from 'ng-advanced-table/locale';
 import type { NatTableAccessibilityHeaderActionLabels } from 'ng-advanced-table/locale';
 
-import {
-  NAT_HEADER_ACTIONS_MOVE_DIRECTIONS,
-  NAT_HEADER_ACTIONS_PIN_MENU_POSITIONS,
-  NAT_HEADER_ACTIONS_PIN_SIDES
-} from './table-header-actions.const';
 import type {
   NatTableHeaderRenderContent,
   NatTableSortDirection,
@@ -47,6 +42,11 @@ import {
   toAriaSort
 } from '../../utils/header-actions-labels.util';
 import type { NatTablePinSide } from '../../utils/header-actions-labels.util';
+import {
+  NAT_HEADER_ACTIONS_MOVE_DIRECTIONS,
+  NAT_HEADER_ACTIONS_PIN_MENU_POSITIONS,
+  NAT_HEADER_ACTIONS_PIN_SIDES
+} from './table-header-actions.const';
 
 @Component({
   selector: 'nat-table-header-actions',

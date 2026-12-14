@@ -15,8 +15,6 @@ import {
 
 import type { RowData } from '@tanstack/angular-table';
 
-import { NatTableService } from './table.service';
-import { NatTableState } from './table.state';
 import type { NatTableRendererKind, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import type { Column } from '../common/table-features.type';
 import { validateKeybindings } from '../hotkey-a11y/utils/keybindings.util';
@@ -25,6 +23,8 @@ import { serializeRowSelection } from '../utils/row-state.util';
 import { serializeColumnFilters, serializeSorting } from '../utils/sorting.util';
 import { describeAccessibilityChange } from '../utils/table-announcement.util';
 import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext } from '../utils/table-summary.util';
+import { NatTableService } from './table.service';
+import { NatTableState } from './table.state';
 
 /**
  * Pause between rendering the cleared live region and writing a repeated

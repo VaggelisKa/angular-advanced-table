@@ -22,14 +22,14 @@ import type { Data } from '@angular/router';
 
 import { map } from 'rxjs';
 
-import { createDocsCodeCopyIcons } from './docs-code-copy-icons';
 import { findShowcaseDoc } from '../../shell/showcase-navigation';
 import { findDocsHtmlEntry } from '../docs-html-registry';
 import type { DocsHtmlHeading } from '../docs-html-registry';
-import { copyText, highlightMarkdownCode, shouldLetBrowserHandleLink } from './docs-page-utils';
 import { DocsTopicExample } from '../docs-topic-example/docs-topic-example';
 import type { DocsMarkdownBlock, DocsTopicBlock, DocsTopicExampleBlock } from '../topics/docs-topic.type';
 import { findDocsTopicContent } from '../topics/docs-topics';
+import { createDocsCodeCopyIcons } from './docs-code-copy-icons';
+import { copyText, highlightMarkdownCode, shouldLetBrowserHandleLink } from './docs-page-utils';
 
 type DocsRouteData = {
   readonly docId?: unknown;

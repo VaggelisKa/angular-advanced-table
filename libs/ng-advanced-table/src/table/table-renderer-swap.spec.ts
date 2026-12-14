@@ -1,10 +1,10 @@
 import { Component, inject, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable } from './table';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatList } from '../list/list';
+import { NatTable } from './table';
 
 type Row = {
   readonly id: string;

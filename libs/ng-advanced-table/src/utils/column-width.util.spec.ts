@@ -1,8 +1,8 @@
 import type { ColumnSizingState } from '@tanstack/angular-table';
 
-import { computeFillFlexWidths, computeIntrinsicWidths, resolveIntrinsicColumnWidth } from './column-width.util';
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { computeFillFlexWidths, computeIntrinsicWidths, resolveIntrinsicColumnWidth } from './column-width.util';
 
 type FixtureRow = Record<string, unknown>;
 

@@ -5,7 +5,6 @@ import { By } from '@angular/platform-browser';
 
 import type { SortingState } from '@tanstack/angular-table';
 
-import { NatTable } from './table';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
@@ -13,6 +12,7 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
+import { NatTable } from './table';
 
 @Component({
   selector: 'test-sub-header-pager',

@@ -6,11 +6,11 @@ import { Component, DestroyRef, Injector, afterNextRender, inject, signal, viewC
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 
-import { isApplePlatform, resolveDialogOpener } from './app.util';
 import { DocsSearchDialog } from '../search/docs-search-dialog';
 import { DocsSearchStore } from '../search/docs-search.store';
 import { ShowcaseThemeStore } from '../theme/showcase-theme';
 import type { ShowcaseTheme } from '../theme/showcase-theme.type';
+import { isApplePlatform, resolveDialogOpener } from './app.util';
 import { NavTree } from './nav-tree/nav-tree';
 
 /**

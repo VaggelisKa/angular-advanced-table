@@ -1,5 +1,6 @@
 import type { NatTableUserState } from 'ng-advanced-table';
 
+import type { TableBuilderFlags } from '../common/table-builder.type';
 import { buildColumns } from './table-builder-source-columns.util';
 import { buildLocaleSourceFragments } from './table-builder-source-locale.util';
 import {
@@ -10,7 +11,6 @@ import {
   pickQueryState,
   pickViewState
 } from './table-builder.util';
-import type { TableBuilderFlags } from '../common/table-builder.type';
 
 const buildUiImports = (flags: TableBuilderFlags): string[] => {
   const uiImports = ['NatTableSurface', 'withNatTableHeaderActions'];

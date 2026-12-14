@@ -1,3 +1,5 @@
+import type { NatTableIntl } from '../../accessibility.type';
+import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 import {
   listColumnVisibilityChange,
   listKeyboardInstructions,
@@ -17,8 +19,6 @@ import {
   sortAdverb,
   visibilityVerb
 } from './text.const';
-import type { NatTableIntl } from '../../accessibility.type';
-import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 
 /** Built-in Finnish table labels shipped with `ng-advanced-table/locale`. */
 export const NAT_FI_LOCALE_LABELS: NatTableIntl = {
