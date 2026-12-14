@@ -8,13 +8,13 @@ import { NatTableService } from '../domain-logic/table.service';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { mockClientRect, queryRequired } from '../test-helpers/table-dom.helper';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-nested-focus-table',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Nested focus table" data-testid="nested-table" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Nested focus table" data-testid="nested-table" />`
 })
 class NestedFocusTable {
   protected readonly rows = buildRows(1);
@@ -33,9 +33,9 @@ const outerColumns: ColumnDef<Row, unknown>[] = [
 
 @Component({
   selector: 'test-nested-focus-host',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Outer focus table" data-testid="outer-table" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Outer focus table" data-testid="outer-table" />`
 })
 class NestedFocusHost {
   protected readonly rows = buildRows(1);

@@ -1,7 +1,7 @@
 import { Component, afterRenderEffect, computed, linkedSignal, signal, viewChild } from '@angular/core';
 import type { ElementRef } from '@angular/core';
 
-import { NatTable, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from 'ng-advanced-table';
+import { NatGrid, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from 'ng-advanced-table';
 import type { ColumnDef, NatTableQueryState, NatTableUserState, NatTableViewState } from 'ng-advanced-table';
 import {
   NatTableColumnVisibility,
@@ -56,7 +56,7 @@ import {
 @Component({
   selector: 'app-table-builder',
   imports: [
-    NatTable,
+    NatGrid,
     NatTableSurface,
     TableSearch,
     TableBuilderSizingMode,

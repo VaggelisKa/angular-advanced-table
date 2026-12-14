@@ -69,7 +69,7 @@ export class NatTablePagination<TData extends RowData = RowData> {
       const options = this.resolvedPageSizeOptions();
 
       // This effect can run before the table's own sync in the same pass (a
-      // control placed before <nat-table>), so apply pending state first or a
+      // control placed before <nat-grid>), so apply pending state first or a
       // controlled page size that just changed reads as the old one.
       this.controller()?.flushTableOptions?.();
 

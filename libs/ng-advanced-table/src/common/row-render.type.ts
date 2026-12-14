@@ -1,5 +1,5 @@
 /**
- * Payload emitted by {@link NatTable.rowRendered} when row render
+ * Payload emitted by {@link NatGrid.rowRendered} when row render
  * instrumentation is enabled.
  */
 export type NatTableRowRenderedEvent = {

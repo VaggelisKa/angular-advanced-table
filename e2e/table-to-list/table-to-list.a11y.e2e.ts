@@ -100,6 +100,7 @@ test.describe('FEATURE: Table to list accessibility', () => {
       });
     });
   });
+
   test.describe('GIVEN: the flow item layout docs example', () => {
     test.describe('WHEN: the narrow flow list wraps one item and is scanned', () => {
       test('THEN: the wrapped items stay accessible', async ({ page }) => {

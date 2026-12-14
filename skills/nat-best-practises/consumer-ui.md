@@ -81,7 +81,7 @@ export class TableSearch<TData extends RowData = RowData> {
     <button type="button" natToolbarItem natTableExport exportFileName="positions">Export CSV</button>
   </nat-table-toolbar>
 
-  <nat-table [columns]="columns" [data]="rows()" accessibleName="Open positions" />
+  <nat-grid [columns]="columns" [data]="rows()" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 

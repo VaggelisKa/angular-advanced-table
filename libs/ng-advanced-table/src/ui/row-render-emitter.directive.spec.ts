@@ -31,7 +31,7 @@ class RowRenderEmitterHost {
   public readonly events: NatTableRowRenderedEvent[] = [];
 }
 
-describe('FEATURE: NatTable row render emitter', () => {
+describe('FEATURE: NatGrid row render emitter', () => {
   /** Pin `performance.now()` so emitted durations are exact rather than timing-dependent. */
   const setNow = (value: number): void => {
     vi.spyOn(performance, 'now').mockReturnValue(value);

@@ -12,7 +12,7 @@ const buildRow = (id: string, values: Record<string, unknown>): Row<RowData> =>
 /** genericGlobalFilter's 4th parameter (FilterMeta reporting) is unused by its implementation. */
 const ignoreMeta = (): void => undefined;
 
-describe('FEATURE: NatTable global filter utility', () => {
+describe('FEATURE: NatGrid global filter utility', () => {
   describe('GIVEN: genericGlobalFilter', () => {
     describe('WHEN: the filter value is blank or whitespace-only', () => {
       it('THEN: it matches every row regardless of content', () => {

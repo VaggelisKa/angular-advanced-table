@@ -47,7 +47,7 @@ import { requireNatTableService } from '../utils/table-service.util';
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
  *
- * Renders the same surface-driven state as `NatTable` — sorting, filtering,
+ * Renders the same surface-driven state as `NatGrid` — sorting, filtering,
  * pinning, column order/visibility/sizing, sub-headers, and data states — as a
  * plain semantic `<table>` with no ARIA grid: no grid roles, no roving cell
  * keyboard model, no cell tab stops, and no managed in-cell controls. Controls
@@ -62,8 +62,8 @@ import { requireNatTableService } from '../utils/table-service.util';
  * here; exclude those columns, as with `NatList`.
  */
 @Component({
-  selector: 'nat-table-static',
-  exportAs: 'natTableStatic',
+  selector: 'nat-table',
+  exportAs: 'natTable',
   imports: [
     FlexRender,
     NatTableBodyCellLayout,
@@ -78,7 +78,7 @@ import { requireNatTableService } from '../utils/table-service.util';
   // same class structure (header cells, data rows, state rows, pinned zones).
   styleUrl: '../table/table.css'
 })
-export class NatTableStatic<TData extends RowData = RowData> implements NatTableUiController<TData> {
+export class NatTable<TData extends RowData = RowData> implements NatTableUiController<TData> {
   // ─── Inputs ───
 
   /** Row data rendered by the table. */
@@ -137,7 +137,7 @@ export class NatTableStatic<TData extends RowData = RowData> implements NatTable
   // Optional so a missing provider fails with an actionable message, not a raw NG0201.
   private readonly natTableService = requireNatTableService(
     inject<NatTableService<TData>>(NatTableService, { optional: true }),
-    'nat-table-static'
+    'nat-table'
   );
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
@@ -319,7 +319,7 @@ export class NatTableStatic<TData extends RowData = RowData> implements NatTable
     // effect sets are deliberately not registered — a static table has no
     // roving keyboard model, resize announcements, or managed widgets.
 
-    // ── Signal-based input bridging (same pattern as NatTable) ──
+    // ── Signal-based input bridging (same pattern as NatGrid) ──
     effect(() => this.state.data.set(this.data()));
     effect(() => this.state.columnDefs.set(this.columns()));
     effect(() => this.state.dataStatus.set(this.dataStatus()));

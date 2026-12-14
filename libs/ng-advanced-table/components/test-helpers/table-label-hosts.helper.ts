@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 import { provideNatTableControlsIntl, provideNatTableIntl } from 'ng-advanced-table/locale';
 import type {
@@ -22,7 +22,7 @@ import { baseColumns, buildRows, danishPinLabel, getRowId, reorderableColumns } 
 
 @Component({
   selector: 'nat-custom-accessibility-labels-host',
-  imports: [NatTable, NatTableColumnVisibility, NatTablePageSize, NatTablePager, NatTableScrollControl, NatTableSurface],
+  imports: [NatGrid, NatTableColumnVisibility, NatTablePageSize, NatTablePager, NatTableScrollControl, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -33,7 +33,7 @@ import { baseColumns, buildRows, danishPinLabel, getRowId, reorderableColumns } 
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table #grid="natTable" [columns]="columns" [data]="rows()" [getRowId]="getRowId" accessibleName="Operations table" />
+      <nat-grid #grid="natGrid" [columns]="columns" [data]="rows()" [getRowId]="getRowId" accessibleName="Operations table" />
       <nat-table-column-visibility [accessibilityLabels]="columnVisibilityLabels" />
       <nat-table-page-size [accessibilityLabels]="pageSizeLabels" [pageSizeOptions]="pageSizeOptions" />
       <nat-table-pager [accessibilityLabels]="pagerLabels" />
@@ -105,7 +105,7 @@ export class CustomAccessibilityLabelsHost {
 
 @Component({
   selector: 'nat-locale-switching-host',
-  imports: [NatTable, NatTablePageSize, NatTablePager, NatTableSurface],
+  imports: [NatGrid, NatTablePageSize, NatTablePager, NatTableSurface],
   providers: [
     provideNatTableIntl({
       locales: {
@@ -145,7 +145,7 @@ export class CustomAccessibilityLabelsHost {
   ],
   template: `
     <nat-table-surface [enablePinning]="true" [enableSorting]="true" [locale]="locale()">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
 
       <nat-table-page-size [pageSizeOptions]="pageSizeOptions" />
       <nat-table-pager />

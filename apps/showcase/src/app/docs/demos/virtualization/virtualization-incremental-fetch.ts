@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
@@ -36,7 +36,7 @@ const resolveStatus = (isFetching: boolean, hasEverything: boolean): string => {
 
 @Component({
   selector: 'app-virtualization-incremental-fetch',
-  imports: [DemoFacts, DemoLayout, DemoSection, NatTable, NatTableSurface, NatTableVirtualize],
+  imports: [DemoFacts, DemoLayout, DemoSection, NatGrid, NatTableSurface, NatTableVirtualize],
   styles: `
     nat-table-surface {
       --nat-table-height: 24rem;
@@ -45,7 +45,7 @@ const resolveStatus = (isFetching: boolean, hasEverything: boolean): string => {
   template: `
     <app-demo-layout data-testid="virtualization-fetch-demo">
       <nat-table-surface [stickyHeader]="true">
-        <nat-table
+        <nat-grid
           [columns]="columns"
           [data]="rows()"
           [getRowId]="rowId"

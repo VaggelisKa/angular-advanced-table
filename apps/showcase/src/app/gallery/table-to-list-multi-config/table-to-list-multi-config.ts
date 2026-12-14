@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -40,7 +40,7 @@ const listColumns = tableColumns
 const EXAMPLE_MARKUP = `<!-- One surface, one state — a different column config per renderer. -->
 <nat-table-surface [enableSorting]="true" [(query)]="query">
   @if (view() === 'table') {
-    <nat-table [columns]="tableColumns" [data]="rows" accessibleName="Orders" />
+    <nat-grid [columns]="tableColumns" [data]="rows" accessibleName="Orders" />
   } @else {
     <nat-list [columns]="listColumns" [data]="rows" accessibleName="Orders" />
   }
@@ -68,7 +68,7 @@ type DemoViewMode = 'table' | 'list';
  */
 @Component({
   selector: 'app-table-to-list-multi-config',
-  imports: [DemoCode, NatList, NatTable, NatTableSurface],
+  imports: [DemoCode, NatList, NatGrid, NatTableSurface],
   templateUrl: './table-to-list-multi-config.html',
   styleUrl: './table-to-list-multi-config.css'
 })

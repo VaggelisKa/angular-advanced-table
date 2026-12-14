@@ -6,7 +6,7 @@ import type { NatTableSubHeaderTemplateContext } from '../common/sub-header.type
 
 /**
  * Captures the custom sub-header content template rendered at the start of
- * each sub-header group when `subHeaderColumn` is set on `<nat-table>` or
+ * each sub-header group when `subHeaderColumn` is set on `<nat-grid>` or
  * `<nat-list>`. Without it, the group value renders as plain text.
  */
 @Directive({

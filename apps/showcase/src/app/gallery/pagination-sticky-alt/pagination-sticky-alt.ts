@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
@@ -11,7 +11,7 @@ const mockOrderRows = generateMockOrderRows(50);
 
 @Component({
   selector: 'app-pagination-sticky-alt',
-  imports: [NatTable, NatTableSurface, NatTablePagination],
+  imports: [NatGrid, NatTableSurface, NatTablePagination],
   templateUrl: './pagination-sticky-alt.html',
   styleUrl: './pagination-sticky-alt.css'
 })

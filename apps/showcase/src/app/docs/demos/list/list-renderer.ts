@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -22,7 +22,7 @@ const RENDERER_OPTIONS: readonly DemoToggleOption<DemoView>[] = [
  */
 @Component({
   selector: 'app-list-renderer',
-  imports: [NatList, NatTable, NatTableSurface, DemoToggleGroup],
+  imports: [NatList, NatGrid, NatTableSurface, DemoToggleGroup],
   templateUrl: './list-renderer.html',
   styleUrl: './list-renderer.css'
 })

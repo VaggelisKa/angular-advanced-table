@@ -6,7 +6,7 @@ When focus moves to a body or header cell that is partially hidden by a pinned c
 
 ## Static table renderer
 
-When the grid keyboard model is unwanted, for example read-only embeds, print views, or test pages, render `<nat-table-static>` instead of `<nat-table>`. It shares the same engine and surface state (sorting, pinning, column order, visibility, sizing, sub-headers, data states), but renders a plain semantic table. There is no ARIA grid, no cell tab stops, and no managed in-cell controls, so controls inside cells stay in the natural tab order. Column resize and reorder controls are omitted, and cells built on `ngGridCellWidget` require the grid context and cannot render there. Because it imports neither the grid nor the drag machinery, static-only consumers tree-shake those away.
+When the grid keyboard model is unwanted, for example read-only embeds, print views, or test pages, render `<nat-table>` instead of `<nat-grid>`. It shares the same engine and surface state (sorting, pinning, column order, visibility, sizing, sub-headers, data states), but renders a plain semantic table. There is no ARIA grid, no cell tab stops, and no managed in-cell controls, so controls inside cells stay in the natural tab order. Column resize and reorder controls are omitted, and cells built on `ngGridCellWidget` require the grid context and cannot render there. Because it imports neither the grid nor the drag machinery, static-only consumers tree-shake those away.
 
 ## Interactive cells
 
@@ -86,7 +86,7 @@ providers: [
 
 ```html
 <nat-table-surface [keybindings]="keybindings">
-  <nat-table [columns]="columns" [data]="rows" accessibleName="Keyboard demo table" />
+  <nat-grid [columns]="columns" [data]="rows" accessibleName="Keyboard demo table" />
 </nat-table-surface>
 ```
 
@@ -113,4 +113,4 @@ import { NatTableHotkeyA11y } from 'ng-advanced-table';
 <button type="button" natHotkeyA11y="columnReorderLeft" aria-label="Move column left">Move left</button>
 ```
 
-Inside `<nat-table>` or `<nat-table-surface>`, the directive uses that table's resolved keybindings. Outside a table it uses `NAT_TABLE_KEYBINDINGS` or the package defaults. It keeps an existing `aria-label` and updates the readout when that label or the bound shortcut changes.
+Inside `<nat-grid>` or `<nat-table-surface>`, the directive uses that table's resolved keybindings. Outside a table it uses `NAT_TABLE_KEYBINDINGS` or the package defaults. It keeps an existing `aria-label` and updates the readout when that label or the bound shortcut changes.

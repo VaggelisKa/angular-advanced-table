@@ -4,7 +4,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { NatTable, NatTableService } from 'ng-advanced-table';
+import { NatGrid, NatTableService } from 'ng-advanced-table';
 import type { NatTableDataStatus, NatTableRowActivateEvent, NatTableRowRenderedEvent } from 'ng-advanced-table';
 
 import type { NatTableVirtualRangeChange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
@@ -17,16 +17,16 @@ const stableRowId = (row: Row): string => row.id;
 
 @Component({
   selector: 'test-virtual-table-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
     <button data-testid="outside-button" type="button">Outside</button>
-    <nat-table
+    <nat-grid
       [caption]="caption()"
       [columns]="columns"
       [data]="rows()"
@@ -60,15 +60,15 @@ class VirtualTableHost {
 
 @Component({
   selector: 'test-virtual-range-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows()"
       [natTableVirtualize]="{ rowHeight: 40 }"
@@ -97,15 +97,15 @@ const isSameVirtualRange = (left: NatTableVirtualRangeChange, right: NatTableVir
  */
 @Component({
   selector: 'test-cursor-fetch-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows()"
       [getRowId]="getRowId"
@@ -139,9 +139,9 @@ class CursorFetchHost {
 
 @Component({
   selector: 'test-ordinary-table-host',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Ordinary operations" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Ordinary operations" />`
 })
 class OrdinaryTableHost {
   protected readonly rows = buildRows(100);
@@ -150,15 +150,15 @@ class OrdinaryTableHost {
 
 @Component({
   selector: 'test-sub-header-virtual-table-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows"
       [natTableVirtualize]="{ rowHeight: 40 }"
@@ -194,16 +194,16 @@ class VirtualPager {
 
 @Component({
   selector: 'test-paginated-virtual-table-host',
-  imports: [NatTable, NatTableVirtualize, VirtualPager],
+  imports: [NatGrid, NatTableVirtualize, VirtualPager],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
     <test-virtual-pager />
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows"
       [natTableVirtualize]="{ rowHeight: 40 }"
@@ -217,16 +217,16 @@ class PaginatedVirtualTableHost {
 
 @Component({
   selector: 'test-sticky-virtual-table-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
       --nat-table-sticky-top: 60px;
     }
   `,
   template: `
-    <nat-table [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Sticky virtual operations" />
+    <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Sticky virtual operations" />
   `
 })
 class StickyVirtualTableHost {
@@ -245,15 +245,15 @@ class StickyVirtualTableHost {
 
 @Component({
   selector: 'test-virtual-geometry-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [caption]="caption"
       [columns]="columns"
       [data]="rows"
@@ -420,7 +420,7 @@ const scrollRegion = async (fixture: ComponentFixture<unknown>, region: HTMLElem
   await fixture.whenStable();
 };
 
-describe('FEATURE: opt-in NatTable row virtualization', () => {
+describe('FEATURE: opt-in NatGrid row virtualization', () => {
   beforeEach(async () => {
     geometry.finalCellLeft = null;
     geometry.regionClientHeight = 200;
@@ -506,7 +506,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
 
         await fixture.whenStable();
 
-        const natTable = queryRequired(fixture, 'nat-table');
+        const natTable = queryRequired(fixture, 'nat-grid');
         const table = queryRequired<HTMLTableElement>(fixture, 'table');
         const renderedRows = queryAll<HTMLTableRowElement>(fixture, 'tbody tr.data-row');
         const spacers = queryAll<HTMLTableRowElement>(fixture, 'tbody tr.virtual-spacer-row');
@@ -904,7 +904,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 2000);
 
@@ -928,7 +928,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 2000);
 
@@ -955,7 +955,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 2000);
 
@@ -980,7 +980,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
 
         await fixture.whenStable();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
         const focusedCell = queryRequired<HTMLElement>(fixture, 'tbody tr[data-row-index="0"] [data-column-id="region"]');
 
         focusedCell.focus();
@@ -1002,7 +1002,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 2000);
 
@@ -1422,7 +1422,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 160);
 
@@ -1468,7 +1468,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         expect(subHeaders[0].getAttribute('aria-rowindex')).toBe('2');
         // Data and sub-header rows are both sized from the directive's row-height
         // property, not from a per-row inline height.
-        expect(queryRequired(fixture, 'nat-table').style.getPropertyValue('--sys-nat-table-virtual-row-height')).toBe('40px');
+        expect(queryRequired(fixture, 'nat-grid').style.getPropertyValue('--sys-nat-table-virtual-row-height')).toBe('40px');
         expect(subHeaders[0].style.height).toBe('');
         expect(firstRow.style.height).toBe('');
         expect(firstRow.getAttribute('aria-rowindex')).toBe('3');
@@ -1620,7 +1620,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         await scrollRegion(fixture, region, 2000);
         host.rows.set(buildRows(1200));
@@ -1646,7 +1646,7 @@ describe('FEATURE: opt-in NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         table.table.setSorting([{ id: 'throughput', desc: true }]);
         await fixture.whenStable();

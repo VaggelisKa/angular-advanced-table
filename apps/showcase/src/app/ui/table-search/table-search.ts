@@ -8,7 +8,7 @@ import { NAT_EN_LOCALE_ID, NAT_TABLE_CONTROLS_INTL, resolveNatTableControlsIntl 
 let nextSearchFieldId = 0;
 
 /**
- * User-defined global-search field for `nat-table`.
+ * User-defined global-search field for `nat-grid`.
  *
  * Lives in consumer code, not the library: it injects the public
  * `NatTableService`, registers itself so the table enables global filtering,

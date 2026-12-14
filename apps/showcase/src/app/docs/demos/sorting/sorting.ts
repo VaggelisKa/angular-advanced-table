@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -10,7 +10,7 @@ import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
 
 @Component({
   selector: 'app-sorting',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection],
   templateUrl: './sorting.html',
   styles: `
     :host {

@@ -14,7 +14,7 @@ export type NatTableColumn<TData extends RowData = RowData, TValue = unknown> = 
 /** Cell handed to consumer templates. See {@link NatTableRow} for why it is an alias. */
 export type NatTableCellRef<TData extends RowData = RowData, TValue = unknown> = Cell<TData, TValue>;
 
-/** Renderer drawing a consumer template, for templates shared by `<nat-table>` and `<nat-list>`. */
+/** Renderer drawing a consumer template, for templates shared by `<nat-grid>` and `<nat-list>`. */
 export type NatTableCellTemplateRenderer = 'table' | 'list';
 
 /**

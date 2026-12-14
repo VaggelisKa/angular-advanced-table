@@ -29,7 +29,7 @@ const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatT
  *   intent back with `commitState()`.
  *
  * Because the state lives here rather than in a renderer, swapping
- * `<nat-table>` for `<nat-list>` keeps uncontrolled state too.
+ * `<nat-grid>` for `<nat-list>` keeps uncontrolled state too.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-surface state, provided by NatTableSurface (providers: [NatTableService]), not root.
 @Injectable()

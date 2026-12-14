@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 import { provideNatTableControlsIntl } from 'ng-advanced-table/locale';
 
@@ -20,7 +20,7 @@ import { PROVIDER_CONTROLS_INTL, REACTIVE_CONTROLS_INTL, createProviderControlsI
 @Component({
   selector: 'nat-provider-accessibility-labels-host',
   imports: [
-    NatTable,
+    NatGrid,
     NatTableColumnVisibility,
     NatTablePageSize,
     NatTablePager,
@@ -46,8 +46,8 @@ import { PROVIDER_CONTROLS_INTL, REACTIVE_CONTROLS_INTL, createProviderControlsI
       <nat-table-toolbar>
         <button natToolbarItem type="button">Provider action</button>
       </nat-table-toolbar>
-      <nat-table
-        #grid="natTable"
+      <nat-grid
+        #grid="natGrid"
         [columns]="columns"
         [data]="rows()"
         [enableRowSelection]="true"

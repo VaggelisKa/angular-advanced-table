@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
 
 import type { NatTableExportContext } from '../../../common/table-export.type';
@@ -96,7 +96,7 @@ export const expectClientCsvDownload = (fileName: string): Blob => {
 };
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
   selector: 'nat-export-default-host',
   host: { 'data-export-spec-host': 'default' },
   template: `
@@ -105,7 +105,7 @@ export const expectClientCsvDownload = (fileName: string): Blob => {
         <button data-testid="export-button" exportFileName="orders" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })

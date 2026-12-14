@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable, flexRenderComponent } from 'ng-advanced-table';
+import { NatGrid, flexRenderComponent } from 'ng-advanced-table';
 import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
@@ -13,7 +13,7 @@ import { KeyboardDemoStatusCell } from './keyboard-demo-status-cell';
 
 @Component({
   selector: 'app-keyboard-interaction',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection],
   templateUrl: './keyboard-interaction.html',
   styles: `
     :host {

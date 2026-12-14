@@ -5,7 +5,7 @@ import { afterEach, vi } from 'vitest';
 
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 import type { ColumnDef } from '../common/table-features.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { waitForControlPrepared, waitForMutation } from '../test-helpers/cell-control-dom.helper';
 import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
@@ -16,10 +16,10 @@ import { natTableCellControlPreparation } from './utils/cell-control-preparation
 
 @Component({
   selector: 'test-table-cell-control-manager-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Cell control manager table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Cell control manager table" />
     </nat-table-surface>
   `
 })
@@ -39,7 +39,7 @@ class TableCellControlManagerHost {
   ];
 }
 
-describe('FEATURE: NatTable cell-control mutation management', () => {
+describe('FEATURE: NatGrid cell-control mutation management', () => {
   afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {

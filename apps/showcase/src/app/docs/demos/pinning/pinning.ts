@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
@@ -25,7 +25,7 @@ const DIRECTION_OPTIONS: readonly DemoToggleOption<TableDirection>[] = [
 
 @Component({
   selector: 'app-pinning',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoToggleGroup],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoToggleGroup],
   templateUrl: './pinning.html',
   styleUrl: './pinning.css'
 })

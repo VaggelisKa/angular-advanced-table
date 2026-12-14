@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation, input, output, signal } from '@angular/core';
 
 import type { ColumnDef } from 'ng-advanced-table';
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 /**
@@ -97,7 +97,7 @@ const WRAPPED_DEMO_DATA: WrappedDemoItem[] = [
  */
 @Component({
   selector: 'app-wrapped-toolbar-example',
-  imports: [NatTable, NatTableSurface, NatTableToolbar, NatToolbarItem, ShadowWrappedButton, WrappedButton],
+  imports: [NatGrid, NatTableSurface, NatTableToolbar, NatToolbarItem, ShadowWrappedButton, WrappedButton],
   template: `<div class="grid-layout grid-layout-with-panel">
     <div class="card">
       <h2 class="card-title">Wrapped controls (design-system buttons)</h2>
@@ -137,7 +137,7 @@ const WRAPPED_DEMO_DATA: WrappedDemoItem[] = [
           </button>
         </nat-table-toolbar>
 
-        <nat-table [columns]="columns" [data]="data" accessibleName="Wrapped controls table" />
+        <nat-grid [columns]="columns" [data]="data" accessibleName="Wrapped controls table" />
       </nat-table-surface>
     </div>
 

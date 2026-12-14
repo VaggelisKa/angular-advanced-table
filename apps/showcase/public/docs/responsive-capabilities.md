@@ -24,7 +24,7 @@ Sort, pin, and resize UI are all gated by surface enablers that default off. Bin
 
 ```html
 <nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(query)]="query">
-  <nat-table [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
+  <nat-grid [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
 </nat-table-surface>
 ```
 

@@ -6,7 +6,7 @@ import { Component, input } from '@angular/core';
 
 import { createColumnHelper } from '@tanstack/angular-table';
 
-import { NatTable, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
+import { NatGrid, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
 import type { ColumnDef, NatTableCellRef, NatTableFeatures } from 'ng-advanced-table';
 
 type Service = {
@@ -41,9 +41,9 @@ const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', hea
 
 @Component({
   selector: 'fixture-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, NumberCell, TextValue],
+  imports: [NatGrid, NatTableCellTemplate, NumberCell, TextValue],
   template: `
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Services">
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Services">
       <ng-template [natTableCellOf]="columns" let-cell="cell" let-row="row" natTableCell="throughput">
         <fixture-number-cell [cell]="cell" />
         <fixture-text [text]="row.original.name" />
@@ -64,18 +64,18 @@ const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', hea
       <ng-template [natTableCellOf]="columns" natTableCell="nope">
         <span>never rendered</span>
       </ng-template>
-    </nat-table>
-    <nat-table [columns]="tanStackColumns" [data]="rows" accessibleName="TanStack services">
+    </nat-grid>
+    <nat-grid [columns]="tanStackColumns" [data]="rows" accessibleName="TanStack services">
       <ng-template [natTableCellOf]="tanStackColumns" let-row="row" natTableCell="throughput">
         <fixture-text [text]="row.original.name" />
       </ng-template>
-    </nat-table>
-    <nat-table [columns]="annotatedColumns" [data]="rows" accessibleName="Annotated services">
+    </nat-grid>
+    <nat-grid [columns]="annotatedColumns" [data]="rows" accessibleName="Annotated services">
       <ng-template [natTableCellOf]="annotatedColumns" let-cell="cell" natTableCell="throughput">
         <!-- expect-error TS2322 -->
         <fixture-number-cell [cell]="cell" />
       </ng-template>
-    </nat-table>
+    </nat-grid>
   `
 })
 export class CellTemplateHost {

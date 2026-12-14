@@ -2,11 +2,11 @@
 
 ## Entry Points
 
-- `ng-advanced-table`: `NatTable`, `NatTableService`, `ColumnDef`, TanStack state types, `NatTableQueryState`, `NatTableViewState`, `NatTableUserState`, `NatTableDataStatus`, `NAT_TABLE_DATA_STATUS`, template directives, keybinding helpers.
+- `ng-advanced-table`: `NatGrid`, `NatTableService`, `ColumnDef`, TanStack state types, `NatTableQueryState`, `NatTableViewState`, `NatTableUserState`, `NatTableDataStatus`, `NAT_TABLE_DATA_STATUS`, template directives, keybinding helpers.
 - `ng-advanced-table/components`: `NatTableSurface`, pagination controls, column visibility, scroll controls, toolbar primitives, header actions, row selection column, export directive, `provideNatTableExport`.
 - `ng-advanced-table/render-metrics`: `NatTableRenderMetricsStore`, `NatRenderMetricsFilter`, `NatRenderMetricsPanel`, `withRenderMetricsColumn`.
 - `ng-advanced-table/locale`: `provideNatTableLocales`, `provideNatTableControlsLocales`, `provideNatTableRenderMetricsLocales`, and locale contract types.
-- `ng-advanced-table/virtualization`: `NatTableVirtualize` for opt-in row virtualization and remote windowing on `NatTable`, with `NatTableVirtualizationOptions` and `NatTableVirtualRangeChange`.
+- `ng-advanced-table/virtualization`: `NatTableVirtualize` for opt-in row virtualization and remote windowing on `NatGrid`, with `NatTableVirtualizationOptions` and `NatTableVirtualRangeChange`.
 
 Import forwarded table types and helpers from `ng-advanced-table`. Do not import from deep source paths.
 
@@ -53,7 +53,7 @@ readonly columns: ColumnDef<PositionRow, unknown>[] = withNatTableHeaderActions(
 
 ```html
 <nat-table-surface [(query)]="query">
-  <nat-table [columns]="columns" [data]="rows()" accessibleName="Open positions" />
+  <nat-grid [columns]="columns" [data]="rows()" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -113,7 +113,7 @@ readonly columns = withNatTableHeaderActions(baseColumns, {
 
 `sortIndicator` content is visual. The generated sort button still owns the click handler, keyboard behavior, accessible name, multi-sort handling, and `aria-sort` state. Use `column.meta.headerActions` for per-column overrides, or set it to `false` for utility/action columns that should keep their original header.
 
-Set `enableSortActions: false` to remove the built-in sort button/indicator for wrapped columns. Programmatic sorting via `NatTable.patchState({ sorting })` (or `natTable.table.setSorting(...)` on the underlying TanStack instance) and columnDef-level `enableSorting` are unaffected. Defaults to `true`. Override per column with `column.meta.headerActions.enableSortActions`.
+Set `enableSortActions: false` to remove the built-in sort button/indicator for wrapped columns. Programmatic sorting via `NatGrid.patchState({ sorting })` (or `natTable.table.setSorting(...)` on the underlying TanStack instance) and columnDef-level `enableSorting` are unaffected. Defaults to `true`. Override per column with `column.meta.headerActions.enableSortActions`.
 
 The four header controls — sorting, pinning, reordering, resizing — share one model: each is enabled on `<nat-table-surface>` (`[enableSorting]`, `[enablePinning]`, `[enableReordering]`, `[enableColumnResizing]`), and all default **off**. Sorting, pinning, and resizing resolve as `column.<flag> ?? surface.<enabler>`; reordering resolves as `column.meta.reorderable ?? surface.enableReordering`:
 
@@ -159,7 +159,7 @@ Sorting, pinning, and resizing are surface-level: enable them on the surface and
 
 ```html
 <nat-table-surface [enableSorting]="!isCompact()" [enablePinning]="!isCompact()" [enableColumnResizing]="!isCompact()">
-  <nat-table [columns]="columns()" [data]="rows()" accessibleName="Positions" />
+  <nat-grid [columns]="columns()" [data]="rows()" accessibleName="Positions" />
 </nat-table-surface>
 ```
 
@@ -184,11 +184,11 @@ Never map a mobile/compact opt-out to TanStack table-level `enableSorting`. Sett
 Use `dataStatus` (`loading`, `success`, `error`) for the body state rows. The empty row renders on `success` when there are no rows. Project custom state UI into the table.
 
 ```html
-<nat-table [columns]="columns" [data]="rows()" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
+<nat-grid [columns]="columns" [data]="rows()" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
   <ng-template natTableLoading>Loading positions</ng-template>
   <ng-template natTableEmpty let-filtered="filtered">
     {{ filtered ? 'No rows match the active filters.' : 'There are no positions.' }}
   </ng-template>
   <ng-template natTableError>Positions could not be loaded</ng-template>
-</nat-table>
+</nat-grid>
 ```

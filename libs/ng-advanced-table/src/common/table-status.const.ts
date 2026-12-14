@@ -1,6 +1,6 @@
 import type { NatTableBodyState, NatTableDataStatus } from './table-status.type';
 
-/** Named data lifecycle states accepted by `<nat-table>`. */
+/** Named data lifecycle states accepted by `<nat-grid>`. */
 export const NAT_TABLE_DATA_STATUS = {
   loading: 'loading',
   error: 'error',

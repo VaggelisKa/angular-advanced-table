@@ -10,7 +10,7 @@ import {
 } from '../../test-helpers/table-header-hosts.helper';
 import { TableHost } from '../../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable UI - Header Actions A11y', () => {
+describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
   let fixture: ComponentFixture<TableHost>;
 
   beforeEach(async () => {

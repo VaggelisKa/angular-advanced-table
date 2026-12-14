@@ -29,7 +29,7 @@ The `pagination` slice always exists in emitted query state. Pagination affects 
 
 ## Start uncontrolled
 
-Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally. Uncontrolled state lives in the surface, not in the renderer, so swapping `<nat-table>` for `<nat-list>` inside one surface keeps it. `initialState` accepts any slice from either half.
+Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally. Uncontrolled state lives in the surface, not in the renderer, so swapping `<nat-grid>` for `<nat-list>` inside one surface keeps it. `initialState` accepts any slice from either half.
 
 ```ts
 readonly initialState: Partial<NatTableUserState> = {
@@ -43,7 +43,7 @@ readonly initialState: Partial<NatTableUserState> = {
 <nat-table-surface [initialState]="initialState">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
 
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -72,7 +72,7 @@ export class PositionsTable {
 
 ```html
 <nat-table-surface [query]="query()" (sortingChange)="onSortingChange($event)">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -97,7 +97,7 @@ readonly view = signal<Partial<NatTableViewState>>({
 <nat-table-surface [(query)]="query" [(state)]="view">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
   <nat-table-column-visibility />
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -116,7 +116,7 @@ readonly latestView = signal<Partial<NatTableViewState> | null>(null);
 
 ```html
 <nat-table-surface (queryChange)="latestQuery.set($event)" (stateChange)="latestView.set($event)">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -155,7 +155,7 @@ function firstPage(query: Partial<NatTableQueryState>): PaginationState {
 ```html
 <nat-table-surface [query]="queryFromUrl()" (sortingChange)="onSortingChange($event)" (paginationChange)="onPaginationChange($event)">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -171,7 +171,7 @@ Use manual mode when your app owns sorting, filtering, or pagination outside the
   [manualPageCount]="pageCount()"
   [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="page.error()" accessibleName="Manual positions" />
+  <nat-grid [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="page.error()" accessibleName="Manual positions" />
 </nat-table-surface>
 ```
 

@@ -40,7 +40,7 @@ const upsertColumnFilter = (currentFilters: ColumnFiltersState, columnId: string
 export class NatRenderMetricsFilter<TData extends RowData = RowData> {
   /** Shared store — used only so the panel/filter can react to measurement changes. */
   public readonly store = input.required<NatTableRenderMetricsStore>();
-  /** Controlled table controller. Pass the `NatTable` instance or a structural controller. */
+  /** Controlled table controller. Pass the `NatGrid` instance or a structural controller. */
   public readonly controller = input<NatTableRenderMetricsController<TData> | null | undefined>(undefined);
   /** Column id to target when the metrics column uses a custom identifier. */
   public readonly columnId = input(RENDER_METRIC_COLUMN_ID);

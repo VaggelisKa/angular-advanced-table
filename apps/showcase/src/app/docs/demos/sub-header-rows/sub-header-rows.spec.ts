@@ -114,7 +114,7 @@ describe('FEATURE: Sub-header rows docs demo', () => {
         await render(fixture);
 
         expect(rendererButtons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual(['false', 'true']);
-        expect(host(fixture).querySelector('nat-table')).toBeNull();
+        expect(host(fixture).querySelector('nat-grid')).toBeNull();
         expect(host(fixture).querySelector('nat-list')).not.toBeNull();
         // Symmetric with the table branch: neither renderer adds card chrome.
         expect(host(fixture).querySelector('.card')).toBeNull();

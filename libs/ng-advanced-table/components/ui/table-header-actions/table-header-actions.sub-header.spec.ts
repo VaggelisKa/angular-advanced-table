@@ -11,7 +11,7 @@ const sortButton = (fixture: ComponentFixture<unknown>, columnId: string): HTMLB
 const priorityBadgeText = (fixture: ComponentFixture<unknown>, columnId: string): string | undefined =>
   root(fixture).querySelector(`thead th[data-column-id="${columnId}"] .sort-priority`)?.textContent.trim();
 
-describe('FEATURE: NatTable UI - Header Actions with a sub-header column', () => {
+describe('FEATURE: NatGrid UI - Header Actions with a sub-header column', () => {
   let fixture: ComponentFixture<SubHeaderActionsHost>;
   let host: SubHeaderActionsHost;
 

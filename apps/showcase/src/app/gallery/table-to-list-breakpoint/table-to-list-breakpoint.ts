@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import type { NatTableQueryState } from 'ng-advanced-table';
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { map } from 'rxjs';
 
@@ -24,7 +24,7 @@ const TABLE_VIEWPORT_QUERY = '(min-width: 768px)';
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — the breakpoint picks the renderer. -->
 <nat-table-surface [enableSorting]="true" [(query)]="query">
   @if (isTableViewport()) {
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
     <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
   }
@@ -42,14 +42,14 @@ nat-list {
 
 /**
  * SPIKE demo: breakpoint-driven renderer swap. The consumer owns the viewport
- * condition (CDK `BreakpointObserver`) and swaps `nat-table` for `nat-list`
+ * condition (CDK `BreakpointObserver`) and swaps `nat-grid` for `nat-list`
  * inside one `nat-table-surface`, so sorting and column state survive the
  * swap. The list items are laid out through the `--nat-list-item-*`
  * grid tokens — each field is a named grid area (its column id).
  */
 @Component({
   selector: 'app-table-to-list-breakpoint',
-  imports: [DemoCode, NatList, NatTable, NatTableSurface],
+  imports: [DemoCode, NatList, NatGrid, NatTableSurface],
   templateUrl: './table-to-list-breakpoint.html',
   styleUrl: './table-to-list-breakpoint.css'
 })

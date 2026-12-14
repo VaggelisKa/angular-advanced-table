@@ -17,7 +17,7 @@ import {
 } from '../../test-helpers/table-header-hosts.helper';
 import { TableHost } from '../../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable UI - Header Actions Reorder', () => {
+describe('FEATURE: NatGrid UI - Header Actions Reorder', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -38,7 +38,7 @@ describe('FEATURE: NatTable UI - Header Actions Reorder', () => {
         fixture.detectChanges();
 
         const regionMenuButton = getHeaderActionsMenuButton(fixture, 'region');
-        const liveRegion = root(fixture).querySelector('nat-table p[aria-live="polite"]') as HTMLElement;
+        const liveRegion = root(fixture).querySelector('nat-grid p[aria-live="polite"]') as HTMLElement;
 
         regionMenuButton.click();
         fixture.detectChanges();

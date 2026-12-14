@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import type { ColumnDef, NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
-import { NatTable, NatTableStatic, flexRenderComponent } from 'ng-advanced-table';
+import { NatGrid, NatTable, flexRenderComponent } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -21,9 +21,9 @@ const demoBaseColumns = mockOrderColumns.filter((column) => column.id !== 'actio
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the interaction model. -->
 <nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state">
   @if (view() === 'grid') {
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
-    <nat-table-static [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
   }
 </nat-table-surface>`;
 
@@ -63,7 +63,7 @@ type DemoViewMode = 'grid' | 'static';
  */
 @Component({
   selector: 'app-table-to-static',
-  imports: [DemoCode, NatTable, NatTableStatic, NatTableSurface],
+  imports: [DemoCode, NatGrid, NatTable, NatTableSurface],
   templateUrl: './table-to-static.html',
   styleUrl: './table-to-static.css'
 })

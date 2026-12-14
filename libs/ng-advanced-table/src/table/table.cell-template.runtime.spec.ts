@@ -10,21 +10,21 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-duplicate-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations">
         <ng-template let-status natTableCell="status">
           <span data-testid="first-status-template">first {{ status }}</span>
         </ng-template>
         <ng-template let-status natTableCell="status">
           <span data-testid="second-status-template">second {{ status }}</span>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -35,14 +35,14 @@ class DuplicateCellTemplateHost {
 
 @Component({
   selector: 'test-rekeyed-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations">
         <ng-template [natTableCell]="columnId()" let-value>
           <span data-testid="rekeyed-template">templated {{ value }}</span>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -52,7 +52,7 @@ class RekeyedCellTemplateHost {
   public readonly columnId = signal('status');
 }
 
-@Directive({ selector: 'nat-table[testRemoteCellTemplateWindow]' })
+@Directive({ selector: 'nat-grid[testRemoteCellTemplateWindow]' })
 class TestRemoteCellTemplateWindow {
   public constructor() {
     const strategy: NatTableRowRenderStrategy = {
@@ -73,14 +73,14 @@ class TestRemoteCellTemplateWindow {
 
 @Component({
   selector: 'test-remote-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestRemoteCellTemplateWindow, TestTableSurface],
+  imports: [NatGrid, NatTableCellTemplate, TestRemoteCellTemplateWindow, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Remote operations" testRemoteCellTemplateWindow>
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Remote operations" testRemoteCellTemplateWindow>
         <ng-template let-index="rowIndex" let-status natTableCell="status">
           <span [attr.data-row-index]="index" data-testid="remote-status-template">{{ status }}</span>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })

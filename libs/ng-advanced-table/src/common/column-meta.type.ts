@@ -30,7 +30,7 @@ type NatTableColumnExportOptions<TData extends RowData = RowData, TValue = unkno
 };
 
 /**
- * Extra metadata understood by `<nat-table>` when attached to a TanStack
+ * Extra metadata understood by `<nat-grid>` when attached to a TanStack
  * column definition or optional companion UI.
  */
 export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown> = {

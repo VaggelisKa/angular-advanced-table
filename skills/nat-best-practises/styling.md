@@ -14,7 +14,7 @@ Use this reference for themes, density, cell alignment, semantic tones, and layo
 ```html
 <section class="orders-theme">
   <nat-table-surface>
-    <nat-table [data]="rows()" [columns]="columns" accessibleName="Orders" />
+    <nat-grid [data]="rows()" [columns]="columns" accessibleName="Orders" />
   </nat-table-surface>
 </section>
 ```

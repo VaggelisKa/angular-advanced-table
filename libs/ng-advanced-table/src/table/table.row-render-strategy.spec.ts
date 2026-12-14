@@ -6,11 +6,11 @@ import type { ColumnDef } from '../common/table-features.type';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 type TestRow = { readonly id: string; readonly name: string };
 
-@Directive({ selector: 'nat-table[testDuplicateRowWindow]' })
+@Directive({ selector: 'nat-grid[testDuplicateRowWindow]' })
 class TestDuplicateRowWindow {
   public constructor() {
     const registry = inject(NatTableRowRenderStrategyRegistry);
@@ -32,7 +32,7 @@ class TestDuplicateRowWindow {
   }
 }
 
-@Directive({ selector: 'nat-table[testInvalidRowWindowMetrics]' })
+@Directive({ selector: 'nat-grid[testInvalidRowWindowMetrics]' })
 class TestInvalidRowWindowMetrics {
   public constructor() {
     const registry = inject(NatTableRowRenderStrategyRegistry);
@@ -47,7 +47,7 @@ class TestInvalidRowWindowMetrics {
   }
 }
 
-@Directive({ selector: 'nat-table[testNonMonotonicRowWindow]' })
+@Directive({ selector: 'nat-grid[testNonMonotonicRowWindow]' })
 class TestNonMonotonicRowWindow {
   public constructor() {
     const registry = inject(NatTableRowRenderStrategyRegistry);
@@ -65,7 +65,7 @@ class TestNonMonotonicRowWindow {
   }
 }
 
-@Directive({ selector: 'nat-table[testRemoteRowWindow]' })
+@Directive({ selector: 'nat-grid[testRemoteRowWindow]' })
 class TestRemoteRowWindow {
   public constructor() {
     const registry = inject(NatTableRowRenderStrategyRegistry);
@@ -89,9 +89,9 @@ class TestRemoteRowWindow {
 
 @Component({
   selector: 'test-remote-row-window-host',
-  imports: [NatTable, TestRemoteRowWindow],
+  imports: [NatGrid, TestRemoteRowWindow],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Remote row window" testRemoteRowWindow />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Remote row window" testRemoteRowWindow />`
 })
 class RemoteRowWindowHost {
   protected readonly rows: TestRow[] = Array.from({ length: 5 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
@@ -103,14 +103,14 @@ class RemoteRowWindowHost {
 
 @Component({
   selector: 'test-remote-row-window-template-host',
-  imports: [NatTable, NatTableRowPlaceholderTemplate, TestRemoteRowWindow],
+  imports: [NatGrid, NatTableRowPlaceholderTemplate, TestRemoteRowWindow],
   providers: [NatTableService],
   template: `
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Remote row window with template" testRemoteRowWindow>
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Remote row window with template" testRemoteRowWindow>
       <ng-template let-column="column" let-logicalIndex natTableRowPlaceholder>
         <span class="test-placeholder-content">{{ logicalIndex }}:{{ column.id }}</span>
       </ng-template>
-    </nat-table>
+    </nat-grid>
   `
 })
 class RemoteRowWindowTemplateHost {
@@ -123,9 +123,9 @@ class RemoteRowWindowTemplateHost {
 
 @Component({
   selector: 'test-custom-row-window-host',
-  imports: [NatTable, TestDuplicateRowWindow],
+  imports: [NatGrid, TestDuplicateRowWindow],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Custom row window" testDuplicateRowWindow />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Custom row window" testDuplicateRowWindow />`
 })
 class CustomRowWindowHost {
   protected readonly rows: TestRow[] = Array.from({ length: 5 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
@@ -134,9 +134,9 @@ class CustomRowWindowHost {
 
 @Component({
   selector: 'test-invalid-row-window-host',
-  imports: [NatTable, TestInvalidRowWindowMetrics],
+  imports: [NatGrid, TestInvalidRowWindowMetrics],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Invalid row window" testInvalidRowWindowMetrics />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Invalid row window" testInvalidRowWindowMetrics />`
 })
 class InvalidRowWindowHost {
   protected readonly rows: TestRow[] = Array.from({ length: 5 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
@@ -145,16 +145,16 @@ class InvalidRowWindowHost {
 
 @Component({
   selector: 'test-non-monotonic-row-window-host',
-  imports: [NatTable, TestNonMonotonicRowWindow],
+  imports: [NatGrid, TestNonMonotonicRowWindow],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Non-monotonic row window" testNonMonotonicRowWindow />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Non-monotonic row window" testNonMonotonicRowWindow />`
 })
 class NonMonotonicRowWindowHost {
   protected readonly rows: TestRow[] = Array.from({ length: 5 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
   protected readonly columns: ColumnDef<TestRow, unknown>[] = [{ accessorKey: 'name', header: 'Name' }];
 }
 
-describe('FEATURE: custom NatTable row-render strategies', () => {
+describe('FEATURE: custom NatGrid row-render strategies', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [

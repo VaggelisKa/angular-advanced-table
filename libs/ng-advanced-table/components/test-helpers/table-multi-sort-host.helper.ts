@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
 import { NatTableSurface } from '../feature/table-surface/table-surface';
@@ -10,7 +10,7 @@ import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'nat-multi-sort-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enableMultiSort]="true"
@@ -20,7 +20,7 @@ import type { Row } from './table-data.helper';
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })

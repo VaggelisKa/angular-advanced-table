@@ -3,7 +3,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef, NatTableUserState } from 'ng-advanced-table';
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 
 import { withNatTableSelectionColumn } from '../../ui/table-selection/with-table-selection-column';
 import { NatTableSurface } from './table-surface';
@@ -26,10 +26,10 @@ const baseColumns: ColumnDef<Row, unknown>[] = [
 
 @Component({
   selector: 'nat-selection-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [query]="state()" [state]="state()" (queryChange)="mergeState($event)" (stateChange)="mergeState($event)">
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="rows()"
         [enableRowSelection]="true"
@@ -58,10 +58,10 @@ class SelectionHost {
 
 @Component({
   selector: 'nat-selection-override-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="rows()"
         [enableRowSelection]="true"

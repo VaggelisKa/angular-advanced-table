@@ -6,11 +6,11 @@ const roundToSingleDecimal = (value: number): number => Number(value.toFixed(1))
 
 /**
  * Internal directive attached to each body row when row-render events are
- * enabled on `<nat-table>`. Emits timing information relative to the current
+ * enabled on `<nat-grid>`. Emits timing information relative to the current
  * render cycle's `renderStartedAt` timestamp.
  *
  * Not exported from the public API — consumers subscribe to the
- * `(rowRendered)` output on `<nat-table>` instead.
+ * `(rowRendered)` output on `<nat-grid>` instead.
  */
 @Directive({
   selector: 'tr[natTableRowRenderEmitter]'

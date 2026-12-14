@@ -9,7 +9,7 @@ import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { natTableColumns } from '../utils/table-columns.util';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 /** A shared cell component that declares its value type, as consumer design systems do. */
 @Component({
@@ -38,10 +38,10 @@ const typedColumns = [
 
 @Component({
   selector: 'test-typed-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface, NumberCell, StatusCell],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface, NumberCell, StatusCell],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Operations">
         <ng-template [natTableCellOf]="columns" let-status natTableCell="status">
           <test-status-cell [status]="status" />
         </ng-template>
@@ -51,7 +51,7 @@ const typedColumns = [
         <ng-template [natTableCellOf]="columns" let-cell="cell" natTableCell="doubled">
           <test-number-cell [cell]="cell" />
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -68,17 +68,17 @@ const helperColumns = natTableColumns<Row>()([
 
 @Component({
   selector: 'test-helper-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface, NumberCell],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface, NumberCell],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Operations">
         <ng-template [natTableCellOf]="columns" let-cell="cell" natTableCell="throughput">
           <test-number-cell [cell]="cell" />
         </ng-template>
         <ng-template [natTableCellOf]="columns" let-cell="cell" let-value natTableCell="doubled">
           <test-number-cell [cell]="cell" [offset]="value" />
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })

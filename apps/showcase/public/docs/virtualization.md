@@ -19,14 +19,14 @@ import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 Import `NatTableVirtualize` from the virtualization entry point, give the table region a bounded height, and place the directive on the existing table.
 
 ```ts
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 ```
 
 ```html
 <nat-table-surface class="orders-surface">
-  <nat-table [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 44 }" accessibleName="Orders" />
+  <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 44 }" accessibleName="Orders" />
 </nat-table-surface>
 ```
 
@@ -62,7 +62,7 @@ Scrolling reuses row views instead of rebuilding them. A row that stays in the w
 
 Virtualized layout uses the existing authoritative `<colgroup>` path so column widths do not shift when a different row window mounts. Provide stable, unique string row ids, or use `getRowId` when identity lives somewhere other than `row.id`.
 
-A nested `<nat-table>` or `<nat-list>` rendered inside a virtualized table's cells is never windowed by the outer table. Each renderer resolves its own row-render strategy, and a nested renderer that does not opt in renders every one of its rows. Keyboard events, retained-row tracking, and focus recovery are scoped to the renderer that owns the focused cell, so navigation inside a nested grid cannot move the outer window or recover focus into a same-index nested row.
+A nested `<nat-grid>` or `<nat-list>` rendered inside a virtualized table's cells is never windowed by the outer table. Each renderer resolves its own row-render strategy, and a nested renderer that does not opt in renders every one of its rows. Keyboard events, retained-row tracking, and focus recovery are scoped to the renderer that owns the focused cell, so navigation inside a nested grid cannot move the outer window or recover focus into a same-index nested row.
 
 ## Sub-header group rows
 
@@ -87,7 +87,7 @@ Sorting, filtering, page changes, and replacement of the supplied data reset the
 The intended use is fetch-on-approach. Compare `endIndex` with the number of rows loaded so far and start the next page before the reader reaches the end. Appending the result keeps the scroll position, so incremental fetching does not interrupt reading.
 
 ```html
-<nat-table
+<nat-grid
   [columns]="columns"
   [data]="rows()"
   [natTableVirtualize]="{ rowHeight: 44 }"
@@ -102,7 +102,7 @@ The library owns no loading affordance or `dataStatus` transition for this. Fetc
 Fetch-on-approach still materializes every row the reader has passed. Remote windowing goes further. The scroll extent, `aria-rowcount`, and the emitted range indexes span a dataset the table does not hold, hundreds of thousands of rows behind a window of a few hundred. `remoteRowCount` declares the server's total. `rowWindowOffset` (default `0`) places the one contiguous loaded window inside it. Every logical index outside that window renders as a fixed-height placeholder row. The reader can drag the scrollbar anywhere in the dataset. The app fetches the window they land on.
 
 ```html
-<nat-table
+<nat-grid
   [columns]="columns"
   [data]="loadedWindow()"
   [getRowId]="getRowId"
@@ -114,7 +114,7 @@ Fetch-on-approach still materializes every row the reader has passed. Remote win
   <ng-template natTableRowPlaceholder let-logicalIndex let-column="column">
     <span class="skeleton" aria-hidden="true"></span>
   </ng-template>
-</nat-table>
+</nat-grid>
 ```
 
 Omitting `remoteRowCount` leaves every behavior on this page exactly as documented above. The loaded row model remains the full extent.

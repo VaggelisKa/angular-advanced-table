@@ -50,7 +50,7 @@ const resolveHorizontalDelta = (table: HTMLTableElement, cellRect: DOMRect, boun
 
 export const scrollNatTableCellHorizontallyIntoView = (region: HTMLElement, cell: HTMLElement): void => {
   const table = cell.closest<HTMLTableElement>('table');
-  const host = cell.closest<HTMLElement>('nat-table');
+  const host = cell.closest<HTMLElement>('nat-grid');
 
   if (!table || !host || cell.matches('.is-pinned-left, .is-pinned-right')) {
     return;

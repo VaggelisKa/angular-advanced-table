@@ -10,7 +10,7 @@ const buildButton = (): HTMLButtonElement => document.createElement('button');
  */
 const PREPARATION_RELEVANT_ATTRIBUTES = ['contenteditable', 'disabled', 'href', 'nggridcellwidget', 'role', 'tabindex'] as const;
 
-describe('FEATURE: NatTable cell-control preparation utilities', () => {
+describe('FEATURE: NatGrid cell-control preparation utilities', () => {
   describe('GIVEN: the attribute filter contract for preparation-relevant mutations', () => {
     describe('WHEN: the production filter is compared to preparation rules', () => {
       it('THEN: it watches exactly the attributes preparation depends on', () => {

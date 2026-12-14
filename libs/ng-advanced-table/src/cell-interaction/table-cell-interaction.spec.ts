@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
 import type { ColumnDef } from '../common/table-features.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { buildDynamicColumns, buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TableHost, TestTableSurface, createTableHostFixture } from '../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable', () => {
+describe('FEATURE: NatGrid', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -80,10 +80,10 @@ describe('FEATURE: NatTable', () => {
 
         @Component({
           selector: 'test-dynamic-columns-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns()" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns()" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })

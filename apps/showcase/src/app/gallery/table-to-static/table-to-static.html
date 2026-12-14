@@ -56,14 +56,14 @@
 
     <nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (view() === 'grid') {
-        <nat-table
+        <nat-grid
           [columns]="columns"
           [data]="rows"
           [getRowId]="getRowId"
           accessibleName="Orders grid table sharing state with the static view"
           class="sc-demo-table" />
       } @else {
-        <nat-table-static
+        <nat-table
           [columns]="columns"
           [data]="rows"
           [getRowId]="getRowId"

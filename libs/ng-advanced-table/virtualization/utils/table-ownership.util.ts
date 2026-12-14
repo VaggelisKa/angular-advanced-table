@@ -1,7 +1,7 @@
-/** Whether an element belongs to `host` rather than a nested NatTable. */
-export const isOwnedNatTableElement = (host: HTMLElement, element: Element): boolean => element.closest('nat-table') === host;
+/** Whether an element belongs to `host` rather than a nested NatGrid. */
+export const isOwnedNatTableElement = (host: HTMLElement, element: Element): boolean => element.closest('nat-grid') === host;
 
-/** Finds the nearest matching ancestor owned by `host`, skipping nested NatTable matches. */
+/** Finds the nearest matching ancestor owned by `host`, skipping nested NatGrid matches. */
 export const findOwnedNatTableAncestor = <TElement extends HTMLElement>(
   host: HTMLElement,
   element: EventTarget | null,

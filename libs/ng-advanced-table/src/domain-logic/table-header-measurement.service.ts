@@ -12,7 +12,7 @@ import { NatTableState } from './table.state';
  *
  * Provided alongside `NatTableState` in the component's `providers`.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatTable (providers: [...]), not root.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
 export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);

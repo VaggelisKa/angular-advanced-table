@@ -22,11 +22,11 @@ Before shipping a table, verify this list:
 Use `caption` when a visible table title belongs inside the grid. Use `accessibleName` when the page already has visible context and an extra caption would be redundant.
 
 ```html
-<nat-table [data]="rows()" [columns]="columns" caption="Open positions" />
+<nat-grid [data]="rows()" [columns]="columns" caption="Open positions" />
 ```
 
 ```html
-<nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+<nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 ```
 
 A visible caption names the rendered grid. `accessibleName` remains the required captionless fallback for authoring.
@@ -64,7 +64,7 @@ readonly accessibilityText: NatTableAccessibilityText = {
 
 ```html
 <nat-table-surface [accessibilityText]="accessibilityText">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 

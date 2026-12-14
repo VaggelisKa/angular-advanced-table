@@ -14,7 +14,7 @@ readonly layout = signal<Partial<NatTableViewState>>({
 ```html
 <nat-table-surface [enablePinning]="true" [(state)]="layout">
   <nat-table-column-visibility />
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -55,7 +55,7 @@ Use `columnSizingMode="fill"` when columns should stretch to the available width
 
 ```html
 <nat-table-surface [enableReordering]="true" [enableColumnResizing]="true" columnSizingMode="fixed" columnResizeMode="onEnd">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
   <nat-table-scroll-control />
 </nat-table-surface>
 ```

@@ -4,7 +4,7 @@
 
 <nat-table-surface>
   @if (view() === 'table') {
-    <nat-table [columns]="columns" [data]="rows()" accessibleName="Resources with a templated status column" class="sc-demo-table">
+    <nat-grid [columns]="columns" [data]="rows()" accessibleName="Resources with a templated status column" class="sc-demo-table">
       <ng-template [natTableCellOf]="columns" let-row="row" let-status natTableCell="status">
         <span class="cell-templates-demo-status" data-testid="cell-templates-status">
           <span [attr.data-status]="status" class="cell-templates-demo-badge">{{ status }}</span>
@@ -17,7 +17,7 @@
           </button>
         </span>
       </ng-template>
-    </nat-table>
+    </nat-grid>
   } @else {
     <nat-list [columns]="columns" [data]="rows()" accessibleName="Resources list with a templated status field" class="sc-demo-list">
       <ng-template [natTableCellOf]="columns" let-row="row" let-status natTableCell="status">

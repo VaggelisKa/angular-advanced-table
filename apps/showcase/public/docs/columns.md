@@ -110,7 +110,7 @@ Configure the table width model on the surface.
 
 ```html
 <nat-table-surface columnSizingMode="fixed" columnResizeMode="onEnd" [enableColumnResizing]="true">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
   <nat-table-scroll-control />
 </nat-table-surface>
 ```
@@ -122,21 +122,21 @@ Configure the table width model on the surface.
 Declare a column's cell markup in the host template with `natTableCell`, keyed by column id. The column definition keeps the data concerns (accessor, sorting, filtering, export, `meta`). The template owns what the cell shows and can use the host component's state and methods directly.
 
 ```html
-<nat-table [columns]="columns" [data]="positions()" accessibleName="Open positions">
+<nat-grid [columns]="columns" [data]="positions()" accessibleName="Open positions">
   <ng-template natTableCell="status" [natTableCellOf]="columns" let-row="row">
     <app-status-badge [status]="row.original.status" (retry)="retry(row.original.id)" />
   </ng-template>
-</nat-table>
+</nat-grid>
 ```
 
 ```ts
-import { NatTable, NatTableCellTemplate } from 'ng-advanced-table';
+import { NatGrid, NatTableCellTemplate } from 'ng-advanced-table';
 ```
 
 - The column id is the definition's `id`, or its `accessorKey` when no `id` is set. Dots in an `accessorKey` become underscores, so `owner.name` is keyed as `owner_name`. A template whose id matches no column is never rendered and logs a warning in development.
 - A projected template wins over the column's `cell`. Remove the template and the column definition renders again, so a shared column file can keep a fallback.
 - The template replaces the cell content only. The cell element, alignment, tone, `cellMaxLines`, pinning, and row-activation attributes still come from the column definition and `meta`.
-- `<nat-table>`, `<nat-table-static>`, and `<nat-list>` all accept it. In a list the template renders as the field's value. Templates are projected per renderer, so a host that swaps renderers declares them inside each one.
+- `<nat-grid>`, `<nat-table>`, and `<nat-list>` all accept it. In a list the template renders as the field's value. Templates are projected per renderer, so a host that swaps renderers declares them inside each one.
 - `[natTableCellOf]="columns"` is a typing hint. It types `row` with your row type. With annotated column arrays (`ColumnDef<Position>[]`), `value`, `column`, and `cell` are typed `unknown`, because the annotation erases which column holds which value.
 
 ### Typed cell values
@@ -179,7 +179,7 @@ The template context:
 | `renderer`  | `'table'` or `'list'`                                                                 |
 | `table`     | The table instance, for advanced reads                                                |
 
-Interactive controls follow the same rules as component cells: inside `<nat-table>`, `ngGridCellWidget` works on a control in a projected template, and plain native controls are managed by the cell-interaction keys. A template shared with `<nat-table-static>` or `<nat-list>` should use plain controls, because `ngGridCellWidget` needs the grid.
+Interactive controls follow the same rules as component cells: inside `<nat-grid>`, `ngGridCellWidget` works on a control in a projected template, and plain native controls are managed by the cell-interaction keys. A template shared with `<nat-table>` or `<nat-list>` should use plain controls, because `ngGridCellWidget` needs the grid.
 
 ## Custom cell components
 
@@ -243,7 +243,7 @@ Put `ngGridCellWidget` on the real focusable element. If a design-system compone
 Use `(rowActivate)` for row-level navigation or primary actions. It fires on a primary click or `Enter` / `Space`, but ignores activations that start inside interactive descendants.
 
 ```html
-<nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" (rowActivate)="openPosition($event.rowData.id)" />
+<nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" (rowActivate)="openPosition($event.rowData.id)" />
 ```
 
 ```ts
@@ -267,7 +267,7 @@ The interactive-descendant guard only covers the control itself. The cell paddin
 }
 ```
 
-Clicks and Enter / Space that start anywhere inside that cell no longer emit `rowActivate`. Every other cell in the row still does. The renderer stamps `data-nat-row-activation="false"` on the cell, and you can place that attribute on any element inside a cell template for a finer opt-out. `NatTableStatic` stamps it too. `NatList` honors the flag on its fields for pointer clicks. Keyboard focus in a list sits on the whole item, so Enter/Space keep activating until every visible column opts out, at which point the item stops activating entirely. See [List renderer](/docs/list-renderer).
+Clicks and Enter / Space that start anywhere inside that cell no longer emit `rowActivate`. Every other cell in the row still does. The renderer stamps `data-nat-row-activation="false"` on the cell, and you can place that attribute on any element inside a cell template for a finer opt-out. `NatTable` stamps it too. `NatList` honors the flag on its fields for pointer clicks. Keyboard focus in a list sits on the whole item, so Enter/Space keep activating until every visible column opts out, at which point the item stops activating entirely. See [List renderer](/docs/list-renderer).
 
 ## Export metadata
 

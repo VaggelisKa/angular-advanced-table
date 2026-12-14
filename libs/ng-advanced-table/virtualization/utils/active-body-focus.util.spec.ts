@@ -14,7 +14,7 @@ describe('FEATURE: active virtual table body focus', () => {
   describe('GIVEN: data, state, and out-of-table focus targets', () => {
     describe('WHEN: active body focus is read from the rendered DOM', () => {
       it('THEN: it returns only focus owned by the table body', () => {
-        const host = document.createElement('nat-table');
+        const host = document.createElement('nat-grid');
 
         host.innerHTML = `
           <table>
@@ -22,11 +22,11 @@ describe('FEATURE: active virtual table body focus', () => {
               <tr class="data-row" data-row-id="customer-42">
                 <td ngGridCell data-column-id="status" tabindex="0">
                   Active
-                  <nat-table>
+                  <nat-grid>
                     <table><tbody><tr class="data-row" data-row-id="nested-row">
                       <td ngGridCell data-column-id="nested-column" tabindex="0">Nested</td>
                     </tr></tbody></table>
-                  </nat-table>
+                  </nat-grid>
                 </td>
               </tr>
               <tr><td class="table-state" ngGridCell tabindex="0">Loading</td></tr>

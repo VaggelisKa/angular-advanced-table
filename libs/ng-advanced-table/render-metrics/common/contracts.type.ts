@@ -37,7 +37,7 @@ export type NatTableRenderMetricsState = {
 /**
  * Minimal controller contract required by the render-metrics helpers.
  *
- * This keeps the utils package structurally compatible with `NatTable` or any
+ * This keeps the utils package structurally compatible with `NatGrid` or any
  * custom wrapper that exposes the same `table` instance and `patchState(...)`
  * behavior.
  */

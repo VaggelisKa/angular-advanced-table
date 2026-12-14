@@ -9,7 +9,7 @@ Use `NatTableSurface` when you want the shared controller scope and companion-co
   <nat-table-surface>
     <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
 
-    <nat-table #table [data]="rows()" [columns]="columns" accessibleName="Orders" />
+    <nat-grid #table [data]="rows()" [columns]="columns" accessibleName="Orders" />
 
     <nat-table-scroll-control />
     <nat-table-column-visibility />
@@ -517,7 +517,7 @@ The core table is unstyled by default whether or not you use `NatTableSurface`. 
 
 ```html
 <section class="plain-table">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Orders" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Orders" />
 </section>
 ```
 

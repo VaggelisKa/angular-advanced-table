@@ -8,10 +8,10 @@ import type {
   NatTableLoadingTemplateContext
 } from '../common/table-status.type';
 
-// State slots must be templates because NatTable renders them inside its generated tbody row.
+// State slots must be templates because NatGrid renders them inside its generated tbody row.
 /**
  * Captures the custom loading body-row template rendered when
- * `<nat-table dataStatus="loading">` has no visible rows.
+ * `<nat-grid dataStatus="loading">` has no visible rows.
  */
 @Directive({
   selector: 'ng-template[natTableLoading]'
@@ -55,7 +55,7 @@ export class NatTableEmptyTemplate<TData extends RowData = RowData> {
 
 /**
  * Captures the custom error body-row template rendered when
- * `<nat-table dataStatus="error">` is active.
+ * `<nat-grid dataStatus="error">` is active.
  */
 @Directive({
   selector: 'ng-template[natTableError]'

@@ -17,7 +17,7 @@ type NatTableCellControlSnapshot = {
  * that can add or change cell controls. Existing cells are tracked so Angular
  * DOM moves during sorting and reordering do not trigger subtree rescans.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table manager, provided by NatTable rather than shared across tables.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table manager, provided by NatGrid rather than shared across tables.
 @Injectable()
 export class NatTableCellControlManager {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -29,7 +29,7 @@ export class NatTableCellControlManager {
   /**
    * Starts the one-time initial sweep and MutationObserver for this table.
    *
-   * Called only from the `NatTable` constructor after the manager is provided on
+   * Called only from the `NatGrid` constructor after the manager is provided on
    * the table injector. Safe to call more than once; subsequent calls no-op.
    */
   public startCellControlPreparation(): void {

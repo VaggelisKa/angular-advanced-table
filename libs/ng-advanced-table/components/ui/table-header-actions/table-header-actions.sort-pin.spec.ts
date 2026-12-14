@@ -3,7 +3,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 
 import type { Row } from '../../test-helpers/table-data.helper';
 import {
@@ -28,7 +28,7 @@ import {
 } from '../../test-helpers/table-header-hosts.helper';
 import { TableHost } from '../../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable UI - Header Actions Sort & Pin', () => {
+describe('FEATURE: NatGrid UI - Header Actions Sort & Pin', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -184,7 +184,7 @@ describe('FEATURE: NatTable UI - Header Actions Sort & Pin', () => {
         fixture.detectChanges();
 
         const sortButton = root(fixture).querySelector('thead th[data-column-id="name"] .sort-button') as HTMLButtonElement;
-        const liveRegion = root(fixture).querySelector('nat-table p[aria-live="polite"]') as HTMLElement;
+        const liveRegion = root(fixture).querySelector('nat-grid p[aria-live="polite"]') as HTMLElement;
 
         sortButton.click();
         fixture.detectChanges();
@@ -282,7 +282,7 @@ describe('FEATURE: NatTable UI - Header Actions Sort & Pin', () => {
 
         disabledFixture.detectChanges();
 
-        const table = disabledFixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = disabledFixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         table.patchState({ sorting: [{ id: 'name', desc: false }] });
         disabledFixture.detectChanges();

@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 
 import type { NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
@@ -35,7 +35,7 @@ const getFieldLabel = (columnId: string): string => DEMO_FIELD_LABELS.get(column
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the renderer. -->
 <nat-table-surface [enableSorting]="true" [enableReordering]="true" [(query)]="query" [(state)]="state">
   @if (view() === 'table') {
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
   } @else {
     <nat-list [columns]="columns" [data]="rows" accessibleName="Orders" />
   }
@@ -67,7 +67,7 @@ type DemoViewMode = 'table' | 'list';
  */
 @Component({
   selector: 'app-table-to-list',
-  imports: [DemoCode, NatList, NatTable, NatTableSurface],
+  imports: [DemoCode, NatList, NatGrid, NatTableSurface],
   templateUrl: './table-to-list.html',
   styleUrl: './table-to-list.css'
 })

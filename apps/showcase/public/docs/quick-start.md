@@ -1,4 +1,4 @@
-Install the table, render `NatTable` inside `NatTableSurface`, and give every table an `accessibleName` or `caption`.
+Install the table, render `NatGrid` inside `NatTableSurface`, and give every table an `accessibleName` or `caption`.
 
 ## Install
 
@@ -37,7 +37,7 @@ Review that contract before generating code.
 ```ts
 import { Component } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 interface PositionRow {
@@ -48,10 +48,10 @@ interface PositionRow {
 
 @Component({
   selector: 'app-positions-table',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [data]="rows" [columns]="columns" accessibleName="Open positions" />
+      <nat-grid [data]="rows" [columns]="columns" accessibleName="Open positions" />
     </nat-table-surface>
   `
 })
@@ -86,7 +86,7 @@ For a core-only table, provide `NatTableService` on the wrapper that owns the ta
 
 ```ts
 import { Component } from '@angular/core';
-import { NatTable, NatTableService } from 'ng-advanced-table';
+import { NatGrid, NatTableService } from 'ng-advanced-table';
 
 interface PositionRow {
   id: string;
@@ -95,9 +95,9 @@ interface PositionRow {
 
 @Component({
   selector: 'app-core-only-table',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: ` <nat-table [data]="rows" [columns]="columns" accessibleName="Core-only positions" /> `
+  template: ` <nat-grid [data]="rows" [columns]="columns" accessibleName="Core-only positions" /> `
 })
 export class CoreOnlyTable {
   readonly rows: readonly PositionRow[] = [];
@@ -118,7 +118,7 @@ Import from `ng-advanced-table/components` when you want pagination, column visi
 ```ts
 import { Component, signal } from '@angular/core';
 
-import { NatTable, type NatTableUserState } from 'ng-advanced-table';
+import { NatGrid, type NatTableUserState } from 'ng-advanced-table';
 import {
   NatTableColumnVisibility,
   NatTablePagination,
@@ -136,12 +136,12 @@ interface PositionRow {
 
 @Component({
   selector: 'app-positions-table',
-  imports: [NatTable, NatTableColumnVisibility, NatTablePagination, NatTableScrollControl, NatTableSurface],
+  imports: [NatGrid, NatTableColumnVisibility, NatTablePagination, NatTableScrollControl, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" [enablePinning]="true" [initialState]="initialState">
       <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
 
-      <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+      <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 
       <nat-table-scroll-control />
       <nat-table-column-visibility />

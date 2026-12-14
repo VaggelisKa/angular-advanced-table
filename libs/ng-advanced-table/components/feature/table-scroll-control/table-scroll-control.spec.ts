@@ -45,7 +45,7 @@ describe('FEATURE: NatTableScrollControl keyboard behavior', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        const tableRegion = root(fixture).querySelector('nat-table .table-region') as HTMLElement;
+        const tableRegion = root(fixture).querySelector('nat-grid .table-region') as HTMLElement;
         const leftButton = root(fixture).querySelector('nat-table-scroll-control .scroll-button-left') as HTMLButtonElement;
         const rightButton = root(fixture).querySelector('nat-table-scroll-control .scroll-button-right') as HTMLButtonElement;
         const range = root(fixture).querySelector('nat-table-scroll-control .scroll-range') as HTMLInputElement;

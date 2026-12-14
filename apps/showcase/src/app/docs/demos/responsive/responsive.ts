@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
@@ -18,7 +18,7 @@ const VIEWPORT_OPTIONS: readonly DemoToggleOption<Viewport>[] = [
 
 @Component({
   selector: 'app-responsive',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection, DemoToggleGroup],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoFacts, DemoLayout, DemoSection, DemoToggleGroup],
   templateUrl: './responsive.html',
   styles: `
     :host {

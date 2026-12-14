@@ -2,14 +2,14 @@
 
 ## Entry point responsibilities
 
-| Entry point                        | Responsibility                                                                                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ng-advanced-table`                | Renderers (`NatTable`, `NatTableStatic`, `NatList`), keyboard grid behavior, TanStack integration, state rows, row activation, accessibility announcements |
-| `ng-advanced-table/components`     | Surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive                                       |
-| `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                                                                 |
-| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatTable`                                                                                 |
-| `ng-advanced-table/locale`         | Built-in locale dictionaries and provider helpers for core accessibility, controls, and render-metrics copy                                                |
-| Your app                           | Search inputs, domain filters, row menus, bulk actions, fetch and retry flows, dialogs, routing, permissions                                               |
+| Entry point                        | Responsibility                                                                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ng-advanced-table`                | Renderers (`NatGrid`, `NatTable`, `NatList`), keyboard grid behavior, TanStack integration, state rows, row activation, accessibility announcements |
+| `ng-advanced-table/components`     | Surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive                                |
+| `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                                                          |
+| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatGrid`                                                                           |
+| `ng-advanced-table/locale`         | Built-in locale dictionaries and provider helpers for core accessibility, controls, and render-metrics copy                                         |
+| Your app                           | Search inputs, domain filters, row menus, bulk actions, fetch and retry flows, dialogs, routing, permissions                                        |
 
 ## Surface and controller
 
@@ -19,7 +19,7 @@ Most companion controls should live inside `NatTableSurface`. The surface create
 <nat-table-surface [initialState]="initialState">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
 
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 
   <nat-table-scroll-control />
   <nat-table-column-visibility />
@@ -30,19 +30,19 @@ The table registers itself as the controller for controls in that surface.
 
 ### Which element owns which input
 
-`NatTable` owns the data-shaped inputs: `data`, `columns`, `getRowId`, `accessibleName` or `caption`, `dataStatus` and `error`, row selection (`enableRowSelection`, `selectionMode`), `globalFilterFn`, `emitRowRenderEvents`, and sub-header grouping (`subHeaderColumn`, `subHeaderOrder`, `subHeaderLayout`, `enableSubHeaders`).
+`NatGrid` owns the data-shaped inputs: `data`, `columns`, `getRowId`, `accessibleName` or `caption`, `dataStatus` and `error`, row selection (`enableRowSelection`, `selectionMode`), `globalFilterFn`, `emitRowRenderEvents`, and sub-header grouping (`subHeaderColumn`, `subHeaderOrder`, `subHeaderLayout`, `enableSubHeaders`).
 
-`NatTableSurface` owns state and the interaction enablers: `[(query)]`, `[(state)]`, `initialState`, the per-slice `*Change` outputs, `mode` and `manualPageCount`, `enableSorting`, `enableMultiSort`, `enablePinning`, `enableColumnResizing` with `columnResizeMode` and `columnSizingMode`, `enableReordering`, `stickyHeader`, `direction`, `enableAnnouncements`, `locale`, `accessibilityText`, and `keybindings`. These are not inputs on `<nat-table>`. Set them on the surface even when the surface wraps a single table.
+`NatTableSurface` owns state and the interaction enablers: `[(query)]`, `[(state)]`, `initialState`, the per-slice `*Change` outputs, `mode` and `manualPageCount`, `enableSorting`, `enableMultiSort`, `enablePinning`, `enableColumnResizing` with `columnResizeMode` and `columnSizingMode`, `enableReordering`, `stickyHeader`, `direction`, `enableAnnouncements`, `locale`, `accessibilityText`, and `keybindings`. These are not inputs on `<nat-grid>`. Set them on the surface even when the surface wraps a single table.
 
 ### Detached controls
 
 Two companions accept an explicit `[for]` controller: `NatTableToolbar` and `NatTableExport`. An explicit `[for]` takes precedence over the scoped controller, so the control always targets that table. Every other companion resolves its table only through the surrounding `NatTableService` scope.
 
-Every renderer (`NatTable`, `NatTableStatic`, and [`NatList`](/docs/list-renderer)) needs a `NatTableService` from an ancestor injector. A bare renderer with no surface or provider throws. When you do not use `NatTableSurface`, provide the service on the host component that owns the table, then bind detached controls to the exported table instance:
+Every renderer (`NatGrid`, `NatTable`, and [`NatList`](/docs/list-renderer)) needs a `NatTableService` from an ancestor injector. A bare renderer with no surface or provider throws. When you do not use `NatTableSurface`, provide the service on the host component that owns the table, then bind detached controls to the exported table instance:
 
 ```ts
 import { Component, signal } from '@angular/core';
-import { NatTable, NatTableService, type ColumnDef } from 'ng-advanced-table';
+import { NatGrid, NatTableService, type ColumnDef } from 'ng-advanced-table';
 import { NatTableExport, NatTableToolbar, NatToolbarItem } from 'ng-advanced-table/components';
 
 interface PositionRow {
@@ -52,10 +52,10 @@ interface PositionRow {
 
 @Component({
   selector: 'app-detached-positions',
-  imports: [NatTable, NatTableExport, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableToolbar, NatToolbarItem],
   providers: [NatTableService],
   template: `
-    <nat-table #grid="natTable" [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+    <nat-grid #grid="natGrid" [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 
     <nat-table-toolbar [for]="grid" accessibleName="Detached table actions">
       <button type="button" natToolbarItem natTableExport [for]="grid">Export</button>
@@ -96,7 +96,7 @@ Sorting and pinning resolve as `column.<flag> ?? surface.<enabler>`. Reordering 
 
 ```html
 <nat-table-surface [enableSorting]="true" [enablePinning]="true" [enableReordering]="true">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 

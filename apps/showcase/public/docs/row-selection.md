@@ -18,7 +18,7 @@ readonly view = signal<Partial<NatTableViewState>>({
 
 ```html
 <nat-table-surface [(state)]="view">
-  <nat-table [data]="rows()" [columns]="columns" [enableRowSelection]="true" accessibleName="Selectable positions" />
+  <nat-grid [data]="rows()" [columns]="columns" [enableRowSelection]="true" accessibleName="Selectable positions" />
 </nat-table-surface>
 ```
 
@@ -26,7 +26,7 @@ Keep `rowSelection` in app state when bulk actions, URL persistence, or saved vi
 
 ## Selection column
 
-Use `withNatTableSelectionColumn(...)` for the standard leading checkbox column. Pair the helper with `[enableRowSelection]="true"` on `<nat-table>`.
+Use `withNatTableSelectionColumn(...)` for the standard leading checkbox column. Pair the helper with `[enableRowSelection]="true"` on `<nat-grid>`.
 
 ```ts
 import { withNatTableSelectionColumn } from 'ng-advanced-table/components';
@@ -49,7 +49,7 @@ The generated column also sets `meta.rowActivation: false`, so a click that land
 Multiple selection is the default. Use `selectionMode="single"` only when the workflow allows one selected row at a time. Clear or normalize app-owned selection when switching modes.
 
 ```html
-<nat-table
+<nat-grid
   [data]="rows()"
   [columns]="columns"
   [enableRowSelection]="true"
@@ -112,7 +112,7 @@ readonly selectedRows = computed(() => {
 
 ```html
 <nat-table-surface [(state)]="view">
-  <nat-table
+  <nat-grid
     [data]="rows()"
     [columns]="columns"
     [getRowId]="getRowId"

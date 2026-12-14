@@ -56,7 +56,7 @@ class TestHost {
         id: 'html',
         label: 'HTML',
         language: 'html',
-        code: '<nat-table-surface>\n  <nat-table />\n</nat-table-surface>'
+        code: '<nat-table-surface>\n  <nat-grid />\n</nat-table-surface>'
       },
       {
         id: 'ts',

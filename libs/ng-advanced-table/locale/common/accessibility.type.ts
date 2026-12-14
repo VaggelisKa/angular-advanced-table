@@ -293,7 +293,7 @@ export type NatTableAccessibilityText = {
   readonly shortcutLabel?: (context: NatTableAccessibilityShortcutLabelContext) => string;
 };
 
-/** Locale-specific defaults for generated `<nat-table>` accessibility copy. */
+/** Locale-specific defaults for generated `<nat-grid>` accessibility copy. */
 export type NatTableIntl = {
   /** Default accessibility copy and announcement formatters for every table in scope. */
   readonly accessibilityText?: NatTableAccessibilityText;

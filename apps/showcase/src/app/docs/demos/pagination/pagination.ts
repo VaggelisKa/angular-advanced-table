@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTablePagination, NatTableSurface } from 'ng-advanced-table/components';
 
@@ -10,7 +10,7 @@ const PAGE_SIZE = 3;
 
 @Component({
   selector: 'app-pagination',
-  imports: [NatTable, NatTableSurface, NatTablePagination],
+  imports: [NatGrid, NatTableSurface, NatTablePagination],
   templateUrl: './pagination.html',
   styles: `
     :host {

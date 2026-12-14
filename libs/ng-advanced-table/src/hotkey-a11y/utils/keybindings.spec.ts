@@ -11,7 +11,7 @@ import {
 } from './keybindings.util';
 import { areShortcutValuesOverlapping, areShortcutsEqual, normalizeShortcut, parseShortcutString } from './shortcut-parsing.util';
 
-describe('FEATURE: NatTable Keybindings Utilities', () => {
+describe('FEATURE: NatGrid Keybindings Utilities', () => {
   describe('GIVEN: parseShortcutString', () => {
     describe('WHEN: parse single keys with no modifiers', () => {
       it('THEN: it returns a shortcut object with no modifier flags', () => {

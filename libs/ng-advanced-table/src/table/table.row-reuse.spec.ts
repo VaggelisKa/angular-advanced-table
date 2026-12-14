@@ -8,7 +8,7 @@ import type { NatTableRowRenderStrategy, NatTableVirtualItem } from '../common/r
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
 import { NatTableService } from '../domain-logic/table.service';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 type TestRow = { readonly id: string; readonly name: string };
 
@@ -18,7 +18,7 @@ const windowItems = signal<readonly NatTableVirtualItem[]>([]);
 const showRows = (indexes: readonly number[]): void =>
   windowItems.set(indexes.map((index) => ({ index, start: index * ROW_HEIGHT, end: (index + 1) * ROW_HEIGHT })));
 
-@Directive({ selector: 'nat-table[testMovableRowWindow]' })
+@Directive({ selector: 'nat-grid[testMovableRowWindow]' })
 class TestMovableRowWindow {
   public constructor() {
     const strategy: NatTableRowRenderStrategy = {
@@ -47,9 +47,9 @@ class TestNameCell {
 
 @Component({
   selector: 'test-movable-row-window-host',
-  imports: [NatTable, TestMovableRowWindow],
+  imports: [NatGrid, TestMovableRowWindow],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Movable row window" testMovableRowWindow />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Movable row window" testMovableRowWindow />`
 })
 class MovableRowWindowHost {
   protected readonly rows: TestRow[] = Array.from({ length: 20 }, (_, index) => ({ id: `row-${index}`, name: `Row ${index}` }));

@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableQueryState, NatTableUserState } from 'ng-advanced-table';
 import { NatTablePageSize, NatTablePager, NatTableSurface, NatTableToolbar } from 'ng-advanced-table/components';
 
@@ -21,14 +21,14 @@ const columns: ColumnDef<Row, unknown>[] = [
 
 @Component({
   selector: 'app-table-search-host',
-  imports: [NatTable, NatTableSurface, NatTablePageSize, NatTablePager, TableSearch],
+  imports: [NatGrid, NatTableSurface, NatTablePageSize, NatTablePager, TableSearch],
   template: `
     <nat-table-surface [initialState]="initialState" [query]="tableQuery()" (queryChange)="onTableQueryChange($event)">
       <app-table-search label="Search rows" placeholder="Search rows" />
       <nat-table-page-size [pageSizeOptions]="pageSizeOptions" />
       <nat-table-pager />
 
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Demo table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Demo table" />
     </nat-table-surface>
   `
 })
@@ -56,14 +56,14 @@ class Host {
 
 @Component({
   selector: 'app-table-search-toolbar-host',
-  imports: [NatTable, NatTableSurface, NatTableToolbar, TableSearch],
+  imports: [NatGrid, NatTableSurface, NatTableToolbar, TableSearch],
   template: `
     <nat-table-surface>
       <nat-table-toolbar accessibleName="Table controls">
         <app-table-search label="Search rows" placeholder="Search rows" showLabel toolbar />
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Demo table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Demo table" />
     </nat-table-surface>
   `
 })
@@ -125,7 +125,7 @@ describe('FEATURE: TableSearch (user-defined)', () => {
     describe('WHEN: associates the input with the table element via aria-controls', () => {
       it('THEN: it points aria-controls at the rendered table', () => {
         const element = fixture.nativeElement as HTMLElement;
-        const table = element.querySelector<HTMLTableElement>('nat-table table');
+        const table = element.querySelector<HTMLTableElement>('nat-grid table');
 
         if (!table) {
           throw new Error('Expected the table element to render.');

@@ -4,17 +4,17 @@ import { TestBed } from '@angular/core/testing';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatList } from '../list/list';
-import { NatTableStatic } from '../static-table/static-table';
+import { NatTable } from '../static-table/static-table';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 const rows = buildRows(2);
 
 @Component({
   selector: 'test-bare-table-host',
-  imports: [NatTable],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Bare table" />`
+  imports: [NatGrid],
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Bare table" />`
 })
 class BareTableHost {
   protected readonly rows = rows;
@@ -23,8 +23,8 @@ class BareTableHost {
 
 @Component({
   selector: 'test-bare-static-table-host',
-  imports: [NatTableStatic],
-  template: `<nat-table-static [columns]="columns" [data]="rows" accessibleName="Bare static table" />`
+  imports: [NatTable],
+  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Bare static table" />`
 })
 class BareStaticTableHost {
   protected readonly rows = rows;
@@ -43,9 +43,9 @@ class BareListHost {
 
 @Component({
   selector: 'test-provided-table-host',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Provided table" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Provided table" />`
 })
 class ProvidedTableHost {
   protected readonly rows = rows;
@@ -63,18 +63,18 @@ describe('FEATURE: Renderers require a NatTableService', () => {
     });
   });
 
-  describe('GIVEN: a <nat-table> with no surface and no NatTableService provider', () => {
+  describe('GIVEN: a <nat-grid> with no surface and no NatTableService provider', () => {
     describe('WHEN: the table is created', () => {
       it('THEN: it throws a branded error naming both remedies instead of a raw NG0201', () => {
-        expect(() => TestBed.createComponent(BareTableHost).detectChanges()).toThrow(missingServiceMessage('nat-table'));
+        expect(() => TestBed.createComponent(BareTableHost).detectChanges()).toThrow(missingServiceMessage('nat-grid'));
       });
     });
   });
 
-  describe('GIVEN: a <nat-table-static> with no surface and no NatTableService provider', () => {
+  describe('GIVEN: a <nat-table> with no surface and no NatTableService provider', () => {
     describe('WHEN: the static table is created', () => {
       it('THEN: it throws a branded error naming both remedies instead of a raw NG0201', () => {
-        expect(() => TestBed.createComponent(BareStaticTableHost).detectChanges()).toThrow(missingServiceMessage('nat-table-static'));
+        expect(() => TestBed.createComponent(BareStaticTableHost).detectChanges()).toThrow(missingServiceMessage('nat-table'));
       });
     });
   });
@@ -87,7 +87,7 @@ describe('FEATURE: Renderers require a NatTableService', () => {
     });
   });
 
-  describe('GIVEN: a <nat-table> whose host provides NatTableService', () => {
+  describe('GIVEN: a <nat-grid> whose host provides NatTableService', () => {
     describe('WHEN: the table is created', () => {
       it('THEN: it renders without a surface', async () => {
         const fixture = TestBed.createComponent(ProvidedTableHost);

@@ -65,7 +65,7 @@ Place it in a toolbar or beside the table.
     <button type="button" natToolbarItem natTableExport exportFileName="positions">Export</button>
   </nat-table-toolbar>
 
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -132,10 +132,10 @@ Keep the filter controls accessible as normal application controls. Use button g
 
 ## Manual data handling
 
-When filtering happens outside the table, set filtering to manual mode and pass already-filtered rows into `NatTable`. The external pipeline may be a backend, local cache, worker, or store. Full mixed-mode examples are in [Manual data handling](/docs/state#manual-data-handling).
+When filtering happens outside the table, set filtering to manual mode and pass already-filtered rows into `NatGrid`. The external pipeline may be a backend, local cache, worker, or store. Full mixed-mode examples are in [Manual data handling](/docs/state#manual-data-handling).
 
 ```html
 <nat-table-surface [mode]="{ filtering: 'manual', pagination: 'manual' }" [(query)]="query">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Filtered results" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Filtered results" />
 </nat-table-surface>
 ```

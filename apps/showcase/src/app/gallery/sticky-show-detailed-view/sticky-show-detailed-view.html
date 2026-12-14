@@ -14,7 +14,7 @@
         <nat-table-surface [enableSorting]="true" [(query)]="tableQuery" [(state)]="tableState" class="example-card-surface">
           <h3 class="example-card-title">{{ item.label }}</h3>
           <p class="description">{{ item.description }}</p>
-          <nat-table
+          <nat-grid
             [columns]="columns"
             [data]="rows"
             [getRowId]="getRowId"
@@ -48,7 +48,7 @@
     [(query)]="detailedTableQuery"
     [(state)]="detailedTableState"
     class="dialog-table-surface">
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="detailedRows"
       [getRowId]="getRowId"

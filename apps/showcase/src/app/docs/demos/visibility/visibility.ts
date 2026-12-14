@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableViewState } from 'ng-advanced-table';
 import { NatTableColumnVisibility, NatTableSurface } from 'ng-advanced-table/components';
 
@@ -8,7 +8,7 @@ import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
 
 @Component({
   selector: 'app-visibility',
-  imports: [NatTable, NatTableSurface, NatTableColumnVisibility],
+  imports: [NatGrid, NatTableSurface, NatTableColumnVisibility],
   templateUrl: './visibility.html',
   styles: `
     :host {

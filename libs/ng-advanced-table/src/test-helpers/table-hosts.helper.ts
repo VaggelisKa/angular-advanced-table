@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- cohesive set of NatTable integration-test host components extracted from table.spec.ts; splitting fragments the shared test harness */
+/* eslint-disable max-lines -- cohesive set of NatGrid integration-test host components extracted from table.spec.ts; splitting fragments the shared test harness */
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import {
   Component,
@@ -37,7 +37,7 @@ import type { NatTableDataStatus } from '../common/table-status.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import type { NatTableKeybindings } from '../hotkey-a11y/common/keybindings.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { buildRows, columns, formatErrorMessage, reorderableColumns } from './table-data.helper';
 import type { Row } from './table-data.helper';
@@ -222,7 +222,7 @@ export class TestTableSurface {
 
 @Component({
   selector: 'test-table-host',
-  imports: [NatTable, TestTableSurface, TestPager, TestSearch],
+  imports: [NatGrid, TestTableSurface, TestPager, TestSearch],
   template: `
     <nat-table-surface
       [accessibilityText]="accessibilityText"
@@ -252,7 +252,7 @@ export class TestTableSurface {
       @if (enableSearch) {
         <test-search />
       }
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="rows()"
         [dataStatus]="dataStatus()"
@@ -370,14 +370,14 @@ const PROVIDER_ACCESSIBILITY_INTL = new InjectionToken<ReturnType<typeof createP
 
 @Component({
   selector: 'test-provider-accessibility-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   providers: [
     { provide: PROVIDER_ACCESSIBILITY_INTL, useFactory: createProviderAccessibilityIntl },
     provideNatTableIntl(() => inject(PROVIDER_ACCESSIBILITY_INTL))
   ],
   template: `
     <nat-table-surface [accessibilityText]="accessibilityText()" [enableReordering]="true">
-      <nat-table [columns]="columns" [data]="rows()" [dataStatus]="dataStatus()" accessibleName="Provider table" />
+      <nat-grid [columns]="columns" [data]="rows()" [dataStatus]="dataStatus()" accessibleName="Provider table" />
     </nat-table-surface>
   `
 })
@@ -391,10 +391,10 @@ export class ProviderAccessibilityHost {
 
 @Component({
   selector: 'test-accessible-name-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Latency table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Latency table" />
     </nat-table-surface>
   `
 })
@@ -405,10 +405,10 @@ export class AccessibleNameHost {
 
 @Component({
   selector: 'test-caption-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Ignored accessible name" caption="Visible operations" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Ignored accessible name" caption="Visible operations" />
     </nat-table-surface>
   `
 })
@@ -419,10 +419,10 @@ export class CaptionHost {
 
 @Component({
   selector: 'test-caption-only-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" caption="Visible operations" />
+      <nat-grid [columns]="columns" [data]="rows()" caption="Visible operations" />
     </nat-table-surface>
   `
 })
@@ -433,11 +433,11 @@ export class CaptionOnlyHost {
 
 @Component({
   selector: 'test-destroyable-table-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
       @if (showTable()) {
-        <nat-table [columns]="columns" [data]="rows()" accessibleName="Destroyable table" />
+        <nat-grid [columns]="columns" [data]="rows()" accessibleName="Destroyable table" />
       }
     </nat-table-surface>
   `
@@ -460,7 +460,7 @@ class StateTemplateServiceProbe {
 @Component({
   selector: 'test-state-templates-host',
   imports: [
-    NatTable,
+    NatGrid,
     TestTableSurface,
     TestSearch,
     StateTemplateServiceProbe,
@@ -471,7 +471,7 @@ class StateTemplateServiceProbe {
   template: `
     <nat-table-surface [accessibilityText]="accessibilityText" [state]="state()">
       <test-search />
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="rows()"
         [dataStatus]="dataStatus()"
@@ -491,7 +491,7 @@ class StateTemplateServiceProbe {
             {{ formatError(error) }}
           </button>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -510,16 +510,16 @@ export class StateTemplatesHost {
   protected readonly formatError = formatErrorMessage;
 }
 
-export type NatTableInternals = NatTable<Row> & {
-  onHeaderDrop(event: CdkDragDrop<string[]>, headerGroup: ReturnType<NatTable<Row>['table']['getHeaderGroups']>[number]): void;
+export type NatTableInternals = NatGrid<Row> & {
+  onHeaderDrop(event: CdkDragDrop<string[]>, headerGroup: ReturnType<NatGrid<Row>['table']['getHeaderGroups']>[number]): void;
 };
 
 export const getInternalTable = (fixture: ComponentFixture<TableHost>): NatTableInternals => {
-  return fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTableInternals;
+  return fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatTableInternals;
 };
 
 export const getInternalStore = (fixture: ComponentFixture<TableHost>): NatTableState<Row> => {
-  return fixture.debugElement.query(By.directive(NatTable)).injector.get(NatTableState) as unknown as NatTableState<Row>;
+  return fixture.debugElement.query(By.directive(NatGrid)).injector.get(NatTableState) as unknown as NatTableState<Row>;
 };
 
 export type RecreateHostOptions = {

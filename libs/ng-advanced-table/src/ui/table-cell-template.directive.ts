@@ -9,7 +9,7 @@ import type { ColumnDef } from '../common/table-features.type';
 /**
  * Captures the content template for one column's body cells, keyed by column
  * id: `<ng-template natTableCell="status" let-status let-row="row">`. Projected
- * into `<nat-table>`, `<nat-table-static>`, or `<nat-list>`, it replaces what
+ * into `<nat-grid>`, `<nat-table>`, or `<nat-list>`, it replaces what
  * the column definition's `cell` would render; the cell element and its layout,
  * tone, and interaction attributes stay owned by the renderer.
  *

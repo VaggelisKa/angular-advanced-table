@@ -5,20 +5,20 @@ import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef } from '../common/table-features.type';
 import { NatList } from '../list/list';
-import { NatTableStatic } from '../static-table/static-table';
+import { NatTable } from '../static-table/static-table';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-table-cell-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations">
         @if (showStatusTemplate()) {
           <ng-template
             [natTableCellOf]="columns"
@@ -35,7 +35,7 @@ import { NatTable } from './table';
         @if (showUnknownTemplate()) {
           <ng-template natTableCell="missing">never rendered</ng-template>
         }
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -48,14 +48,14 @@ class TableCellTemplateHost {
 
 @Component({
   selector: 'test-table-late-columns-template-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
+  imports: [NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="lateColumns()" [data]="rows()" accessibleName="Operations">
+      <nat-grid [columns]="lateColumns()" [data]="rows()" accessibleName="Operations">
         <ng-template let-status natTableCell="status">
           <span data-testid="status-template">late {{ status }}</span>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -66,14 +66,14 @@ class TableLateColumnsTemplateHost {
 
 @Component({
   selector: 'test-table-cell-widget-template-host',
-  imports: [GridCellWidget, NatTable, NatTableCellTemplate, TestTableSurface],
+  imports: [GridCellWidget, NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations">
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations">
         <ng-template let-status natTableCell="status">
           <button data-testid="status-widget" ngGridCellWidget type="button">{{ status }}</button>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -84,14 +84,14 @@ class TableCellWidgetTemplateHost {
 
 @Component({
   selector: 'test-static-cell-template-host',
-  imports: [NatTableStatic, NatTableCellTemplate, TestTableSurface],
+  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table-static [columns]="columns" [data]="rows()" accessibleName="Operations">
+      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations">
         <ng-template let-index="rowIndex" let-status natTableCell="status">
           <span [attr.data-row-index]="index" data-testid="status-template">static {{ status }}</span>
         </ng-template>
-      </nat-table-static>
+      </nat-table>
     </nat-table-surface>
   `
 })

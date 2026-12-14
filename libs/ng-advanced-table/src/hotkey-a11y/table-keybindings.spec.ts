@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 
 import type { NatTableRowActivateEvent } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable', () => {
+describe('FEATURE: NatGrid', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()]
@@ -22,10 +22,10 @@ describe('FEATURE: NatTable', () => {
         // sequential flow kept whole — splitting re-runs setup and risks ordering
         @Component({
           selector: 'test-custom-keybindings-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface [keybindings]="keybindings">
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
             </nat-table-surface>
           `
         })
@@ -85,10 +85,10 @@ describe('FEATURE: NatTable', () => {
         // sequential flow kept whole — splitting re-runs setup and risks ordering
         @Component({
           selector: 'test-partial-keybindings-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface [keybindings]="keybindings">
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })

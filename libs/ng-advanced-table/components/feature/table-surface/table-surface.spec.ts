@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { root, setScrollMetrics } from '../../test-helpers/table-dom.helper';
 import { PaginationBeforeTableHost, PaginationToolbarHost, TableHost } from '../../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable UI', () => {
+describe('FEATURE: NatGrid UI', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -32,7 +32,7 @@ describe('FEATURE: NatTable UI', () => {
       it('THEN: it associates companion controls with the table element', () => {
         fixture.detectChanges();
 
-        const table = root(fixture).querySelector('nat-table table') as HTMLTableElement;
+        const table = root(fixture).querySelector('nat-grid table') as HTMLTableElement;
         const columnChip = root(fixture).querySelector('.column-chip') as HTMLButtonElement;
         const pageSizeSelect = root(fixture).querySelector('nat-table-page-size select') as HTMLSelectElement;
         const pagerButton = root(fixture).querySelector('nat-table-pager .pager-button') as HTMLButtonElement;
@@ -125,7 +125,7 @@ describe('FEATURE: NatTable UI', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        const tableRegion = root(fixture).querySelector('nat-table .table-region') as HTMLElement;
+        const tableRegion = root(fixture).querySelector('nat-grid .table-region') as HTMLElement;
         const leftButton = root(fixture).querySelector('nat-table-scroll-control .scroll-button-left') as HTMLButtonElement;
         const rightButton = root(fixture).querySelector('nat-table-scroll-control .scroll-button-right') as HTMLButtonElement;
         const range = root(fixture).querySelector('nat-table-scroll-control .scroll-range') as HTMLInputElement;

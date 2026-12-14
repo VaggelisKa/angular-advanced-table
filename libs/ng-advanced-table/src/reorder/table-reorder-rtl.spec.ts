@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { createDropEvent, getHeaderColumnIds, mockClientRect, queryRequired } from '../test-helpers/table-dom.helper';
 import { TableHost, createTableHostFixture, getInternalTable } from '../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable RTL column reordering', () => {
+describe('FEATURE: NatGrid RTL column reordering', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TableHost],

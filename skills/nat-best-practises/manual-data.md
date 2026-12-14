@@ -32,13 +32,13 @@ Use manual mode when the server controls row models. `mode` also takes a per-sli
 
 ```html
 <nat-table-surface [(query)]="query" mode="manual" [manualPageCount]="manualPageCount()">
-  <nat-table [columns]="columns" [data]="rows()" [dataStatus]="requestStatus()" [error]="error()" accessibleName="Invoices">
+  <nat-grid [columns]="columns" [data]="rows()" [dataStatus]="requestStatus()" [error]="error()" accessibleName="Invoices">
     <ng-template natTableLoading>Loading invoices</ng-template>
     <ng-template natTableEmpty let-filtered="filtered">
       {{ filtered ? 'No invoices match the active filters.' : 'There are no invoices.' }}
     </ng-template>
     <ng-template natTableError>Invoices could not be loaded</ng-template>
-  </nat-table>
+  </nat-grid>
 </nat-table-surface>
 ```
 

@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 import { afterEach, vi } from 'vitest';
 
 import type { ColumnDef } from '../common/table-features.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
@@ -57,10 +57,10 @@ const stubClientWidth = (element: HTMLElement, width: number): void => {
 
 @Component({
   selector: 'test-header-measurement-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Header measurement table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Header measurement table" />
     </nat-table-surface>
   `
 })
@@ -81,7 +81,7 @@ const renderTable = async (): Promise<{
 
   await fixture.whenStable();
 
-  const tableDebugElement = fixture.debugElement.query(By.directive(NatTable));
+  const tableDebugElement = fixture.debugElement.query(By.directive(NatGrid));
   const state = tableDebugElement.injector.get<NatTableState<Row>>(NatTableState);
   const region = state.tableRegionRef()?.nativeElement as HTMLElement;
   const headerCells = Array.from(region.querySelectorAll<HTMLTableCellElement>('thead th[data-column-id]'));
@@ -89,7 +89,7 @@ const renderTable = async (): Promise<{
   return { state, region, headerCells };
 };
 
-describe('FEATURE: NatTable header measurement', () => {
+describe('FEATURE: NatGrid header measurement', () => {
   const originalResizeObserver = globalThis.ResizeObserver;
 
   beforeEach(async () => {

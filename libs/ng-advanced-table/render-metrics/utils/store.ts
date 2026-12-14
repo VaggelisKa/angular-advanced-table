@@ -66,7 +66,7 @@ const normalizeMaxRetainedRowMetrics = (value: number | undefined): number => {
 /**
  * Holds per-row render timings plus a rolling aggregate for the most recent
  * render cycle. A single store instance is shared between
- * `<nat-table>` (which feeds it via `(rowRendered)`), the metrics column
+ * `<nat-grid>` (which feeds it via `(rowRendered)`), the metrics column
  * factory, and the panel / filter companion components.
  */
 export class NatTableRenderMetricsStore {
@@ -107,7 +107,7 @@ export class NatTableRenderMetricsStore {
   });
 
   /**
-   * Records a row render timing emitted by `<nat-table>`.
+   * Records a row render timing emitted by `<nat-grid>`.
    *
    * @param event Row-level render event payload from the table.
    */

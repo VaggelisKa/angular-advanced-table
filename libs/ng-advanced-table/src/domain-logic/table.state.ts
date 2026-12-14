@@ -95,7 +95,7 @@ let nextTableId = 0;
  * configuration from `NatTableService` and commits every change back to it,
  * so all renderers under one surface share a single state.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatTable (providers: [NatTableState]), not root.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatGrid (providers: [NatTableState]), not root.
 @Injectable()
 export class NatTableState<TData extends RowData = RowData> {
   private readonly natTableService = inject<NatTableService<TData>>(NatTableService);
@@ -134,7 +134,7 @@ export class NatTableState<TData extends RowData = RowData> {
     return isNatTableDelegatedCellControl(cell, target);
   }
 
-  // ─── Input bridging signals (written by the NatTable component) ───
+  // ─── Input bridging signals (written by the NatGrid component) ───
 
   /** The row data signal, set from the component's required input. */
   public readonly data = signal<readonly TData[]>([]);

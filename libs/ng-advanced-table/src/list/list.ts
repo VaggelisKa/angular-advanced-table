@@ -158,7 +158,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
   /**
    * Enables composite item navigation (the APG layout-grid pattern, shared
-   * with `NatTable`): the list becomes one tab stop, Up/Down arrows move a
+   * with `NatGrid`): the list becomes one tab stop, Up/Down arrows move a
    * roving focus between items, Enter steps into an item's controls, Tab
    * cycles through them, and Escape returns to the item. Items render as
    * `role="row"`/`role="gridcell"` instead of plain list items, items emit
@@ -475,7 +475,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return this.enableRowSelection() ? String(row.getIsSelected()) : null;
   }
 
-  /** `aria-selected` for a composite-mode item row, mirroring `NatTable`. */
+  /** `aria-selected` for a composite-mode item row, mirroring `NatGrid`. */
   protected rowAriaSelected(row: Row<TData>): boolean | null {
     return this.enableRowSelection() ? row.getIsSelected() : null;
   }
@@ -509,7 +509,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     this.a11yService.setRenderer('list');
     this.a11yService.registerListEffects();
 
-    // ── Signal-based input bridging (same pattern as NatTable) ──
+    // ── Signal-based input bridging (same pattern as NatGrid) ──
     effect(() => this.state.data.set(this.data()));
     effect(() => this.state.columnDefs.set(this.columns()));
     effect(() => this.state.dataStatus.set(this.dataStatus()));
@@ -593,7 +593,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     this.rowActivate.emit({ rowData: row.original, row, originalEvent: event });
   }
 
-  // ─── Composite-mode item activation (mirrors NatTable's row handlers) ───
+  // ─── Composite-mode item activation (mirrors NatGrid's row handlers) ───
 
   // Bound on the item row (not the gridcell) so the cell-interaction model on
   // the cell handles Enter/Tab/Escape first and stops propagation when it

@@ -23,7 +23,7 @@
 
     <nat-table-surface [enableSorting]="true" [(query)]="query">
       @if (view() === 'table') {
-        <nat-table
+        <nat-grid
           [columns]="tableColumns"
           [data]="rows"
           [getRowId]="getRowId"
