@@ -2,7 +2,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Table } from './table-features.type';
 
-/** Data lifecycle state rendered by `<nat-table>` when rows are unavailable. */
+/** Data lifecycle state rendered by `<nat-grid>` when rows are unavailable. */
 export type NatTableDataStatus = 'loading' | 'error' | 'success';
 
 /** State row currently rendered in the table body. */

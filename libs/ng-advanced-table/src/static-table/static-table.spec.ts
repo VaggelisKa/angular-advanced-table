@@ -11,7 +11,7 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
-import { NatTableStatic } from './static-table';
+import { NatTable } from './static-table';
 
 const columns: ColumnDef<Row, unknown>[] = [
   {
@@ -34,13 +34,13 @@ const columns: ColumnDef<Row, unknown>[] = [
     NatTableEmptyTemplate,
     NatTableErrorTemplate,
     NatTableLoadingTemplate,
-    NatTableStatic,
+    NatTable,
     NatTableSubHeaderTemplate,
     TestTableSurface
   ],
   template: `
     <nat-table-surface [enableSorting]="true" [state]="state()" (stateChange)="state.set($event)">
-      <nat-table-static
+      <nat-table
         [caption]="caption()"
         [columns]="useGroupedColumns() ? groupedColumns : columns()"
         [data]="rows()"
@@ -55,7 +55,7 @@ const columns: ColumnDef<Row, unknown>[] = [
         <ng-template natTableEmpty>Custom empty copy</ng-template>
         <ng-template let-error natTableError>Custom error copy</ng-template>
         <ng-template let-value="value" natTableSubHeader>Group {{ value }}</ng-template>
-      </nat-table-static>
+      </nat-table>
     </nat-table-surface>
   `
 })
@@ -84,7 +84,7 @@ const queryTable = (fixture: ComponentFixture<StaticTableHost>): HTMLTableElemen
   return table;
 };
 
-describe('FEATURE: NatTableStatic', () => {
+describe('FEATURE: NatTable', () => {
   let fixture: ComponentFixture<StaticTableHost>;
 
   beforeEach(async () => {
@@ -241,7 +241,7 @@ describe('FEATURE: NatTableStatic', () => {
 
     describe('WHEN: the controller patches state programmatically', () => {
       it('THEN: it applies the patch through the shared engine', async () => {
-        const staticTable = fixture.debugElement.children[0].children[0].componentInstance as NatTableStatic<Row>;
+        const staticTable = fixture.debugElement.children[0].children[0].componentInstance as NatTable<Row>;
 
         staticTable.patchState({ sorting: [{ id: 'name', desc: false }] });
         await fixture.whenStable();

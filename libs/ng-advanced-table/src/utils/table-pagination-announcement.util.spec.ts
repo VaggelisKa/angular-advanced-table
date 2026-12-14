@@ -22,7 +22,7 @@ const baseSnapshot = (overrides: Partial<TableAccessibilitySnapshot> = {}): Tabl
   ...overrides
 });
 
-describe('FEATURE: NatTable pagination announcement utilities', () => {
+describe('FEATURE: NatGrid pagination announcement utilities', () => {
   describe('GIVEN: getPaginationAnnouncementContext', () => {
     describe('WHEN: building the context for the first page', () => {
       it('THEN: it converts the zero-based page index to a one-based page value', () => {

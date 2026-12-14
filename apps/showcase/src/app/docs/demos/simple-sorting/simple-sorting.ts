@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { mockOrderColumns } from '../../../mock-order/mock-order-columns';
@@ -8,7 +8,7 @@ import { mockOrderRows, preconfiguredTableState } from './simple-sorting.const';
 
 @Component({
   selector: 'app-simple-sorting',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   templateUrl: './simple-sorting.html',
   styleUrl: './simple-sorting.css'
 })

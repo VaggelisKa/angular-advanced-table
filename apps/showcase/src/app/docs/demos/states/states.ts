@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 
 import {
   NAT_TABLE_DATA_STATUS,
-  NatTable,
+  NatGrid,
   NatTableEmptyTemplate,
   NatTableErrorTemplate,
   NatTableLoadingTemplate
@@ -40,7 +40,7 @@ const TRANSITION_PREVIEW_OPTIONS: readonly DemoToggleOption<TransitionPreviewSta
 @Component({
   selector: 'app-states',
   imports: [
-    NatTable,
+    NatGrid,
     NatTableSurface,
     NatTableLoadingTemplate,
     NatTableEmptyTemplate,

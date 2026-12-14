@@ -16,10 +16,10 @@ const mockRect = (element: Element, left: number, right: number): void => {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(rect(left, right));
 };
 
-// Mirrors the rendered shape — `nat-table > region > table` — because the
-// reveal resolves the owning `nat-table` to scope its pinned-zone lookups.
+// Mirrors the rendered shape — `nat-grid > region > table` — because the
+// reveal resolves the owning `nat-grid` to scope its pinned-zone lookups.
 const setupTable = (): { cell: HTMLTableCellElement; region: HTMLDivElement; table: HTMLTableElement } => {
-  const host = document.createElement('nat-table');
+  const host = document.createElement('nat-grid');
   const region = document.createElement('div');
   const table = document.createElement('table');
   const body = table.createTBody();
@@ -95,7 +95,7 @@ describe('FEATURE: virtual table horizontal focus visibility', () => {
     describe('WHEN: an unpinned target of the outer table is revealed', () => {
       it('THEN: it ignores the nested pinned zone and uses the full region width', () => {
         const { cell, region } = setupTable();
-        const nested = document.createElement('nat-table');
+        const nested = document.createElement('nat-grid');
         const nestedHeader = document.createElement('table').createTHead().insertRow();
         const nestedPinnedLeft = document.createElement('th');
 

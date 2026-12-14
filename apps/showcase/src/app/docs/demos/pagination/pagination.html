@@ -4,7 +4,7 @@
   <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="tableQuery">
     <nat-table-pagination [pageSizeOptions]="pageSizeOptions" />
 
-    <nat-table [columns]="columns" [data]="data" accessibleName="Pagination demo table" class="sc-demo-table" />
+    <nat-grid [columns]="columns" [data]="data" accessibleName="Pagination demo table" class="sc-demo-table" />
   </nat-table-surface>
 </section>
 
@@ -20,6 +20,6 @@
     [(query)]="manualTableQuery">
     <nat-table-pagination [pageSizeOptions]="pageSizeOptions" />
 
-    <nat-table [columns]="columns" [data]="manualData()" accessibleName="Manual pagination demo table" class="sc-demo-table" />
+    <nat-grid [columns]="columns" [data]="manualData()" accessibleName="Manual pagination demo table" class="sc-demo-table" />
   </nat-table-surface>
 </section>

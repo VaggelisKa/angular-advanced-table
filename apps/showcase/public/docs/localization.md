@@ -299,7 +299,7 @@ For an atomic language switch across core, controls, and render metrics, derive 
 
 ## Renderer-specific announcement copy
 
-`nat-list` has items and fields where `nat-table` has rows and columns, so a few announcement keys come in pairs. The list key wins for a list; when it is absent the list falls back to the shared key, so a table-only override still reaches both renderers.
+`nat-list` has items and fields where `nat-grid` has rows and columns, so a few announcement keys come in pairs. The list key wins for a list; when it is absent the list falls back to the shared key, so a table-only override still reaches both renderers.
 
 | Shared key               | List key                     | Announces                     |
 | ------------------------ | ---------------------------- | ----------------------------- |

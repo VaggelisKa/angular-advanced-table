@@ -28,7 +28,7 @@ const optInColumns: ColumnDef<Row, unknown>[] = columns.map((column) => {
 const buildReorderEvent = (): KeyboardEvent =>
   new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
 
-describe('FEATURE: NatTable per-column reorder opt-in/out', () => {
+describe('FEATURE: NatGrid per-column reorder opt-in/out', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 

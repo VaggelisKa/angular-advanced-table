@@ -3,7 +3,7 @@ import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext 
 
 const formatNumber: FormatAccessibilityNumber = (value) => `#${value}`;
 
-describe('FEATURE: NatTable summary utilities', () => {
+describe('FEATURE: NatGrid summary utilities', () => {
   describe('GIVEN: getSummaryContext', () => {
     describe('WHEN: the table is filtered with pagination enabled', () => {
       it('THEN: it reports filtered and enabled states', () => {

@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import type { Row } from '../test-helpers/table-data.helper';
 import { createDropEvent, getHeaderColumnIds, mockClientRect, queryRequired } from '../test-helpers/table-dom.helper';
 import { TableHost, createTableHostFixture, getInternalTable } from '../test-helpers/table-hosts.helper';
 import type { RecreateHostOptions } from '../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable', () => {
+describe('FEATURE: NatGrid', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -38,7 +38,7 @@ describe('FEATURE: NatTable', () => {
         });
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'throughput', 'region', 'status']);
 

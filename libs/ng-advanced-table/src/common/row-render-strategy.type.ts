@@ -141,7 +141,7 @@ export type NatTableRenderedPlaceholderRow = {
 export type NatTableRenderedBodyRow<TData extends RowData> = NatTableRenderedDataRow<TData> | NatTableRenderedPlaceholderRow;
 
 /**
- * Engine-neutral body plan rendered by the single NatTable body template.
+ * Engine-neutral body plan rendered by the single NatGrid body template.
  *
  * Internal: core's body template consumes this, no entry point imports it.
  */

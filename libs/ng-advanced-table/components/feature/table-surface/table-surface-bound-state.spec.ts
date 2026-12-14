@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal, viewChild } from '@a
 import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 
 import { NatTableSurface } from './table-surface';
 
@@ -23,10 +23,10 @@ const rows: Row[] = [
 
 @Component({
   selector: 'nat-bound-query-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state" (queryChange)="queryChanges.push($event)">
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Bound table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Bound table" />
     </nat-table-surface>
   `
 })
@@ -36,15 +36,15 @@ class BoundQueryHost {
   public readonly query = signal<Partial<NatTableQueryState>>({ sorting: [{ id: 'name', desc: true }] });
   public readonly state = signal<Partial<NatTableViewState>>({});
   public readonly queryChanges: Partial<NatTableQueryState>[] = [];
-  public readonly grid = viewChild.required(NatTable);
+  public readonly grid = viewChild.required(NatGrid);
 }
 
 @Component({
   selector: 'nat-one-way-query-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" [query]="query" (sortingChange)="proposals.push($event)">
-      <nat-table [columns]="columns" [data]="rows" accessibleName="One-way table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="One-way table" />
     </nat-table-surface>
   `
 })
@@ -53,15 +53,15 @@ class OneWayQueryHost {
   protected readonly columns = columns;
   public readonly query: Partial<NatTableQueryState> = { sorting: [{ id: 'name', desc: true }] };
   public readonly proposals: unknown[] = [];
-  public readonly grid = viewChild.required(NatTable);
+  public readonly grid = viewChild.required(NatGrid);
 }
 
 @Component({
   selector: 'nat-bound-selection-host',
-  imports: [NatList, NatTable, NatTableSurface],
+  imports: [NatList, NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" [(state)]="state">
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Multi table" selectionMode="multiple" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Multi table" selectionMode="multiple" />
       <nat-list [columns]="columns" [data]="rows" accessibleName="Single list" selectionMode="single" />
     </nat-table-surface>
   `

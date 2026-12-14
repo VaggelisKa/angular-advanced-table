@@ -29,7 +29,7 @@ const baseSnapshot = (overrides: Partial<TableAccessibilitySnapshot> = {}): Tabl
   ...overrides
 });
 
-describe('FEATURE: NatTable announcement utilities', () => {
+describe('FEATURE: NatGrid announcement utilities', () => {
   describe('GIVEN: describeDataStatusChange', () => {
     describe('WHEN: the data status is loading', () => {
       it('THEN: it returns the loading-state text', () => {

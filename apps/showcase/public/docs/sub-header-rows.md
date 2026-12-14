@@ -1,4 +1,4 @@
-Sub-header rows group rows under a visible header row driven by one column: pass a leaf column id through `subHeaderColumn`, and the renderer keeps the groups contiguous by always sorting by that column first. The grouping engine lives in the shared table state, so `<nat-table>` and `<nat-list>` behave identically.
+Sub-header rows group rows under a visible header row driven by one column: pass a leaf column id through `subHeaderColumn`, and the renderer keeps the groups contiguous by always sorting by that column first. The grouping engine lives in the shared table state, so `<nat-grid>` and `<nat-list>` behave identically.
 
 ## When to use sub-headers
 
@@ -7,7 +7,7 @@ Use sub-headers when one column is really a section, not a value the user compar
 ## Composition
 
 ```html
-<nat-table [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status" />
+<nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status" />
 ```
 
 `subHeaderColumn` accepts a leaf column id. When it is unset, or does not match any leaf column, the feature is fully inert. There is no forced sort, no group rows, and a dev-mode warning for unknown ids.
@@ -23,7 +23,7 @@ The same inputs exist on the list renderer:
 `enableSubHeaders` (default `true`) is a renderer-level gate. Set it to `false` to ignore the sub-header config on that renderer only. Use that when the same bound inputs drive a table and a list and only one of them should group.
 
 ```html
-<nat-table [columns]="columns" [data]="rows" [enableSubHeaders]="false" accessibleName="Orders" subHeaderColumn="status" />
+<nat-grid [columns]="columns" [data]="rows" [enableSubHeaders]="false" accessibleName="Orders" subHeaderColumn="status" />
 ```
 
 A disabled renderer is fully inert: no forced sort, no group rows, and no dev-mode warnings about the ignored config.
@@ -45,7 +45,7 @@ With manual sorting (`[mode]="{ sorting: 'manual' }"` on the surface), the serve
 `subHeaderOrder` replaces the ascending group order with an explicit value order:
 
 ```html
-<nat-table
+<nat-grid
   [columns]="columns"
   [data]="rows"
   [subHeaderOrder]="['Ready', 'Review', 'Queued']"
@@ -60,12 +60,12 @@ Values missing from the array sort after every listed value, in natural ascendin
 By default the sub-header renders the group value as text (an empty value renders an empty row). Project `ng-template[natTableSubHeader]` to take over:
 
 ```html
-<nat-table [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status">
+<nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" subHeaderColumn="status">
   <ng-template let-count="rowCountValue" let-value natTableSubHeader>
     <strong>{{ value }}</strong>
     <span class="muted">{{ count }} orders</span>
   </ng-template>
-</nat-table>
+</nat-grid>
 ```
 
 The template context carries `value` (also `$implicit`), `rowCountValue` for the group's total size across the sorted and filtered dataset ignoring pagination, the group's first `row`, and the `table` instance.
@@ -74,7 +74,7 @@ The template context carries `value` (also `$implicit`), `rowCountValue` for the
 
 - When a group spans a page boundary, the next page repeats the group's sub-header above its first row, and `rowCountValue` still reports the whole group.
 - In the table, the default sub-header (`subHeaderLayout="colspan"`) is a full-width row whose content is sticky to the leading edge, so the label stays visible while pinned columns and horizontal scrolling move the grid under it.
-- Set `subHeaderLayout="cells"` on `<nat-table>` or `<nat-table-static>` to render one cell per visible column instead, so pinned zones run unbroken through the group row. `NatList` always renders a single group heading.
+- Set `subHeaderLayout="cells"` on `<nat-grid>` or `<nat-table>` to render one cell per visible column instead, so pinned zones run unbroken through the group row. `NatList` always renders a single group heading.
 
 ## Accessibility
 

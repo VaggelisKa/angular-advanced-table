@@ -25,7 +25,7 @@ const remoteDiagnosticsContext = {
   hasSubHeaders: false
 };
 
-describe('FEATURE: NatTable virtualization options and ranges', () => {
+describe('FEATURE: NatGrid virtualization options and ranges', () => {
   describe('GIVEN: fixed-row virtualization options', () => {
     describe('WHEN: options contain invalid runtime values', () => {
       it('THEN: it normalizes them to safe fixed-row defaults', () => {

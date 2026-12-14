@@ -167,7 +167,7 @@ describe('FEATURE: NatList accessibility wiring', () => {
 
         expect(accessibleNameWarnings).toHaveLength(1);
         expect(accessibleNameWarnings[0]).toContain('<nat-list>');
-        expect(accessibleNameWarnings[0]).not.toContain('<nat-table>');
+        expect(accessibleNameWarnings[0]).not.toContain('<nat-grid>');
         expect(accessibleNameWarnings[0]).not.toContain('caption');
       });
     });

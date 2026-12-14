@@ -39,7 +39,7 @@ import {
   getInternalTable
 } from '../test-helpers/table-hosts.helper';
 import type { RecreateHostOptions } from '../test-helpers/table-hosts.helper';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 const requireStyleRule = (rules: readonly CSSStyleRule[], selector: string): CSSStyleRule => {
   const rule = rules.find((candidate) => candidate.selectorText.includes(selector));
@@ -51,7 +51,7 @@ const requireStyleRule = (rules: readonly CSSStyleRule[], selector: string): CSS
   return rule;
 };
 
-describe('FEATURE: NatTable', () => {
+describe('FEATURE: NatGrid', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -93,10 +93,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it visually hides primitive header labels while keeping accessible text', async () => {
         @Component({
           selector: 'test-hidden-header-label-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })
@@ -134,10 +134,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it renders hidden header labels for non-primitive headers', async () => {
         @Component({
           selector: 'test-non-primitive-hidden-header-label-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })
@@ -592,7 +592,7 @@ describe('FEATURE: NatTable', () => {
         // when:
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // when:
         table.patchState({
@@ -622,7 +622,7 @@ describe('FEATURE: NatTable', () => {
         await recreateHost({ enablePagination: true });
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         host.sortingEvents.length = 0;
         host.paginationEvents.length = 0;
@@ -670,7 +670,7 @@ describe('FEATURE: NatTable', () => {
         await recreateHost({ enablePagination: true });
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // when:
         table.patchState({
@@ -721,7 +721,7 @@ describe('FEATURE: NatTable', () => {
         // when:
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // when:
         table.patchState({
@@ -745,7 +745,7 @@ describe('FEATURE: NatTable', () => {
         // when:
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // then:
         expect(table.table.getCoreRowModel().rows.map((row) => row.id)).toStrictEqual([
@@ -768,7 +768,7 @@ describe('FEATURE: NatTable', () => {
         });
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // then:
         expect(table.table.getCoreRowModel().rows.map((row) => row.id)).toStrictEqual([
@@ -793,7 +793,7 @@ describe('FEATURE: NatTable', () => {
         });
         fixture.detectChanges();
 
-        const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // then:
         expect(query(fixture, 'thead')?.textContent).not.toContain('Region');
@@ -840,7 +840,7 @@ describe('FEATURE: NatTable', () => {
         const summary = queryRequired<HTMLElement>(fixture, describedBy.first);
         const instructions = queryRequired<HTMLElement>(fixture, describedBy.last);
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
-        const tableComponent = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const tableComponent = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
         // then:
         expect(summary.textContent.trim()).toBe('Oversigt 2/6/4/1/3');
@@ -899,7 +899,7 @@ describe('FEATURE: NatTable', () => {
         let emptyState = queryRequired<HTMLElement>(providerFixture, '.empty-state');
         let instructions = queryRequired<HTMLElement>(providerFixture, 'p[id$="-instructions"]');
         const tableElement = queryRequired<HTMLTableElement>(providerFixture, 'table');
-        const tableComponent = providerFixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+        const tableComponent = providerFixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
         const tableController = tableComponent.table;
         const tableElementId = tableElement.id;
         const tableService = providerFixture.debugElement.query(By.directive(TestTableSurface)).injector.get(NatTableService);
@@ -948,7 +948,7 @@ describe('FEATURE: NatTable', () => {
         providerFixture.detectChanges();
 
         // then: the existing table, controller state, DOM, and focus remain in place without a new announcement
-        expect(providerFixture.debugElement.query(By.directive(NatTable)).componentInstance).toBe(tableComponent);
+        expect(providerFixture.debugElement.query(By.directive(NatGrid)).componentInstance).toBe(tableComponent);
         expect(tableComponent.table).toBe(tableController);
         expect(tableService.controller()).toBe(surfaceController);
         expect(tableController.atoms.sorting.get()).toStrictEqual([{ id: 'name', desc: false }]);
@@ -1032,7 +1032,7 @@ describe('FEATURE: NatTable', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        const a11yService = fixture.debugElement.query(By.directive(NatTable)).injector.get(NatTableA11yService);
+        const a11yService = fixture.debugElement.query(By.directive(NatGrid)).injector.get(NatTableA11yService);
         const liveRegion = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]');
 
         // when: the first announcement lands, as an event handler would make it
@@ -1065,7 +1065,7 @@ describe('FEATURE: NatTable', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        const a11yService = fixture.debugElement.query(By.directive(NatTable)).injector.get(NatTableA11yService);
+        const a11yService = fixture.debugElement.query(By.directive(NatGrid)).injector.get(NatTableA11yService);
         const liveRegion = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]');
         const message = 'Name column width 120 pixels (minimum).';
 
@@ -1618,10 +1618,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it does not emit rowActivate when activation originates from an interactive cell descendant', async () => {
         @Component({
           selector: 'test-interactive-cell-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
             </nat-table-surface>
           `
         })
@@ -1673,10 +1673,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it does not emit rowActivate for clicks or Enter beside the cell control, while other cells still activate', async () => {
         @Component({
           selector: 'test-row-activation-opt-out-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" (rowActivate)="onRowActivate($event)" />
             </nat-table-surface>
           `
         })

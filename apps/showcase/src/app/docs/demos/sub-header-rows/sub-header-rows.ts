@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 
 import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
-import { NatList, NatTable, NatTableSubHeaderTemplate } from 'ng-advanced-table';
+import { NatGrid, NatList, NatTableSubHeaderTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import type { DemoToggleOption } from '../../../ui';
@@ -30,7 +30,7 @@ const SUB_HEADER_LAYOUT_OPTIONS: readonly DemoToggleOption<'colspan' | 'cells'>[
  */
 @Component({
   selector: 'app-sub-header-rows',
-  imports: [NatList, NatTable, NatTableSubHeaderTemplate, NatTableSurface, DemoToggleGroup],
+  imports: [NatList, NatGrid, NatTableSubHeaderTemplate, NatTableSurface, DemoToggleGroup],
   templateUrl: './sub-header-rows.html',
   styleUrl: './sub-header-rows.css'
 })

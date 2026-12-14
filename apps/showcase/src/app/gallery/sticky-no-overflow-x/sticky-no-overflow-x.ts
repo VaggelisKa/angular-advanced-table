@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable, flexRenderComponent } from 'ng-advanced-table';
+import { NatGrid, flexRenderComponent } from 'ng-advanced-table';
 import type { ColumnDef, NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
@@ -64,7 +64,7 @@ const mockOrderRows = generateMockOrderRows(50);
 
 @Component({
   selector: 'app-sticky-no-overflow-x',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   templateUrl: './sticky-no-overflow-x.html',
   styleUrl: './sticky-no-overflow-x.css'
 })

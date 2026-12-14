@@ -5,7 +5,7 @@ import { afterEach, vi } from 'vitest';
 
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 import type { ColumnDef } from '../common/table-features.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { prepareButtonsInBodyCells, waitForControlPrepared, waitForMutation } from '../test-helpers/cell-control-dom.helper';
 import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
@@ -16,11 +16,11 @@ import { natTableCellControlPreparation } from './utils/cell-control-preparation
 
 @Component({
   selector: 'test-table-cell-render-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <span>{{ unrelatedRenderTrigger() }}</span>
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Cell control performance table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Cell control performance table" />
     </nat-table-surface>
   `
 })
@@ -43,11 +43,11 @@ class TableCellRenderHost {
 
 @Component({
   selector: 'test-table-cell-rich-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <span>{{ unrelatedRenderTrigger() }}</span>
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Rich cell control performance table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Rich cell control performance table" />
     </nat-table-surface>
   `
 })
@@ -71,10 +71,10 @@ class TableCellRichHost {
 
 @Component({
   selector: 'test-table-cell-render-callback-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Render callback table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Render callback table" />
     </nat-table-surface>
   `
 })
@@ -103,7 +103,7 @@ class TableCellRenderCallbackHost {
   }
 }
 
-describe('FEATURE: NatTable cell control preparation', () => {
+describe('FEATURE: NatGrid cell control preparation', () => {
   afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {

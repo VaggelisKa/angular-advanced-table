@@ -2,7 +2,7 @@ import { Component, DestroyRef, Directive, inject, signal } from '@angular/core'
 
 import { vi } from 'vitest';
 
-import { NatTable, NatTableRowRenderStrategyRegistry } from 'ng-advanced-table';
+import { NatGrid, NatTableRowRenderStrategyRegistry } from 'ng-advanced-table';
 import type { NatTableRowRenderStrategy } from 'ng-advanced-table';
 
 import { NatToolbarItem } from '../../../ui/toolbar-item/toolbar-item.directive';
@@ -11,7 +11,7 @@ import { NatTableToolbar } from '../../table-toolbar/table-toolbar';
 import { NatTableExport } from '../table-export.directive';
 import { EXPORT_COLUMNS, EXPORT_ROWS } from './table-export-setup.helper';
 
-@Directive({ selector: 'nat-table[remoteWindowStrategy]' })
+@Directive({ selector: 'nat-grid[remoteWindowStrategy]' })
 export class RemoteWindowStrategy {
   public constructor() {
     const registry = inject(NatTableRowRenderStrategyRegistry);
@@ -29,7 +29,7 @@ export class RemoteWindowStrategy {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem, RemoteWindowStrategy],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem, RemoteWindowStrategy],
   selector: 'nat-export-remote-window-host',
   host: { 'data-export-spec-host': 'remote-window' },
   template: `
@@ -38,7 +38,7 @@ export class RemoteWindowStrategy {
         <button [exportHandler]="exportHandler" data-testid="export-button" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" remoteWindowStrategy />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" remoteWindowStrategy />
     </nat-table-surface>
   `
 })

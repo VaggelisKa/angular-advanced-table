@@ -69,7 +69,7 @@ describe('FEATURE: List renderer docs demo', () => {
         const firstRowHeader = host(fixture).querySelector('tbody tr th, tbody tr td');
 
         // The table branch is as bare as the list branch — no card chrome on either.
-        expect(host(fixture).querySelector('nat-table')).not.toBeNull();
+        expect(host(fixture).querySelector('nat-grid')).not.toBeNull();
         expect(host(fixture).querySelector('.card')).toBeNull();
         expect(firstRowHeader?.textContent.trim()).toBe('ORD-203');
       });

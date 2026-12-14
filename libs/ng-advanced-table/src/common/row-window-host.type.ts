@@ -14,7 +14,7 @@ import type { NatTableBodyState } from './table-status.type';
  * This exists so `ng-advanced-table/virtualization` can drive the table without
  * core exporting `NatTableState` itself — that class is the internal per-table
  * hub and is deliberately not a public commitment. `NatTableState` structurally
- * satisfies this contract and `NatTable` aliases the token to it.
+ * satisfies this contract and `NatGrid` aliases the token to it.
  */
 export type NatTableRowWindowHost<TData extends RowData = RowData> = {
   /** Rows in the final sorted/filtered/paginated model — the complete logical set. */
@@ -56,5 +56,5 @@ export type NatTableRowWindowHost<TData extends RowData = RowData> = {
   readonly visibleColumns: Signal<readonly Column<TData, unknown>[]>;
 };
 
-/** Resolves the row-window host for the enclosing table. Provided by `NatTable`. */
+/** Resolves the row-window host for the enclosing table. Provided by `NatGrid`. */
 export const NAT_TABLE_ROW_WINDOW_HOST = new InjectionToken<NatTableRowWindowHost>('NAT_TABLE_ROW_WINDOW_HOST');

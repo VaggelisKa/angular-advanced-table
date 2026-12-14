@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import { DemoAside, DemoLayout, DemoSection, DemoSwitch } from '../../../ui';
@@ -8,7 +8,7 @@ import { buildDemoItems, demoItemColumns } from '../demo-data';
 
 @Component({
   selector: 'app-sticky-header',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoSwitch],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoSwitch],
   templateUrl: './sticky-header.html',
   styleUrl: './sticky-header.css'
 })

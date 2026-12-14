@@ -3,7 +3,7 @@ import { Component, DestroyRef, inject, provideZonelessChangeDetection, signal }
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable, NatTableRowPlaceholderTemplate, NatTableService } from 'ng-advanced-table';
+import { NatGrid, NatTableRowPlaceholderTemplate, NatTableService } from 'ng-advanced-table';
 
 import type { NatTableVirtualRangeChange } from '../common/table-virtualization.type';
 import { buildRowWindow, buildRows, columns } from '../test-helpers/table-data.helper';
@@ -19,15 +19,15 @@ const stableRowId = (row: Row): string => row.id;
 
 @Component({
   selector: 'test-remote-virtual-table-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows()"
       [getRowId]="rowId"
@@ -49,15 +49,15 @@ class RemoteVirtualTableHost {
 
 @Component({
   selector: 'test-remote-placeholder-template-host',
-  imports: [NatTable, NatTableRowPlaceholderTemplate, NatTableVirtualize],
+  imports: [NatGrid, NatTableRowPlaceholderTemplate, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows()"
       [getRowId]="rowId"
@@ -67,7 +67,7 @@ class RemoteVirtualTableHost {
       <ng-template let-column="column" let-logicalIndex natTableRowPlaceholder>
         <span class="test-skeleton">{{ logicalIndex }}:{{ column.id }}</span>
       </ng-template>
-    </nat-table>
+    </nat-grid>
   `
 })
 class RemotePlaceholderTemplateHost {
@@ -79,15 +79,15 @@ class RemotePlaceholderTemplateHost {
 
 @Component({
   selector: 'test-remote-client-modes-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table
+    <nat-grid
       [columns]="columns"
       [data]="rows"
       [getRowId]="rowId"
@@ -185,7 +185,7 @@ const scrollRegion = async (fixture: ComponentFixture<unknown>, region: HTMLElem
   await fixture.whenStable();
 };
 
-describe('FEATURE: remote windowing for NatTable row virtualization', () => {
+describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
   beforeEach(async () => {
     geometry.regionClientHeight = 200;
     geometry.regionScrollHeight = 4_000_400;
@@ -363,13 +363,13 @@ describe('FEATURE: remote windowing for NatTable row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const table = queryRequired(fixture, 'nat-table');
+        const table = queryRequired(fixture, 'nat-grid');
 
         void table;
 
         await scrollRegion(fixture, region, 5000 * ROW_HEIGHT);
 
-        const natTable = fixture.debugElement.children[0].componentInstance as NatTable<Row>;
+        const natTable = fixture.debugElement.children[0].componentInstance as NatGrid<Row>;
 
         natTable.table.setColumnFilters([{ id: 'status', value: ['Healthy', 'Pending', 'Alert'] }]);
         await fixture.whenStable();

@@ -2,7 +2,7 @@
   <app-demo-code [css]="exampleCss" [markup]="exampleMarkup" [typescript]="exampleTs">
     <nat-table-surface [enableSorting]="true" [(query)]="query">
       @if (isTableViewport()) {
-        <nat-table
+        <nat-grid
           [columns]="columns"
           [data]="rows"
           [getRowId]="getRowId"

@@ -45,8 +45,8 @@ const buildUiImports = (flags: TableBuilderFlags): string[] => {
 
 const buildSourceHeader = (uiImports: string[], extraImports: string, flags: TableBuilderFlags): string => {
   const coreValues = flags.withDataStates
-    ? 'NatTable, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate'
-    : 'NatTable';
+    ? 'NatGrid, NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate'
+    : 'NatGrid';
   const coreTypes = [
     'CellContext',
     'ColumnDef',
@@ -79,7 +79,7 @@ type DemoItem = {
 @Component({
   selector: 'app-custom-table',
   imports: [
-    NatTable,
+    NatGrid,
     NatTableSurface,${extraImports}${stateImports}
   ],${providersLine}
   templateUrl: './custom-table.html',

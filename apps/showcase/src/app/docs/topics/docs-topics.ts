@@ -42,7 +42,7 @@ const sortingSnippets = [
     'html',
     `
 <nat-table-surface [enableSorting]="true" [enablePinning]="true" [(query)]="query">
-  <nat-table [columns]="columns" [data]="data" accessibleName="Sorting demo table" />
+  <nat-grid [columns]="columns" [data]="data" accessibleName="Sorting demo table" />
 </nat-table-surface>
 
 <button type="button" (click)="sortBy('value', 'asc')">Sort by Value</button>
@@ -79,7 +79,7 @@ const columnLayoutSnippets = [
     'html',
     `
 <nat-table-surface [enableSorting]="true" [enablePinning]="true" [enableReordering]="true" [enableColumnResizing]="true" [stickyHeader]="true" [(state)]="view">
-  <nat-table [columns]="columns" [data]="data" accessibleName="Column layout demo table" />
+  <nat-grid [columns]="columns" [data]="data" accessibleName="Column layout demo table" />
 </nat-table-surface>
 `
   ),
@@ -117,7 +117,7 @@ const paginationSnippets = [
     `
 <nat-table-surface [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [columns]="columns" [data]="rows()" accessibleName="Paginated table" />
+  <nat-grid [columns]="columns" [data]="rows()" accessibleName="Paginated table" />
 </nat-table-surface>
 `
   ),
@@ -140,7 +140,7 @@ const virtualizationSnippets = [
     'html',
     `
 <nat-table-surface class="virtual-orders" [enablePinning]="true" [enableSorting]="true">
-  <nat-table
+  <nat-grid
     [columns]="columns"
     [data]="rows"
     [natTableVirtualize]="{ rowHeight: 44 }"
@@ -156,7 +156,7 @@ const virtualizationSnippets = [
     `
 import { Component } from '@angular/core';
 
-import { NatTable, type ColumnDef } from 'ng-advanced-table';
+import { NatGrid, type ColumnDef } from 'ng-advanced-table';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -173,7 +173,7 @@ const generateOrders = (count: number): Order[] =>
 
 @Component({
   selector: 'app-orders-table',
-  imports: [NatTable, NatTableSurface, NatTableVirtualize],
+  imports: [NatGrid, NatTableSurface, NatTableVirtualize],
   templateUrl: './orders-table.html'
 })
 export class OrdersTable {
@@ -205,7 +205,7 @@ const virtualizationRemoteWindowSnippets = [
     'html',
     `
 <nat-table-surface mode="manual">
-  <nat-table
+  <nat-grid
     [columns]="columns"
     [data]="loadedWindow()"
     [getRowId]="getRowId"
@@ -217,7 +217,7 @@ const virtualizationRemoteWindowSnippets = [
     <ng-template natTableRowPlaceholder>
       <span class="skeleton" aria-hidden="true"></span>
     </ng-template>
-  </nat-table>
+  </nat-grid>
 </nat-table-surface>
 `
   ),
@@ -228,7 +228,7 @@ const virtualizationRemoteWindowSnippets = [
     `
 import { Component, signal } from '@angular/core';
 
-import { NatTable, NatTableRowPlaceholderTemplate } from 'ng-advanced-table';
+import { NatGrid, NatTableRowPlaceholderTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize, type NatTableVirtualRangeChange } from 'ng-advanced-table/virtualization';
 
@@ -236,7 +236,7 @@ const WINDOW_SIZE = 200;
 
 @Component({
   selector: 'app-orders-table',
-  imports: [NatTable, NatTableRowPlaceholderTemplate, NatTableSurface, NatTableVirtualize],
+  imports: [NatGrid, NatTableRowPlaceholderTemplate, NatTableSurface, NatTableVirtualize],
   templateUrl: './orders-table.html'
 })
 export class OrdersTable {
@@ -273,7 +273,7 @@ const virtualizationFetchSnippets = [
     'HTML',
     'html',
     `
-<nat-table
+<nat-grid
   [columns]="columns"
   [data]="rows()"
   [getRowId]="getRowId"
@@ -289,7 +289,7 @@ const virtualizationFetchSnippets = [
     `
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableVirtualize, type NatTableVirtualRangeChange } from 'ng-advanced-table/virtualization';
 
 const PAGE_SIZE = 100;
@@ -298,7 +298,7 @@ const LOOKAHEAD = 25;
 
 @Component({
   selector: 'app-orders-table',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   templateUrl: './orders-table.html'
 })
 export class OrdersTable {
@@ -338,7 +338,7 @@ const filteringSnippets = [
     `
 <nat-table-surface [enableSorting]="true" [enablePinning]="true" [(query)]="query">
   <app-table-search label="Search rows" placeholder="Type to filter" />
-  <nat-table [columns]="columns" [data]="rows" accessibleName="Searchable table" />
+  <nat-grid [columns]="columns" [data]="rows" accessibleName="Searchable table" />
 </nat-table-surface>
 `
   ),
@@ -370,7 +370,7 @@ const selectionSnippets = [
     <button type="button" natToolbarItem [disabled]="selectedRows().length === 0">Delete selected</button>
   </nat-table-toolbar>
 
-  <nat-table
+  <nat-grid
     [columns]="columns"
     [data]="rows()"
     [enableRowSelection]="true"
@@ -430,7 +430,7 @@ const keyboardSnippets = [
     'html',
     `
 <nat-table-surface [keybindings]="keybindings">
-  <nat-table [columns]="columns" [data]="rows" accessibleName="Keyboard demo table" />
+  <nat-grid [columns]="columns" [data]="rows" accessibleName="Keyboard demo table" />
 </nat-table-surface>
 
 <button type="button" natHotkeyA11y="rowActivate">Acknowledge row</button>
@@ -456,13 +456,13 @@ const statesSnippets = [
     'HTML',
     'html',
     `
-<nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
+<nat-grid [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
   <ng-template natTableLoading>Loading positions</ng-template>
   <ng-template natTableEmpty let-filtered>
     {{ filtered ? 'No rows match the active filters.' : 'There are no positions.' }}
   </ng-template>
   <ng-template natTableError let-error>Positions could not be loaded</ng-template>
-</nat-table>
+</nat-grid>
 `
   ),
   snippet(
@@ -489,7 +489,7 @@ const listRendererSnippets = [
   </nat-table-surface>
 } @else {
   <nat-table-surface [(query)]="query">
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
   </nat-table-surface>
 }
 `
@@ -540,14 +540,14 @@ const cellTemplatesSnippets = [
     'html',
     `
 <nat-table-surface>
-  <nat-table [columns]="columns" [data]="rows()" accessibleName="Resources">
+  <nat-grid [columns]="columns" [data]="rows()" accessibleName="Resources">
     <ng-template [natTableCellOf]="columns" let-row="row" let-status natTableCell="status">
       <span class="status-badge">{{ status }}</span>
       <button type="button" (click)="toggle(row.original)">
         {{ status === 'Active' ? 'Pause' : 'Activate' }}
       </button>
     </ng-template>
-  </nat-table>
+  </nat-grid>
 </nat-table-surface>
 `
   ),
@@ -556,7 +556,7 @@ const cellTemplatesSnippets = [
     'TS',
     'typescript',
     `
-import { NatTable, NatTableCellTemplate, type ColumnDef } from 'ng-advanced-table';
+import { NatGrid, NatTableCellTemplate, type ColumnDef } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 // The column definition keeps the data concerns; the template owns the markup.
@@ -583,7 +583,7 @@ const subHeaderRowsSnippets = [
     'html',
     `
 <nat-table-surface [(query)]="query">
-  <nat-table
+  <nat-grid
     [columns]="columns"
     [data]="rows"
     [subHeaderOrder]="useStatusOrder() ? statusOrder : undefined"
@@ -593,7 +593,7 @@ const subHeaderRowsSnippets = [
       <span class="sub-header-demo-label">{{ value }}</span>
       <span class="sub-header-demo-count">{{ count }} orders</span>
     </ng-template>
-  </nat-table>
+  </nat-grid>
 </nat-table-surface>
 `
   ),
@@ -627,7 +627,7 @@ protected cycleSortByTotal(): void {
     'CSS',
     'css',
     `
-nat-table,
+nat-grid,
 nat-list {
   --nat-table-sub-header-background: color-mix(in srgb, currentcolor 6%, transparent);
   --nat-table-font-weight-sub-header: 600;
@@ -887,7 +887,7 @@ const themingSnippets = [
     'html',
     `
 <nat-table-surface [enableSorting]="true" [initialState]="initialState" class="ledger-surface">
-  <nat-table [columns]="columns" [data]="rows" accessibleName="Themed orders table" />
+  <nat-grid [columns]="columns" [data]="rows" accessibleName="Themed orders table" />
   <nat-table-scroll-control />
 </nat-table-surface>
 
@@ -901,7 +901,7 @@ const themingSnippets = [
     'TS',
     'typescript',
     `
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatList, NatGrid } from 'ng-advanced-table';
 import { NatTableScrollControl, NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 readonly rows = generateMockOrderRows(5);
@@ -1108,7 +1108,7 @@ const responsiveSnippets = [
     'html',
     `
 <nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(query)]="query">
-  <nat-table [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
+  <nat-grid [columns]="columns()" [data]="data" accessibleName="Responsive capabilities demo table" />
 </nat-table-surface>
 
 <button type="button" (click)="sortByValue()">Sort by Value</button>

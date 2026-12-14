@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatList } from '../list/list';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 type Row = {
   readonly id: string;
@@ -20,11 +20,11 @@ const columns: ColumnDef<Row, unknown>[] = [idColumn, nameColumn, statusColumn];
 
 @Component({
   selector: 'nat-service-swap-host',
-  imports: [NatList, NatTable],
+  imports: [NatList, NatGrid],
   providers: [NatTableService],
   template: `
     @if (isTable()) {
-      <nat-table [columns]="columns()" [data]="rows" accessibleName="Swap table" />
+      <nat-grid [columns]="columns()" [data]="rows" accessibleName="Swap table" />
     } @else {
       <nat-list [columns]="columns()" [data]="rows" accessibleName="Swap list" />
     }
@@ -39,7 +39,7 @@ class ServiceSwapHost {
   public readonly columns = signal(columns);
   public readonly service = inject(NatTableService);
   public readonly isTable = signal(true);
-  public readonly grid = viewChild(NatTable);
+  public readonly grid = viewChild(NatGrid);
   public readonly list = viewChild(NatList);
 
   public constructor() {
@@ -49,10 +49,10 @@ class ServiceSwapHost {
 
 @Component({
   selector: 'nat-shared-selection-host',
-  imports: [NatList, NatTable],
+  imports: [NatList, NatGrid],
   providers: [NatTableService],
   template: `
-    <nat-table [columns]="columns" [data]="rows" accessibleName="Multi table" selectionMode="multiple" />
+    <nat-grid [columns]="columns" [data]="rows" accessibleName="Multi table" selectionMode="multiple" />
     <nat-list [columns]="columns" [data]="rows" accessibleName="Single list" selectionMode="single" />
   `
 })
@@ -64,7 +64,7 @@ class SharedSelectionHost {
 
   protected readonly columns = columns;
   public readonly service = inject(NatTableService);
-  public readonly grid = viewChild.required(NatTable);
+  public readonly grid = viewChild.required(NatGrid);
   public readonly list = viewChild.required(NatList);
 
   public constructor() {
@@ -77,7 +77,7 @@ describe('FEATURE: renderer swap under a host-provided NatTableService', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
   });
 
-  describe('GIVEN: a host without a state binding that swaps nat-table for nat-list', () => {
+  describe('GIVEN: a host without a state binding that swaps nat-grid for nat-list', () => {
     describe('WHEN: the user sorts, then the renderer swaps to list and back to table', () => {
       it('THEN: it keeps the service-owned sorting instead of re-seeding from initialState', async () => {
         const fixture = TestBed.createComponent(ServiceSwapHost);

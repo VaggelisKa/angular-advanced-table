@@ -46,7 +46,7 @@ const NAT_TABLE_REPEAT_ANNOUNCEMENT_DELAY_MS = 100;
  * adds the list-renderer set, and a non-grid renderer selects its announcement
  * copy through `setRenderer`.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatTable (providers: [NatTableA11yService]), not root.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatGrid (providers: [NatTableA11yService]), not root.
 @Injectable()
 export class NatTableA11yService<TData extends RowData = RowData> {
   private readonly natTableService = inject<NatTableService<TData>>(NatTableService);

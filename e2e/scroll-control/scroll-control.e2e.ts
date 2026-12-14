@@ -18,7 +18,7 @@ const readGeometry = async (button: Locator): Promise<ButtonGeometry> =>
   });
 
 const scrollLeftOf = async (page: Page): Promise<number> =>
-  page.locator('nat-table .table-region').evaluate((element) => element.scrollLeft);
+  page.locator('nat-grid .table-region').evaluate((element) => element.scrollLeft);
 
 test.describe('FEATURE: Scroll control pointer target', () => {
   test.beforeEach(async ({ page }) => {

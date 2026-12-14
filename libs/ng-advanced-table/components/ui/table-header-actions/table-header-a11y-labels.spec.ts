@@ -12,7 +12,7 @@ import {
 import { CustomAccessibilityLabelsHost } from '../../test-helpers/table-label-hosts.helper';
 import { ProviderAccessibilityLabelsHost } from '../../test-helpers/table-provider-host.helper';
 
-describe('FEATURE: NatTable UI', () => {
+describe('FEATURE: NatGrid UI', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CustomAccessibilityLabelsHost, ProviderAccessibilityLabelsHost],

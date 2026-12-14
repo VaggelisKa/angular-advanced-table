@@ -68,7 +68,7 @@ const fireFocusIn = (listenElement: HTMLElement, dispatchTarget: HTMLElement, re
   return handled;
 };
 
-describe('FEATURE: NatTable cell-interaction keyboard model', () => {
+describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
   afterEach(() => {
     document.body.innerHTML = '';
   });

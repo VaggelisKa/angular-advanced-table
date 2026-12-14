@@ -11,18 +11,18 @@ Create one `NatTableRenderMetricsStore`, enable row render events on the table, 
 ```ts
 import { Component, viewChild } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatRenderMetricsPanel, NatTableRenderMetricsStore, type NatTableRenderMetricsEvent } from 'ng-advanced-table/render-metrics';
 
 @Component({
   selector: 'app-positions-table',
-  imports: [NatTable, NatTableSurface, NatRenderMetricsPanel],
+  imports: [NatGrid, NatTableSurface, NatRenderMetricsPanel],
   template: `
     <nat-table-surface>
       <nat-render-metrics-panel [controller]="metricsTable()" [store]="metricsStore" />
 
-      <nat-table
+      <nat-grid
         #metricsTable
         [data]="rows()"
         [columns]="columns"
@@ -34,7 +34,7 @@ import { NatRenderMetricsPanel, NatTableRenderMetricsStore, type NatTableRenderM
 })
 export class PositionsTable {
   readonly metricsStore = new NatTableRenderMetricsStore();
-  readonly metricsTable = viewChild<NatTable<PositionRow>>('metricsTable');
+  readonly metricsTable = viewChild<NatGrid<PositionRow>>('metricsTable');
   readonly columns = [];
 
   protected onRowRendered(event: NatTableRenderMetricsEvent): void {
@@ -85,7 +85,7 @@ The panel summarizes the latest render cycle. The filter targets the synthetic m
     <nat-render-metrics-panel [controller]="metricsTable()" [store]="metricsStore" />
   </div>
 
-  <nat-table
+  <nat-grid
     #metricsTable
     [data]="rows()"
     [columns]="columns"
@@ -95,7 +95,7 @@ The panel summarizes the latest render cycle. The filter targets the synthetic m
 </nat-table-surface>
 ```
 
-`NatRenderMetricsFilter` patches `columnFilters` for the metrics column and resets pagination to the first page. Pass the `NatTable` instance, or any object matching `NatTableRenderMetricsController`, through `[controller]`.
+`NatRenderMetricsFilter` patches `columnFilters` for the metrics column and resets pagination to the first page. Pass the `NatGrid` instance, or any object matching `NatTableRenderMetricsController`, through `[controller]`.
 
 Keep `NatRenderMetricsFilter` outside `<nat-table-toolbar>` because it renders its own internal chip buttons as a labeled button group. Use `<nat-table-toolbar>` for controls that can register each interactive element with `natToolbarItem` or `NatToolbarGroup`.
 

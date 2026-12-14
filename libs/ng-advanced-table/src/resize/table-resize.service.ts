@@ -11,12 +11,12 @@ import { canResizeColumn } from '../utils/interaction.util';
  * Per-table service that manages column-resize DOM interactions.
  *
  * Owns the resize guide position state, pointer resize-start coordination,
- * and keyboard resize delegation. The `NatTable` component keeps the template
+ * and keyboard resize delegation. The `NatGrid` component keeps the template
  * event bindings and delegates to methods on this service.
  *
  * Provided alongside `NatTableState` in the component's `providers`.
  */
-// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatTable (providers: [...]), not root.
+// eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
 export class NatTableResizeService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);

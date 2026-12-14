@@ -1,7 +1,7 @@
 import type { ElementRef } from '@angular/core';
 import { Component, computed, signal, viewChild } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableViewState, SortingState, VisibilityState } from 'ng-advanced-table';
 import { NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarGroup, NatToolbarItem } from 'ng-advanced-table/components';
 
@@ -31,7 +31,7 @@ const FILTER_PRESETS: readonly FilterPreset[] = [
 @Component({
   selector: 'app-toolbar',
   imports: [
-    NatTable,
+    NatGrid,
     NatTableExport,
     NatTableSurface,
     NatTableToolbar,

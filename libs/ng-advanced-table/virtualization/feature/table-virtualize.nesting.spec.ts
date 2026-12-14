@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection } from '@angular/core';
 import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NatList, NatTable, NatTableService, flexRenderComponent } from 'ng-advanced-table';
+import { NatGrid, NatList, NatTableService, flexRenderComponent } from 'ng-advanced-table';
 import type { ColumnDef } from 'ng-advanced-table';
 
 import { buildRows, columns } from '../test-helpers/table-data.helper';
@@ -15,9 +15,9 @@ const OUTER_ROW_COUNT = 60;
 
 @Component({
   selector: 'test-nested-table',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Nested detail table" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Nested detail table" />`
 })
 class NestedTable {
   protected readonly rows = buildRows(NESTED_ROW_COUNT);
@@ -47,10 +47,10 @@ const nestingColumns = (nested: Type<unknown>): ColumnDef<Row, unknown>[] => [
 
 @Component({
   selector: 'test-nested-table-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   template: `
-    <nat-table [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Outer virtual table" />
+    <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Outer virtual table" />
   `
 })
 class NestedTableHost {
@@ -60,15 +60,15 @@ class NestedTableHost {
 
 @Component({
   selector: 'test-nested-virtual-table',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   styles: `
-    nat-table {
+    nat-grid {
       --nat-table-height: 200px;
     }
   `,
   template: `
-    <nat-table [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Nested virtual table" />
+    <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Nested virtual table" />
   `
 })
 class NestedVirtualTable {
@@ -78,9 +78,9 @@ class NestedVirtualTable {
 
 @Component({
   selector: 'test-outer-plain-table-host',
-  imports: [NatTable],
+  imports: [NatGrid],
   providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Outer plain table" />`
+  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Outer plain table" />`
 })
 class OuterPlainTableHost {
   protected readonly rows = buildRows(OUTER_ROW_COUNT);
@@ -89,10 +89,10 @@ class OuterPlainTableHost {
 
 @Component({
   selector: 'test-nested-list-host',
-  imports: [NatTable, NatTableVirtualize],
+  imports: [NatGrid, NatTableVirtualize],
   providers: [NatTableService],
   template: `
-    <nat-table [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Outer virtual list host" />
+    <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Outer virtual list host" />
   `
 })
 class NestedListHost {
@@ -108,14 +108,14 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
     }).compileComponents();
   });
 
-  describe('GIVEN: a plain nat-table rendered inside a cell of a virtualized table', () => {
+  describe('GIVEN: a plain nat-grid rendered inside a cell of a virtualized table', () => {
     describe('WHEN: the outer table mounts only a window of its own rows', () => {
       it('THEN: it renders every row of the inner table', async () => {
         const fixture = TestBed.createComponent(NestedTableHost);
 
         await fixture.whenStable();
 
-        const outerRows = queryAll(fixture, ':scope > nat-table > .table-region > table > tbody > tr.data-row');
+        const outerRows = queryAll(fixture, ':scope > nat-grid > .table-region > table > tbody > tr.data-row');
         const innerRows = queryAll(fixture, 'test-nested-table tbody tr.data-row');
 
         // The inner table opts into nothing: it must not inherit the outer
@@ -135,7 +135,7 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
         await fixture.whenStable();
 
         const host = fixture.nativeElement as HTMLElement;
-        const outerRegion = queryRequired<HTMLElement>(fixture, ':scope > nat-table > [data-testid="nat-table-region"]');
+        const outerRegion = queryRequired<HTMLElement>(fixture, ':scope > nat-grid > [data-testid="nat-table-region"]');
         const nestedHeader = queryRequired<HTMLElement>(fixture, 'test-nested-table thead [ngGridCell][data-column-id="name"]');
 
         nestedHeader.focus();
@@ -150,7 +150,7 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
     });
   });
 
-  describe('GIVEN: a virtualized nat-table rendered inside a cell of an outer plain table', () => {
+  describe('GIVEN: a virtualized nat-grid rendered inside a cell of an outer plain table', () => {
     describe('WHEN: page navigation starts on the nested table header row', () => {
       it('THEN: it leaves the key to the header row instead of adopting the outer row index', async () => {
         const fixture = TestBed.createComponent(OuterPlainTableHost);
@@ -183,7 +183,7 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
 
         await fixture.whenStable();
 
-        const outerRows = queryAll(fixture, ':scope > nat-table > .table-region > table > tbody > tr.data-row');
+        const outerRows = queryAll(fixture, ':scope > nat-grid > .table-region > table > tbody > tr.data-row');
 
         // NatList provides no strategy registry of its own, so an unscoped
         // lookup would resolve the outer table's and window the list too.

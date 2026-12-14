@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable, NatTableRowPlaceholderTemplate } from 'ng-advanced-table';
+import { NatGrid, NatTableRowPlaceholderTemplate } from 'ng-advanced-table';
 import type { ColumnDef } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
@@ -29,7 +29,7 @@ const fetchWindow = async (offset: number): Promise<MockOrderRow[]> => {
 
 @Component({
   selector: 'app-virtualization-remote-window',
-  imports: [DemoFacts, DemoLayout, DemoSection, NatTable, NatTableRowPlaceholderTemplate, NatTableSurface, NatTableVirtualize],
+  imports: [DemoFacts, DemoLayout, DemoSection, NatGrid, NatTableRowPlaceholderTemplate, NatTableSurface, NatTableVirtualize],
   styles: `
     nat-table-surface {
       --nat-table-height: 24rem;
@@ -46,7 +46,7 @@ const fetchWindow = async (offset: number): Promise<MockOrderRow[]> => {
   template: `
     <app-demo-layout data-testid="virtualization-remote-demo">
       <nat-table-surface [stickyHeader]="true" mode="manual">
-        <nat-table
+        <nat-grid
           [columns]="columns"
           [data]="rows()"
           [getRowId]="rowId"
@@ -60,7 +60,7 @@ const fetchWindow = async (offset: number): Promise<MockOrderRow[]> => {
           <ng-template natTableRowPlaceholder>
             <span aria-hidden="true" class="remote-skeleton"></span>
           </ng-template>
-        </nat-table>
+        </nat-grid>
       </nat-table-surface>
 
       <app-demo-section demoAside heading="Window state">

@@ -31,7 +31,7 @@ const baseSnapshot = (overrides: Partial<TableAccessibilitySnapshot> = {}): Tabl
   ...overrides
 });
 
-describe('FEATURE: NatTable announcement utilities', () => {
+describe('FEATURE: NatGrid announcement utilities', () => {
   describe('GIVEN: describeColumnVisibilityChange', () => {
     describe('WHEN: a visible column is hidden', () => {
       it('THEN: it reports the column as hidden and lowers the visible count', () => {

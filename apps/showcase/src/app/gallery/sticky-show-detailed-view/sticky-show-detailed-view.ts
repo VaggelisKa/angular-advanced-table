@@ -5,7 +5,7 @@ import type { TemplateRef } from '@angular/core';
 import { Component, ViewContainerRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -16,7 +16,7 @@ const mockOrderRows = generateMockOrderRows(5);
 
 @Component({
   selector: 'app-sticky-show-detailed-view',
-  imports: [NatTable, NatTableSurface, NgTemplateOutlet],
+  imports: [NatGrid, NatTableSurface, NgTemplateOutlet],
   providers: [Dialog],
   templateUrl: './sticky-show-detailed-view.html',
   styleUrl: './sticky-show-detailed-view.css'

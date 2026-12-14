@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -9,7 +9,7 @@ import { DEMO_ITEMS, demoItemColumns } from '../demo-data';
 
 @Component({
   selector: 'app-search',
-  imports: [NatTable, NatTableSurface, TableSearch],
+  imports: [NatGrid, NatTableSurface, TableSearch],
   templateUrl: './search.html',
   styles: `
     :host {

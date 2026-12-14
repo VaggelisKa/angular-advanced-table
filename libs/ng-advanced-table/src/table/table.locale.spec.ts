@@ -9,14 +9,14 @@ import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-locale-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface [locale]="locale()">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations" />
     </nat-table-surface>
   `
 })
@@ -26,7 +26,7 @@ class LocaleHost {
   public readonly locale = signal<string | undefined>(undefined);
 }
 
-describe('FEATURE: NatTable locale registration', () => {
+describe('FEATURE: NatGrid locale registration', () => {
   let warnings: string[];
 
   beforeEach(() => {

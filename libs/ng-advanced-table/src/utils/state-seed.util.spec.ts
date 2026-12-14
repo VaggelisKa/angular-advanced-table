@@ -12,7 +12,7 @@ import {
 /** firstPageUpdater is always the function member of the Updater<PaginationState> union; narrow it once for direct calls below. */
 const applyFirstPageUpdater = firstPageUpdater as (pagination: PaginationState) => PaginationState;
 
-describe('FEATURE: NatTable state-seed utilities', () => {
+describe('FEATURE: NatGrid state-seed utilities', () => {
   describe('GIVEN: resolveUpdater', () => {
     describe('WHEN: the updater is undefined', () => {
       it('THEN: it returns the current value unchanged', () => {

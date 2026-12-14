@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableQueryState, NatTableUserState } from 'ng-advanced-table';
 
 import { NatTableColumnVisibility } from '../feature/table-column-visibility/table-column-visibility';
@@ -15,7 +15,7 @@ import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'nat-table-host',
-  imports: [NatTable, NatTableColumnVisibility, NatTablePageSize, NatTablePager, NatTableScrollControl, NatTableSurface],
+  imports: [NatGrid, NatTableColumnVisibility, NatTablePageSize, NatTablePager, NatTableScrollControl, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -30,7 +30,7 @@ import type { Row } from './table-data.helper';
       <nat-table-page-size [pageSizeOptions]="pageSizeOptions" />
       <nat-table-pager />
 
-      <nat-table [columns]="columns" [data]="rows()" [getRowId]="getRowId" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" [getRowId]="getRowId" accessibleName="Operations table" />
 
       <nat-table-scroll-control />
     </nat-table-surface>
@@ -61,10 +61,10 @@ export class TableHost {
 
 @Component({
   selector: 'nat-pagination-toolbar-host',
-  imports: [NatTable, NatTablePagination, NatTableSurface],
+  imports: [NatGrid, NatTablePagination, NatTableSurface],
   template: `
     <nat-table-surface [enablePinning]="true" [enableSorting]="true" [initialState]="initialState">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
       <nat-table-pagination [pageSizeOptions]="pageSizeOptions" />
     </nat-table-surface>
   `
@@ -83,11 +83,11 @@ export class PaginationToolbarHost {
 
 @Component({
   selector: 'nat-pagination-before-table-host',
-  imports: [NatTable, NatTablePagination, NatTableSurface],
+  imports: [NatGrid, NatTablePagination, NatTableSurface],
   template: `
     <nat-table-surface [(query)]="query">
       <nat-table-pagination [pageSizeOptions]="pageSizeOptions()" />
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })

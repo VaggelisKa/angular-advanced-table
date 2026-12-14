@@ -17,11 +17,11 @@ Use custom cells for formatting, links, controls, status indicators, menus, and 
 Prefer a projected `natTableCell` template when the cell markup belongs to one screen and needs the host component's state or methods. Import `NatTableCellTemplate` from `ng-advanced-table`.
 
 ```html
-<nat-table [columns]="columns" [data]="invoices()" accessibleName="Invoices">
+<nat-grid [columns]="columns" [data]="invoices()" accessibleName="Invoices">
   <ng-template natTableCell="status" [natTableCellOf]="columns" let-row="row">
     <app-invoice-status [status]="row.original.status" (retry)="retry(row.original.id)" />
   </ng-template>
-</nat-table>
+</nat-grid>
 ```
 
 - Key the template by column id (`id`, or `accessorKey` when no `id` is set; dots become underscores, `owner.name` → `owner_name`).
@@ -30,7 +30,7 @@ Prefer a projected `natTableCell` template when the cell markup belongs to one s
 - `withNatTableHeaderActions(...)` returns plain `ColumnDef<Row, unknown>[]`, which drops the literal ids. Pass the wrapped array to `[columns]` but bind `[natTableCellOf]` to the unwrapped `natTableColumns(...)` array; it is a typing hint only.
 - Keep accessor, sorting, filtering, export, and `meta` on the column definition; the template only replaces the cell content.
 - The template wins over the column's `cell`.
-- The same directive works in `<nat-table-static>` and `<nat-list>`; declare it inside each renderer. Templates there cannot use `ngGridCellWidget`, which needs the `<nat-table>` grid.
+- The same directive works in `<nat-table>` and `<nat-list>`; declare it inside each renderer. Templates there cannot use `ngGridCellWidget`, which needs the `<nat-grid>` grid.
 - Use `flexRenderComponent(...)` instead when the column definitions are shared across screens.
 
 ## List Item Templates

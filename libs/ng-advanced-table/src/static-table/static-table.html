@@ -95,7 +95,7 @@
                     <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                   </td>
                 } @else {
-                  <!-- `cells` layout mirrors NatTable: one td per visible column so
+                  <!-- `cells` layout mirrors NatGrid: one td per visible column so
                        pinned zones run unbroken through the sub-header row. -->
                   @for (cell of visibleCells; track cell.id; let first = $first) {
                     @let columnState = columnStates[cell.column.id];

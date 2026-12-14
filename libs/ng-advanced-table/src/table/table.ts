@@ -95,8 +95,8 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
  * Header measurement is handled by `NatTableHeaderMeasurementService`.
  */
 @Component({
-  selector: 'nat-table',
-  exportAs: 'natTable',
+  selector: 'nat-grid',
+  exportAs: 'natGrid',
   imports: [
     NgTemplateOutlet,
     Grid,
@@ -127,7 +127,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
   templateUrl: './table.html',
   styleUrl: './table.css'
 })
-export class NatTable<TData extends RowData = RowData> implements NatTableUiController<TData> {
+export class NatGrid<TData extends RowData = RowData> implements NatTableUiController<TData> {
   // ─── Inputs ───
 
   /** Row data rendered by the table. */
@@ -191,7 +191,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   // Optional so a missing provider fails with an actionable message, not a raw NG0201.
   private readonly natTableService = requireNatTableService(
     inject<NatTableService<TData>>(NatTableService, { optional: true }),
-    'nat-table'
+    'nat-grid'
   );
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);

@@ -22,7 +22,7 @@ Enable multi-sort on the surface when users need priority order across multiple 
 
 ```html
 <nat-table-surface [enableSorting]="true" [enableMultiSort]="true" [(query)]="query">
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 

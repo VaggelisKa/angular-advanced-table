@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
 import { NatTableSurface } from '../feature/table-surface/table-surface';
@@ -11,7 +11,7 @@ import type { Row } from './table-data.helper';
 /** Header-actions host with an active sub-header column and multi-sort enabled. */
 @Component({
   selector: 'nat-sub-header-actions-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enableMultiSort]="true"
@@ -20,7 +20,7 @@ import type { Row } from './table-data.helper';
       [state]="tableState()"
       (queryChange)="mergeTableState($event)"
       (stateChange)="mergeTableState($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" subHeaderColumn="status" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" subHeaderColumn="status" />
     </nat-table-surface>
   `
 })

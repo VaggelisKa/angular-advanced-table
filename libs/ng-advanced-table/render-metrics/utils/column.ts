@@ -96,7 +96,7 @@ const createMetricsCell = <TData extends RowData>(config: MetricsCellConfig): ((
  * store and installs a filter function driven by row-render tone.
  *
  * @param columns Existing table columns.
- * @param store Shared metrics store populated from `<nat-table (rowRendered)>`.
+ * @param store Shared metrics store populated from `<nat-grid (rowRendered)>`.
  * @param options Optional labels, sizing, and identifier overrides.
  *
  * Call this helper from an Angular injection context to apply

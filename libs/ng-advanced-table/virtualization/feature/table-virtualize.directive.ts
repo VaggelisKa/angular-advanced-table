@@ -35,7 +35,7 @@ import {
 type NatTableVirtualRowModelState = Pick<NatTableUserState, 'sorting' | 'globalFilter' | 'columnFilters' | 'pagination'>;
 
 @Directive({
-  selector: 'nat-table[natTableVirtualize]',
+  selector: 'nat-grid[natTableVirtualize]',
   providers: [
     NatTableVirtualFocusService,
     NatTableVirtualLayoutService,

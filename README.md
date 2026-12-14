@@ -31,7 +31,7 @@ Install and API details are in [`libs/ng-advanced-table/README.md`](libs/ng-adva
 │       ├── src/              # Core table, state, services, a11y, hotkeys
 │       ├── components/       # Companion UI
 │       ├── render-metrics/   # Metrics store, filter, and panel
-│       ├── virtualization/   # Fixed-height row virtualization for NatTable
+│       ├── virtualization/   # Fixed-height row virtualization for NatGrid
 │       ├── locale/           # Locale data and provide*Locales() helpers
 │       └── testing/          # Internal test-only type mirror (never published)
 ├── e2e/                      # Playwright end-to-end and a11y specs

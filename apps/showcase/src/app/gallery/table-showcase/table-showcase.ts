@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 
-import { NatTable, flexRenderComponent } from 'ng-advanced-table';
+import { NatGrid, flexRenderComponent } from 'ng-advanced-table';
 import type { NatTableQueryState } from 'ng-advanced-table';
 import {
   NatTablePagination,
@@ -28,7 +28,7 @@ import { formatCompact, formatCurrency, formatInteger, formatSignedPercent, form
 @Component({
   selector: 'app-table-showcase',
   imports: [
-    NatTable,
+    NatGrid,
     NatTablePagination,
     NatTableScrollControl,
     TableSearch,
@@ -46,7 +46,7 @@ export class TableShowcase {
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly statuses = SIMULATION_STATUSES;
   protected readonly metricsStore = new NatTableRenderMetricsStore();
-  private readonly renderMetricsTable = viewChild<NatTable<SimulationRow>>('renderMetricsTable');
+  private readonly renderMetricsTable = viewChild<NatGrid<SimulationRow>>('renderMetricsTable');
   protected readonly renderMetricsController = computed<NatTableRenderMetricsController<SimulationRow> | undefined>(() =>
     this.renderMetricsTable()
   );

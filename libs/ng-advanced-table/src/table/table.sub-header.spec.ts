@@ -12,7 +12,7 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-sub-header-pager',
@@ -32,10 +32,10 @@ class SubHeaderPager {
 
 @Component({
   selector: 'test-sub-header-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface (sortingChange)="sortingEvents.push($event)" (stateChange)="stateEvents.push($event)">
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="rows()"
         [enableSubHeaders]="enableSubHeaders()"
@@ -59,15 +59,15 @@ class SubHeaderHost {
 
 @Component({
   selector: 'test-sub-header-template-host',
-  imports: [NatTable, TestTableSurface, NatTableSubHeaderTemplate, SubHeaderPager],
+  imports: [NatGrid, TestTableSurface, NatTableSubHeaderTemplate, SubHeaderPager],
   template: `
     <nat-table-surface [initialState]="initialState">
       <test-sub-header-pager />
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Grouped operations" subHeaderColumn="status">
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Grouped operations" subHeaderColumn="status">
         <ng-template let-count="rowCountValue" let-row="row" let-value natTableSubHeader>
           <span class="custom-sub-header">{{ value }} ({{ count }}) first={{ row.id }}</span>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   `
 })
@@ -97,7 +97,7 @@ const bodyRowKinds = (fixture: ComponentFixture<unknown>): string[] =>
     row.classList.contains('sub-header-row') ? `group:${subHeaderVisibleText(row)}` : 'row'
   );
 
-describe('FEATURE: NatTable sub-headers', () => {
+describe('FEATURE: NatGrid sub-headers', () => {
   let fixture: ComponentFixture<SubHeaderHost>;
   let host: SubHeaderHost;
 
@@ -113,7 +113,7 @@ describe('FEATURE: NatTable sub-headers', () => {
   });
 
   const patchTableState = (updaters: Partial<{ [K in keyof NatTableUserState]: NatTableUserState[K] }>): void => {
-    const table = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+    const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
     table.patchState(updaters);
   };
@@ -281,7 +281,7 @@ describe('FEATURE: NatTable sub-headers', () => {
   });
 });
 
-describe('FEATURE: NatTable sub-header templates and pagination', () => {
+describe('FEATURE: NatGrid sub-header templates and pagination', () => {
   let fixture: ComponentFixture<SubHeaderTemplateHost>;
 
   beforeEach(async () => {

@@ -2,7 +2,7 @@ import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
 
 import { vi } from 'vitest';
 
-import { NatTable, NatTableService } from 'ng-advanced-table';
+import { NatGrid, NatTableService } from 'ng-advanced-table';
 
 import type { NatTableExportContext, NatTableExportData } from '../../../common/table-export.type';
 import { NatToolbarItem } from '../../../ui/toolbar-item/toolbar-item.directive';
@@ -14,7 +14,7 @@ import { EXPORT_COLUMNS, EXPORT_ROWS, EXPORT_VALUE_COLUMNS } from './table-expor
 import type { ExportRow } from './table-export-setup.helper';
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
   selector: 'nat-export-custom-handler-host',
   host: { 'data-export-spec-host': 'custom-handler' },
   template: `
@@ -23,7 +23,7 @@ import type { ExportRow } from './table-export-setup.helper';
         <button [exportHandler]="exportHandler" data-testid="export-button" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })
@@ -34,7 +34,7 @@ export class CustomHandlerHost {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
   selector: 'nat-export-value-mapping-host',
   host: { 'data-export-spec-host': 'value-mapping' },
   template: `
@@ -43,7 +43,7 @@ export class CustomHandlerHost {
         <button [exportHandler]="exportHandler" data-testid="export-button" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })
@@ -59,7 +59,7 @@ export class ExportValueMappingHost {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
   selector: 'nat-export-delegating-host',
   host: { 'data-export-spec-host': 'delegating' },
   template: `
@@ -68,7 +68,7 @@ export class ExportValueMappingHost {
         <button [exportHandler]="exportHandler" data-testid="export-button" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })
@@ -79,12 +79,12 @@ export class DelegatingHandlerHost {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport],
+  imports: [NatGrid, NatTableExport],
   providers: [NatTableService],
   selector: 'nat-export-explicit-controller-host',
   host: { 'data-export-spec-host': 'explicit-controller' },
   template: `
-    <nat-table #grid="natTable" [columns]="columns" [data]="rows" accessibleName="Orders" />
+    <nat-grid #grid="natGrid" [columns]="columns" [data]="rows" accessibleName="Orders" />
     <button [for]="grid" data-testid="export-button" natTableExport type="button">Export</button>
   `
 })
@@ -94,7 +94,7 @@ export class ExplicitControllerHost {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface],
+  imports: [NatGrid, NatTableExport, NatTableSurface],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   selector: 'nat-export-custom-event-host',
   host: { 'data-export-spec-host': 'custom-event' },
@@ -109,7 +109,7 @@ export class ExplicitControllerHost {
         Export
       </my-custom-button>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })
@@ -119,7 +119,7 @@ export class CustomEventHost {
 }
 
 @Component({
-  imports: [NatTable, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableExport, NatTableSurface, NatTableToolbar, NatToolbarItem],
   selector: 'nat-export-busy-host',
   host: { 'data-export-spec-host': 'busy' },
   template: `
@@ -128,7 +128,7 @@ export class CustomEventHost {
         <button [exportHandler]="exportHandler" data-testid="export-button" natTableExport natToolbarItem type="button">Export</button>
       </nat-table-toolbar>
 
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" />
     </nat-table-surface>
   `
 })

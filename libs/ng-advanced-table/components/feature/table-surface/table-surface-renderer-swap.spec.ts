@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
-import { NatList, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatList } from 'ng-advanced-table';
 
 import { NatTableSurface } from './table-surface';
 
@@ -20,11 +20,11 @@ const columns: ColumnDef<Row, unknown>[] = [
 
 @Component({
   selector: 'nat-swap-host',
-  imports: [NatList, NatTable, NatTableSurface],
+  imports: [NatList, NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (isTable()) {
-        <nat-table [columns]="columns" [data]="rows" accessibleName="Swap table" />
+        <nat-grid [columns]="columns" [data]="rows" accessibleName="Swap table" />
       } @else {
         <nat-list [columns]="columns" [data]="rows" accessibleName="Swap list" />
       }
@@ -45,11 +45,11 @@ class SwapHost {
 
 @Component({
   selector: 'nat-swap-subset-host',
-  imports: [NatList, NatTable, NatTableSurface],
+  imports: [NatList, NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enablePinning]="true" [enableSorting]="true" [(query)]="query" [(state)]="state">
       @if (isTable()) {
-        <nat-table [columns]="tableColumns" [data]="rows" accessibleName="Swap table" />
+        <nat-grid [columns]="tableColumns" [data]="rows" accessibleName="Swap table" />
       } @else {
         <nat-list [columns]="listColumns" [data]="rows" accessibleName="Swap list" />
       }
@@ -74,7 +74,7 @@ describe('FEATURE: table surface renderer swap state retention', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
   });
 
-  describe('GIVEN: a surface swapping nat-table for nat-list with two-way query and state', () => {
+  describe('GIVEN: a surface swapping nat-grid for nat-list with two-way query and state', () => {
     describe('WHEN: the renderer swaps to list and back to table', () => {
       it('THEN: it keeps every populated state slice intact', async () => {
         const fixture = TestBed.createComponent(SwapHost);

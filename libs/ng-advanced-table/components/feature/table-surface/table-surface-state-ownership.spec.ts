@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal, viewChild } from '@a
 import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef, NatTableQueryState, NatTableViewState, SortingState } from 'ng-advanced-table';
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 
 import { NatTableSurface } from './table-surface';
 
@@ -21,10 +21,10 @@ const rows: Row[] = [
 
 @Component({
   selector: 'nat-unbound-surface-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" (sortingChange)="sortingChanges.push($event)">
-      <nat-table [columns]="columns()" [data]="rows" accessibleName="Ownership table" />
+      <nat-grid [columns]="columns()" [data]="rows" accessibleName="Ownership table" />
     </nat-table-surface>
   `
 })
@@ -32,15 +32,15 @@ class UnboundSurfaceHost {
   protected readonly rows = rows;
   public readonly columns = signal([idColumn, nameColumn]);
   public readonly sortingChanges: SortingState[] = [];
-  public readonly grid = viewChild.required(NatTable);
+  public readonly grid = viewChild.required(NatGrid);
 }
 
 @Component({
   selector: 'nat-bound-surface-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enableSorting]="true" [(query)]="query" [(state)]="state">
-      <nat-table [columns]="columns()" [data]="rows" accessibleName="Bound table" />
+      <nat-grid [columns]="columns()" [data]="rows" accessibleName="Bound table" />
     </nat-table-surface>
   `
 })
@@ -49,7 +49,7 @@ class BoundSurfaceHost {
   public readonly columns = signal([idColumn, nameColumn]);
   public readonly query = signal<Partial<NatTableQueryState>>({ sorting: [{ id: 'name', desc: true }] });
   public readonly state = signal<Partial<NatTableViewState>>({});
-  public readonly grid = viewChild.required(NatTable);
+  public readonly grid = viewChild.required(NatGrid);
 }
 
 describe('FEATURE: surface state ownership', () => {

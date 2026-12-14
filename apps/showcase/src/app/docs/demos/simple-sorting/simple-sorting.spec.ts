@@ -42,7 +42,7 @@ describe('FEATURE: SimpleSorting', () => {
       it('THEN: it shows the sorting table surface and badges', () => {
         fixture.detectChanges();
 
-        const table = query<HTMLElement>('nat-table');
+        const table = query<HTMLElement>('nat-grid');
         const rows = queryAll('tbody tr');
         const sortButtons = queryAll('.sort-button');
 

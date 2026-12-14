@@ -9,7 +9,7 @@ import { NatTableSelectionCheckbox } from './table-selection';
 
 /**
  * Prepends a leading selection column with a select-all header checkbox and a
- * per-row checkbox. Pair with `<nat-table [enableRowSelection]="true">`.
+ * per-row checkbox. Pair with `<nat-grid [enableRowSelection]="true">`.
  *
  * Follows the same `(columns) => columns` shape as
  * `withNatTableHeaderActions(...)` so it composes with the other helpers.

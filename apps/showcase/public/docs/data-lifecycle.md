@@ -1,4 +1,4 @@
-`NatTable` owns how loading, empty, and error states appear inside the table body. Your app owns data fetching, retry handling, request cancellation, error classification, and Manual Data Handling.
+`NatGrid` owns how loading, empty, and error states appear inside the table body. Your app owns data fetching, retry handling, request cancellation, error classification, and Manual Data Handling.
 
 ## State model
 
@@ -22,7 +22,7 @@ Keep request state in the consuming component and pass it to the table.
 import { Component, signal } from '@angular/core';
 import {
   NAT_TABLE_DATA_STATUS,
-  NatTable,
+  NatGrid,
   NatTableEmptyTemplate,
   NatTableErrorTemplate,
   NatTableLoadingTemplate,
@@ -32,7 +32,7 @@ import { NatTableSurface } from 'ng-advanced-table/components';
 
 @Component({
   selector: 'app-positions-table',
-  imports: [NatTable, NatTableSurface, NatTableLoadingTemplate, NatTableEmptyTemplate, NatTableErrorTemplate],
+  imports: [NatGrid, NatTableSurface, NatTableLoadingTemplate, NatTableEmptyTemplate, NatTableErrorTemplate],
   templateUrl: './positions-table.html'
 })
 export class PositionsTable {
@@ -60,7 +60,7 @@ export class PositionsTable {
 
 ```html
 <nat-table-surface>
-  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
+  <nat-grid [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
     <ng-template natTableLoading>
       <strong>Loading positions</strong>
       <span>Fetching the latest open positions.</span>
@@ -76,7 +76,7 @@ export class PositionsTable {
       <span>{{ formatError(error) }}</span>
       <button type="button" (click)="load()">Retry</button>
     </ng-template>
-  </nat-table>
+  </nat-grid>
 </nat-table-surface>
 ```
 

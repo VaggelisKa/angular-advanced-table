@@ -1,7 +1,7 @@
 <div class="state-grid">
   <app-demo-section flush heading="Loading state">
     <nat-table-surface [accessibilityText]="loadingTableAccessibilityCopy">
-      <nat-table [columns]="columns" [data]="loadingRows" accessibleName="Loading incidents table" dataStatus="loading">
+      <nat-grid [columns]="columns" [data]="loadingRows" accessibleName="Loading incidents table" dataStatus="loading">
         <ng-template natTableLoading>
           <div class="state-template">
             <strong class="state-template-title">Loading incidents</strong>
@@ -9,26 +9,26 @@
             <span aria-hidden="true" class="state-skeleton state-template-message"></span>
           </div>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   </app-demo-section>
 
   <app-demo-section flush heading="Empty state">
     <nat-table-surface [accessibilityText]="emptyTableAccessibilityCopy">
-      <nat-table [columns]="columns" [data]="emptyRows" accessibleName="Empty incidents table">
+      <nat-grid [columns]="columns" [data]="emptyRows" accessibleName="Empty incidents table">
         <ng-template let-filtered="filtered" natTableEmpty>
           <div class="state-template">
             <strong class="state-template-title">No incidents found</strong>
             <span class="state-template-message"> {{ filtered ? 'No rows match the active filters.' : 'The queue is clear.' }} </span>
           </div>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   </app-demo-section>
 
   <app-demo-section flush heading="Error state">
     <nat-table-surface [accessibilityText]="errorTableAccessibilityCopy">
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="errorRows"
         [dataStatus]="errorStatus()"
@@ -48,7 +48,7 @@
             <span class="state-template-message">Keeping the retry action in the container.</span>
           </div>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   </app-demo-section>
 
@@ -62,7 +62,7 @@
     </div>
 
     <nat-table-surface [accessibilityText]="transitionPreviewAccessibilityCopy" class="transition-preview-surface">
-      <nat-table
+      <nat-grid
         [columns]="columns"
         [data]="transitionPreviewRows()"
         [dataStatus]="transitionPreviewDataStatus()"
@@ -89,13 +89,13 @@
             <span class="state-template-message">{{ formatError(error) }}</span>
           </div>
         </ng-template>
-      </nat-table>
+      </nat-grid>
     </nat-table-surface>
   </app-demo-section>
 
   <app-demo-section class="state-reference-card" flush heading="Background refresh">
     <nat-table-surface [accessibilityText]="refreshTableAccessibilityCopy">
-      <nat-table [columns]="columns" [data]="successRows" accessibleName="Refreshing incidents table" dataStatus="loading" />
+      <nat-grid [columns]="columns" [data]="successRows" accessibleName="Refreshing incidents table" dataStatus="loading" />
     </nat-table-surface>
   </app-demo-section>
 </div>

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
+import { NatGrid, NatList, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 import type { DemoToggleOption } from '../../../ui';
@@ -22,7 +22,7 @@ const RENDERER_OPTIONS: readonly DemoToggleOption<DemoView>[] = [
  */
 @Component({
   selector: 'app-cell-templates',
-  imports: [DemoToggleGroup, NatList, NatTable, NatTableCellTemplate, NatTableSurface],
+  imports: [DemoToggleGroup, NatList, NatGrid, NatTableCellTemplate, NatTableSurface],
   templateUrl: './cell-templates.html',
   styleUrl: './cell-templates.css'
 })

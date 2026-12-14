@@ -15,7 +15,7 @@ const strategy = (items: NatTableRowRenderStrategy['items'], totalSize = 400): N
   rowHeight: signal(40)
 });
 
-describe('FEATURE: NatTable body render planning', () => {
+describe('FEATURE: NatGrid body render planning', () => {
   describe('GIVEN: a logical row model without a registered strategy', () => {
     describe('WHEN: the body render plan is built', () => {
       it('THEN: it keeps every logical row in the ordinary rendering path', () => {

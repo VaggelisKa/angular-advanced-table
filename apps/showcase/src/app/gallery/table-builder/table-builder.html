@@ -104,7 +104,7 @@
             <nat-table-pagination [pageSizeOptions]="[3, 5, 10]" />
           }
 
-          <nat-table
+          <nat-grid
             [columns]="columns()"
             [data]="previewData()"
             [dataStatus]="previewDataStatus()"
@@ -116,7 +116,7 @@
               <ng-template natTableEmpty><div class="state-template">No rows to display.</div></ng-template>
               <ng-template let-error natTableError><div class="state-template">Failed to load rows.</div></ng-template>
             }
-          </nat-table>
+          </nat-grid>
 
           @if (flags().showScrollControl) {
             <nat-table-scroll-control />

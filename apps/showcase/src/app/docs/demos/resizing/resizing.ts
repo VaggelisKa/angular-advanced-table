@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -18,7 +18,7 @@ const SIZING_MODE_OPTIONS: readonly DemoToggleOption<ColumnSizingMode>[] = [
 
 @Component({
   selector: 'app-resizing',
-  imports: [NatTable, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoSwitch, DemoToggleGroup],
+  imports: [NatGrid, NatTableSurface, DemoAside, DemoLayout, DemoSection, DemoSwitch, DemoToggleGroup],
   templateUrl: './resizing.html',
   styleUrl: './resizing.css'
 })

@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { CellContext, ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
@@ -13,7 +13,7 @@ const VIRTUAL_ROWS = generateMockOrderRows(10_000);
 
 @Component({
   selector: 'app-virtualization',
-  imports: [DemoLayout, NatTable, NatTableSurface, NatTableVirtualize],
+  imports: [DemoLayout, NatGrid, NatTableSurface, NatTableVirtualize],
   styles: `
     nat-table-surface {
       --nat-table-height: 28rem;
@@ -29,7 +29,7 @@ const VIRTUAL_ROWS = generateMockOrderRows(10_000);
         [stickyHeader]="true"
         [(state)]="tableState"
         columnSizingMode="fixed">
-        <nat-table
+        <nat-grid
           [columns]="columns"
           [data]="rows"
           [natTableVirtualize]="{ rowHeight: 44 }"

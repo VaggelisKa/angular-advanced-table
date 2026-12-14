@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
 import { NatTableSurface } from '../feature/table-surface/table-surface';
@@ -10,7 +10,7 @@ import type { Row } from './table-data.helper';
 
 @Component({
   selector: 'nat-pin-only-header-actions-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -19,7 +19,7 @@ import type { Row } from './table-data.helper';
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })
@@ -39,7 +39,7 @@ export class PinOnlyHeaderActionsHost {
 
 @Component({
   selector: 'nat-sort-actions-override-disabled-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -48,7 +48,7 @@ export class PinOnlyHeaderActionsHost {
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })
@@ -67,7 +67,7 @@ export class SortActionsOverrideDisabledHost {
 
 @Component({
   selector: 'nat-sort-actions-override-enabled-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -76,7 +76,7 @@ export class SortActionsOverrideDisabledHost {
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })
@@ -95,7 +95,7 @@ export class SortActionsOverrideEnabledHost {
 
 @Component({
   selector: 'nat-sort-button-fill-host',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface
       [enablePinning]="true"
@@ -104,7 +104,7 @@ export class SortActionsOverrideEnabledHost {
       [state]="tableState()"
       (queryChange)="onTableStateChange($event)"
       (stateChange)="onTableStateChange($event)">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
     </nat-table-surface>
   `
 })

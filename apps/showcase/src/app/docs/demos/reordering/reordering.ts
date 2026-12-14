@@ -1,7 +1,7 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
@@ -11,7 +11,7 @@ import type { DemoItem } from '../demo-data';
 
 @Component({
   selector: 'app-reordering',
-  imports: [NatTable, NatTableSurface, TitleCasePipe, DemoAside, DemoLayout, DemoSection],
+  imports: [NatGrid, NatTableSurface, TitleCasePipe, DemoAside, DemoLayout, DemoSection],
   templateUrl: './reordering.html',
   styleUrl: './reordering.css'
 })

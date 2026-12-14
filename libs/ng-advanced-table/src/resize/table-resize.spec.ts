@@ -5,7 +5,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
-import { NatTable } from '../table/table';
+import { NatGrid } from '../table/table';
 import { columns, resizableColumns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { getHeaderColumnIds, query, queryAll, queryRequired, requireAt } from '../test-helpers/table-dom.helper';
@@ -18,7 +18,7 @@ import {
 } from '../test-helpers/table-hosts.helper';
 import type { NatTableInternals, RecreateHostOptions } from '../test-helpers/table-hosts.helper';
 
-describe('FEATURE: NatTable', () => {
+describe('FEATURE: NatGrid', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
 
@@ -1015,10 +1015,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it applies optional header sizing from column meta without affecting body cells', async () => {
         @Component({
           selector: 'test-header-sizing-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })
@@ -1072,10 +1072,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it applies fixed, maximum, and intrinsic column sizing from TanStack column definitions', async () => {
         @Component({
           selector: 'test-column-width-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface [initialState]="initialState">
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })
@@ -1164,10 +1164,10 @@ describe('FEATURE: NatTable', () => {
       it('THEN: it clamps body cell content to two lines by default and applies column cell height metadata', async () => {
         @Component({
           selector: 'test-cell-height-host',
-          imports: [NatTable, TestTableSurface],
+          imports: [NatGrid, TestTableSurface],
           template: `
             <nat-table-surface>
-              <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+              <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
             </nat-table-surface>
           `
         })

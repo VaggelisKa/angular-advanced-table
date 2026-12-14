@@ -1,7 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
 
 import type { ColumnDef } from 'ng-advanced-table';
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 /**
@@ -96,7 +96,7 @@ const STENCIL_DEMO_DATA: StencilDemoItem[] = [
  */
 @Component({
   selector: 'app-stencil-toolbar-example',
-  imports: [NatTable, NatTableSurface, NatTableToolbar, NatToolbarItem],
+  imports: [NatGrid, NatTableSurface, NatTableToolbar, NatToolbarItem],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `<div class="grid-layout grid-layout-with-panel">
     <div class="card">
@@ -137,7 +137,7 @@ const STENCIL_DEMO_DATA: StencilDemoItem[] = [
           </button>
         </nat-table-toolbar>
 
-        <nat-table [columns]="columns" [data]="data" accessibleName="Custom element table" />
+        <nat-grid [columns]="columns" [data]="data" accessibleName="Custom element table" />
       </nat-table-surface>
     </div>
 

@@ -77,7 +77,7 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         // then: markup language class is applied and Prism highlighted the element at least once
         expect(codeElement.classList.contains('language-markup')).toBe(true);
         expect(codeElement.classList.contains('language-typescript')).toBe(false);
-        expect(codeElement.textContent).toContain('nat-table');
+        expect(codeElement.textContent).toContain('nat-grid');
         expect(highlightCalls).toBeGreaterThan(0);
         expect(lastHighlightedClassName).toContain('language-markup');
       });

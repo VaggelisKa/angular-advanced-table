@@ -116,7 +116,7 @@ const buildToolbarLines = (flags: TableBuilderFlags): string[] => {
 };
 
 const buildTableLines = (flags: TableBuilderFlags): string[] => {
-  const lines = ['  <nat-table'];
+  const lines = ['  <nat-grid'];
 
   lines.push('    [columns]="columns"', '    [data]="data"');
 
@@ -141,7 +141,7 @@ const buildTableLines = (flags: TableBuilderFlags): string[] => {
     '    <ng-template natTableLoading><div class="state-template">Loading rows...</div></ng-template>',
     '    <ng-template natTableEmpty><div class="state-template">No rows to display.</div></ng-template>',
     '    <ng-template let-error natTableError><div class="state-template">Failed to load rows.</div></ng-template>',
-    '  </nat-table>'
+    '  </nat-grid>'
   );
 
   return lines;

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { NatTableViewState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
@@ -18,7 +18,7 @@ const preconfiguredTableState: Partial<NatTableViewState> = {
 
 @Component({
   selector: 'app-sticky-header-max-height',
-  imports: [NatTable, NatTableSurface],
+  imports: [NatGrid, NatTableSurface],
   templateUrl: './sticky-header-max-height.html',
   styleUrl: './sticky-header-max-height.css'
 })

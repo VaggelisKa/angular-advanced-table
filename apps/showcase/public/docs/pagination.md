@@ -11,7 +11,7 @@ Client pagination slices rows the table already holds. Manual pagination is for 
 ```html
 <nat-table-surface [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 </nat-table-surface>
 ```
 
@@ -25,7 +25,7 @@ Use `NatTablePagination` when the page-size select and previous/next buttons sho
     <nat-table-page-size [pageSizeOptions]="[25, 50, 100]" groupAriaLabel="Rows per page" />
   </div>
 
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Open positions" />
 
   <nat-table-pager groupAriaLabel="Position pages" />
 </nat-table-surface>
@@ -40,7 +40,7 @@ Use manual pagination when your app prepares the visible rows outside the table.
 ```html
 <nat-table-surface [manualPageCount]="pageCount()" [mode]="{ pagination: 'manual' }" [(query)]="query">
   <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-table [data]="pageRows()" [columns]="columns" accessibleName="Paged results" />
+  <nat-grid [data]="pageRows()" [columns]="columns" accessibleName="Paged results" />
 </nat-table-surface>
 ```
 
@@ -60,6 +60,6 @@ Compose it beside `<nat-table-toolbar>`, never inside it. Projecting it into a t
 
   <nat-table-pagination [pageSizeOptions]="[10, 25, 50]" />
 
-  <nat-table [data]="rows()" [columns]="columns" accessibleName="Results" />
+  <nat-grid [data]="rows()" [columns]="columns" accessibleName="Results" />
 </nat-table-surface>
 ```

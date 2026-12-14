@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 
 import { TableBuilderPage } from './table-builder';
 
@@ -37,7 +37,7 @@ describe('FEATURE: table builder feature toggles reset the preview', () => {
 
         await fixture.whenStable();
 
-        const grid = fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable;
+        const grid = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid;
 
         grid.patchState({ sorting: [{ id: 'name', desc: true }] });
         await fixture.whenStable();

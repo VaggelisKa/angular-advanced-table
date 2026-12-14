@@ -9,7 +9,7 @@ import { NatTableService } from '../domain-logic/table.service';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTable } from './table';
+import { NatGrid } from './table';
 
 @Component({
   selector: 'test-registering-pager',
@@ -39,7 +39,7 @@ class RegisteringSearch {
 
 @Component({
   selector: 'test-control-registration-host',
-  imports: [NatTable, RegisteringPager, RegisteringSearch, TestTableSurface],
+  imports: [NatGrid, RegisteringPager, RegisteringSearch, TestTableSurface],
   template: `
     <nat-table-surface [initialState]="initialState()" [state]="state()" (stateChange)="state.set($event)">
       @if (withPager()) {
@@ -48,7 +48,7 @@ class RegisteringSearch {
       @if (withSearch()) {
         <test-registering-search />
       }
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Registration table" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Registration table" />
     </nat-table-surface>
   `
 })
@@ -63,7 +63,7 @@ class ControlRegistrationHost {
 
 type HostSetup = (host: ControlRegistrationHost) => void;
 
-describe('FEATURE: NatTable pagination and search control registration', () => {
+describe('FEATURE: NatGrid pagination and search control registration', () => {
   let fixture: ComponentFixture<ControlRegistrationHost>;
   let host: ControlRegistrationHost;
 
@@ -77,7 +77,7 @@ describe('FEATURE: NatTable pagination and search control registration', () => {
   const renderedRowCount = (): number =>
     (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="nat-table-row"]').length;
 
-  const getTable = (): NatTable<Row> => fixture.debugElement.query(By.directive(NatTable)).componentInstance as NatTable<Row>;
+  const getTable = (): NatGrid<Row> => fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
   beforeEach(() => {
     TestBed.configureTestingModule({

@@ -1,6 +1,6 @@
 import { Component, computed, linkedSignal, signal } from '@angular/core';
 
-import { NatTable } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
 import type { ColumnDef, NatTableRowActivateEvent, NatTableViewState, RowSelectionState } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableSelectionColumn } from 'ng-advanced-table/components';
 
@@ -18,17 +18,7 @@ const MODE_OPTIONS: readonly DemoToggleOption<SelectionMode>[] = [
 
 @Component({
   selector: 'app-selection',
-  imports: [
-    NatTable,
-    NatTableSurface,
-    NatTableToolbar,
-    NatToolbarItem,
-    DemoAside,
-    DemoFacts,
-    DemoLayout,
-    DemoSection,
-    DemoToggleGroup
-  ],
+  imports: [NatGrid, NatTableSurface, NatTableToolbar, NatToolbarItem, DemoAside, DemoFacts, DemoLayout, DemoSection, DemoToggleGroup],
   templateUrl: './selection.html',
   styles: `
     :host {

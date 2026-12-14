@@ -154,6 +154,7 @@ test.describe('FEATURE: Table to list', () => {
       });
     });
   });
+
   test.describe('GIVEN: the flow item layout docs example', () => {
     test.describe('WHEN: a value is wider than the whole item', () => {
       test('THEN: it wraps oversized text and template content within the item', async ({ page }) => {
@@ -222,6 +223,7 @@ test.describe('FEATURE: Table to list', () => {
         });
       });
     });
+
     test.describe('WHEN: the narrow container makes one total wider than its slot', () => {
       test('THEN: only that item wraps its total while the other items stay aligned', async ({ page }) => {
         await page.goto('/docs/list-renderer');
