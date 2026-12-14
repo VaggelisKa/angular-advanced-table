@@ -29,7 +29,7 @@ The `pagination` slice always exists in emitted query state. Pagination affects 
 
 ## Start uncontrolled
 
-Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally. `initialState` accepts any slice from either half.
+Most tables should start uncontrolled. Pass `[initialState]` for defaults and let the table manage updates internally. Uncontrolled state lives in the surface, not in the renderer, so swapping `<nat-table>` for `<nat-list>` inside one surface keeps it. `initialState` accepts any slice from either half.
 
 ```ts
 readonly initialState: Partial<NatTableUserState> = {
@@ -159,7 +159,7 @@ function firstPage(query: Partial<NatTableQueryState>): PaginationState {
 </nat-table-surface>
 ```
 
-Global filter and column-filter updates reset `pagination.pageIndex` to `0` inside the table. If your app owns filter slices and pagination together, mirror that behavior when updating your signal.
+Filter changes made through the table's own filter APIs reset `pagination.pageIndex` to `0`. Values you set through `patchState()` or a bound `[query]` do not, so reset the page yourself when you change filters and pagination together.
 
 ## Manual data handling
 

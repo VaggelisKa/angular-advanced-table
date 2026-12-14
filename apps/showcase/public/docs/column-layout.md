@@ -2,7 +2,23 @@ Column layout covers how columns present at runtime: pinning, ordering, sizing, 
 
 ## Layout responsibilities
 
-Pinning, order, sizing, and visibility are state slices. App-owned controls and companion controls should patch the same table state.
+Pinning, order, sizing, and visibility are state slices. App-owned controls and companion controls should patch the same table state. They are view slices, so bind them through `[(state)]` when the app needs to save or restore a layout. They never change which rows come back.
+
+```ts
+readonly layout = signal<Partial<NatTableViewState>>({
+  columnPinning: { start: ['symbol'], end: [] },
+  columnVisibility: { internalNotes: false }
+});
+```
+
+```html
+<nat-table-surface [enablePinning]="true" [(state)]="layout">
+  <nat-table-column-visibility />
+  <nat-table [data]="rows()" [columns]="columns" accessibleName="Open positions" />
+</nat-table-surface>
+```
+
+`<nat-table-column-visibility>` from `ng-advanced-table/components` lists the hideable columns. A column leaves that list with `enableHiding: false`.
 
 ## Pinning and visibility
 
@@ -31,9 +47,9 @@ To make the fade softer or more pronounced, set the shared `--nat-table-pinned-e
 
 ## Reordering and resizing
 
-Reordering changes the rendered column order. It is disabled by default. Set `[enableReordering]="true"` on the surface to enable drag/drop, header move menus, and keyboard column moves for every column, then opt one out with `meta: { reorderable: false }`. Leave the surface off and set `meta: { reorderable: true }` when only specific columns should expose those reordering paths.
+Reordering changes the rendered column order. It is disabled by default. Set `[enableReordering]="true"` on the surface to enable drag/drop and keyboard column moves for every column, then opt one out with `meta: { reorderable: false }`. The header Move left/right menu items also need `withNatTableHeaderActions(columns, { enableColumnReorderActions: true })`; that option defaults to `false`. Leave the surface off and set `meta: { reorderable: true }` when only specific columns should expose those reordering paths.
 
-Resizing changes width state and is also disabled by default. Set `[enableColumnResizing]="true"` on the surface to enable it for all columns, then opt a single column out with `enableResizing: false`. Both need keyboard support because pointer-only layout controls are not accessible enough for this table library.
+Resizing changes width state and is also disabled by default. Set `[enableColumnResizing]="true"` on the surface to enable it for all columns, then opt a single column out with `enableResizing: false`. With the surface off, a column opts in with `enableResizing: true`. Both need keyboard support because pointer-only layout controls are not accessible enough for this table library.
 
 Use `columnSizingMode="fill"` when columns should stretch to the available width. Use `columnSizingMode="fixed"` when column widths should stay authoritative and the table may scroll horizontally.
 
@@ -77,4 +93,4 @@ Set the `direction` input on `NatTableSurface` to lay the table out right to lef
 
 ## Sticky table header
 
-Use a sticky header when the table has enough rows that users lose column context while scrolling. Keep the vertical region height intentional so the sticky behavior is visible and predictable.
+Headers are sticky by default, which keeps column context while users scroll long tables. Keep the vertical region height intentional so the sticky behavior is visible and predictable. Set `[stickyHeader]="false"` on the surface to turn it off.

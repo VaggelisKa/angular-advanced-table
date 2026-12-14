@@ -20,7 +20,7 @@ readonly columns = computed(() =>
 );
 ```
 
-Sort, pin, and resize UI are all gated by surface enablers that default off. Bind the same breakpoint signal to `[enableSorting]`, `[enablePinning]`, and `[enableColumnResizing]` so every capability's header UI drops out together on mobile. The `enableSortActions` and `enableColumnPinActions` helper options above are a complementary per-column-action layer. The header control shows only when both the surface enabler and the helper option resolve true.
+Sort, pin, and resize UI are all gated by surface enablers that default off. Bind the same breakpoint signal to `[enableSorting]`, `[enablePinning]`, and `[enableColumnResizing]` so every capability's header UI drops out together on mobile. The `enableSortActions` and `enableColumnPinActions` helper options above are a complementary per-column-action layer. The header control shows only when the column's own flag (`enableSorting` or `enablePinning`, falling back to the surface enabler) and the helper option both resolve true. A column that sets `enableSorting: true` itself keeps its sort button when the surface binding turns off; resizing resolves the same way through `enableResizing`.
 
 ```html
 <nat-table-surface [enableSorting]="!isMobile()" [enablePinning]="!isMobile()" [enableColumnResizing]="!isMobile()" [(query)]="query">
@@ -32,13 +32,14 @@ When the breakpoint signal flips, the `computed` re-wraps the columns and the he
 
 ## Capability opt-out table
 
-| Capability                                      | Mobile opt-out                                      |
-| ----------------------------------------------- | --------------------------------------------------- |
-| Sort button and indicator                       | `enableSortActions: false` (helper option)          |
-| Column resizing (handle, drag, keyboard)        | `[enableColumnResizing]="false"` (surface)          |
-| Pin menu                                        | `enableColumnPinActions: false` (helper option)     |
-| Reorder menu                                    | `enableColumnReorderActions: false` (helper option) |
-| Programmatic sorting (`setSorting`, sort sheet) | Never disabled                                      |
+| Capability                                      | Mobile opt-out                                                |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| Sort button and indicator                       | `enableSortActions: false` (helper option)                    |
+| Column resizing (handle, drag, keyboard)        | `[enableColumnResizing]="false"` (surface)                    |
+| Pin menu                                        | `enableColumnPinActions: false` (helper option)               |
+| Column reordering (drag, keyboard)              | `[enableReordering]="false"` (surface)                        |
+| Reorder menu                                    | Off unless `enableColumnReorderActions: true` (helper option) |
+| Programmatic sorting (`setSorting`, sort sheet) | Never disabled                                                |
 
 `enableSortActions: false` removes the sort button and indicator from the header. There is no click or keyboard sort interaction because the control that would host it is gone. `aria-sort` on the header cell is unaffected. It announces the column's sort state, not its affordance, so screen readers still hear that a column is sorted when an app-owned control drove the sort. Per-column `meta.headerActions.enableSortActions` overrides the helper-level option for a single column, following the same resolution order as `enableColumnPinActions` and `enableColumnReorderActions`.
 

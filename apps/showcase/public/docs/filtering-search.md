@@ -73,7 +73,7 @@ The app owns the input label, placeholder, debounce policy, URL synchronization,
 
 ## Global filters
 
-Use `globalFilter` when one input should narrow rows across the table. Reset `pagination.pageIndex` when a filter changes so users do not stay on an empty later page.
+Use `globalFilter` when one input should narrow rows across the table. In client-side filtering it narrows rows only while a search control is registered with `registerSearch()` (see [Search control](#search-control)); with `filtering: 'manual'`, your request applies it. Reset `pagination.pageIndex` when a filter changes so users do not stay on an empty later page.
 
 ```ts
 this.query.update((query) => ({

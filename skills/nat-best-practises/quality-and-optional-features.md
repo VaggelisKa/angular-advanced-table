@@ -18,7 +18,8 @@ For accessibility, read [accessibility.md](accessibility.md). For styling, read 
 ## Render Metrics
 
 - Use `ng-advanced-table/render-metrics` only for opt-in diagnostics.
-- Wire `NatRenderMetricsFilter` and `NatRenderMetricsPanel` through an explicit `[controller]`.
+- Create a `NatTableRenderMetricsStore`, set `[emitRowRenderEvents]="true"` on the table (off by default), and record each `(rowRendered)` event with `store.record($event)`. Without that, nothing is recorded.
+- Wire `NatRenderMetricsFilter` and `NatRenderMetricsPanel` with the required `[store]` input and an explicit `[controller]`.
 - Do not place `NatRenderMetricsFilter` inside `<nat-table-toolbar>`; it is its own labeled button group.
 
 ## Review Checklist

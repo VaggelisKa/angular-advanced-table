@@ -316,13 +316,13 @@ provideNatTableIntl({
 });
 ```
 
-Because the built-in English dictionary already supplies the list keys, overriding only the shared key leaves lists on the built-in list copy. To retarget both renderers with one formatter, override the shared key and clear the list key:
+Because the built-in English dictionary already supplies the list keys, overriding only the shared key leaves lists on the built-in list copy. An `undefined` override also falls back to the built-in copy. To retarget both renderers with one formatter, set both keys to it:
 
 ```ts
 provideNatTableIntl({
   accessibilityText: {
     pageChange: sharedPageChange,
-    listPageChange: undefined
+    listPageChange: sharedPageChange
   }
 });
 ```

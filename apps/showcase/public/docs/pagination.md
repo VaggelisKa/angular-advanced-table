@@ -17,7 +17,7 @@ Client pagination slices rows the table already holds. Manual pagination is for 
 
 ## Split page-size and pager controls
 
-Use `NatTablePagination` when the page-size chips and previous/next buttons should render as one toolbar. Use `NatTablePageSize` and `NatTablePager` separately when the layout needs them in different regions, such as page size near table filters and paging controls near the table footer.
+Use `NatTablePagination` when the page-size select and previous/next buttons should render as one toolbar. Use `NatTablePageSize` and `NatTablePager` separately when the layout needs them in different regions, such as page size near table filters and paging controls near the table footer.
 
 ```html
 <nat-table-surface [(query)]="query">
