@@ -7,7 +7,7 @@ Use manual mode when the server handles sorting, filtering, pagination, or refre
 - Keep API calls, query construction, cancellation, retries, errors, and optimistic updates in the app.
 - Bind the query slices (`sorting`, `globalFilter`, `columnFilters`, `pagination`) with `[(query)]` as a `Partial<NatTableQueryState>`; view slices (`columnVisibility`, `columnOrder`, `columnPinning`, `columnSizing`, `rowSelection`) go through `[(state)]` and never trigger a request.
 - Let table interactions update the query, then derive the server request from it (for example an Angular `resource` with `params: () => this.query()`).
-- Use `dataStatus` for loading, empty, and error rows.
+- Use `dataStatus` (`loading`, `success`, `error`) for the body state rows. There is no empty status: the empty row renders on `success` when there are no rows.
 - During background refresh, either keep current rows visible or show loading based on the product flow.
 
 ## State Shape
@@ -28,13 +28,13 @@ readonly error = signal<unknown>(undefined);
 readonly manualPageCount = signal<number | undefined>(undefined);
 ```
 
-Use manual mode when the server controls row models.
+Use manual mode when the server controls row models. `mode` also takes a per-slice object, such as `{ pagination: 'manual', sorting: 'auto' }`, when only some slices are server-side.
 
 ```html
 <nat-table-surface [(query)]="query" mode="manual" [manualPageCount]="manualPageCount()">
   <nat-table [columns]="columns" [data]="rows()" [dataStatus]="requestStatus()" [error]="error()" accessibleName="Invoices">
     <ng-template natTableLoading>Loading invoices</ng-template>
-    <ng-template natTableEmpty let-filtered>
+    <ng-template natTableEmpty let-filtered="filtered">
       {{ filtered ? 'No invoices match the active filters.' : 'There are no invoices.' }}
     </ng-template>
     <ng-template natTableError>Invoices could not be loaded</ng-template>
@@ -76,7 +76,7 @@ setSearch(value: string): void {
 
 - Cancel or ignore stale requests.
 - Set loading before the first request.
-- On success, set rows, clear error, update `manualPageCount`, and set empty status when needed.
+- On success, set rows, clear error, update `manualPageCount`, and set `dataStatus` to `success`; an empty result renders the empty row by itself.
 - On failure, keep retry context and set `dataStatus` to error.
 - Retry by rerunning the current derived query.
 

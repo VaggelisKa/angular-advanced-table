@@ -6,6 +6,7 @@
 - `ng-advanced-table/components`: `NatTableSurface`, pagination controls, column visibility, scroll controls, toolbar primitives, header actions, row selection column, export directive, `provideNatTableExport`.
 - `ng-advanced-table/render-metrics`: `NatTableRenderMetricsStore`, `NatRenderMetricsFilter`, `NatRenderMetricsPanel`, `withRenderMetricsColumn`.
 - `ng-advanced-table/locale`: `provideNatTableLocales`, `provideNatTableControlsLocales`, `provideNatTableRenderMetricsLocales`, and locale contract types.
+- `ng-advanced-table/virtualization`: `NatTableVirtualize` for opt-in row virtualization and remote windowing on `NatTable`, with `NatTableVirtualizationOptions` and `NatTableVirtualRangeChange`.
 
 Import forwarded table types and helpers from `ng-advanced-table`. Do not import from deep source paths.
 
@@ -170,6 +171,9 @@ Never map a mobile/compact opt-out to TanStack table-level `enableSorting`. Sett
 
 - Bind query slices (`sorting`, `globalFilter`, `columnFilters`, `pagination`) with `[(query)]` as `Partial<NatTableQueryState>`, and view slices (`columnVisibility`, `columnOrder`, `columnPinning`, `columnSizing`, `rowSelection`) with `[(state)]` as `Partial<NatTableViewState>`. Each binding ignores the other half's keys.
 - Only the slices you set are controlled; spreading the echoed value to change one slice controls only that slice.
+- Release one slice by spreading it to `undefined` (`{ ...query, sorting: undefined }`); a released slice keeps its last value and follows the table from there.
+- A one-way `[query]` or `[state]` keeps the table on the bound value: a user change is only proposed through `queryChange`/`stateChange` and the per-slice outputs (`sortingChange`, `paginationChange`, ...), so ignoring the output rejects it.
+- `initialState` is a one-time seed for any slice, not a live binding.
 - Preserve unrelated slices on every update.
 - Reset pagination when search or filters change the visible data set.
 - Mount the control that applies a slice: a pagination companion for `pagination`, a `registerSearch()` search control for `globalFilter`. Without one, the table keeps the value in emitted state but ignores it for rows.
@@ -177,12 +181,12 @@ Never map a mobile/compact opt-out to TanStack table-level `enableSorting`. Sett
 
 ## Data Lifecycle Rows
 
-Use `dataStatus` for loading, empty, and error rows. Project custom state UI into the table.
+Use `dataStatus` (`loading`, `success`, `error`) for the body state rows. The empty row renders on `success` when there are no rows. Project custom state UI into the table.
 
 ```html
 <nat-table [columns]="columns" [data]="rows()" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
   <ng-template natTableLoading>Loading positions</ng-template>
-  <ng-template natTableEmpty let-filtered>
+  <ng-template natTableEmpty let-filtered="filtered">
     {{ filtered ? 'No rows match the active filters.' : 'There are no positions.' }}
   </ng-template>
   <ng-template natTableError>Positions could not be loaded</ng-template>

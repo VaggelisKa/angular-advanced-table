@@ -2,14 +2,14 @@
 
 ## Entry point responsibilities
 
-| Entry point                        | Responsibility                                                                                                       |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `ng-advanced-table`                | Core table, keyboard grid behavior, TanStack integration, state rows, row activation, accessibility announcements    |
-| `ng-advanced-table/components`     | Surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive |
-| `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                           |
-| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatTable`                                           |
-| `ng-advanced-table/locale`         | Built-in locale dictionaries and provider helpers for core accessibility, controls, and render-metrics copy          |
-| Your app                           | Search inputs, domain filters, row menus, bulk actions, fetch and retry flows, dialogs, routing, permissions         |
+| Entry point                        | Responsibility                                                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ng-advanced-table`                | Renderers (`NatTable`, `NatTableStatic`, `NatList`), keyboard grid behavior, TanStack integration, state rows, row activation, accessibility announcements |
+| `ng-advanced-table/components`     | Surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive                                       |
+| `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                                                                 |
+| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatTable`                                                                                 |
+| `ng-advanced-table/locale`         | Built-in locale dictionaries and provider helpers for core accessibility, controls, and render-metrics copy                                                |
+| Your app                           | Search inputs, domain filters, row menus, bulk actions, fetch and retry flows, dialogs, routing, permissions                                               |
 
 ## Surface and controller
 
@@ -30,7 +30,7 @@ The table registers itself as the controller for controls in that surface.
 
 ### Which element owns which input
 
-`NatTable` owns the data-shaped inputs: `data`, `columns`, `getRowId`, `accessibleName` or `caption`, `dataStatus` and `error`, row selection (`enableRowSelection`, `selectionMode`), `globalFilterFn`, and sub-header grouping (`subHeaderColumn`, `subHeaderOrder`, `subHeaderLayout`, `enableSubHeaders`).
+`NatTable` owns the data-shaped inputs: `data`, `columns`, `getRowId`, `accessibleName` or `caption`, `dataStatus` and `error`, row selection (`enableRowSelection`, `selectionMode`), `globalFilterFn`, `emitRowRenderEvents`, and sub-header grouping (`subHeaderColumn`, `subHeaderOrder`, `subHeaderLayout`, `enableSubHeaders`).
 
 `NatTableSurface` owns state and the interaction enablers: `[(query)]`, `[(state)]`, `initialState`, the per-slice `*Change` outputs, `mode` and `manualPageCount`, `enableSorting`, `enableMultiSort`, `enablePinning`, `enableColumnResizing` with `columnResizeMode` and `columnSizingMode`, `enableReordering`, `stickyHeader`, `direction`, `enableAnnouncements`, `locale`, `accessibilityText`, and `keybindings`. These are not inputs on `<nat-table>`. Set them on the surface even when the surface wraps a single table.
 
@@ -38,7 +38,7 @@ The table registers itself as the controller for controls in that surface.
 
 Two companions accept an explicit `[for]` controller: `NatTableToolbar` and `NatTableExport`. An explicit `[for]` takes precedence over the scoped controller, so the control always targets that table. Every other companion resolves its table only through the surrounding `NatTableService` scope.
 
-`NatTable` always needs a `NatTableService` from an ancestor injector. A bare `<nat-table>` with no surface or provider throws. When you do not use `NatTableSurface`, provide the service on the host component that owns the table, then bind detached controls to the exported table instance:
+Every renderer (`NatTable`, `NatTableStatic`, and [`NatList`](/docs/list-renderer)) needs a `NatTableService` from an ancestor injector. A bare renderer with no surface or provider throws. When you do not use `NatTableSurface`, provide the service on the host component that owns the table, then bind detached controls to the exported table instance:
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -90,7 +90,7 @@ Without a surface, your host is the initiator: link your signals for surface-own
 
 ## Header actions
 
-Wrap column definitions with `withNatTableHeaderActions(...)` to compose shared header controls, then enable each capability on the surface. Set `[enableSorting]="true"` for sort buttons, `[enablePinning]="true"` for the pin menu, and `[enableReordering]="true"` for menu-based reordering across all columns.
+Wrap column definitions with `withNatTableHeaderActions(...)` to compose shared header controls, then enable each capability on the surface. Set `[enableSorting]="true"` for sort buttons, `[enablePinning]="true"` for the pin menu, and `[enableReordering]="true"` for drag and keyboard reordering across all columns. The header Move left/right menu items also need `withNatTableHeaderActions(columns, { enableColumnReorderActions: true })`; that option defaults to `false`.
 
 Sorting and pinning resolve as `column.<flag> ?? surface.<enabler>`. Reordering resolves as `column.meta.reorderable ?? surface.enableReordering`. With the surface on, every column reorders by default. Opt a column out with `meta: { reorderable: false }` and its menu and keyboard move controls disappear. With the surface off, set `meta: { reorderable: true }` on the columns that should expose drag/drop, menu moves, and keyboard reordering.
 

@@ -39,21 +39,22 @@ readonly columns: ColumnDef<PositionRow>[] = [
 
 `NatTableColumnMeta` adds table-specific behavior to `columnDef.meta`.
 
-| Field               | Use it for                                                                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`             | Stable human-readable label for announcements and companion UI                                                                                                  |
-| `hiddenHeaderLabel` | Screen-reader-only header text for compact utility columns                                                                                                      |
-| `align`             | `'start'` or `'end'` header and body alignment                                                                                                                  |
-| `rowHeader`         | Marks body cells in the column as row headers                                                                                                                   |
-| `reorderable`       | Per-column reordering override; `false` blocks grabbing/moving this column, while `true` opts it into reordering (drag, keyboard, menu) when the surface is off |
-| `rowActivation`     | Set `false` to exclude this column's body cells from row activation; see [Row activation](#row-activation)                                                      |
-| `cellTone`          | Semantic tone class for positive, negative, neutral, or warning cells                                                                                           |
-| `cellHeight`        | Fixed body-cell height for this column                                                                                                                          |
-| `cellMaxLines`      | Body-cell line clamp; defaults to `2`, use `Infinity` to disable                                                                                                |
-| `headerSize`        | Header-only width                                                                                                                                               |
-| `headerMinSize`     | Header-only minimum width                                                                                                                                       |
-| `headerMaxSize`     | Header-only maximum width                                                                                                                                       |
-| `export`            | Export participation, header, and value mapping                                                                                                                 |
+| Field               | Use it for                                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`             | Stable human-readable label for announcements and companion UI                                                                                                                                                                                          |
+| `hiddenHeaderLabel` | Screen-reader-only header text for compact utility columns                                                                                                                                                                                              |
+| `align`             | `'start'` or `'end'` header and body alignment                                                                                                                                                                                                          |
+| `rowHeader`         | Marks body cells in the column as row headers                                                                                                                                                                                                           |
+| `reorderable`       | Per-column reordering override; `false` blocks grabbing/moving this column, while `true` opts it into reordering (drag, keyboard, menu) when the surface is off. Menu moves also need `enableColumnReorderActions: true` on `withNatTableHeaderActions` |
+| `rowActivation`     | Set `false` to exclude this column's body cells from row activation; see [Row activation](#row-activation)                                                                                                                                              |
+| `cellTone`          | Semantic tone class for positive, negative, neutral, or warning cells                                                                                                                                                                                   |
+| `cellHeight`        | Fixed body-cell height for this column                                                                                                                                                                                                                  |
+| `cellMaxLines`      | Body-cell line clamp; defaults to `2`, use `Infinity` to disable                                                                                                                                                                                        |
+| `headerSize`        | Header-only width                                                                                                                                                                                                                                       |
+| `headerMinSize`     | Header-only minimum width                                                                                                                                                                                                                               |
+| `headerMaxSize`     | Header-only maximum width                                                                                                                                                                                                                               |
+| `export`            | Export participation, header, and value mapping                                                                                                                                                                                                         |
+| `headerActions`     | With `withNatTableHeaderActions` from `ng-advanced-table/components`: `false` keeps the original header, or an object overrides the helper options for this column; see [Custom sort indicators](/docs/sorting#custom-sort-indicators)                  |
 
 ```ts
 import type { NatTableColumnMeta } from 'ng-advanced-table';
@@ -114,7 +115,7 @@ Configure the table width model on the surface.
 </nat-table-surface>
 ```
 
-`columnSizingMode="fill"` stretches columns to fill the container. `columnSizingMode="fixed"` treats widths as authoritative and lets the table scroll horizontally. Interactive resizing is off until the surface sets `[enableColumnResizing]="true"`. Once enabled it applies to every column, and a single column opts out with `enableResizing: false`. `columnResizeMode="onEnd"` commits after pointer release. `"onChange"` updates during the drag. Pinning, reordering, and horizontal scroll controls are in [Column layout](/docs/column-layout).
+`columnSizingMode="fill"` stretches columns to fill the container. `columnSizingMode="fixed"` treats widths as authoritative and lets the table scroll horizontally. Interactive resizing is off by default. Set `[enableColumnResizing]="true"` on the surface to make every column resizable, and opt a single column out with `enableResizing: false`. With the surface off, a column opts in with `enableResizing: true`. `columnResizeMode="onEnd"` commits after pointer release. `"onChange"` updates during the drag. Pinning, reordering, and horizontal scroll controls are in [Column layout](/docs/column-layout).
 
 ## Cell templates
 

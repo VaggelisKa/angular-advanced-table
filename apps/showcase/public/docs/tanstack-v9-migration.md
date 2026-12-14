@@ -78,8 +78,7 @@ Typing TanStack's own `ColumnDef` directly would need v9's extra feature-set gen
 For any other TanStack type that takes the feature set first, pass the library's `NatTableFeatures`:
 
 ```ts
-import type { NatTableFeatures } from 'ng-advanced-table';
-import type { ColumnHelper } from '@tanstack/angular-table';
+import type { ColumnHelper, NatTableFeatures } from 'ng-advanced-table';
 
 type OrderColumnHelper = ColumnHelper<NatTableFeatures, Order>;
 ```
@@ -104,7 +103,7 @@ declare module '@tanstack/angular-table' {
 }
 ```
 
-Import `TableFeatures`, `RowData`, and `CellData` from `@tanstack/angular-table` in that file. `TableMeta` takes `<TFeatures extends TableFeatures, TData extends RowData>`. The codemod does not rewrite augmentations.
+Import `TableFeatures`, `RowData`, and `CellData` from `ng-advanced-table` in that file; only the `declare module` target stays `'@tanstack/angular-table'`. `TableMeta` takes `<TFeatures extends TableFeatures, TData extends RowData>`. The codemod does not rewrite augmentations.
 
 ## Column pinning
 

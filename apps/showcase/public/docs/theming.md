@@ -113,55 +113,76 @@ The live example below scopes `--nat-table-*` tokens on `NatTableSurface`, with 
 
 These are the most common stable `ng-advanced-table` tokens to override directly.
 
-| Token                                     | Purpose                                                                                                                             |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `--nat-table-color-text`                  | Base table text color                                                                                                               |
-| `--nat-table-color-border`                | Shared surface and control border                                                                                                   |
-| `--nat-table-color-divider`               | Shared row and cell divider                                                                                                         |
-| `--nat-table-font-family`                 | Table font family                                                                                                                   |
-| `--nat-table-region-background`           | Scrollable table region background                                                                                                  |
-| `--nat-table-region-border-color`         | Scrollable table region border                                                                                                      |
-| `--nat-table-region-border-width`         | Scrollable table region border width                                                                                                |
-| `--nat-table-radius-region`               | Scrollable table region radius                                                                                                      |
-| `--nat-table-header-background`           | Header background                                                                                                                   |
-| `--nat-table-header-background-hover`     | Tint painted over the header background while a sortable column's header is hovered; `transparent` by default                       |
-| `--nat-table-header-color`                | Header text color                                                                                                                   |
-| `--nat-table-font-weight-header`          | Header text font weight                                                                                                             |
-| `--nat-table-header-border-color`         | Header divider                                                                                                                      |
-| `--nat-table-header-border-width`         | Header divider width                                                                                                                |
-| `--nat-table-row-background`              | Default body row background                                                                                                         |
-| `--nat-table-row-min-height`              | Minimum body row height; `auto` by default. Ignored by virtualized tables, whose rows use the `rowHeight` option                    |
-| `--nat-table-row-background-hover`        | Hovered row background                                                                                                              |
-| `--nat-table-row-background-focus`        | Focus-within row background                                                                                                         |
-| `--nat-table-pinned-background`           | Pinned cell background                                                                                                              |
-| `--nat-table-pinned-header-background`    | Pinned header cell background (falls back to `--nat-table-pinned-background`)                                                       |
-| `--nat-table-pinned-divider-color`        | Pinned edge divider                                                                                                                 |
-| `--nat-table-pinned-divider-shadow-color` | Shared opt-in shadow color for both pinned-zone boundaries                                                                          |
-| `--nat-table-pinned-edge-shadow-size`     | Shared size of the pinned-zone fade; the library mirrors its direction per zone                                                     |
-| `--nat-table-cell-border-color`           | Body cell divider                                                                                                                   |
-| `--nat-table-cell-border-width`           | Body cell divider width                                                                                                             |
-| `--nat-table-last-row-border-width`       | Bottom border of the final rendered body row; `0` by default                                                                        |
-| `--nat-table-last-row-border-color`       | Bottom border color of the final body row (falls back to the cell divider)                                                          |
-| `--nat-table-group-last-row-border-width` | Bottom border width of the last row in each group, the row before a sub-header row (falls back to the cell divider width)           |
-| `--nat-table-cell-color-positive`         | Positive semantic cell tone                                                                                                         |
-| `--nat-table-cell-color-negative`         | Negative semantic cell tone                                                                                                         |
-| `--nat-table-cell-color-warning`          | Warning semantic cell tone                                                                                                          |
-| `--nat-table-cell-color-neutral`          | Neutral semantic cell tone                                                                                                          |
-| `--nat-table-empty-state-color`           | Empty, loading, and error row text                                                                                                  |
-| `--nat-table-focus-ring-color`            | Keyboard focus indicator                                                                                                            |
-| `--nat-table-focus-ring-width`            | Keyboard focus indicator width                                                                                                      |
-| `--nat-table-space-cell-y`                | Cell block padding                                                                                                                  |
-| `--nat-table-space-cell-x`                | Cell inline padding (shared base)                                                                                                   |
-| `--nat-table-space-header-cell-x`         | Header cell inline padding (falls back to `--nat-table-space-cell-x`)                                                               |
-| `--nat-table-space-data-cell-x`           | Data cell inline padding (falls back to `--nat-table-space-cell-x`)                                                                 |
-| `--nat-table-sub-header-background`       | Sub-header (group) row background (table and list)                                                                                  |
-| `--nat-table-sub-header-color`            | Sub-header (group) row text color (table and list)                                                                                  |
-| `--nat-table-space-sub-header`            | Sub-header (group) row padding (table and list)                                                                                     |
-| `--nat-table-font-weight-sub-header`      | Sub-header (group) row font weight (table and list)                                                                                 |
-| `--nat-table-sub-header-content-display`  | `display` of the table sub-header content box (`inline-flex`); it always fills the row up to the visible region width               |
-| `--nat-table-sub-header-content-gap`      | Gap between the root nodes of a table sub-header template (`0`)                                                                     |
-| `--nat-table-sub-header-content-align`    | `align-items` for the table sub-header content (`center`)                                                                           |
-| `--nat-table-sub-header-content-justify`  | `justify-content` for the table sub-header content (`flex-start`); `space-between` puts a title at the start and a total at the end |
+| Token                                       | Purpose                                                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--nat-table-color-text`                    | Base table text color                                                                                                               |
+| `--nat-table-color-border`                  | Shared surface and control border                                                                                                   |
+| `--nat-table-color-divider`                 | Shared row and cell divider                                                                                                         |
+| `--nat-table-font-family`                   | Table font family                                                                                                                   |
+| `--nat-table-region-background`             | Scrollable table region background                                                                                                  |
+| `--nat-table-region-border-color`           | Scrollable table region border                                                                                                      |
+| `--nat-table-region-border-width`           | Scrollable table region border width                                                                                                |
+| `--nat-table-radius-region`                 | Scrollable table region radius                                                                                                      |
+| `--nat-table-header-background`             | Header background                                                                                                                   |
+| `--nat-table-header-background-hover`       | Tint painted over the header background while a sortable column's header is hovered; `transparent` by default                       |
+| `--nat-table-header-color`                  | Header text color                                                                                                                   |
+| `--nat-table-font-weight-header`            | Header text font weight                                                                                                             |
+| `--nat-table-font-size-header`              | Header text font size                                                                                                               |
+| `--nat-table-letter-spacing-header`         | Header text letter spacing                                                                                                          |
+| `--nat-table-text-transform-header`         | Header text transform                                                                                                               |
+| `--nat-table-space-header-content-gap`      | Gap between the header label and its controls                                                                                       |
+| `--nat-table-header-border-color`           | Header divider                                                                                                                      |
+| `--nat-table-header-border-width`           | Header divider width                                                                                                                |
+| `--nat-table-row-background`                | Default body row background                                                                                                         |
+| `--nat-table-row-min-height`                | Minimum body row height; `auto` by default. Ignored by virtualized tables, whose rows use the `rowHeight` option                    |
+| `--nat-table-row-background-hover`          | Hovered row background                                                                                                              |
+| `--nat-table-row-background-focus`          | Focus-within row background                                                                                                         |
+| `--nat-table-row-background-hover-pinned`   | Hovered row tint over pinned cells, layered on `--nat-table-pinned-background`                                                      |
+| `--nat-table-row-background-focus-pinned`   | Focus-within row tint over pinned cells, layered on `--nat-table-pinned-background`                                                 |
+| `--nat-table-font-weight-row-header`        | Font weight of row header cells                                                                                                     |
+| `--nat-table-line-height-cell`              | Data cell line height                                                                                                               |
+| `--nat-table-pinned-background`             | Pinned cell background                                                                                                              |
+| `--nat-table-pinned-header-background`      | Pinned header cell background (falls back to `--nat-table-pinned-background`)                                                       |
+| `--nat-table-pinned-divider-color`          | Pinned edge divider                                                                                                                 |
+| `--nat-table-pinned-divider-shadow-color`   | Shared opt-in shadow color for both pinned-zone boundaries                                                                          |
+| `--nat-table-pinned-edge-shadow-size`       | Shared size of the pinned-zone fade; the library mirrors its direction per zone                                                     |
+| `--nat-table-cell-border-color`             | Body cell divider                                                                                                                   |
+| `--nat-table-cell-border-width`             | Body cell divider width                                                                                                             |
+| `--nat-table-last-row-border-width`         | Bottom border of the final rendered body row; `0` by default                                                                        |
+| `--nat-table-last-row-border-color`         | Bottom border color of the final body row (falls back to the cell divider)                                                          |
+| `--nat-table-group-last-row-border-width`   | Bottom border width of the last row in each group, the row before a sub-header row (falls back to the cell divider width)           |
+| `--nat-table-cell-color-positive`           | Positive semantic cell tone                                                                                                         |
+| `--nat-table-cell-color-negative`           | Negative semantic cell tone                                                                                                         |
+| `--nat-table-cell-color-warning`            | Warning semantic cell tone                                                                                                          |
+| `--nat-table-cell-color-neutral`            | Neutral semantic cell tone                                                                                                          |
+| `--nat-table-empty-state-color`             | Empty, loading, and error row text                                                                                                  |
+| `--nat-table-font-size-empty-state`         | Empty, loading, and error row font size                                                                                             |
+| `--nat-table-line-height-empty-state`       | Empty, loading, and error row line height                                                                                           |
+| `--nat-table-space-empty-state`             | Empty, loading, and error row padding                                                                                               |
+| `--nat-table-state-transition-duration`     | Duration of the empty, loading, and error row enter animation                                                                       |
+| `--nat-table-state-transition-timing`       | Timing function of the state row enter animation                                                                                    |
+| `--nat-table-state-transition-distance`     | Vertical offset the state row enters from                                                                                           |
+| `--nat-table-state-transition-opacity-from` | Opacity the state row enters from                                                                                                   |
+| `--nat-table-resize-handle-color`           | Column resize handle line, shown on header hover                                                                                    |
+| `--nat-table-resize-handle-active-color`    | Full-height resize guide while dragging (falls back to `--nat-table-focus-ring-color`)                                              |
+| `--nat-table-resize-handle-hit`             | Inline size of the resize handle's pointer target                                                                                   |
+| `--nat-table-drag-preview-shadow`           | Shadow of the column reorder drag preview                                                                                           |
+| `--nat-table-focus-ring-color`              | Keyboard focus indicator                                                                                                            |
+| `--nat-table-focus-ring-width`              | Keyboard focus indicator width                                                                                                      |
+| `--nat-table-space-cell-y`                  | Cell block padding                                                                                                                  |
+| `--nat-table-space-cell-x`                  | Cell inline padding (shared base)                                                                                                   |
+| `--nat-table-space-header-cell-x`           | Header cell inline padding (falls back to `--nat-table-space-cell-x`)                                                               |
+| `--nat-table-space-data-cell-x`             | Data cell inline padding (falls back to `--nat-table-space-cell-x`)                                                                 |
+| `--nat-table-sub-header-background`         | Table sub-header (group) row background; lists use `--nat-list-sub-header-background`                                               |
+| `--nat-table-sub-header-color`              | Table sub-header (group) row text color; lists use `--nat-list-sub-header-color`                                                    |
+| `--nat-table-space-sub-header`              | Table sub-header (group) row padding; lists use `--nat-list-space-sub-header`                                                       |
+| `--nat-table-font-weight-sub-header`        | Table sub-header (group) row font weight; lists use `--nat-list-font-weight-sub-header`                                             |
+| `--nat-table-sub-header-border`             | Table sub-header (group) row border; lists use `--nat-list-sub-header-border`                                                       |
+| `--nat-table-sub-header-border-width`       | Table sub-header (group) row border width; lists use `--nat-list-sub-header-border-width`                                           |
+| `--nat-table-sub-header-content-display`    | `display` of the table sub-header content box (`inline-flex`); it always fills the row up to the visible region width               |
+| `--nat-table-sub-header-content-gap`        | Gap between the root nodes of a table sub-header template (`0`)                                                                     |
+| `--nat-table-sub-header-content-align`      | `align-items` for the table sub-header content (`center`)                                                                           |
+| `--nat-table-sub-header-content-justify`    | `justify-content` for the table sub-header content (`flex-start`); `space-between` puts a title at the start and a total at the end |
 
 Set the border-width tokens to `0` when a design needs to remove the outer table boundary or internal dividers.
 
@@ -234,15 +255,17 @@ Each state item also carries a `data-state` attribute (`loading`, `empty`, or `e
 
 `ng-advanced-table/components` controls consume the same theme. Common groups include:
 
-| Group          | Common tokens                                                                                                                                                                                                                                                    |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surface        | `--nat-table-card-background`, `--nat-table-card-border-color`, `--nat-table-card-shadow`, `--nat-table-radius-card`, `--nat-table-space-card`, `--nat-table-space-card-list` (padding when a list renderer is projected; defaults to `0`)                       |
-| Controls       | `--nat-table-color-text-muted`, `--nat-table-font-size-label`, `--nat-table-space-control-block-gap`                                                                                                                                                             |
-| Chips          | `--nat-table-chip-background`, `--nat-table-chip-background-active`, `--nat-table-chip-border-color`, `--nat-table-radius-chip`                                                                                                                                  |
-| Pager          | `--nat-table-pager-background`, `--nat-table-pager-border-color`, `--nat-table-pager-color`, `--nat-table-pager-min-height`                                                                                                                                      |
-| Header actions | `--nat-table-sort-icon-color-active`, `--nat-table-sort-icon-color-idle`, `--nat-table-sort-icon-color-hover`, `--nat-table-sort-icon-color-disabled` (the sort icon colors also set the text color of a custom `sortIndicator`), `--nat-table-pin-color-pinned` |
-| Motion         | `--nat-table-transition-fast`, `--nat-table-transition-medium`, `--nat-table-disabled-opacity`                                                                                                                                                                   |
-| Stacking       | `--nat-table-z-index-sticky-header`, `--nat-table-z-index-pinned-cell`, `--nat-table-z-index-drag-preview`                                                                                                                                                       |
+| Group          | Common tokens                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surface        | `--nat-table-card-background`, `--nat-table-card-border-color`, `--nat-table-card-border-color-hover`, `--nat-table-card-border-width`, `--nat-table-card-shadow`, `--nat-table-card-backdrop-filter`, `--nat-table-radius-card`, `--nat-table-radius-card-compact` (narrow viewports), `--nat-table-space-card`, `--nat-table-space-card-list` (padding when a list renderer is projected; defaults to `0`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Controls       | `--nat-table-color-text-muted`, `--nat-table-font-size-label`, `--nat-table-letter-spacing-label`, `--nat-table-text-transform-label`, `--nat-table-font-size-caption`, `--nat-table-space-control-block-gap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Toolbar        | `--nat-table-toolbar-background`, `--nat-table-toolbar-gap`, `--nat-table-toolbar-padding` (all three also apply to the pagination row), `--nat-table-toolbar-group-gap`, `--nat-table-space-toolbar-gap` (pagination row gap when `--nat-table-toolbar-gap` is unset)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Chips          | `--nat-table-chip-background`, `--nat-table-chip-background-active`, `--nat-table-chip-background-hover`, `--nat-table-chip-border-color`, `--nat-table-chip-border-color-active`, `--nat-table-chip-border-color-hover`, `--nat-table-chip-shadow-active`, `--nat-table-chip-color`, `--nat-table-chip-count-color`, `--nat-table-chip-min-height`, `--nat-table-chip-padding-x`, `--nat-table-chip-min-width-column`, `--nat-table-font-size-chip-meta`, `--nat-table-radius-chip`; the page-size select uses `--nat-table-chip-min-height-compact`, `--nat-table-chip-padding-x-compact`, `--nat-table-font-size-chip-compact`                                                                                                                                                                                                                                                                                                               |
+| Pager          | `--nat-table-pager-background`, `--nat-table-pager-background-hover`, `--nat-table-pager-border-color`, `--nat-table-pager-color`, `--nat-table-pager-label-color`, `--nat-table-pager-min-height`, `--nat-table-pager-padding-x`, `--nat-table-pager-shadow-hover`, `--nat-table-pager-disabled-opacity`, `--nat-table-font-size-pager-label`, `--nat-table-font-weight-pager`, `--nat-table-letter-spacing-pager`, `--nat-table-space-pager-gap`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Header actions | `--nat-table-sort-icon-color-active`, `--nat-table-sort-icon-color-idle`, `--nat-table-sort-icon-color-hover`, `--nat-table-sort-icon-color-disabled` (the sort icon colors also set the text color of a custom `sortIndicator`), `--nat-table-sort-icon-color` (fallback for the active color), `--nat-table-sort-icon-color-muted` and `--nat-table-sort-icon-muted-opacity` (the inactive arrow of a sorted column), `--nat-table-sort-icon-min-width`, `--nat-table-sort-icon-svg-width`, `--nat-table-sort-icon-svg-height`, `--nat-table-sort-icon-chip-background`, `--nat-table-sort-icon-chip-background-hover`, `--nat-table-sort-icon-chip-background-active`, `--nat-table-sort-icon-chip-padding`, `--nat-table-sort-icon-chip-radius`, `--nat-table-sort-button-color-sorted`, `--nat-table-sort-priority-color`, `--nat-table-space-header-actions-gap`, `--nat-table-space-header-controls-gap`, `--nat-table-pin-color-pinned` |
+| Selection      | `--nat-table-selection-accent` (checkbox `accent-color`), `--nat-table-selection-size`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Motion         | `--nat-table-transition-fast`, `--nat-table-transition-medium`, `--nat-table-transition-slow` (surface card), `--nat-table-disabled-opacity`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Stacking       | `--nat-table-z-index-sticky-header`, `--nat-table-z-index-pinned-cell`, `--nat-table-z-index-drag-preview`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Reach for these direct tokens when a table control needs a local exception.
 
@@ -346,50 +369,123 @@ The tables below list the main stock values and resolved core defaults. Use them
 
 The palette is light/dark responsive via `light-dark(<light>, <dark>)`.
 
-| Token                                | Stock value or resolved default                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `--nat-table-font-family`            | `'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, helvetica, arial, sans-serif` |
-| `--nat-table-color-text`             | `light-dark(#0f1419, #e6eaef)`                                                                 |
-| `--nat-table-color-text-muted`       | `light-dark(#5b6672, #9aa4b1)`                                                                 |
-| `--nat-table-color-accent`           | `light-dark(#1f6feb, #4f8bff)`                                                                 |
-| `--nat-table-color-success`          | `light-dark(#127a3b, #3dd68c)`                                                                 |
-| `--nat-table-color-warning`          | `light-dark(#8f5f00, #e5b452)`                                                                 |
-| `--nat-table-color-danger`           | `light-dark(#b42318, #f15b5b)`                                                                 |
-| `--nat-table-color-surface`          | `light-dark(#fff, #14171c)`                                                                    |
-| `--nat-table-color-surface-elevated` | `light-dark(#fff, #14171c)`                                                                    |
-| `--nat-table-color-surface-sticky`   | `light-dark(#f4f5f7, #1a1e24)`                                                                 |
-| `--nat-table-color-border`           | `light-dark(#e4e7eb, #262b33)`                                                                 |
-| `--nat-table-color-divider`          | `light-dark(#e4e7eb, #262b33)`                                                                 |
-| `--nat-table-region-background`      | `var(--nat-table-color-surface)`                                                               |
-| `--nat-table-header-background`      | `var(--nat-table-color-surface-sticky)`                                                        |
-| `--nat-table-header-color`           | `var(--nat-table-color-text-muted)`                                                            |
-| `--nat-table-cell-border-color`      | `var(--nat-table-color-divider)`                                                               |
-| `--nat-table-cell-color-positive`    | `var(--nat-table-color-success)`                                                               |
-| `--nat-table-cell-color-negative`    | `var(--nat-table-color-danger)`                                                                |
-| `--nat-table-cell-color-warning`     | `var(--nat-table-color-warning)`                                                               |
-| `--nat-table-cell-color-neutral`     | `var(--nat-table-color-text-muted)`                                                            |
-| `--nat-table-empty-state-color`      | `var(--nat-table-color-text-muted)`                                                            |
-| `--nat-table-loading-state-color`    | `var(--nat-table-empty-state-color)`                                                           |
-| `--nat-table-error-state-color`      | `var(--nat-table-cell-color-negative)`                                                         |
-| `--nat-table-focus-ring-color`       | `var(--nat-table-color-accent)`                                                                |
+| Token                                       | Stock value or resolved default                                                                |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `--nat-table-font-family`                   | `'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, helvetica, arial, sans-serif` |
+| `--nat-table-color-text`                    | `light-dark(#0f1419, #e6eaef)`                                                                 |
+| `--nat-table-color-text-muted`              | `light-dark(#5b6672, #9aa4b1)`                                                                 |
+| `--nat-table-color-accent`                  | `light-dark(#1f6feb, #4f8bff)`                                                                 |
+| `--nat-table-color-success`                 | `light-dark(#127a3b, #3dd68c)`                                                                 |
+| `--nat-table-color-warning`                 | `light-dark(#8f5f00, #e5b452)`                                                                 |
+| `--nat-table-color-danger`                  | `light-dark(#b42318, #f15b5b)`                                                                 |
+| `--nat-table-color-surface`                 | `light-dark(#fff, #14171c)`                                                                    |
+| `--nat-table-color-surface-elevated`        | `light-dark(#fff, #14171c)`                                                                    |
+| `--nat-table-color-surface-sticky`          | `light-dark(#f4f5f7, #1a1e24)`                                                                 |
+| `--nat-table-color-border`                  | `light-dark(#e4e7eb, #262b33)`                                                                 |
+| `--nat-table-color-divider`                 | `light-dark(#e4e7eb, #262b33)`                                                                 |
+| `--nat-table-region-background`             | `var(--nat-table-color-surface)`                                                               |
+| `--nat-table-header-background`             | `var(--nat-table-color-surface-sticky)`                                                        |
+| `--nat-table-header-color`                  | `var(--nat-table-color-text-muted)`                                                            |
+| `--nat-table-cell-border-color`             | `var(--nat-table-color-divider)`                                                               |
+| `--nat-table-cell-color-positive`           | `var(--nat-table-color-success)`                                                               |
+| `--nat-table-cell-color-negative`           | `var(--nat-table-color-danger)`                                                                |
+| `--nat-table-cell-color-warning`            | `var(--nat-table-color-warning)`                                                               |
+| `--nat-table-cell-color-neutral`            | `var(--nat-table-color-text-muted)`                                                            |
+| `--nat-table-empty-state-color`             | `var(--nat-table-color-text-muted)`                                                            |
+| `--nat-table-loading-state-color`           | `var(--nat-table-empty-state-color)`                                                           |
+| `--nat-table-error-state-color`             | `var(--nat-table-cell-color-negative)`                                                         |
+| `--nat-table-focus-ring-color`              | `var(--nat-table-color-accent)`                                                                |
+| `--nat-table-font-size-header`              | `0.7rem`                                                                                       |
+| `--nat-table-letter-spacing-header`         | `0.05em`                                                                                       |
+| `--nat-table-text-transform-header`         | `uppercase`                                                                                    |
+| `--nat-table-space-header-content-gap`      | `6px`                                                                                          |
+| `--nat-table-font-weight-row-header`        | `600`                                                                                          |
+| `--nat-table-line-height-cell`              | `1.4`                                                                                          |
+| `--nat-table-row-background-hover-pinned`   | `color-mix(in srgb, var(--nat-table-color-accent) 7%, var(--nat-table-color-surface))`         |
+| `--nat-table-row-background-focus-pinned`   | `color-mix(in srgb, var(--nat-table-color-accent) 6%, var(--nat-table-color-surface))`         |
+| `--nat-table-sub-header-border`             | `none`                                                                                         |
+| `--nat-table-sub-header-border-width`       | `0`                                                                                            |
+| `--nat-table-font-size-empty-state`         | `0.88rem`                                                                                      |
+| `--nat-table-line-height-empty-state`       | `1.6`                                                                                          |
+| `--nat-table-space-empty-state`             | `32px 20px`                                                                                    |
+| `--nat-table-state-transition-duration`     | `140ms`                                                                                        |
+| `--nat-table-state-transition-timing`       | `ease-out`                                                                                     |
+| `--nat-table-state-transition-distance`     | `2px`                                                                                          |
+| `--nat-table-state-transition-opacity-from` | `0`                                                                                            |
+| `--nat-table-resize-handle-color`           | `color-mix(in srgb, currentColor 24%, transparent)`                                            |
+| `--nat-table-resize-handle-active-color`    | `var(--nat-table-focus-ring-color)`                                                            |
+| `--nat-table-resize-handle-hit`             | `24px`                                                                                         |
+| `--nat-table-drag-preview-shadow`           | `0 14px 30px rgb(15 23 42 / 16%), 0 0 0 1px rgb(128 128 128 / 30%)`                            |
 
 ### Controls
 
-| Token                                 | Stock value or resolved default                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------- |
-| `--nat-table-radius-card`             | `12px`                                                                                  |
-| `--nat-table-radius-region`           | `8px`                                                                                   |
-| `--nat-table-radius-input`            | `6px`                                                                                   |
-| `--nat-table-radius-chip`             | `6px`                                                                                   |
-| `--nat-table-space-card`              | `0`                                                                                     |
-| `--nat-table-space-card-compact`      | `0`                                                                                     |
-| `--nat-table-space-control-block-gap` | `12px`                                                                                  |
-| `--nat-table-space-chip-row-gap`      | `10px`                                                                                  |
-| `--nat-table-chip-background`         | `var(--nat-table-color-surface)`                                                        |
-| `--nat-table-chip-background-active`  | `color-mix(in srgb, var(--nat-table-color-accent) 12%, var(--nat-table-color-surface))` |
-| `--nat-table-chip-border-color`       | `var(--nat-table-color-border)`                                                         |
-| `--nat-table-pager-background`        | `var(--nat-table-color-surface)`                                                        |
-| `--nat-table-pager-border-color`      | `var(--nat-table-color-border)`                                                         |
+| Token                                          | Stock value or resolved default                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `--nat-table-radius-card`                      | `12px`                                                                                  |
+| `--nat-table-radius-region`                    | `8px`                                                                                   |
+| `--nat-table-radius-input`                     | `6px`                                                                                   |
+| `--nat-table-radius-chip`                      | `6px`                                                                                   |
+| `--nat-table-space-card`                       | `0`                                                                                     |
+| `--nat-table-space-card-compact`               | `0`                                                                                     |
+| `--nat-table-space-control-block-gap`          | `12px`                                                                                  |
+| `--nat-table-space-chip-row-gap`               | `10px`                                                                                  |
+| `--nat-table-chip-background`                  | `var(--nat-table-color-surface)`                                                        |
+| `--nat-table-chip-background-active`           | `color-mix(in srgb, var(--nat-table-color-accent) 12%, var(--nat-table-color-surface))` |
+| `--nat-table-chip-border-color`                | `var(--nat-table-color-border)`                                                         |
+| `--nat-table-pager-background`                 | `var(--nat-table-color-surface)`                                                        |
+| `--nat-table-pager-border-color`               | `var(--nat-table-color-border)`                                                         |
+| `--nat-table-pager-background-hover`           | `color-mix(in srgb, var(--nat-table-color-text) 4%, var(--nat-table-color-surface))`    |
+| `--nat-table-pager-padding-x`                  | `12px`                                                                                  |
+| `--nat-table-pager-shadow-hover`               | `none`                                                                                  |
+| `--nat-table-pager-label-color`                | `var(--nat-table-color-text-muted)`                                                     |
+| `--nat-table-pager-disabled-opacity`           | `var(--nat-table-disabled-opacity)`                                                     |
+| `--nat-table-font-size-pager-label`            | `0.8rem`                                                                                |
+| `--nat-table-font-weight-pager`                | `500`                                                                                   |
+| `--nat-table-letter-spacing-pager`             | `0`                                                                                     |
+| `--nat-table-space-pager-gap`                  | `8px`                                                                                   |
+| `--nat-table-card-border-width`                | `1px`                                                                                   |
+| `--nat-table-card-border-color-hover`          | `var(--nat-table-color-border-strong)` (`light-dark(#d4d8dd, #343b45)`)                 |
+| `--nat-table-card-backdrop-filter`             | `none`                                                                                  |
+| `--nat-table-radius-card-compact`              | `10px`                                                                                  |
+| `--nat-table-transition-slow`                  | `160ms ease`                                                                            |
+| `--nat-table-toolbar-background`               | `transparent`                                                                           |
+| `--nat-table-toolbar-gap`                      | `12px`                                                                                  |
+| `--nat-table-toolbar-padding`                  | `10px`                                                                                  |
+| `--nat-table-toolbar-group-gap`                | `4px`                                                                                   |
+| `--nat-table-space-toolbar-gap`                | `14px`                                                                                  |
+| `--nat-table-chip-color`                       | `var(--nat-table-color-text-muted)`                                                     |
+| `--nat-table-chip-background-hover`            | `color-mix(in srgb, var(--nat-table-color-text) 4%, var(--nat-table-color-surface))`    |
+| `--nat-table-chip-border-color-hover`          | `var(--nat-table-color-border-strong)` (`light-dark(#d4d8dd, #343b45)`)                 |
+| `--nat-table-chip-border-color-active`         | `color-mix(in srgb, var(--nat-table-color-accent) 45%, transparent)`                    |
+| `--nat-table-chip-shadow-active`               | `none`                                                                                  |
+| `--nat-table-chip-count-color`                 | `var(--nat-table-color-text-muted)`                                                     |
+| `--nat-table-chip-min-height`                  | `28px`                                                                                  |
+| `--nat-table-chip-min-height-compact`          | `26px`                                                                                  |
+| `--nat-table-chip-padding-x`                   | `10px`                                                                                  |
+| `--nat-table-chip-padding-x-compact`           | `10px`                                                                                  |
+| `--nat-table-chip-min-width-column`            | `132px`                                                                                 |
+| `--nat-table-font-size-chip-meta`              | `0.72rem`                                                                               |
+| `--nat-table-font-size-chip-compact`           | `0.78rem`                                                                               |
+| `--nat-table-font-size-caption`                | `0.78rem`                                                                               |
+| `--nat-table-letter-spacing-label`             | `0.06em`                                                                                |
+| `--nat-table-text-transform-label`             | `uppercase`                                                                             |
+| `--nat-table-sort-icon-color`                  | `var(--nat-table-color-accent)`                                                         |
+| `--nat-table-sort-icon-color-muted`            | `color-mix(in srgb, var(--nat-table-color-text-muted) 60%, transparent)`                |
+| `--nat-table-sort-icon-muted-opacity`          | `0.6`                                                                                   |
+| `--nat-table-sort-icon-min-width`              | `0.8rem`                                                                                |
+| `--nat-table-sort-icon-svg-width`              | `10px`                                                                                  |
+| `--nat-table-sort-icon-svg-height`             | `12px`                                                                                  |
+| `--nat-table-sort-icon-chip-background`        | `transparent`                                                                           |
+| `--nat-table-sort-icon-chip-background-hover`  | `color-mix(in srgb, var(--nat-table-color-text) 6%, var(--nat-table-color-surface))`    |
+| `--nat-table-sort-icon-chip-background-active` | `color-mix(in srgb, var(--nat-table-color-accent) 12%, var(--nat-table-color-surface))` |
+| `--nat-table-sort-icon-chip-padding`           | `2px 3px`                                                                               |
+| `--nat-table-sort-icon-chip-radius`            | `4px`                                                                                   |
+| `--nat-table-sort-button-color-sorted`         | `var(--nat-table-color-text)`                                                           |
+| `--nat-table-sort-priority-color`              | `inherit`                                                                               |
+| `--nat-table-space-header-actions-gap`         | `12px`                                                                                  |
+| `--nat-table-space-header-controls-gap`        | `6px`                                                                                   |
+| `--nat-table-selection-accent`                 | `var(--nat-table-color-accent)`                                                         |
+| `--nat-table-selection-size`                   | `18px`                                                                                  |
 
 ### Layout and stacking
 

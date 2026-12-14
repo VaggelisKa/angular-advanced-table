@@ -3,10 +3,10 @@ Table Data Export is an optional Table Action from `ng-advanced-table/components
 ## Export button
 
 ```html
-<button type="button" natToolbarItem natTableExport exportFileName="services">Export CSV</button>
+<button type="button" natTableExport exportFileName="services">Export CSV</button>
 ```
 
-The directive resolves the table controller from the surrounding surface. It sets busy and disabled state while exporting and downloads a CSV by default.
+Inside `<nat-table-toolbar>`, also add `natToolbarItem` so the button joins the toolbar's keyboard navigation; outside a toolbar, leave it off. The directive resolves the table controller from the surrounding surface. It sets busy and disabled state while exporting and downloads a CSV by default.
 
 Two companions accept an explicit `[for]` controller: `NatTableToolbar` and `NatTableExport`. Use `[for]` when the button sits outside `NatTableSurface`. See [Detached controls](/docs/composition#detached-controls).
 
@@ -64,11 +64,11 @@ Handlers can call `context.getData()` for normalized export data or `context.exp
 import type { NatTableExportHandler } from 'ng-advanced-table/components';
 
 readonly exportHandler: NatTableExportHandler<PositionRow> = async (context) => {
-  const data = await context.getData();
+  const data = context.getData();
   await this.exportApi.createFile(data);
 };
 ```
 
 ```html
-<button type="button" natToolbarItem natTableExport [exportHandler]="exportHandler" exportFileName="positions">Export</button>
+<button type="button" natTableExport [exportHandler]="exportHandler" exportFileName="positions">Export</button>
 ```

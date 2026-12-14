@@ -28,10 +28,11 @@ import {
   NatTableLoadingTemplate,
   type NatTableDataStatus
 } from 'ng-advanced-table';
+import { NatTableSurface } from 'ng-advanced-table/components';
 
 @Component({
   selector: 'app-positions-table',
-  imports: [NatTable, NatTableLoadingTemplate, NatTableEmptyTemplate, NatTableErrorTemplate],
+  imports: [NatTable, NatTableSurface, NatTableLoadingTemplate, NatTableEmptyTemplate, NatTableErrorTemplate],
   templateUrl: './positions-table.html'
 })
 export class PositionsTable {
@@ -58,23 +59,25 @@ export class PositionsTable {
 ```
 
 ```html
-<nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
-  <ng-template natTableLoading>
-    <strong>Loading positions</strong>
-    <span>Fetching the latest open positions.</span>
-  </ng-template>
+<nat-table-surface>
+  <nat-table [data]="rows()" [columns]="columns" [dataStatus]="status()" [error]="error()" accessibleName="Open positions">
+    <ng-template natTableLoading>
+      <strong>Loading positions</strong>
+      <span>Fetching the latest open positions.</span>
+    </ng-template>
 
-  <ng-template natTableEmpty let-filtered="filtered">
-    <strong>No positions found</strong>
-    <span> {{ filtered ? 'No rows match the active filters.' : 'There are no open positions.' }} </span>
-  </ng-template>
+    <ng-template natTableEmpty let-filtered="filtered">
+      <strong>No positions found</strong>
+      <span> {{ filtered ? 'No rows match the active filters.' : 'There are no open positions.' }} </span>
+    </ng-template>
 
-  <ng-template natTableError let-error>
-    <strong>Positions unavailable</strong>
-    <span>{{ formatError(error) }}</span>
-    <button type="button" (click)="load()">Retry</button>
-  </ng-template>
-</nat-table>
+    <ng-template natTableError let-error>
+      <strong>Positions unavailable</strong>
+      <span>{{ formatError(error) }}</span>
+      <button type="button" (click)="load()">Retry</button>
+    </ng-template>
+  </nat-table>
+</nat-table-surface>
 ```
 
 Focusable controls inside state templates are managed by the table. Use normal buttons, links, and inputs.

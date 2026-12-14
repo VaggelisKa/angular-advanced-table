@@ -38,7 +38,7 @@ The renderer always sorts by the sub-header column first through a hidden forced
 
 User sorting stays the visible primary sort and applies **within groups**: clicking "Total" sorts totals inside each status group, with or without multi-sort enabled.
 
-With `manualSorting`, the server owns row order. The forced entry is inert and never leaked, and sub-header rows still render whenever the column value changes between consecutive rows.
+With manual sorting (`[mode]="{ sorting: 'manual' }"` on the surface), the server owns row order. The forced entry is inert and never leaked, and sub-header rows still render whenever the column value changes between consecutive rows.
 
 ## Custom group order
 
@@ -73,7 +73,8 @@ The template context carries `value` (also `$implicit`), `rowCountValue` for the
 ## Pagination and pinned columns
 
 - When a group spans a page boundary, the next page repeats the group's sub-header above its first row, and `rowCountValue` still reports the whole group.
-- In the table, the sub-header is a full-width row whose content is sticky to the leading edge, so the label stays visible while pinned columns and horizontal scrolling move the grid under it.
+- In the table, the default sub-header (`subHeaderLayout="colspan"`) is a full-width row whose content is sticky to the leading edge, so the label stays visible while pinned columns and horizontal scrolling move the grid under it.
+- Set `subHeaderLayout="cells"` on `<nat-table>` or `<nat-table-static>` to render one cell per visible column instead, so pinned zones run unbroken through the group row. `NatList` always renders a single group heading.
 
 ## Accessibility
 

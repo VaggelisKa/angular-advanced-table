@@ -18,18 +18,20 @@ Header cells follow the same model. Sort buttons and column menus rendered by `w
 
 ## Column shortcuts
 
-Column reordering exposes keyboard paths when `[enableReordering]="true"` is set on the table surface. Every column then reorders by default unless it opts out with `meta: { reorderable: false }`. With the surface off, `meta: { reorderable: true }` opts one column into keyboard reordering, drag/drop, and companion move actions. Resizing exposes keyboard paths once the surface sets `[enableColumnResizing]="true"`, for every column except those with `enableResizing: false`. Keep visible instructions and configured shortcuts aligned with `aria-keyshortcuts` when you customize keybindings.
+Column reordering exposes keyboard paths when `[enableReordering]="true"` is set on the table surface. Every column then reorders by default unless it opts out with `meta: { reorderable: false }`. With the surface off, `meta: { reorderable: true }` opts one column into keyboard reordering, drag/drop, and companion move actions. Resizing exposes keyboard paths once the surface sets `[enableColumnResizing]="true"`, for every column except those with `enableResizing: false`. Resize keys work on a focused header cell, mirror in right-to-left layouts, and cannot be remapped through `[keybindings]`. Keep visible instructions and configured shortcuts aligned with `aria-keyshortcuts` when you customize keybindings.
 
 ## Default shortcuts
 
-| Action                       | Default keys                         | What it does                                               |
-| ---------------------------- | ------------------------------------ | ---------------------------------------------------------- |
-| Row activation               | `Enter`, `Space`, `Spacebar`         | Emits `(rowActivate)` on the active row                    |
-| Column reorder left or right | `Mod+Shift+ArrowLeft` / `ArrowRight` | Moves the column inside its pinning zone                   |
-| Enter cell controls          | `Enter`                              | Focuses the first interactive control in the selected cell |
-| Exit cell controls           | `Escape`                             | Returns focus from an inside control to the parent cell    |
-| Next control in cell         | `Tab`                                | Moves to the next interactive control in the cell          |
-| Previous control in cell     | `Shift+Tab`                          | Moves to the previous interactive control in the cell      |
+| Action                       | Default keys                         | What it does                                                                                  |
+| ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Row activation               | `Enter`, `Space`, `Spacebar`         | Emits `(rowActivate)` on the active row                                                       |
+| Column reorder left or right | `Mod+Shift+ArrowLeft` / `ArrowRight` | Moves the column inside its pinning zone                                                      |
+| Enter cell controls          | `Enter`                              | Focuses the first interactive control in the selected cell                                    |
+| Exit cell controls           | `Escape`                             | Returns focus from an inside control to the parent cell                                       |
+| Next control in cell         | `Tab`                                | Moves to the next interactive control in the cell                                             |
+| Previous control in cell     | `Shift+Tab`                          | Moves to the previous interactive control in the cell                                         |
+| Resize column                | `Alt+ArrowLeft` / `ArrowRight`       | Narrows or widens a resizable column by 8px from its header                                   |
+| Resize column to min or max  | `Alt+Home` / `End`                   | Sets a resizable column to its minimum width, or to its maximum (40px wider when it has none) |
 
 `Space`, `Spacebar`, lowercase `space`, and the browser `KeyboardEvent.key` value `' '` are treated as the same Space key. ARIA serialization emits the canonical `Space` token for all of these aliases.
 
@@ -66,7 +68,7 @@ Use `[keybindings]` on the table surface for per-table overrides, or `NAT_TABLE_
 
 Resolution, lowest priority first:
 
-1. `DEFAULT_NAT_TABLE_KEYBINDINGS`
+1. The built-in defaults
 2. `NAT_TABLE_KEYBINDINGS` (or `provideNatTableKeybindings(...)`)
 3. The `[keybindings]` input on `<nat-table-surface>`
 
