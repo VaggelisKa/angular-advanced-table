@@ -1,5 +1,5 @@
 ---
-ng-advanced-table: minor
+ng-advanced-table: major
 ---
 
 **Breaking:** The two table renderers are renamed to match their accessibility roles. The interactive keyboard grid (`role="grid"`) is now `NatGrid` with the selector `<nat-grid>`, and the semantic, non-grid table is now `NatTable` with the selector `<nat-table>`. Their template reference names follow: `#ref="natGrid"` for the grid and `#ref="natTable"` for the static table. The old `NatTableStatic` class, `<nat-table-static>` selector, and `natTableStatic` reference name are removed.
