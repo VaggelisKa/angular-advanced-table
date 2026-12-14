@@ -18,16 +18,25 @@ verifyDepsBeforeRun: false
 linkWorkspacePackages: true
 # Keep vulnerable transitive versions out of the graph until their direct
 # parents publish releases that include the fixes. Nx exact-pins its
-# transitives (nx@22.7.3 pins `axios: 1.16.0`, `brace-expansion: 5.0.5`, ...),
-# so an upstream patch never arrives on its own and an override is the only
-# lever; that nested nx comes from `lint-suite`, so it lags the root Nx.
+# transitives (nx@24.1.1 pins `minimatch: 11.0.8`, ...), so an upstream patch
+# never arrives on its own and an override is the only lever.
+# `lint-suite` 1.x exact-pins an older lint stack (`@nx/eslint-plugin@22`,
+# `typescript-eslint@8.59`, `eslint-plugin-import-x@4.16`, all on minimatch 10,
+# which has no patched release), so those parents are lifted to the root Nx /
+# newer minors that accept minimatch 11. `nx-stylelint` still depends on
+# `@nx/devkit@22` (its deep imports break on devkit 24), so only that devkit's
+# minimatch is lifted; it calls nothing minimatch 11 removed (`makeRe`, `AST`).
 # Scope entries by the major being replaced rather than by parent version — a
 # `parent@version>child` key stops applying once the parent bumps, with no
 # install error — and keep them ranges, so a pin added for one advisory does
-# not block the next fix.
+# not block the next fix. `@nx/eslint-plugin@22` is the exception: keep it on
+# the exact root Nx version (bump it with `nx migrate`).
 overrides:
   '@hono/node-server@1': '^1.19.15'
   '@modelcontextprotocol/server@2': '^2.3.0'
+  '@nx/devkit@22>minimatch': '^11.0.12'
+  '@nx/eslint-plugin@22': '24.1.1'
+  '@typescript-eslint/utils@8': '^8.75.0'
   'axios@1': '^1.20.0'
   'body-parser@1': '^1.20.6'
   'brace-expansion@1': '^1.1.21'
@@ -36,6 +45,8 @@ overrides:
   'colord@2': '^2.9.4'
   'cross-spawn@7': '^7.1.2'
   'css-what@8': '^8.1.0'
+  'eslint-plugin-import-x>minimatch': '^11.0.12'
+  'eslint-plugin-import-x@4': '^4.20.1'
   'eslint-plugin-storybook@10': '^10.6.0'
   'fast-uri@3': '^3.1.9'
   'follow-redirects@1': '^1.16.2'
@@ -45,7 +56,7 @@ overrides:
   'ip-address@10': '^10.3.1'
   'js-yaml@4': '^4.3.2'
   'less@4': '^4.8.1'
-  'nx@22': '^22.7.10'
+  'minimatch@11': '^11.0.12'
   'postcss-selector-parser@7': '^7.1.6'
   'probe-image-size@7': '^7.4.0'
   'proxy-addr@2': '^2.0.8'
@@ -55,6 +66,7 @@ overrides:
   'svgo@4': '^4.0.2'
   'terser@5': '^5.51.4'
   'tmp@0.2': '^0.2.7'
+  'typescript-eslint@8': '^8.75.0'
   'undici@7': '^7.30.1'
   'vite@8': '^8.3.3'
   'yaml@2': '^2.9.0'
@@ -90,8 +102,8 @@ catalogs:
     '@angular/cli': '22.3.0'
     '@angular/compiler-cli': '22.3.2'
     '@axe-core/playwright': '^4.12.1'
-    '@nx/angular': '23.3.3'
-    '@nx/playwright': '23.3.3'
+    '@nx/angular': '24.1.1'
+    '@nx/playwright': '24.1.1'
     '@playwright/test': '^1.50.1'
     jsdom: '^29.1.1'
     marked: '^18.0.5'
@@ -101,17 +113,17 @@ catalogs:
     tslib: '^2.8.1'
   # dev: Nx core, TypeScript, lint/format/test tooling
   shared-dev:
-    '@nx/js': '23.3.3'
-    '@nx/eslint': '23.3.3'
-    eslint: '^10.5.0'
+    '@nx/js': '24.1.1'
+    '@nx/eslint': '24.1.1'
+    eslint: '^10.17.0'
     eslint-config-prettier: '^10.1.8'
     jiti: '^2.7.0'
     lint-suite: '^1.4.0'
-    nx: '23.3.3'
+    nx: '24.1.1'
     nx-stylelint: '^19.0.0'
     prettier: '^3.8.4'
     typescript: '6.0.3'
-    typescript-eslint: '^8.61.1'
+    typescript-eslint: '^8.75.0'
     # `@vitest/coverage-v8` declares an EXACT peer on `vitest` (not a range), so
     # these two must be pinned exactly and bumped together. Independent caret
     # ranges let the provider float one patch ahead of the runner, which Vitest

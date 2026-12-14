@@ -49,6 +49,7 @@
         "outputs": [
           "{options.outputPath}"
         ],
+        "defaultConfiguration": "production",
         "options": {
           "outputPath": "dist/apps/showcase",
           "browser": "apps/showcase/src/main.ts",
@@ -98,8 +99,7 @@
             "extractLicenses": false,
             "sourceMap": true
           }
-        },
-        "defaultConfiguration": "production"
+        }
       },
       "generate-discovery": {
         "cache": false,
@@ -140,6 +140,7 @@
         ],
         "executor": "@angular/build:dev-server",
         "continuous": true,
+        "defaultConfiguration": "development",
         "configurations": {
           "production": {
             "buildTarget": "showcase:build:production"
@@ -148,13 +149,16 @@
             "buildTarget": "showcase:build:development"
           }
         },
-        "defaultConfiguration": "development"
+        "readyWhen": {
+          "signal": true
+        }
       },
       "serve-e2e": {
         "dependsOn": [
           "generate-docs"
         ],
         "executor": "@angular/build:dev-server",
+        "defaultConfiguration": "development",
         "configurations": {
           "production": {
             "buildTarget": "showcase:build:production"
@@ -163,7 +167,9 @@
             "buildTarget": "showcase:build:development"
           }
         },
-        "defaultConfiguration": "development"
+        "readyWhen": {
+          "signal": true
+        }
       },
       "test": {
         "dependsOn": [
