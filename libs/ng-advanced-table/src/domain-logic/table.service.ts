@@ -117,13 +117,19 @@ export class NatTableService<TData extends RowData = RowData> {
   public readonly stateChanges = this.lastCommit.asReadonly();
 
   /**
-   * The slices the latest `stateChanges` value was committed for; empty for the seed report.
-   * Lets the initiator emit a repeated request for a controlled slice the consumer did not accept.
+   * Returns the slices committed since the last call, then clears them. Commits
+   * batched before the initiator reads `stateChanges` all count, so a request
+   * followed by another commit in the same tick is not lost. Lets the initiator
+   * emit a repeated request for a controlled slice the consumer did not accept.
    *
    * @internal Initiator-only.
    */
-  public get stateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
-    return this.touchedKeys;
+  public takeStateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
+    const touched = this.touchedKeys;
+
+    this.touchedKeys = new Set();
+
+    return touched;
   }
 
   // ─── Active controller and companion registrations ───
@@ -233,7 +239,7 @@ export class NatTableService<TData extends RowData = RowData> {
 
   private report(state: NatTableUserState, touched: readonly (keyof NatTableUserState)[]): void {
     this.reportBase = untracked(this.controlledState);
-    this.touchedKeys = new Set(touched);
+    this.touchedKeys = new Set([...this.touchedKeys, ...touched]);
     this.lastCommit.set(state);
   }
 

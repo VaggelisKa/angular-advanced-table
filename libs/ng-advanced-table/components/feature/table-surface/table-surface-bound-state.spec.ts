@@ -155,6 +155,26 @@ describe('FEATURE: surface bound state round trip', () => {
       });
     });
 
+    describe('WHEN: the consumer resets an accepted sort and the user requests it again with a page change in the same tick', () => {
+      it('THEN: it writes the requested sort back through the binding', async () => {
+        const fixture = TestBed.createComponent(BoundQueryHost);
+        const host = fixture.componentInstance;
+
+        await fixture.whenStable();
+        host.grid().patchState({ sorting: [{ id: 'id', desc: false }] });
+        await fixture.whenStable();
+        host.query.update((query) => ({ ...query, sorting: [{ id: 'name', desc: true }] }));
+        await fixture.whenStable();
+
+        host.grid().patchState({ sorting: [{ id: 'id', desc: false }] });
+        host.grid().patchState({ pagination: { pageIndex: 0, pageSize: 5 } });
+        await fixture.whenStable();
+
+        expect(host.query().sorting).toStrictEqual([{ id: 'id', desc: false }]);
+        expect(host.grid().table.atoms.sorting.get()).toStrictEqual([{ id: 'id', desc: false }]);
+      });
+    });
+
     describe('WHEN: the consumer releases sorting and then sets it back to the last written value', () => {
       it('THEN: it controls sorting with that value again', async () => {
         const fixture = TestBed.createComponent(BoundQueryHost);

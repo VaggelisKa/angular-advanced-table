@@ -163,7 +163,12 @@ export class NatTableSurface {
 
     this.previousTableState = nextState;
 
-    const diff = computeEmittedStateDiff(prev, nextState, untracked(this.controlledState), this.natTableService.stateChangeSlices);
+    const diff = computeEmittedStateDiff(
+      prev,
+      nextState,
+      untracked(this.controlledState),
+      this.natTableService.takeStateChangeSlices()
+    );
 
     const changedKeys = new Set(
       [...NAT_TABLE_QUERY_STATE_KEYS, ...NAT_TABLE_VIEW_STATE_KEYS].filter((key) => diff[`${key}Changed` as keyof NatTableStateDiff])
