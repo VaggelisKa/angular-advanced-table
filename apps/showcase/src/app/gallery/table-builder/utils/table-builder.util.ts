@@ -78,38 +78,6 @@ export const formatStateLiteral = (stateObj: Partial<NatTableUserState>): string
     .map((line, index) => (index === 0 ? line : `    ${line}`))
     .join('\n');
 
-export const omitColumnOrder = (state: Partial<NatTableUserState>): Partial<NatTableUserState> => {
-  const next = { ...state };
-
-  delete next.columnOrder;
-
-  return next;
-};
-
-const omitSorting = (state: Partial<NatTableUserState>): Partial<NatTableUserState> => {
-  const next = { ...state };
-
-  delete next.sorting;
-
-  return next;
-};
-
-const omitColumnSizing = (state: Partial<NatTableUserState>): Partial<NatTableUserState> => {
-  const next = { ...state };
-
-  delete next.columnSizing;
-
-  return next;
-};
-
-const omitRowSelection = (state: Partial<NatTableUserState>): Partial<NatTableUserState> => {
-  const next = { ...state };
-
-  delete next.rowSelection;
-
-  return next;
-};
-
 const seedToggleState = (state: Partial<NatTableUserState>, key: TableBuilderFlagKey): Partial<NatTableUserState> => {
   if (key === 'withColumnPinning') {
     return { ...state, columnPinning: { start: ['name'], end: [] } };
@@ -134,29 +102,22 @@ const seedToggleState = (state: Partial<NatTableUserState>, key: TableBuilderFla
   return state;
 };
 
-const clearToggleState = (state: Partial<NatTableUserState>, key: TableBuilderFlagKey): Partial<NatTableUserState> => {
-  if (key === 'withColumnPinning') {
-    return { ...state, columnPinning: { start: [], end: [] } };
-  }
-
-  if (key === 'withColumnReorder') {
-    return omitColumnOrder(state);
-  }
-
-  if (key === 'withSorting') {
-    return omitSorting(state);
-  }
-
-  if (key === 'withColumnResizing') {
-    return omitColumnSizing(state);
-  }
-
-  if (key === 'withRowSelection') {
-    return omitRowSelection(state);
-  }
-
-  return state;
+// Disabling a feature resets its slice to the empty value instead of omitting it:
+// an omitted slice is released and keeps its last bound value, so the preview
+// would stay sorted, reordered, or resized. The generated code skips the slice
+// because its feature flag is off.
+const CLEARED_TOGGLE_STATE: Partial<Record<TableBuilderFlagKey, Partial<NatTableUserState>>> = {
+  withColumnPinning: { columnPinning: { start: [], end: [] } },
+  withColumnReorder: { columnOrder: [] },
+  withSorting: { sorting: [] },
+  withColumnResizing: { columnSizing: {} },
+  withRowSelection: { rowSelection: {} }
 };
+
+const clearToggleState = (state: Partial<NatTableUserState>, key: TableBuilderFlagKey): Partial<NatTableUserState> => ({
+  ...state,
+  ...CLEARED_TOGGLE_STATE[key]
+});
 
 // Seed or clear the table state slice that a toggled feature owns (pinning/reorder/
 // sorting/resizing/row-selection); other keys leave the state untouched.
