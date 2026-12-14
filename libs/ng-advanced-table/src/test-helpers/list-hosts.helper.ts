@@ -1,8 +1,5 @@
 import { Component, signal } from '@angular/core';
 
-import { buildRows, columns } from './table-data.helper';
-import type { Row } from './table-data.helper';
-import { TestTableSurface } from './table-hosts.helper';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
@@ -10,6 +7,9 @@ import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatListItemLayout } from '../list/common/list-layout.type';
 import { NatList } from '../list/list';
+import { buildRows, columns } from './table-data.helper';
+import type { Row } from './table-data.helper';
+import { TestTableSurface } from './table-hosts.helper';
 
 /** NatList integration-test host extracted from list.spec.ts (mirrors table-hosts.helper.ts). */
 @Component({

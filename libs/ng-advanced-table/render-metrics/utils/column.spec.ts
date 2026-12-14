@@ -6,9 +6,9 @@ import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { injectNatTableRenderMetricsIntl, provideNatTableRenderMetricsIntl } from 'ng-advanced-table/locale';
 import type { NatTableRenderMetricsIntlStaticProviderConfig } from 'ng-advanced-table/locale';
 
+import { RENDER_METRIC_COLUMN_ID } from '../common/type';
 import { withRenderMetricsColumn } from './column';
 import { NatTableRenderMetricsStore } from './store';
-import { RENDER_METRIC_COLUMN_ID } from '../common/type';
 
 type Row = {
   readonly id: string;

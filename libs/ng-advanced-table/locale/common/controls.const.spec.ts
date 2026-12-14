@@ -1,5 +1,3 @@
-import { NAT_EN_CONTROLS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from './controls.const';
-import { NAT_EN_LOCALE_ID } from './locale-id.const';
 import {
   columnVisibilitySummaryContext,
   hiddenColumnContext,
@@ -16,6 +14,8 @@ import {
 } from '../test-helpers/controls-contexts.helper';
 import { expectDefined, formatsNumber, isNonEmptyText, producesText } from '../test-helpers/locale-copy.helper';
 import { SHIPPED_CONTROLS_LOCALES, collectKeyPaths } from '../test-helpers/shipped-locales.helper';
+import { NAT_EN_CONTROLS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from './controls.const';
+import { NAT_EN_LOCALE_ID } from './locale-id.const';
 
 const localeIds = Object.keys(SHIPPED_CONTROLS_LOCALES);
 const translatedLocaleIds = localeIds.filter((localeId) => localeId !== NAT_EN_LOCALE_ID);

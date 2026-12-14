@@ -2,8 +2,8 @@ import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 
-import { DocsTopicExample } from './docs-topic-example';
 import type { DocsTopicExampleBlock } from '../topics/docs-topic.type';
+import { DocsTopicExample } from './docs-topic-example';
 
 type PrismTestGlobal = typeof globalThis & {
   Prism?: {

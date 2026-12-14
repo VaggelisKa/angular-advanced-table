@@ -4,9 +4,9 @@ import { NatList, NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
 import { DemoToggleGroup } from '../../../ui';
 import type { DemoToggleOption } from '../../../ui';
+import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
 
 type DemoView = 'table' | 'list';
 

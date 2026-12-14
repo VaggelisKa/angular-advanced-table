@@ -3,8 +3,6 @@ import { TestBed } from '@angular/core/testing';
 
 import { afterEach, vi } from 'vitest';
 
-import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from './cell-interaction.const';
-import { natTableCellControlPreparation } from './utils/cell-control-preparation.util';
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTable } from '../table/table';
@@ -13,6 +11,8 @@ import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from './cell-interaction.const';
+import { natTableCellControlPreparation } from './utils/cell-control-preparation.util';
 
 @Component({
   selector: 'test-table-cell-render-host',

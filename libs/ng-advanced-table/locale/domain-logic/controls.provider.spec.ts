@@ -2,10 +2,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl, provideNatTableControlsLocales } from './controls.provider';
 import { NAT_EN_CONTROLS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from '../common/controls.const';
 import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
 import { resolveNatTableControlsIntl } from '../utils/controls.util';
+import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl, provideNatTableControlsLocales } from './controls.provider';
 
 const configure = (...providers: Provider[]): void => {
   TestBed.configureTestingModule({

@@ -4,9 +4,9 @@ import type { ColumnDef, NatListItemLayout } from 'ng-advanced-table';
 import { NatList } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { listDemoTotalFormatter } from './list-demo-data';
 import { DemoToggleGroup } from '../../../ui';
 import type { DemoToggleOption } from '../../../ui';
+import { listDemoTotalFormatter } from './list-demo-data';
 
 type FlowDemoOrder = {
   id: string;

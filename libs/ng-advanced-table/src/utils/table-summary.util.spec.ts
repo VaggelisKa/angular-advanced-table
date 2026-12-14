@@ -1,5 +1,5 @@
-import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext } from './table-summary.util';
 import type { FormatAccessibilityNumber } from '../common/table-a11y.type';
+import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext } from './table-summary.util';
 
 const formatNumber: FormatAccessibilityNumber = (value) => `#${value}`;
 

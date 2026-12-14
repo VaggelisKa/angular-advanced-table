@@ -2,17 +2,17 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
+import { NAT_EN_RENDER_METRICS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from '../common/render-metrics.const';
+import type { NatTableRenderMetricsWidgetsIntl } from '../common/render-metrics.type';
+import { expectDefined } from '../test-helpers/locale-copy.helper';
+import { resolveNatTableRenderMetricsIntl } from '../utils/render-metrics.util';
 import {
   NAT_TABLE_RENDER_METRICS_INTL,
   injectNatTableRenderMetricsIntl,
   provideNatTableRenderMetricsIntl,
   provideNatTableRenderMetricsLocales
 } from './render-metrics.provider';
-import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
-import { NAT_EN_RENDER_METRICS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from '../common/render-metrics.const';
-import type { NatTableRenderMetricsWidgetsIntl } from '../common/render-metrics.type';
-import { expectDefined } from '../test-helpers/locale-copy.helper';
-import { resolveNatTableRenderMetricsIntl } from '../utils/render-metrics.util';
 
 const configure = (...providers: Provider[]): void => {
   TestBed.configureTestingModule({

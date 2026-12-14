@@ -11,14 +11,14 @@ import type {
   NatTableAccessibilityScrollControlLabels
 } from 'ng-advanced-table/locale';
 
-import type { Row } from './table-data.helper';
-import { baseColumns, buildRows, danishPinLabel, getRowId, reorderableColumns } from './table-data.helper';
 import { NatTableColumnVisibility } from '../feature/table-column-visibility/table-column-visibility';
 import { NatTablePageSize } from '../feature/table-page-size/table-page-size';
 import { NatTablePager } from '../feature/table-pager/table-pager';
 import { NatTableScrollControl } from '../feature/table-scroll-control/table-scroll-control';
 import { NatTableSurface } from '../feature/table-surface/table-surface';
 import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
+import type { Row } from './table-data.helper';
+import { baseColumns, buildRows, danishPinLabel, getRowId, reorderableColumns } from './table-data.helper';
 
 @Component({
   selector: 'nat-custom-accessibility-labels-host',

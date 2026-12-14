@@ -4,11 +4,11 @@ import type { ColumnDef, NatTableUserState, SortingState } from 'ng-advanced-tab
 import { NatTable, NatTableStatic, flexRenderComponent } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { TableToStaticActionButton } from './table-to-static-action-button';
 import { mockOrderColumns } from '../../mock-order/mock-order-columns';
 import type { MockOrderRow } from '../../mock-order/mock-order.type';
 import { generateMockOrderRows, getMockOrderRowId } from '../../mock-order/mock-order.util';
 import { DemoCode } from '../../ui';
+import { TableToStaticActionButton } from './table-to-static-action-button';
 
 const mockOrderRows = generateMockOrderRows(12);
 

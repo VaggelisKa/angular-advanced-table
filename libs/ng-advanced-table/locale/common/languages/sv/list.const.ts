@@ -1,5 +1,5 @@
-import { visibilityVerb, visibleFields } from './text.const';
 import type { NatTableAccessibilityText } from '../../accessibility.type';
+import { visibilityVerb, visibleFields } from './text.const';
 
 /**
  * Built-in Swedish accessibility copy specific to the list renderer.

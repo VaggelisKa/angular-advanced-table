@@ -5,11 +5,11 @@ import { TestBed } from '@angular/core/testing';
 
 import { NAT_SV_LOCALE_LABELS, provideNatTableLocales } from 'ng-advanced-table/locale';
 
-import { NatTable } from './table';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTable } from './table';
 
 @Component({
   selector: 'test-locale-host',

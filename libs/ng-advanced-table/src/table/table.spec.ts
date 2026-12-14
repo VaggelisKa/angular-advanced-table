@@ -7,7 +7,6 @@ import { By } from '@angular/platform-browser';
 
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import { NatTable } from './table';
 import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction/cell-interaction.const';
 import type { NatTableRowActivateEvent } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
@@ -40,6 +39,7 @@ import {
   getInternalTable
 } from '../test-helpers/table-hosts.helper';
 import type { RecreateHostOptions } from '../test-helpers/table-hosts.helper';
+import { NatTable } from './table';
 
 const requireStyleRule = (rules: readonly CSSStyleRule[], selector: string): CSSStyleRule => {
   const rule = rules.find((candidate) => candidate.selectorText.includes(selector));

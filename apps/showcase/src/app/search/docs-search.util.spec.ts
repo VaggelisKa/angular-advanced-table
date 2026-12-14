@@ -1,8 +1,8 @@
+import type { ShowcaseNavSection } from '../shell/showcase-navigation';
 import { DOCS_SEARCH_EXAMPLES_GROUP_LABEL, buildDocsSearchCorpus, buildNavGroupLabelMap } from './docs-search-corpus.util';
 import type { DocsSearchCorpusSources } from './docs-search-corpus.util';
 import type { DocsSearchCorpusEntry } from './docs-search.type';
 import { groupDocsSearchResults, searchDocsCorpus, tokenizeDocsSearchQuery } from './docs-search.util';
-import type { ShowcaseNavSection } from '../shell/showcase-navigation';
 
 const createSources = (overrides: Partial<DocsSearchCorpusSources> = {}): DocsSearchCorpusSources => ({
   index: {

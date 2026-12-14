@@ -4,12 +4,12 @@ import { NatTable, flexRenderComponent } from 'ng-advanced-table';
 import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { NatTableSurface, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
-import { KeyboardDemoAcknowledgeButton } from './keyboard-demo-acknowledge-button';
-import { KeyboardDemoStatusCell } from './keyboard-demo-status-cell';
 import { DemoAside, DemoFacts, DemoLayout, DemoSection } from '../../../ui';
 import type { DemoFact } from '../../../ui';
 import { DEMO_ITEMS, demoItemBaseColumns } from '../demo-data';
 import type { DemoItem } from '../demo-data';
+import { KeyboardDemoAcknowledgeButton } from './keyboard-demo-acknowledge-button';
+import { KeyboardDemoStatusCell } from './keyboard-demo-status-cell';
 
 @Component({
   selector: 'app-keyboard-interaction',

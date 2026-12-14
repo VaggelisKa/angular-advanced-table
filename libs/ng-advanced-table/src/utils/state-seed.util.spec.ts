@@ -1,5 +1,6 @@
 import type { PaginationState } from '@tanstack/angular-table';
 
+import type { NatTableUserState } from '../common/table-state.type';
 import {
   firstPageUpdater,
   isUnavailableRequiredInputError,
@@ -7,7 +8,6 @@ import {
   resolveSeedState,
   resolveUpdater
 } from './state-seed.util';
-import type { NatTableUserState } from '../common/table-state.type';
 
 /** firstPageUpdater is always the function member of the Updater<PaginationState> union; narrow it once for direct calls below. */
 const applyFirstPageUpdater = firstPageUpdater as (pagination: PaginationState) => PaginationState;

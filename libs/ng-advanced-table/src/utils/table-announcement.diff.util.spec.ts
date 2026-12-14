@@ -2,10 +2,10 @@ import { vi } from 'vitest';
 
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import { describeAccessibilityChange, describeColumnVisibilityChange, describeSelectionChange } from './table-announcement.util';
 import type { TableColumnAccessibilityState } from '../common/column-render.type';
 import type { FormatAccessibilityNumber, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { describeAccessibilityChange, describeColumnVisibilityChange, describeSelectionChange } from './table-announcement.util';
 
 const formatNumber: FormatAccessibilityNumber = (value) => `#${value}`;
 

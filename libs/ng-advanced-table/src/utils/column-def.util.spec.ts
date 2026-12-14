@@ -1,3 +1,5 @@
+import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
+import type { ColumnDef } from '../common/table-features.type';
 import {
   getColumnDefLeafIds,
   getNumericColumnWidth,
@@ -7,8 +9,6 @@ import {
   patchLeafColumnDefSorting,
   readColumnEntry
 } from './column-def.util';
-import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
-import type { ColumnDef } from '../common/table-features.type';
 
 type FixtureRow = { readonly id: string };
 

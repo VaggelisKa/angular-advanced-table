@@ -13,6 +13,8 @@ import {
   NatToolbarItem
 } from 'ng-advanced-table/components';
 
+import { highlightElement } from '../../shared/prism.util';
+import { TableSearch } from '../../ui/table-search/table-search';
 import {
   DATA_STATE_PREVIEWS,
   DEFAULT_FLAGS,
@@ -50,8 +52,6 @@ import {
   resolvePreviewError,
   toBuilderColumnFlags
 } from './utils';
-import { highlightElement } from '../../shared/prism.util';
-import { TableSearch } from '../../ui/table-search/table-search';
 
 @Component({
   selector: 'app-table-builder',

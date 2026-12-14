@@ -1,9 +1,9 @@
 import { computed, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 
-import { getRowRenderTone, roundToSingleDecimal } from './tone';
 import type { NatTableRenderMetricsEvent } from '../common/contracts.type';
 import type { RowRenderMeasurement, RowRenderMetric, RowRenderMetrics } from '../common/type';
+import { getRowRenderTone, roundToSingleDecimal } from './tone';
 
 const DEFAULT_MAX_RETAINED_ROW_METRICS = 1000;
 const EMPTY_ROW_METRIC_ORDER = Object.freeze([]) as readonly string[];

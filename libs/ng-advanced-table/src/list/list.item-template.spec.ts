@@ -2,7 +2,6 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatList } from './list';
 import type { NatTableRowActivateEvent } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
@@ -11,6 +10,7 @@ import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatListItemLabel } from '../ui/list-item-label.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
+import { NatList } from './list';
 
 @Component({
   selector: 'test-list-item-template-host',

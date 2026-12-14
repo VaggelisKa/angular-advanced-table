@@ -1,5 +1,5 @@
-import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './cell-control-preparation.util';
 import { NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
+import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './cell-control-preparation.util';
 
 const buildButton = (): HTMLButtonElement => document.createElement('button');
 

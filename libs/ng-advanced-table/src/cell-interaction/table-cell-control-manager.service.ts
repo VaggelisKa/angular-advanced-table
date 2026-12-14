@@ -1,9 +1,9 @@
 import { DestroyRef, ElementRef, Injectable, afterEveryRender, afterNextRender, inject } from '@angular/core';
 
+import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 import { NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER, NAT_TABLE_CELL_SELECTOR, NAT_TABLE_HOST_SELECTOR } from './cell-interaction.const';
 import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './utils/cell-control-preparation.util';
 import { forgetDetachedNatTableCells } from './utils/cell-control-tracking.util';
-import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 
 type NatTableCellControlSnapshot = {
   readonly cells: readonly HTMLElement[];

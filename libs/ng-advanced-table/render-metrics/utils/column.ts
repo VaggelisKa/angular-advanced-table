@@ -10,10 +10,10 @@ import {
 } from 'ng-advanced-table/locale';
 import type { NatTableRenderMetricsIntlConfig } from 'ng-advanced-table/locale';
 
-import type { NatTableRenderMetricsStore } from './store';
-import { isRenderFilterValue } from './tone';
 import { RENDER_METRIC_COLUMN_ID } from '../common/type';
 import type { WithRenderMetricsColumnOptions } from '../common/type';
+import type { NatTableRenderMetricsStore } from './store';
+import { isRenderFilterValue } from './tone';
 
 const resolveRenderMetricsIntlConfig = (intlConfig: NatTableRenderMetricsIntlConfig | undefined): NatTableRenderMetricsIntlConfig =>
   intlConfig ?? injectNatTableRenderMetricsIntl();

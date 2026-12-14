@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createNatTableCsvBlob, normalizeNatTableCsvFileName } from './table-export.util';
 import type { NatTableExportData } from '../common/table-export.type';
+import { createNatTableCsvBlob, normalizeNatTableCsvFileName } from './table-export.util';
 
 describe('FEATURE: table export CSV client', () => {
   describe('GIVEN: CSV export inputs are available', () => {

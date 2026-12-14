@@ -1,12 +1,3 @@
-import {
-  mergeColumnVisibilityLabels,
-  mergeHeaderActionLabels,
-  mergePageSizeLabels,
-  mergePagerLabels,
-  mergeScrollControlLabels,
-  mergeSelectionLabels
-} from './controls-labels.util';
-import { matchNatTableLocaleId } from './locale-lookup.util';
 import { NAT_EN_CONTROLS_LOCALE_LABELS } from '../common/controls.const';
 import type {
   NatTableColumnVisibilityIntl,
@@ -22,6 +13,15 @@ import type {
 } from '../common/controls.type';
 import { DEFAULT_NUMBER_FORMATTER } from '../common/locale-formatter.const';
 import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
+import {
+  mergeColumnVisibilityLabels,
+  mergeHeaderActionLabels,
+  mergePageSizeLabels,
+  mergePagerLabels,
+  mergeScrollControlLabels,
+  mergeSelectionLabels
+} from './controls-labels.util';
+import { matchNatTableLocaleId } from './locale-lookup.util';
 
 const mergeDefined = <T extends object>(parent: T | undefined, override: T | undefined): T => {
   const merged = {

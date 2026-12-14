@@ -6,9 +6,9 @@ import type { ColumnDef, FlexRenderComponent } from 'ng-advanced-table';
 import { NatList, flexRenderComponent } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
+import { OrderStatusBadge } from '../../../ui/order-status-badge/order-status-badge';
 import { LIST_DEMO_ROWS } from './list-demo-data';
 import type { ListDemoOrder } from './list-demo-data';
-import { OrderStatusBadge } from '../../../ui/order-status-badge/order-status-badge';
 
 /**
  * Docs demo: three cell flavors in one list — plain text, a component via

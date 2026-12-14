@@ -1,9 +1,9 @@
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import { describeDataStatusChange, describeFilteringChange, describeSortingChange } from './table-announcement.util';
 import type { TableColumnAccessibilityState } from '../common/column-render.type';
 import type { FormatAccessibilityNumber, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { describeDataStatusChange, describeFilteringChange, describeSortingChange } from './table-announcement.util';
 
 const formatNumber: FormatAccessibilityNumber = (value) => `#${value}`;
 

@@ -1,6 +1,6 @@
-import { buildColumnWidths, buildHeaderWidths, normalizeMetaDimension } from './column-render-width.util';
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { buildColumnWidths, buildHeaderWidths, normalizeMetaDimension } from './column-render-width.util';
 
 type FixtureRow = Record<string, unknown>;
 

@@ -2,12 +2,12 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatList } from './list';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
+import { NatList } from './list';
 
 @Component({
   selector: 'test-list-sub-header-host',

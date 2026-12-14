@@ -3,6 +3,8 @@ import { Component, signal } from '@angular/core';
 import { NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
+import { NatTableSurface } from '../feature/table-surface/table-surface';
+import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
 import {
   baseColumns,
   buildHeaderActionCompositionColumns,
@@ -11,8 +13,6 @@ import {
   sortIndicatorGlyph
 } from './table-data.helper';
 import type { Row } from './table-data.helper';
-import { NatTableSurface } from '../feature/table-surface/table-surface';
-import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table-header-actions';
 
 @Component({
   selector: 'nat-custom-sort-indicator-host',

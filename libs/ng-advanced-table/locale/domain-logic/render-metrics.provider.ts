@@ -1,7 +1,6 @@
 import { InjectionToken, assertInInjectionContext, inject } from '@angular/core';
 import type { Provider } from '@angular/core';
 
-import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 import { NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from '../common/render-metrics.const';
 import type {
   NatTableRenderMetricsIntlConfig,
@@ -10,6 +9,7 @@ import type {
   NatTableRenderMetricsLocalesProviderConfig
 } from '../common/render-metrics.type';
 import { mergeNatTableRenderMetricsIntlConfig } from '../utils/render-metrics.util';
+import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 
 /** Built-in locale defaults used when no render-metrics locale provider is configured. */
 const NAT_TABLE_RENDER_METRICS_DEFAULT_INTL: NatTableRenderMetricsIntlConfig = {

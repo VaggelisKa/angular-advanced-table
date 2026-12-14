@@ -1,5 +1,5 @@
-import { fields, items, visibilityVerb } from './text.const';
 import type { NatTableAccessibilityText } from '../../accessibility.type';
+import { fields, items, visibilityVerb } from './text.const';
 
 /**
  * Built-in Finnish accessibility copy specific to the list renderer.

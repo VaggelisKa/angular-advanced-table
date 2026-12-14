@@ -4,8 +4,8 @@ import type { ComponentFixture } from '@angular/core/testing';
 
 import { afterEach, vi } from 'vitest';
 
-import { NatTableRowRenderEmitter } from './row-render-emitter.directive';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
+import { NatTableRowRenderEmitter } from './row-render-emitter.directive';
 
 @Component({
   selector: 'test-row-render-emitter-host',

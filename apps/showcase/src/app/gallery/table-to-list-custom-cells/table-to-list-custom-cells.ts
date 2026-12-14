@@ -5,11 +5,11 @@ import type { ColumnDef, FlexRenderComponent } from 'ng-advanced-table';
 import { NatList, flexRenderComponent } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-import { CustomCellsFieldLabel } from './custom-cells-field-label';
 import type { MockOrderRow } from '../../mock-order/mock-order.type';
 import { generateMockOrderRows, getMockOrderRowId } from '../../mock-order/mock-order.util';
 import { DemoCode } from '../../ui';
 import { OrderStatusBadge } from '../../ui/order-status-badge/order-status-badge';
+import { CustomCellsFieldLabel } from './custom-cells-field-label';
 
 const mockOrderRows = generateMockOrderRows(6);
 

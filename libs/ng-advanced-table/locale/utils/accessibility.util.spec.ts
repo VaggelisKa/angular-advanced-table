@@ -1,10 +1,10 @@
-import { mergeNatTableAccessibilityText, resolveNatTableIntl } from './accessibility.util';
 import { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from '../common/accessibility.const';
 import type { NatTableAccessibilityText } from '../common/accessibility.type';
 import { NAT_NB_LOCALE_LABELS } from '../common/languages/nb/accessibility.const';
 import { NAT_NB_LOCALE_ID, NAT_NO_LOCALE_ID } from '../common/locale-id.const';
 import { expectDefined } from '../test-helpers/locale-copy.helper';
 import { SHIPPED_TABLE_LOCALES } from '../test-helpers/shipped-locales.helper';
+import { mergeNatTableAccessibilityText, resolveNatTableIntl } from './accessibility.util';
 
 const shippedLocaleIds = Object.keys(SHIPPED_TABLE_LOCALES);
 const englishText = expectDefined(NAT_EN_LOCALE_LABELS.accessibilityText, 'English accessibility copy');

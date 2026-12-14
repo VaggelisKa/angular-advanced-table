@@ -2,9 +2,6 @@ import { EnvironmentInjector, createEnvironmentInjector, provideZonelessChangeDe
 import type { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { NAT_TABLE_INTL, provideNatTableLocales } from './accessibility.provider';
-import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsLocales } from './controls.provider';
-import { NAT_TABLE_RENDER_METRICS_INTL, provideNatTableRenderMetricsLocales } from './render-metrics.provider';
 import { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from '../common/accessibility.const';
 import type { NatTableAccessibilityText, NatTableIntlConfig } from '../common/accessibility.type';
 import { NAT_EN_CONTROLS_LOCALE_LABELS } from '../common/controls.const';
@@ -12,6 +9,9 @@ import type { NatTableAccessibilityPageSizeLabels, NatTableControlsIntl, NatTabl
 import { NAT_EN_RENDER_METRICS_LOCALE_LABELS } from '../common/render-metrics.const';
 import type { NatTableRenderMetricsIntlConfig, NatTableRenderMetricsWidgetsIntl } from '../common/render-metrics.type';
 import { pageSizeContext } from '../test-helpers/controls-contexts.helper';
+import { NAT_TABLE_INTL, provideNatTableLocales } from './accessibility.provider';
+import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsLocales } from './controls.provider';
+import { NAT_TABLE_RENDER_METRICS_INTL, provideNatTableRenderMetricsLocales } from './render-metrics.provider';
 
 const configure = (...providers: Provider[]): void => {
   TestBed.configureTestingModule({

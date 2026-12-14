@@ -4,11 +4,11 @@ import { TestBed } from '@angular/core/testing';
 
 import { flexRenderComponent } from '@tanstack/angular-table';
 
-import { NatTable } from './table';
 import type { NatTableRowRenderStrategy, NatTableVirtualItem } from '../common/row-render-strategy.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
 import { NatTableService } from '../domain-logic/table.service';
+import { NatTable } from './table';
 
 type TestRow = { readonly id: string; readonly name: string };
 

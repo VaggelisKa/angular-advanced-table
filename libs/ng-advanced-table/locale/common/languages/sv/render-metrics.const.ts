@@ -1,6 +1,6 @@
-import { measuredRows, measuredVisibleRows, renderToneLabel } from './text.const';
 import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 import type { NatTableRenderMetricsIntl, RowRenderFilterOption } from '../../render-metrics.type';
+import { measuredRows, measuredVisibleRows, renderToneLabel } from './text.const';
 
 /* Only the label and description are translated: the option values are the filter component's contract. */
 const FILTER_OPTIONS: readonly RowRenderFilterOption[] = [

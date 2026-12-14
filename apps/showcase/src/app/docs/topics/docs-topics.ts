@@ -1,6 +1,4 @@
 /* eslint-disable max-lines -- topic registry intentionally keeps docs IA, snippets, and embedded examples together */
-import type { DocsCodeSnippet, DocsTopicContent } from './docs-topic.type';
-import { ThemingShowcase } from './theming-showcase';
 import { CellTemplates } from '../demos/cell-templates/cell-templates';
 import { KeyboardInteraction } from '../demos/keyboard-interaction/keyboard-interaction';
 import { ListControls } from '../demos/list/list-controls';
@@ -27,6 +25,8 @@ import { Virtualization } from '../demos/virtualization/virtualization';
 import { VirtualizationIncrementalFetch } from '../demos/virtualization/virtualization-incremental-fetch';
 import { VirtualizationRemoteWindow } from '../demos/virtualization/virtualization-remote-window';
 import { Visibility } from '../demos/visibility/visibility';
+import type { DocsCodeSnippet, DocsTopicContent } from './docs-topic.type';
+import { ThemingShowcase } from './theming-showcase';
 
 const snippet = (id: string, label: string, language: string, code: string): DocsCodeSnippet => ({
   id,

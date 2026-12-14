@@ -14,13 +14,6 @@ import { TestBed } from '@angular/core/testing';
 import { Subject, catchError, finalize, from, of } from 'rxjs';
 import { vi } from 'vitest';
 
-import { NAT_TABLE_INTL, provideNatTableIntl, provideNatTableLocales } from './accessibility.provider';
-import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl, provideNatTableControlsLocales } from './controls.provider';
-import {
-  NAT_TABLE_RENDER_METRICS_INTL,
-  provideNatTableRenderMetricsIntl,
-  provideNatTableRenderMetricsLocales
-} from './render-metrics.provider';
 import { NAT_EN_LOCALE_LABELS } from '../common/accessibility.const';
 import type {
   NatTableAccessibilityText,
@@ -40,6 +33,13 @@ import type {
   NatTableRenderMetricsLocalesMap,
   NatTableRenderMetricsWidgetsIntl
 } from '../common/render-metrics.type';
+import { NAT_TABLE_INTL, provideNatTableIntl, provideNatTableLocales } from './accessibility.provider';
+import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsIntl, provideNatTableControlsLocales } from './controls.provider';
+import {
+  NAT_TABLE_RENDER_METRICS_INTL,
+  provideNatTableRenderMetricsIntl,
+  provideNatTableRenderMetricsLocales
+} from './render-metrics.provider';
 
 const configure = (...providers: Provider[]): void => {
   TestBed.configureTestingModule({

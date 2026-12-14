@@ -1,5 +1,6 @@
 import type { Route, Routes } from '@angular/router';
 
+import type { DocsPage } from '../../docs/docs-page/docs-page';
 import type { ShowcaseDocRouteDescriptor, ShowcaseRouteDescriptor } from './app.route-paths';
 import {
   SHOWCASE_DEFAULT_EXAMPLE_ROUTE_PATH,
@@ -9,7 +10,6 @@ import {
   showcaseDocRouteDescriptors,
   showcaseExampleRouteDescriptors
 } from './app.route-paths';
-import type { DocsPage } from '../../docs/docs-page/docs-page';
 
 export const loadDocsPage = async (): Promise<typeof DocsPage> =>
   import('../../docs/docs-page/docs-page').then((module) => module.DocsPage);

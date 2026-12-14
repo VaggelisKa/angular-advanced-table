@@ -4,7 +4,6 @@ import { TestBed } from '@angular/core/testing';
 
 import { NAT_EN_LOCALE_ID, NAT_TABLE_BUILT_IN_LOCALES, mergeNatTableAccessibilityText } from 'ng-advanced-table/locale';
 
-import { NatList } from './list';
 import type { TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
@@ -12,6 +11,7 @@ import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { describeColumnVisibilityChange } from '../utils/table-announcement.util';
 import { describePageChange, describePageSizeChange } from '../utils/table-pagination-announcement.util';
+import { NatList } from './list';
 
 @Component({
   selector: 'test-unnamed-list-host',

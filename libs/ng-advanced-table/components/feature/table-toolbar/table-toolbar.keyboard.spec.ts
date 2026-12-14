@@ -4,8 +4,8 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTableToolbar } from './table-toolbar';
 import { NatToolbarItem } from '../../ui/toolbar-item/toolbar-item.directive';
+import { NatTableToolbar } from './table-toolbar';
 
 @Component({
   selector: 'nat-roving-toolbar-host',

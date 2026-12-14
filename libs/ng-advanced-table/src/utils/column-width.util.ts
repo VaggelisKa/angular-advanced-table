@@ -1,8 +1,8 @@
 import type { ColumnSizingState, RowData } from '@tanstack/angular-table';
 
-import { getNumericColumnWidth, readColumnEntry } from './column-def.util';
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { getNumericColumnWidth, readColumnEntry } from './column-def.util';
 
 type ClampWidthFn<TData extends RowData> = (column: Column<TData, unknown>, width: number) => number;
 

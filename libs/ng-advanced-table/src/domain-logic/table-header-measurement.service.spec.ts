@@ -4,12 +4,12 @@ import { By } from '@angular/platform-browser';
 
 import { afterEach, vi } from 'vitest';
 
-import { NatTableState } from './table.state';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTable } from '../table/table';
 import { buildRows } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTableState } from './table.state';
 
 /**
  * jsdom ships no `ResizeObserver`, so the production guard

@@ -14,10 +14,10 @@ import {
 import { NAT_EN_LOCALE_ID, NAT_TABLE_INTL, mergeNatTableAccessibilityText, resolveNatTableIntl } from 'ng-advanced-table/locale';
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
+import { NatTableService } from '../domain-logic/table.service';
 import { NAT_TABLE_KEYBINDINGS } from './common/keybindings.const';
 import type { NatTableKeybindings } from './common/keybindings.type';
 import { mergeNatTableKeybindings, serializeShortcutValue } from './utils/keybindings.util';
-import { NatTableService } from '../domain-logic/table.service';
 
 const readTrimmedText = (nativeEl: HTMLElement): string => (nativeEl.textContent || nativeEl.innerText || '').trim();
 

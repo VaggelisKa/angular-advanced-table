@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 
-import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import type { NatTableRowRenderStrategy } from '../common/row-render-strategy.type';
+import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 
 const createStrategy = (): NatTableRowRenderStrategy => ({
   items: signal([]),

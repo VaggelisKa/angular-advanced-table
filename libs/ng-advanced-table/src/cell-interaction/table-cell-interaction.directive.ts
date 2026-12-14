@@ -1,7 +1,7 @@
 import { Directive, inject } from '@angular/core';
 
-import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './utils/cell-interaction.util';
 import { NatTableService } from '../domain-logic/table.service';
+import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './utils/cell-interaction.util';
 
 @Directive({
   selector: '[natTableCellInteraction]',
