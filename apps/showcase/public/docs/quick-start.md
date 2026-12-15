@@ -12,7 +12,7 @@ Keep `@angular/core` and `@angular/common` (plus `@angular/forms` and `@angular/
 
 Install `@angular/aria` and `@angular/cdk` at the same exact version, for example both `22.2.1`. `@angular/aria` pins `@angular/cdk` to its own exact version, so mismatched versions produce peer-dependency conflicts.
 
-Versioning is not SemVer. The library is still experimental, so there are no major releases yet. Breaking changes ship in minor releases, for example `2.18.x` to `2.19.0`. Patch releases carry fixes, refactors, and docs. Depend on a tilde range such as `~2.18.0`, or pin an exact version, rather than a caret range. Read the [`CHANGELOG`](https://github.com/VaggelisKa/angular-advanced-table/blob/main/libs/ng-advanced-table/CHANGELOG.md) before moving to a new minor.
+Versioning is not SemVer. The library is still experimental, so breaking changes usually ship in minor releases, for example `3.0.x` to `3.1.0`. A major release is kept for a sweeping change, such as the renderer rename in 3.0.0. Patch releases carry fixes, refactors, and docs. Depend on a tilde range such as `~3.0.0`, or pin an exact version, rather than a caret range. Read the [`CHANGELOG`](https://github.com/VaggelisKa/angular-advanced-table/blob/main/libs/ng-advanced-table/CHANGELOG.md) before moving to a new minor or major.
 
 The library works in zoneless applications and renders on the server. Browser-only APIs wait until the table runs in the browser, so SSR with client hydration needs no extra configuration.
 

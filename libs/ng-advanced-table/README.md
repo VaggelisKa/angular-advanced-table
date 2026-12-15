@@ -10,7 +10,7 @@ For an Angular app that already declares `@angular/core` and `@angular/common`, 
 pnpm add ng-advanced-table @angular/aria @angular/cdk
 ```
 
-Versioning is not SemVer. The library is still experimental, so there are no major releases yet. Breaking changes ship in minor releases. Patch releases carry fixes, refactors, and docs. Use a tilde range such as `~2.18.0` or an exact pin, and read the changelog before moving to a new minor.
+Versioning is not SemVer. The library is still experimental, so breaking changes usually ship in minor releases. A major release is kept for a sweeping change, such as the renderer rename in 3.0.0. Patch releases carry fixes, refactors, and docs. Use a tilde range such as `~3.0.0` or an exact pin, and read the changelog before moving to a new minor or major.
 
 If your workspace does not already declare Angular framework packages, install the full required peer set:
 
