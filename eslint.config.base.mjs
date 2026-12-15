@@ -15,7 +15,6 @@ export default [
       'test-results/**',
       'public/**',
       '.omc/**',
-      '.codex/**',
       '**/*.d.ts',
       '.vscode/**',
       // Flat-config files: not part of any tsconfig project (projectService).
