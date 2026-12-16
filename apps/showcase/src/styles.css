@@ -1142,10 +1142,10 @@ input {
 
 .docs-markdown {
   min-width: 0;
-  overflow-x: auto;
   font-size: 0.94rem;
   line-height: 1.65;
   color: var(--sc-text);
+  overflow-wrap: anywhere;
 
   markdown {
     display: block;
@@ -1427,6 +1427,18 @@ input {
     padding: 0.2rem 0 0.2rem 1rem;
     color: var(--sc-text-soft);
     border-left: 3px solid var(--sc-border-strong);
+  }
+
+  .docs-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    overflow-wrap: normal;
+  }
+
+  .docs-table-scroll:focus-visible {
+    outline: 3px solid var(--sc-focus);
+    outline-offset: 2px;
   }
 
   table {

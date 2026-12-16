@@ -111,6 +111,7 @@ export class DocsPage {
     this.topic().blocks.map((block) => this.renderTopicBlock(block))
   );
 
+  private tableObserver?: ResizeObserver;
   private tocAnchors: readonly DocsTocAnchor[] = [];
 
   public constructor() {
@@ -122,6 +123,7 @@ export class DocsPage {
       }
     });
 
+    this.destroyRef.onDestroy(() => this.tableObserver?.disconnect());
     afterNextRender(() => this.observePageScroll());
   }
 
@@ -178,6 +180,7 @@ export class DocsPage {
       return;
     }
 
+    this.observeTableOverflow(container);
     this.scrollToCurrentFragment();
     this.refreshTableOfContentsAnchors();
 
@@ -206,6 +209,32 @@ export class DocsPage {
     }
 
     highlightMarkdownCode(container);
+  }
+
+  private observeTableOverflow(container: HTMLElement): void {
+    this.tableObserver?.disconnect();
+
+    if (typeof ResizeObserver === 'undefined') return;
+
+    this.tableObserver = new ResizeObserver((entries) => {
+      for (const { target } of entries) {
+        if (target.scrollWidth > target.clientWidth) {
+          target.setAttribute('tabindex', '0');
+        } else {
+          target.removeAttribute('tabindex');
+        }
+      }
+    });
+
+    for (const region of container.querySelectorAll('.docs-table-scroll')) {
+      const heading = region.previousElementSibling?.closest('h2, h3');
+      const labels = Array.from(region.querySelectorAll('th'), (cell) => cell.textContent.trim());
+
+      region.setAttribute('data-testid', 'docs-table-scroll');
+      region.setAttribute('role', 'group');
+      region.setAttribute('aria-label', heading?.textContent ?? labels.join(', '));
+      this.tableObserver.observe(region);
+    }
   }
 
   private observePageScroll(): void {
