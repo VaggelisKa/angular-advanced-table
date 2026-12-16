@@ -1,0 +1,32 @@
+{
+  "light": {
+    "fill": "rgb(100, 110, 123)",
+    "header": "rgb(250, 251, 252)",
+    "background": [
+      250,
+      251,
+      252
+    ],
+    "foreground": [
+      100,
+      110,
+      123
+    ],
+    "ratio": 4.99
+  },
+  "dark": {
+    "fill": "rgb(125, 135, 148)",
+    "header": "rgb(26, 30, 36)",
+    "background": [
+      26,
+      30,
+      36
+    ],
+    "foreground": [
+      125,
+      135,
+      148
+    ],
+    "ratio": 4.59
+  }
+}
