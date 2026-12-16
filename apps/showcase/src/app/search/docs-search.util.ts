@@ -1,4 +1,5 @@
 import { DOCS_SEARCH_EXAMPLES_GROUP_LABEL } from './docs-search-corpus.util';
+import { isNearTitle } from './docs-search-suggestion.util';
 import type {
   DocsSearchCorpusEntry,
   DocsSearchMatchRange,
@@ -14,6 +15,7 @@ const HEADING_MATCH_WEIGHT = 6;
 const DESCRIPTION_MATCH_WEIGHT = 4;
 const SECTION_TOPIC_MATCH_WEIGHT = 3;
 const BODY_MATCH_WEIGHT = 2;
+const DECLARATION_MATCH_WEIGHT = 5;
 
 const SNIPPET_LENGTH = 120;
 const SNIPPET_LEAD = 40;
@@ -31,18 +33,20 @@ export const tokenizeDocsSearchQuery = (query: string): readonly string[] => {
 
 /**
  * Case-insensitive substring score for one query token against one entry.
- * Weighting follows title > heading > description > body; a section entry
+ * Weighting follows title > heading > field definition > description > prose. A section entry
  * matches its topic title only at a low secondary weight so topic-level
  * results outrank their own sections on pure title queries.
  */
 const getTokenScore = (entry: DocsSearchCorpusEntry, token: string): number => {
+  // Prefer a concrete Angular field example over a passing mention in prose.
+  const bodyWeight = entry.searchBody.includes(`readonly ${token} =`) ? DECLARATION_MATCH_WEIGHT : BODY_MATCH_WEIGHT;
   const titleWeight = entry.kind === 'doc-section' ? SECTION_TOPIC_MATCH_WEIGHT : TITLE_MATCH_WEIGHT;
 
   return (
     (entry.searchTitle.includes(token) ? titleWeight : 0) +
     (entry.searchHeading.includes(token) ? HEADING_MATCH_WEIGHT : 0) +
     (entry.searchDescription.includes(token) ? DESCRIPTION_MATCH_WEIGHT : 0) +
-    (entry.searchBody.includes(token) ? BODY_MATCH_WEIGHT : 0)
+    (entry.searchBody.includes(token) ? bodyWeight : 0)
   );
 };
 
@@ -139,9 +143,9 @@ const toSearchResult = (entry: DocsSearchCorpusEntry, tokens: readonly string[])
 });
 
 /**
- * Case-insensitive substring search over the corpus with AND semantics: every
- * query token must match somewhere in an entry, and scores sum per token.
- * Ties keep corpus (navigation) order via the stable sort.
+ * Exact topic titles come first. Other matches require every token, ranked by
+ * total score with navigation order breaking ties. Offer corrections only
+ * when a single substantial word has no direct results.
  */
 export const searchDocsCorpus = (
   corpus: readonly DocsSearchCorpusEntry[],
@@ -154,10 +158,24 @@ export const searchDocsCorpus = (
     return [];
   }
 
-  return corpus
-    .map((entry) => ({ entry, score: getEntryScore(entry, tokens) }))
-    .filter(({ score }) => score > 0)
-    .sort((first, second) => second.score - first.score)
+  const phrase = tokens.join(' ');
+  const matches = corpus
+    .map((entry) => ({
+      entry,
+      exact: entry.kind !== 'doc-section' && entry.searchTitle === phrase,
+      score: getEntryScore(entry, tokens)
+    }))
+    .filter(({ score }) => score > 0);
+
+  if (matches.length === 0 && tokens.length === 1 && phrase.length >= 5) {
+    return corpus
+      .filter((entry) => entry.kind === 'doc' && isNearTitle(phrase, entry.searchTitle))
+      .slice(0, limit)
+      .map((entry) => ({ ...toSearchResult(entry, [entry.searchTitle]), suggestion: true }));
+  }
+
+  return matches
+    .sort((first, second) => Number(second.exact) - Number(first.exact) || second.score - first.score)
     .slice(0, limit)
     .map(({ entry }) => toSearchResult(entry, tokens));
 };

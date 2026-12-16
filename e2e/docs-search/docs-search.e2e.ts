@@ -58,6 +58,18 @@ test.describe('FEATURE: Docs search', () => {
       });
     });
 
+    test.describe('WHEN: the query misses one letter of a topic', () => {
+      test('THEN: it labels the suggested topic and opens it from the keyboard', async ({ page }) => {
+        await page.getByTestId('docs-search-trigger').click();
+        const input = page.getByTestId('docs-search-input');
+
+        await input.fill('paginaton');
+        await expect(page.getByTestId('docs-search-option')).toContainText('Did you mean Pagination?');
+        await input.press('Enter');
+        await expect(page).toHaveURL(/\/docs\/pagination$/u);
+      });
+    });
+
     test.describe('WHEN: the query matches nothing', () => {
       test('THEN: it shows the no-results state and stays open', async ({ page }) => {
         await page.getByTestId('docs-search-trigger').click();

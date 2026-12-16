@@ -35,7 +35,7 @@ Both split controls register pagination with the table surface, update the same 
 
 ## Manual pagination
 
-Use manual pagination when your app prepares the visible rows outside the table. Pass `manualPageCount` so the pager knows how many pages exist in the external row pipeline.
+For server-side pagination, use manual pagination and pass the current page of rows to the grid. Set `manualPageCount` to the total number of pages. The same setup works when your app prepares pages locally outside the table.
 
 ```html
 <nat-table-surface [manualPageCount]="pageCount()" [mode]="{ pagination: 'manual' }" [(query)]="query">
