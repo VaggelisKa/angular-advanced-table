@@ -254,7 +254,9 @@ export class NatTableA11yService<TData extends RowData = RowData> {
 
   // ─── State-change announcement effect ───
   private registerAnnouncementEffect(): void {
-    effect(() => {
+    // The query changes before the row model finishes updating. Capture both
+    // together after rendering so the first diff includes the new count.
+    afterRenderEffect(() => {
       if (!this.state.hasSeededInitialState()) {
         return;
       }

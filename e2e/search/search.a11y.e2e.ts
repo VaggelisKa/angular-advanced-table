@@ -15,7 +15,7 @@ test.describe('FEATURE: Global search accessibility', () => {
         await expect(page.getByRole('heading', { name: 'Consumer-owned search' })).toBeVisible();
 
         const table = page.getByRole('grid', { name: 'Search demo table' });
-        const searchInput = page.locator('app-table-search input');
+        const searchInput = page.getByTestId('table-search-input');
 
         await expect(searchInput).toBeVisible();
 
@@ -39,6 +39,34 @@ test.describe('FEATURE: Global search accessibility', () => {
 
           // All 6 rows are back
           await expect(table.locator('tbody tr')).toHaveCount(6);
+        });
+      });
+    });
+
+    test.describe('WHEN: the filter changes the number of visible rows', () => {
+      test('THEN: it announces the count for the current query, including empty and cleared results', async ({ page }) => {
+        const input = page.getByTestId('table-search-input');
+        const status = page.getByTestId('nat-table-live-region');
+        const rows = page.getByTestId('nat-table-row');
+
+        await test.step('THEN: each replacement describes its own result', async () => {
+          await input.fill('Security');
+          await expect(rows).toHaveCount(2);
+          await expect(status).toHaveText('2 rows match "Security".');
+
+          await input.fill('zzzzz');
+          await expect(rows).toHaveCount(0);
+          await expect(status).toHaveText('No rows match "zzzzz".');
+
+          await input.fill('Alpha');
+          await expect(rows).toHaveCount(1);
+          await expect(status).toHaveText('1 row matches "Alpha".');
+        });
+
+        await test.step('THEN: clearing restores and announces all rows', async () => {
+          await input.press('Escape');
+          await expect(rows).toHaveCount(6);
+          await expect(status).toHaveText('All 6 rows.');
         });
       });
     });
