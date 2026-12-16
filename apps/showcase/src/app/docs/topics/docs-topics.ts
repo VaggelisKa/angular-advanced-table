@@ -25,6 +25,7 @@ import { Virtualization } from '../demos/virtualization/virtualization';
 import { VirtualizationIncrementalFetch } from '../demos/virtualization/virtualization-incremental-fetch';
 import { VirtualizationRemoteWindow } from '../demos/virtualization/virtualization-remote-window';
 import { Visibility } from '../demos/visibility/visibility';
+import { paginationSources } from '../docs-html-registry';
 import type { DocsCodeSnippet, DocsTopicContent } from './docs-topic.type';
 import { ThemingShowcase } from './theming-showcase';
 
@@ -110,27 +111,9 @@ readonly columns = withNatTableHeaderActions(
 ];
 
 const paginationSnippets = [
-  snippet(
-    'html',
-    'HTML',
-    'html',
-    `
-<nat-table-surface [(query)]="query">
-  <nat-table-pagination [pageSizeOptions]="[25, 50, 100]" />
-  <nat-grid [columns]="columns" [data]="rows()" accessibleName="Paginated table" />
-</nat-table-surface>
-`
-  ),
-  snippet(
-    'ts',
-    'TS',
-    'typescript',
-    `
-readonly query = signal<Partial<NatTableQueryState>>({
-  pagination: { pageIndex: 0, pageSize: 25 }
-});
-`
-  )
+  snippet('html', 'pagination.html', 'html', paginationSources.html),
+  snippet('ts', 'pagination.ts', 'typescript', paginationSources.component),
+  snippet('data', '../demo-data.ts', 'typescript', paginationSources.data)
 ];
 
 const virtualizationSnippets = [
@@ -1320,7 +1303,9 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
       { label: 'When to use pagination', path: '#when-to-use-pagination' },
       { label: 'Client pagination', path: '#client-pagination' },
       { label: 'Split controls', path: '#split-page-size-and-pager-controls' },
-      { label: 'Manual pagination', path: '#manual-pagination' }
+      { label: 'Manual pagination', path: '#manual-pagination' },
+      { label: 'Pagination and toolbars', path: '#pagination-and-toolbars' },
+      { label: 'Live example and code', path: '#docs-example-pagination-title' }
     ],
     blocks: [
       { kind: 'markdown', id: 'pagination-prose', markdownPath: '/docs/pagination.md' },
@@ -1328,7 +1313,8 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
         kind: 'example',
         id: 'pagination',
         title: 'Client and manual pagination',
-        description: 'The pagination companion control can drive automatic row models or an app-owned data pipeline.',
+        description:
+          'Try each pager independently. Code includes both tables and the shared data file one directory above the component.',
         component: Pagination,
         snippets: paginationSnippets
       }

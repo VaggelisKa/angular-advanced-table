@@ -20,6 +20,7 @@
       <button
         [attr.aria-controls]="codePanelId()"
         [attr.aria-selected]="activePanel() === 'code'"
+        [attr.data-testid]="codeTabId()"
         [id]="codeTabId()"
         class="docs-example-tab"
         role="tab"
@@ -70,6 +71,7 @@
           <button
             [attr.aria-controls]="snippetPanelId(snippet)"
             [attr.aria-selected]="selectedSnippetId() === snippet.id"
+            [attr.data-testid]="snippetTabId(snippet)"
             [id]="snippetTabId(snippet)"
             class="docs-code-tab"
             role="tab"
@@ -84,6 +86,7 @@
     @for (snippet of example().snippets; track snippet.id) {
       <div
         [attr.aria-labelledby]="$count > 1 ? snippetTabId(snippet) : null"
+        [attr.data-testid]="snippetPanelId(snippet)"
         [hidden]="selectedSnippetId() !== snippet.id"
         [id]="snippetPanelId(snippet)"
         class="docs-code-snippet-panel"
