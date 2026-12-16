@@ -343,8 +343,8 @@ describe('FEATURE: DocsPage', () => {
         expect(queryRequiredElement<HTMLElement>(codeScroller, 'code').textContent).toContain('pnpm add ng-advanced-table');
         expect(queryRequiredElement<SVGElement>(copyButton, '.docs-code-copy-icon--copy')).toBeTruthy();
         expect(queryRequiredElement<SVGElement>(copyButton, '.docs-code-copy-icon--check')).toBeTruthy();
-        expect(copyButton.getAttribute('aria-label')).toBe('Copy code block');
-        expect(copyButton.title).toBe('Copy code block');
+        expect(copyButton.getAttribute('aria-label')).toBe('Copy pnpm install command');
+        expect(copyButton.title).toBe('Copy pnpm install command');
 
         copyButton.click();
         await Promise.resolve();
@@ -352,8 +352,8 @@ describe('FEATURE: DocsPage', () => {
 
         expect(writeText).toHaveBeenCalledWith(expect.stringContaining('pnpm add ng-advanced-table'));
         expect(copyButton.classList.contains('is-copied')).toBe(true);
-        expect(copyButton.getAttribute('aria-label')).toBe('Copied code block');
-        expect(copyButton.title).toBe('Copied code block');
+        expect(copyButton.getAttribute('aria-label')).toBe('Copied pnpm install command');
+        expect(copyButton.title).toBe('Copied pnpm install command');
       });
     });
   });

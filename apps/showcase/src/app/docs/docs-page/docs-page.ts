@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- docs page owns route selection, generated HTML decoration, and code-copy behavior */
+/* eslint-disable max-lines -- docs page owns route selection, generated HTML decoration, and section navigation */
 import { DOCUMENT } from '@angular/common';
 import {
   Component,
@@ -29,9 +29,8 @@ import type { DocsHtmlHeading } from '../docs-html-registry';
 import { DocsTopicExample } from '../docs-topic-example/docs-topic-example';
 import type { DocsMarkdownBlock, DocsTopicBlock, DocsTopicExampleBlock } from '../topics/docs-topic.type';
 import { findDocsTopicContent } from '../topics/docs-topics';
-import { createDocsCodeCopyIcons } from './docs-code-copy-icons';
-import { addInstallOptions } from './docs-install-options';
-import { copyText, highlightMarkdownCode, shouldLetBrowserHandleLink } from './docs-page-utils';
+import { addDocsActions } from './docs-markdown-actions';
+import { highlightMarkdownCode, shouldLetBrowserHandleLink } from './docs-page-utils';
 
 type DocsRouteData = {
   readonly docId?: unknown;
@@ -45,14 +44,6 @@ type RenderedDocsMarkdownBlock = DocsMarkdownBlock & {
 type RenderedDocsTopicBlock = RenderedDocsMarkdownBlock | DocsTopicExampleBlock;
 
 const readDocsRouteData = (data: Data): DocsRouteData => ({ docId: data['docId'] });
-const CODE_COPY_BUTTON_SELECTOR = '[data-docs-code-copy]';
-const CODE_COPY_BUTTON_CLASS = 'docs-code-copy';
-const CODE_COPY_BLOCK_CLASS = 'docs-code-block';
-const CODE_SCROLL_CLASS = 'docs-code-scroll';
-const CODE_COPY_COPIED_CLASS = 'is-copied';
-const CODE_COPY_LABEL = 'Copy code block';
-const CODE_COPIED_LABEL = 'Copied code block';
-const CODE_COPY_RESET_DELAY_MS = 2000;
 /* Must exceed the largest `scroll-margin-top` on anchor targets so a
    just-scrolled-to section registers as the active one. */
 const TOC_ACTIVE_OFFSET_PX = 100;
@@ -93,7 +84,6 @@ export class DocsPage {
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly markdownContainer = viewChild<ElementRef<HTMLElement>>('markdownContainer');
-  private readonly copiedResetTimers = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
   private readonly routeData = toSignal(this.route.data.pipe(map(readDocsRouteData)), {
     initialValue: readDocsRouteData(this.route.snapshot.data)
   });
@@ -114,7 +104,7 @@ export class DocsPage {
     this.topic().blocks.map((block) => this.renderTopicBlock(block))
   );
 
-  private tableObserver?: ResizeObserver;
+  private overflowObserver?: ResizeObserver;
   private tocAnchors: readonly DocsTocAnchor[] = [];
 
   public constructor() {
@@ -126,7 +116,7 @@ export class DocsPage {
       }
     });
 
-    this.destroyRef.onDestroy(() => this.tableObserver?.disconnect());
+    this.destroyRef.onDestroy(() => this.overflowObserver?.disconnect());
     afterNextRender(() => this.observePageScroll());
   }
 
@@ -199,47 +189,19 @@ export class DocsPage {
       return;
     }
 
-    this.observeTableOverflow(container);
+    addDocsActions(container, this.doc());
+    highlightMarkdownCode(container);
+    this.observeOverflow(container);
     this.scrollToCurrentFragment();
     this.refreshTableOfContentsAnchors();
-
-    for (const codeBlock of Array.from(container.querySelectorAll('.docs-markdown pre'))) {
-      const code = codeBlock.querySelector('code');
-
-      if (!code || codeBlock.querySelector(CODE_COPY_BUTTON_SELECTOR)) {
-        continue;
-      }
-
-      const scrollArea = this.document.createElement('div');
-      const button = this.document.createElement('button');
-
-      scrollArea.className = CODE_SCROLL_CLASS;
-      code.replaceWith(scrollArea);
-      scrollArea.append(code);
-      button.type = 'button';
-      button.className = CODE_COPY_BUTTON_CLASS;
-      button.setAttribute('aria-label', CODE_COPY_LABEL);
-      button.setAttribute('data-docs-code-copy', '');
-      button.title = CODE_COPY_LABEL;
-      button.append(...createDocsCodeCopyIcons(this.document));
-      button.addEventListener('click', () => this.copyDocsCodeBlock(button, code));
-      codeBlock.classList.add(CODE_COPY_BLOCK_CLASS);
-      codeBlock.append(button);
-
-      if (this.doc().id === 'quick-start' && codeBlock.closest('[data-testid="starter-install"]')) {
-        addInstallOptions(codeBlock, code, button, () => this.setCopyButtonState(button, false));
-      }
-    }
-
-    highlightMarkdownCode(container);
   }
 
-  private observeTableOverflow(container: HTMLElement): void {
-    this.tableObserver?.disconnect();
+  private observeOverflow(container: HTMLElement): void {
+    this.overflowObserver?.disconnect();
 
     if (typeof ResizeObserver === 'undefined') return;
 
-    this.tableObserver = new ResizeObserver((entries) => {
+    this.overflowObserver = new ResizeObserver((entries) => {
       for (const { target } of entries) {
         if (target.scrollWidth > target.clientWidth) {
           target.setAttribute('tabindex', '0');
@@ -249,6 +211,10 @@ export class DocsPage {
       }
     });
 
+    for (const code of container.querySelectorAll('.docs-code-scroll')) {
+      this.overflowObserver.observe(code);
+    }
+
     for (const region of container.querySelectorAll('.docs-table-scroll')) {
       const heading = region.previousElementSibling?.closest('h2, h3');
       const labels = Array.from(region.querySelectorAll('th'), (cell) => cell.textContent.trim());
@@ -256,7 +222,7 @@ export class DocsPage {
       region.setAttribute('data-testid', 'docs-table-scroll');
       region.setAttribute('role', 'group');
       region.setAttribute('aria-label', heading?.textContent ?? labels.join(', '));
-      this.tableObserver.observe(region);
+      this.overflowObserver.observe(region);
     }
   }
 
@@ -324,10 +290,6 @@ export class DocsPage {
     this.activeTocPath.set(activePath);
   }
 
-  private copyDocsCodeBlock(button: HTMLButtonElement, code: HTMLElement): void {
-    void copyText(this.document, code.textContent.replace(/\n$/, '')).then((copied) => this.setCopyButtonState(button, copied));
-  }
-
   private scrollToCurrentFragment(): void {
     const fragment = this.route.snapshot.fragment;
 
@@ -348,30 +310,5 @@ export class DocsPage {
     }
 
     return pageWindow.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-  }
-
-  private setCopyButtonState(button: HTMLButtonElement, copied: boolean): void {
-    button.classList.toggle(CODE_COPY_COPIED_CLASS, copied);
-    button.setAttribute('aria-label', copied ? CODE_COPIED_LABEL : CODE_COPY_LABEL);
-    button.title = copied ? CODE_COPIED_LABEL : CODE_COPY_LABEL;
-
-    if (!copied) {
-      return;
-    }
-
-    const existingTimer = this.copiedResetTimers.get(button);
-
-    if (existingTimer) {
-      clearTimeout(existingTimer);
-    }
-
-    this.copiedResetTimers.set(
-      button,
-      setTimeout(() => {
-        if (button.isConnected) {
-          this.setCopyButtonState(button, false);
-        }
-      }, CODE_COPY_RESET_DELAY_MS)
-    );
   }
 }

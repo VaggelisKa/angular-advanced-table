@@ -32,6 +32,11 @@
   min-width: 0;
 }
 
+.showcase-mobile-brand .showcase-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.035em;
+}
+
 .showcase-mobile-title {
   display: block;
   font-size: 1rem;

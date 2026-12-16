@@ -3,10 +3,9 @@ import { Component, computed, effect, inject, input, signal, viewChild } from '@
 import type { ElementRef } from '@angular/core';
 
 import { highlightWithin } from '../../shared/prism.util';
+import { copyText } from '../docs-page/docs-page-utils';
 import type { DocsCodeSnippet, DocsTopicExampleBlock } from '../topics/docs-topic.type';
 
-const COPY_LABEL = 'Copy example code';
-const COPIED_LABEL = 'Copied example code';
 const COPY_RESET_DELAY_MS = 2000;
 
 @Component({
@@ -23,7 +22,8 @@ export class DocsTopicExample {
 
   protected readonly activePanel = signal<'preview' | 'code'>('preview');
   protected readonly activeSnippetId = signal('');
-  protected readonly copied = signal(false);
+  protected readonly copiedSnippetId = signal('');
+  protected readonly wrapped = signal(false);
   private copiedResetTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly selectedSnippetId = computed(() => {
@@ -42,7 +42,6 @@ export class DocsTopicExample {
     return activeSnippet ?? snippets[0];
   });
 
-  protected readonly copyButtonLabel = computed(() => (this.copied() ? COPIED_LABEL : COPY_LABEL));
   protected readonly headingId = computed(() => `docs-example-${this.example().id}-title`);
   protected readonly previewTabId = computed(() => `docs-example-${this.example().id}-preview-tab`);
   protected readonly codeTabId = computed(() => `docs-example-${this.example().id}-code-tab`);
@@ -94,8 +93,12 @@ export class DocsTopicExample {
     this.activeSnippetId.set(nextSnippetId);
   }
 
+  protected copyButtonLabel(snippet: DocsCodeSnippet): string {
+    return `${this.copiedSnippetId() === snippet.id ? 'Copied' : 'Copy'} ${this.example().title} — ${snippet.label}`;
+  }
+
   protected copySnippet(snippet: DocsCodeSnippet): void {
-    void this.copyText(snippet.code).then((copied) => this.setCopied(copied));
+    void copyText(this.document, snippet.code).then((copied) => this.setCopied(copied ? snippet.id : ''));
   }
 
   private getNextSnippetId(key: string, currentSnippetId: string): string | undefined {
@@ -122,44 +125,8 @@ export class DocsTopicExample {
     return (currentIndex + direction + snippets.length) % snippets.length;
   }
 
-  private async copyText(text: string): Promise<boolean> {
-    const clipboard = navigator.clipboard as Clipboard | undefined;
-
-    if (!clipboard || typeof clipboard.writeText !== 'function') {
-      return this.copyTextWithSelection(text);
-    }
-
-    try {
-      await clipboard.writeText(text);
-    } catch {
-      return this.copyTextWithSelection(text);
-    }
-
-    return true;
-  }
-
-  private copyTextWithSelection(text: string): boolean {
-    const textarea = this.document.createElement('textarea');
-
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.inset = '0 auto auto 0';
-    textarea.style.opacity = '0';
-    this.document.body.append(textarea);
-    textarea.focus();
-    textarea.select();
-
-    try {
-      return this.document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      textarea.remove();
-    }
-  }
-
-  private setCopied(copied: boolean): void {
-    this.copied.set(copied);
+  private setCopied(copied: string): void {
+    this.copiedSnippetId.set(copied);
 
     if (!copied) {
       return;
@@ -169,7 +136,7 @@ export class DocsTopicExample {
       clearTimeout(this.copiedResetTimer);
     }
 
-    this.copiedResetTimer = setTimeout(() => this.copied.set(false), COPY_RESET_DELAY_MS);
+    this.copiedResetTimer = setTimeout(() => this.copiedSnippetId.set(''), COPY_RESET_DELAY_MS);
   }
 
   private highlightCodePanel(): void {

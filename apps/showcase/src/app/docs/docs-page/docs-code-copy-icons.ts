@@ -4,6 +4,11 @@ const CODE_COPY_ICON_PATHS = [
   'M5 4.5V3.25A1.25 1.25 0 0 1 6.25 2h5.5A1.25 1.25 0 0 1 13 3.25v6.5A1.25 1.25 0 0 1 11.75 11H10.5',
   'M3.25 5h5.5A1.25 1.25 0 0 1 10 6.25v6.5A1.25 1.25 0 0 1 8.75 14h-5.5A1.25 1.25 0 0 1 2 12.75v-6.5A1.25 1.25 0 0 1 3.25 5Z'
 ];
+const LINK_ICON_PATHS = [
+  'M6.5 9.5 9.5 6.5',
+  'M4.6 7.1 3.1 8.6a3 3 0 0 0 4.3 4.3l1.5-1.5',
+  'M7.1 4.6 8.6 3.1a3 3 0 0 1 4.3 4.3l-1.5 1.5'
+];
 const CODE_COPIED_ICON_PATHS = ['M3.25 8.25 6.25 11.25 12.75 4.75'];
 
 const createCodeCopyIcon = (document: Document, paths: readonly string[], iconClass: string): SVGSVGElement => {
@@ -29,7 +34,7 @@ const createCodeCopyIcon = (document: Document, paths: readonly string[], iconCl
   return icon;
 };
 
-export const createDocsCodeCopyIcons = (document: Document): [SVGSVGElement, SVGSVGElement] => [
-  createCodeCopyIcon(document, CODE_COPY_ICON_PATHS, `${CODE_COPY_ICON_CLASS} docs-code-copy-icon--copy`),
+export const createDocsCodeCopyIcons = (document: Document, link = false): [SVGSVGElement, SVGSVGElement] => [
+  createCodeCopyIcon(document, link ? LINK_ICON_PATHS : CODE_COPY_ICON_PATHS, `${CODE_COPY_ICON_CLASS} docs-code-copy-icon--copy`),
   createCodeCopyIcon(document, CODE_COPIED_ICON_PATHS, `${CODE_COPY_ICON_CLASS} docs-code-copy-icon--check`)
 ];
