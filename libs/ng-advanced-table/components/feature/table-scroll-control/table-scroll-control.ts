@@ -20,7 +20,11 @@ const DEFAULT_SCROLL_STEP = 240;
 @Component({
   selector: 'nat-table-scroll-control',
   templateUrl: './table-scroll-control.html',
-  styleUrl: './table-scroll-control.css'
+  styleUrl: './table-scroll-control.css',
+  host: {
+    '[class.can-scroll-left]': 'canScrollLeft()',
+    '[class.can-scroll-right]': 'canScrollRight()'
+  }
 })
 export class NatTableScrollControl<TData extends RowData = RowData> {
   public readonly locale = input<string | undefined>(undefined);
@@ -138,8 +142,7 @@ export class NatTableScrollControl<TData extends RowData = RowData> {
     this.scrollContainer.set(container);
 
     if (!container) {
-      this.scrollLeft.set(0);
-      this.maxScrollLeft.set(0);
+      this.updateMetrics();
 
       return;
     }
@@ -150,9 +153,9 @@ export class NatTableScrollControl<TData extends RowData = RowData> {
     container.addEventListener('scroll', update, { passive: true });
     resizeObserver?.observe(container);
 
-    if (container.firstElementChild instanceof HTMLElement) {
-      resizeObserver?.observe(container.firstElementChild);
-    }
+    const content = container.querySelector('table') ?? container.firstElementChild;
+
+    if (content) resizeObserver?.observe(content);
 
     this.cleanupScrollTarget = (): void => {
       container.removeEventListener('scroll', update);
@@ -164,17 +167,13 @@ export class NatTableScrollControl<TData extends RowData = RowData> {
   private setScrollLeft(value: number): void {
     const container = this.scrollContainer();
 
-    if (!container) {
-      return;
-    }
+    if (!container) return;
 
     const nextScrollLeft = clamp(Math.round(value), 0, this.maxScrollLeft());
 
     container.scrollLeft = nextScrollLeft;
 
-    if (typeof container.scrollTo === 'function') {
-      container.scrollTo({ left: nextScrollLeft, behavior: 'auto' });
-    }
+    if (typeof container.scrollTo === 'function') container.scrollTo({ left: nextScrollLeft, behavior: 'auto' });
 
     this.updateMetrics();
   }

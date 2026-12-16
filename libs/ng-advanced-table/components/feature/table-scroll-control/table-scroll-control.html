@@ -5,6 +5,7 @@
       [attr.aria-label]="scrollLeftAriaLabel()"
       [disabled]="!canScrollLeft()"
       class="scroll-button scroll-button-left"
+      data-testid="nat-scroll-left"
       type="button"
       (click)="scrollByStep(-1)">
       <svg aria-hidden="true" class="scroll-icon" focusable="false" viewBox="0 0 16 16">
@@ -22,6 +23,7 @@
         [max]="maxScrollLeft()"
         [value]="scrollLeft()"
         class="scroll-range"
+        data-testid="nat-scroll-position"
         min="0"
         type="range"
         (input)="onRangeInput($event)"
@@ -33,6 +35,7 @@
       [attr.aria-label]="scrollRightAriaLabel()"
       [disabled]="!canScrollRight()"
       class="scroll-button scroll-button-right"
+      data-testid="nat-scroll-right"
       type="button"
       (click)="scrollByStep(1)">
       <svg aria-hidden="true" class="scroll-icon" focusable="false" viewBox="0 0 16 16">

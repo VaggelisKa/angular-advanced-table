@@ -12,6 +12,44 @@ test.describe('FEATURE: Pagination', () => {
   });
 
   test.describe('GIVEN: the pagination example is loaded', () => {
+    test.describe('WHEN: columns overflow on a small screen', () => {
+      test('THEN: it reveals the last column without scrolling the other example', async ({ page }) => {
+        const client = page.getByTestId('pagination-client');
+        const manual = page.getByTestId('pagination-manual');
+        const region = client.getByTestId('nat-table-region');
+        const grid = client.getByTestId('pagination-grid');
+        const controls = page.getByTestId('pagination-client-scroll');
+        const edge = async (side: string): Promise<string> =>
+          grid.evaluate((element, pseudo) => getComputedStyle(element, pseudo).content, side);
+
+        await test.step('THEN: only the trailing edge shows more columns', async () => {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await expect(controls).toBeVisible();
+          await expect(client.getByTestId('nat-scroll-left')).toBeDisabled();
+          await expect(client.getByTestId('nat-scroll-right')).toBeEnabled();
+          await expect.poll(async () => edge('::before')).toBe('none');
+          await expect.poll(async () => edge('::after')).not.toBe('none');
+        });
+
+        await test.step('THEN: the right arrow reveals Value and swaps the edge hint', async () => {
+          await client.getByTestId('nat-scroll-right').click();
+          await expect.poll(async () => region.evaluate((el) => el.scrollWidth - el.clientWidth - el.scrollLeft)).toBe(0);
+          await expect(client.getByTestId('nat-scroll-right')).toBeDisabled();
+          await expect.poll(async () => edge('::before')).not.toBe('none');
+          await expect.poll(async () => edge('::after')).toBe('none');
+          await expect(manual.getByTestId('nat-table-region')).toHaveJSProperty('scrollLeft', 0);
+        });
+
+        await test.step('THEN: controls disappear when all columns fit', async () => {
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await expect(controls).toBeHidden();
+          await expect(page.getByTestId('pagination-manual-scroll')).toBeHidden();
+          await expect.poll(async () => edge('::before')).toBe('none');
+          await expect.poll(async () => edge('::after')).toBe('none');
+        });
+      });
+    });
+
     test.describe('WHEN: a developer opens the source tabs', () => {
       test('THEN: it shows the running template, component and shared rows', async ({ page }) => {
         await page.getByTestId('docs-example-pagination-code-tab').click();
