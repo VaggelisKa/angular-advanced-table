@@ -71,3 +71,34 @@ export async function paintedColorsOf(locator: Locator): Promise<{ color: string
     return { color: getComputedStyle(element).color, background };
   });
 }
+
+/** Composite the actual CSS colors, including alpha, before computing WCAG relative luminance. */
+export async function paintedContrast(locator: Locator, foreground: 'color' | 'outlineColor'): Promise<number> {
+  const { background } = await paintedColorsOf(locator);
+
+  return locator.evaluate(
+    (element, colors) => {
+      const context = document.createElement('canvas').getContext('2d');
+
+      if (!context) throw new Error('Canvas unavailable for color measurement');
+
+      const linear = (channel: number): number => {
+        const value = channel / 255;
+
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      const paint = (color: string): number => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+      };
+      const base = paint(colors.background);
+      const ink = paint(getComputedStyle(element)[colors.foreground]);
+
+      return (Math.max(base, ink) + 0.05) / (Math.min(base, ink) + 0.05);
+    },
+    { background, foreground }
+  );
+}
