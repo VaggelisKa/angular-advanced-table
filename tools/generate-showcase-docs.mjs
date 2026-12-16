@@ -38,6 +38,12 @@ const createRenderer = () => {
   const headings = [];
   const usedHeadingIds = new Set();
 
+  // Keep the table's intrinsic width out of the surrounding prose, including
+  // on prerendered pages before the browser hydrates the docs shell.
+  renderer.table = function table(token) {
+    return `<div class="docs-table-scroll">${Renderer.prototype.table.call(this, token)}</div>\n`;
+  };
+
   renderer.heading = function heading({ tokens, depth, text }) {
     const headingHtml = this.parser.parseInline(tokens);
     const baseId = slugifyMarkdownHeading(text);

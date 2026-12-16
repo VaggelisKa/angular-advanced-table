@@ -29,7 +29,7 @@
     }
   }
 
-  <section #markdownContainer aria-labelledby="docs-page-title" class="docs-topic-body">
+  <section #markdownContainer aria-labelledby="docs-page-title" class="docs-topic-body" data-testid="docs-article">
     @for (block of renderedBlocks(); track block.id) {
       @switch (block.kind) {
         @case ('markdown') {
