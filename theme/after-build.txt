@@ -1,0 +1,16 @@
+
+> quick-start-consumer@0.0.0 build
+> ng build
+
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-FYWZLLCZ.js    | main          | 475.93 kB |               114.58 kB
+styles-SFDKWSF5.css | styles        |  13.12 kB |                 1.93 kB
+
+                    | Initial total | 489.05 kB |               116.51 kB
+
+Application bundle generation complete. [6.816 seconds] - 2026-12-16T14:07:49.242Z
+
+Output location: ./dist/quick-start-consumer
+

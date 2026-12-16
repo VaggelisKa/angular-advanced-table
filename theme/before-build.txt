@@ -1,0 +1,15 @@
+
+> quick-start-consumer@0.0.0 build
+> ng build
+
+❯ Building...
+✔ Building...
+Application bundle generation failed. [6.373 seconds] - 2026-12-16T14:07:40.627Z
+
+✘ [ERROR] TS2882: Cannot find module or type declarations for side-effect import of 'ng-advanced-table/components/theme.css'. [plugin angular-compiler]
+
+    ./src/main.ts:1:7:
+      1 │ import 'ng-advanced-table/components/theme.css';
+        ╵        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
