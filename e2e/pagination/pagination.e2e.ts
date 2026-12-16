@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
@@ -9,6 +12,28 @@ test.describe('FEATURE: Pagination', () => {
   });
 
   test.describe('GIVEN: the pagination example is loaded', () => {
+    test.describe('WHEN: a developer opens the source tabs', () => {
+      test('THEN: it shows the running template, component and shared rows', async ({ page }) => {
+        await page.getByTestId('docs-example-pagination-code-tab').click();
+
+        const source = resolve(dirname(test.info().file), '../../apps/showcase/src/app/docs/demos/pagination');
+
+        for (const [id, file] of [
+          ['html', 'pagination.html'],
+          ['ts', 'pagination.ts'],
+          ['data', '../demo-data.ts']
+        ]) {
+          await page.getByTestId(`docs-example-pagination-${id}-tab`).click();
+
+          const panel = page.getByTestId(`docs-example-pagination-${id}-panel`);
+          const expected = await readFile(resolve(source, file), 'utf8');
+
+          await expect(panel).toBeVisible();
+          await expect(panel).toContainText(expected.trim());
+        }
+      });
+    });
+
     test.describe('WHEN: the page-size select and Next page are clicked (client-side)', () => {
       test('THEN: it supports client-side pagination and page size configuration', async ({ page }) => {
         const clientCard = page.getByTestId('pagination-client');
