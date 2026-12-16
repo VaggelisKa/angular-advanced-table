@@ -1047,6 +1047,35 @@ input {
   --nat-table-color-border: transparent;
 }
 
+/* Let the grid take the full card width on phones. */
+@media (width <= 720px) {
+  .docs-example app-pagination nat-grid.sc-demo-table {
+    width: auto;
+    margin-inline: -16px;
+  }
+}
+
+.docs-example .demo-column-scroll {
+  --nat-table-focus-ring-color: var(--sc-accent-strong);
+  --nat-table-scroll-button-background: var(--sc-accent-soft);
+  --nat-table-scroll-button-color: var(--sc-accent-strong);
+  --nat-table-scroll-range-thumb-color: var(--sc-accent-strong);
+  --nat-table-scroll-range-track-color: var(--sc-text-muted);
+  --nat-table-scroll-range-min-inline-size: 40px;
+  --nat-table-scroll-icon-size: 20px;
+  --nat-table-font-size-scroll-position: 0.8rem;
+}
+
+/* Keep the column arrows on either side of the slider, distinct from the pager above the grid. */
+.docs-example .demo-column-scroll .scroll-control {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.docs-example .demo-column-scroll .scroll-range-label {
+  grid-row: auto;
+  grid-column: auto;
+}
+
 /* ---------- Shared demo table + page ---------- */
 .sc-demo-table {
   display: block;

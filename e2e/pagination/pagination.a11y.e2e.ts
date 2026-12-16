@@ -10,6 +10,25 @@ test.describe('FEATURE: Pagination accessibility', () => {
   });
 
   test.describe('GIVEN: the pagination example is loaded', () => {
+    test.describe('WHEN: navigating columns with the slider at 320px', () => {
+      test('THEN: it follows End and Home and exposes the position to assistive technology', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 760 });
+
+        const demo = page.getByTestId('pagination-manual');
+        const range = demo.getByTestId('nat-scroll-position');
+
+        await expect(range).toBeEnabled();
+        await range.press('End');
+        await expect(range).toBeFocused();
+        await expect(range).toHaveAttribute('aria-valuetext', 'Columns · 100%');
+        await expect(demo.getByTestId('nat-scroll-right')).toBeDisabled();
+        await range.press('Home');
+        await expect(range).toHaveAttribute('aria-valuetext', 'Columns · 0%');
+        await expect(demo.getByTestId('nat-table-region')).toHaveJSProperty('scrollLeft', 0);
+        await expectNoAxeViolations(page, '[data-testid="docs-example-pagination-preview-panel"]');
+      });
+    });
+
     test.describe('WHEN: Tab traverses the pagination row', () => {
       // Pagination is deliberately not a toolbar: a roving tabindex would put
       // the select and both pager buttons behind a single Tab stop, leaving
