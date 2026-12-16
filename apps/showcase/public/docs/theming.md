@@ -351,11 +351,13 @@ Render-metrics widgets intentionally do not expose their own component-specific 
 
 `ng-advanced-table` core is headless by default: with no theme applied, the table and companion controls render with conservative system-color fallbacks and inherit the page's colors. Neither the core table nor `NatTableSurface` ships the stock look as a built-in default.
 
-To get the polished stock look, import the opt-in stylesheet once, for example in your app's global styles or `main.ts`:
+To use the stock theme, add this import once at the top of `src/styles.css`, before any style rules.
 
-```ts
-import 'ng-advanced-table/components/theme.css';
+```css
+@import 'ng-advanced-table/components/theme.css';
 ```
+
+If TypeScript reports `TS2882` for this stylesheet, remove its import from `main.ts` and keep the import in `src/styles.css`.
 
 The stock theme follows the operating-system color scheme. Its palette uses `light-dark()` and the theme sets `color-scheme: light dark` on `:root`. To pin or toggle the mode, set `color-scheme` (and optionally a `[data-theme]` attribute) on a wrapper. Browsers without `light-dark()` (Safari before 17.5, including the Safari 16.5 baseline) get the same palette as plain light values with a `prefers-color-scheme: dark` override, so they follow the operating-system preference but not a `color-scheme` set on a wrapper; to pin or toggle the mode there, set the palette `--nat-table-color-*` tokens on the wrapper as shown in [Theme scope](#theme-scope).
 

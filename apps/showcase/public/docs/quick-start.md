@@ -62,10 +62,10 @@ export class PositionsTable {
 
 Wrap `NatGrid` in `NatTableSurface`. Give the grid an `accessibleName` or a visible `caption`. A string or number `id` gives each row a stable identity. For other keys, provide [`getRowId`](/docs/state#stable-row-ids).
 
-For the stock styles, import the theme once in `main.ts`:
+To use the stock theme, add this import once at the top of `src/styles.css`, before any style rules.
 
-```ts
-import 'ng-advanced-table/components/theme.css';
+```css
+@import 'ng-advanced-table/components/theme.css';
 ```
 
 Without a theme, the grid inherits page colors and system defaults. See [Theming](/docs/theming) for light and dark palettes, browser fallbacks and custom `--nat-table-*` tokens.

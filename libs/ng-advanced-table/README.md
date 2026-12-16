@@ -43,7 +43,7 @@ Keep all Angular peers in app dependencies. Production entry points use `@angula
 | `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization for `NatGrid`                                                                               |
 | `ng-advanced-table/locale`         | Built-in locale registry and `provide*Locales()` helpers                                                                           |
 
-Each JavaScript entry point is built and tree-shaken independently. Importing `ng-advanced-table/components` never pulls in `ng-advanced-table/render-metrics`. The optional stock theme CSS is marked side-effectful so `import 'ng-advanced-table/components/theme.css'` is retained by production bundlers.
+Each JavaScript entry point is built and tree-shaken independently. Importing `ng-advanced-table/components` never pulls in `ng-advanced-table/render-metrics`. The optional stock theme is marked as a side effect so production bundlers retain it. To use it, place `@import 'ng-advanced-table/components/theme.css';` at the top of `src/styles.css`.
 
 ```ts
 import { NatGrid } from 'ng-advanced-table';
