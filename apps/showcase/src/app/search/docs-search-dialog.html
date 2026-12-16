@@ -52,7 +52,13 @@
               role="option"
               (click)="activateResult(result)"
               (pointerenter)="setActiveIndex(result.index)">
-              <span class="docs-search-option-title">{{ result.heading ?? result.topicLabel }}</span>
+              <span class="docs-search-option-title">
+                @if (result.suggestion) {
+                  Did you mean {{ result.topicLabel }}?
+                } @else {
+                  {{ result.heading ?? result.topicLabel }}
+                }
+              </span>
               @if (result.segments.length > 0) {
                 <span class="docs-search-option-snippet">
                   @for (segment of result.segments; track $index) {

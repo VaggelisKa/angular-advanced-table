@@ -11,6 +11,7 @@ export type DocsSearchSnippet = {
 };
 
 export type DocsSearchResult = {
+  readonly suggestion?: boolean;
   readonly id: string;
   readonly kind: DocsSearchResultKind;
   readonly topicLabel: string;

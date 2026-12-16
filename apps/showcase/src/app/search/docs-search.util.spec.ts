@@ -51,6 +51,45 @@ describe('FEATURE: Docs search query and scoring', () => {
       });
     });
 
+    describe('WHEN: an exact topic and a section share the same name', () => {
+      it('THEN: it puts the topic first even when the heading and text match too', () => {
+        const sections = [{ headingId: 'sorting', heading: 'Sorting', depth: 2, text: 'Sorting rows' }];
+        const corpus = createCorpus({ index: { '/docs/sorting.md': { sections } } });
+
+        expect(
+          searchDocsCorpus(corpus, ' SORTING ')
+            .map((result) => result.id)
+            .slice(0, 2)
+        ).toStrictEqual(['doc:sorting', 'doc-section:sorting:sorting']);
+      });
+    });
+
+    describe('WHEN: searching for a component property', () => {
+      it('THEN: it favors the section with a definition over earlier references', () => {
+        const sections = [
+          { headingId: 'intro', heading: 'Intro', depth: 2, text: 'See getRowId' },
+          { headingId: 'ids', heading: 'Row IDs', depth: 2, text: 'readonly getRowId = getKey;' }
+        ];
+        const corpus = createCorpus({ index: { '/docs/state.md': { sections } } });
+
+        expect(searchDocsCorpus(corpus, 'getRowId')[0].fragment).toBe('ids');
+      });
+    });
+
+    describe('WHEN: a query has no substring matches', () => {
+      it('THEN: it suggests a topic for a one-edit typo', () => {
+        for (const typo of ['sortng', 'sorrting', 'sortang', 'sroting']) {
+          expect(searchDocsCorpus(createCorpus(), typo)).toMatchObject([{ id: 'doc:sorting', suggestion: true }]);
+        }
+      });
+
+      it('THEN: it skips short queries, multiple words and more distant titles', () => {
+        for (const query of ['stae', 'sortng rows', 'srtnng']) {
+          expect(searchDocsCorpus(createCorpus(), query)).toStrictEqual([]);
+        }
+      });
+    });
+
     describe('WHEN: searching with multiple tokens', () => {
       it('THEN: it only returns entries where every token matches', () => {
         const results = searchDocsCorpus(createCorpus(), 'sorting zebra');

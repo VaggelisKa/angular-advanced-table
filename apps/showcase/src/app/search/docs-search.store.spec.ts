@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { DocsSearchStore } from './docs-search.store';
+import { searchDocsCorpus } from './docs-search.util';
 
 describe('FEATURE: Docs search store', () => {
   beforeEach(() => {
@@ -29,6 +30,16 @@ describe('FEATURE: Docs search store', () => {
 
         expect(second).toBe(first);
         expect(store.corpus()).toBe(first);
+      });
+    });
+
+    describe('WHEN: looking up topics, APIs and common terminology', () => {
+      it('THEN: it puts the relevant page or section first in the real docs', async () => {
+        const corpus = await TestBed.inject(DocsSearchStore).loadCorpus();
+
+        expect(searchDocsCorpus(corpus, 'pagination')[0].id).toBe('doc:pagination');
+        expect(searchDocsCorpus(corpus, 'getRowId')[0].id).toBe('doc-section:state:stable-row-ids');
+        expect(searchDocsCorpus(corpus, 'server side pagination')[0].id).toBe('doc-section:pagination:manual-pagination');
       });
     });
 
