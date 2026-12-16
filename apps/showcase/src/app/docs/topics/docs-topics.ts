@@ -1133,6 +1133,17 @@ sortByValue(): void {
 const TOPIC_CONTENT: readonly DocsTopicContent[] = [
   {
     id: 'quick-start',
+    contents: [
+      { label: 'Install', path: '#install' },
+      { label: 'First table', path: '#first-table' },
+      { label: 'Core only', path: '#core-only-table' },
+      { label: 'Controls', path: '#add-companion-controls' },
+      { label: 'Defaults', path: '#authoring-defaults' },
+      { label: 'Agent skill', path: '#agent-skill' },
+      { label: 'Releases', path: '#release-channels' },
+      { label: 'Migration', path: '#upgrading-from-tanstack-v8' },
+      { label: 'Next steps', path: '#next-steps' }
+    ],
     blocks: [{ kind: 'markdown', id: 'quick-start-prose', markdownPath: '/docs/quick-start.md' }],
     related: [
       { label: 'Composition', path: '/docs/composition' },

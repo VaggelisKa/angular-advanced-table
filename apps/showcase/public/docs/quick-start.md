@@ -1,38 +1,20 @@
-Install the table, render `NatGrid` inside `NatTableSurface`, and give every table an `accessibleName` or `caption`.
-
 ## Install
 
-```bash
-pnpm add ng-advanced-table @angular/aria @angular/cdk
-# or: npm install ng-advanced-table @angular/aria @angular/cdk
-# or: yarn add ng-advanced-table @angular/aria @angular/cdk
-```
-
-Keep `@angular/core` and `@angular/common` (plus `@angular/forms` and `@angular/platform-browser`, which `@angular/cdk` peers on) in your Angular app dependencies, all on the same Angular 22 release, 22.2 or newer. This installs the stable release. See [Release channels](#release-channels) for the nightly channel.
-
-Install `@angular/aria` and `@angular/cdk` at the same exact version, for example both `22.2.1`. `@angular/aria` pins `@angular/cdk` to its own exact version, so mismatched versions produce peer-dependency conflicts.
-
-Versioning is not SemVer. The library is still experimental, so there are no major releases yet. Breaking changes ship in minor releases, for example `2.18.x` to `2.19.0`. Patch releases carry fixes, refactors, and docs. Depend on a tilde range such as `~2.18.0`, or pin an exact version, rather than a caret range. Read the [`CHANGELOG`](https://github.com/VaggelisKa/angular-advanced-table/blob/main/libs/ng-advanced-table/CHANGELOG.md) before moving to a new minor.
-
-The library works in zoneless applications and renders on the server. Browser-only APIs wait until the table runs in the browser, so SSR with client hydration needs no extra configuration.
-
-## Agent skill
-
-If you use an AI assistant, install the table skill so generated code follows the table API, state model, accessibility rules, and styling contract:
+Start with an **Angular 22** app running **22.2 or newer**. Keep `@angular/aria` and `@angular/cdk` on the same exact version to avoid peer conflicts.
 
 ```bash
-npx skills add VaggelisKa/angular-advanced-table --skill nat-best-practises
+pnpm add ng-advanced-table @angular/aria@22 @angular/cdk@22 --save-exact
+# or: npm install ng-advanced-table @angular/aria@22 @angular/cdk@22 --save-exact
+# or: yarn add ng-advanced-table @angular/aria@22 @angular/cdk@22 --exact
 ```
 
-Ask for the table contract before generating code:
-
-```text
-Use /nat-best-practises to build an Angular table for invoices with columns for number, customer, status, and total. Start with the row type, row id, columns, and accessibility checks.
-```
-
-Review that contract before generating code.
+This pins the stable release. See [release channels](#release-channels) for upgrades and nightlies.
 
 ## First table
+
+Create `positions-table.ts` with the component below. Import `PositionsTable` in your parent component and add `<app-positions-table />` to its template.
+
+---
 
 ```ts
 import { Component } from '@angular/core';
@@ -40,28 +22,28 @@ import { Component } from '@angular/core';
 import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
-interface PositionRow {
+type PositionRow = {
   id: string;
   symbol: string;
   company: string;
-}
+};
 
 @Component({
   selector: 'app-positions-table',
   imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface>
-      <nat-grid [data]="rows" [columns]="columns" accessibleName="Open positions" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Open positions" />
     </nat-table-surface>
   `
 })
 export class PositionsTable {
-  readonly rows: readonly PositionRow[] = [
+  protected readonly rows: readonly PositionRow[] = [
     { id: 'pos-1', symbol: 'AAPL', company: 'Apple' },
     { id: 'pos-2', symbol: 'MSFT', company: 'Microsoft' }
   ];
 
-  readonly columns = [
+  protected readonly columns = [
     {
       accessorKey: 'symbol',
       header: 'Symbol',
@@ -76,9 +58,17 @@ export class PositionsTable {
 }
 ```
 
-Rows with a string or number `id` property get stable table identity automatically. Use `getRowId` when identity lives somewhere else.
+---
 
-The table above is visually headless. It inherits page colors and system defaults. For the stock look, `import 'ng-advanced-table/components/theme.css'` once. See [Theming](/docs/theming). You can also set `--nat-table-*` tokens yourself. The stock theme palette uses CSS `light-dark()` to follow the system color scheme, with a light/dark fallback for browsers without `light-dark()` support.
+Wrap `NatGrid` in `NatTableSurface`. Give the grid an `accessibleName` or a visible `caption`. A string or number `id` gives each row a stable identity. For other keys, provide [`getRowId`](/docs/state#stable-row-ids).
+
+For the stock styles, import the theme once in `main.ts`:
+
+```ts
+import 'ng-advanced-table/components/theme.css';
+```
+
+Without a theme, the grid inherits page colors and system defaults. See [Theming](/docs/theming) for light and dark palettes, browser fallbacks and custom `--nat-table-*` tokens.
 
 ## Core-only table
 
@@ -193,7 +183,27 @@ Start with these defaults unless the feature needs something else:
 | Search and domain filters  | Consumer-owned controls that patch table state                                     |
 | Loading, empty, and error  | `dataStatus` plus `natTableLoading`, `natTableEmpty`, or `natTableError` templates |
 
+## Agent skill
+
+If you use an AI assistant, install the table skill so generated code follows the table API, state model, accessibility rules, and styling contract:
+
+```bash
+npx skills add VaggelisKa/angular-advanced-table --skill nat-best-practises
+```
+
+Ask for the table contract before generating code:
+
+```text
+Use /nat-best-practises to build an Angular table for invoices with columns for number, customer, status, and total. Start with the row type, row id, columns, and accessibility checks.
+```
+
+Review that contract before generating code.
+
 ## Release channels
+
+Keep `@angular/core`, `@angular/common`, `@angular/forms` and `@angular/platform-browser` on the same Angular 22 release (22.2 or newer). The table works in zoneless apps and supports server rendering with client hydration without extra configuration.
+
+The library uses its own release policy. Breaking changes ship in minor releases, for example `3.0.x` to `3.1.0`. Patch releases carry fixes, refactors, and docs. Depend on a tilde range such as `~3.0.0`, or pin an exact version, rather than a caret range. Read the [`CHANGELOG`](https://github.com/VaggelisKa/angular-advanced-table/blob/main/libs/ng-advanced-table/CHANGELOG.md) before moving to a new minor.
 
 The package publishes on two npm dist-tags.
 

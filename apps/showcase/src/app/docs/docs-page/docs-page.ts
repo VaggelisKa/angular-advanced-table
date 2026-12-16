@@ -23,12 +23,14 @@ import type { Data } from '@angular/router';
 import { map } from 'rxjs';
 
 import { findShowcaseDoc } from '../../shell/showcase-navigation';
+import { PositionsTable } from '../demos/positions-table/positions-table';
 import { findDocsHtmlEntry } from '../docs-html-registry';
 import type { DocsHtmlHeading } from '../docs-html-registry';
 import { DocsTopicExample } from '../docs-topic-example/docs-topic-example';
 import type { DocsMarkdownBlock, DocsTopicBlock, DocsTopicExampleBlock } from '../topics/docs-topic.type';
 import { findDocsTopicContent } from '../topics/docs-topics';
 import { createDocsCodeCopyIcons } from './docs-code-copy-icons';
+import { addInstallOptions } from './docs-install-options';
 import { copyText, highlightMarkdownCode, shouldLetBrowserHandleLink } from './docs-page-utils';
 
 type DocsRouteData = {
@@ -37,6 +39,7 @@ type DocsRouteData = {
 
 type RenderedDocsMarkdownBlock = DocsMarkdownBlock & {
   readonly trustedHtml: SafeHtml;
+  readonly starter?: { readonly intro: SafeHtml; readonly source: SafeHtml };
 };
 
 type RenderedDocsTopicBlock = RenderedDocsMarkdownBlock | DocsTopicExampleBlock;
@@ -78,7 +81,7 @@ const restoreSanitizedHeadingIds = (html: string, headings: readonly DocsHtmlHea
 
 @Component({
   selector: 'app-docs-page',
-  imports: [DocsTopicExample, RouterLink],
+  imports: [DocsTopicExample, PositionsTable, RouterLink],
   templateUrl: './docs-page.html',
   styleUrl: './docs-page.css'
 })
@@ -167,6 +170,22 @@ export class DocsPage {
     const sanitizedHtml = this.sanitizer.sanitize(SecurityContext.HTML, entry.html) ?? '';
     const html = restoreSanitizedHeadingIds(sanitizedHtml, entry.headings);
 
+    // The two thematic breaks in the published Markdown bracket the runnable sample.
+    if (block.id === 'quick-start-prose') {
+      const [intro, source, ...rest] = html.split('<hr>');
+
+      if (source && rest.length) {
+        return {
+          ...block,
+          starter: {
+            intro: this.sanitizer.bypassSecurityTrustHtml(intro),
+            source: this.sanitizer.bypassSecurityTrustHtml(source)
+          },
+          trustedHtml: this.sanitizer.bypassSecurityTrustHtml(rest.join('<hr>'))
+        };
+      }
+    }
+
     return {
       ...block,
       trustedHtml: this.sanitizer.bypassSecurityTrustHtml(html)
@@ -206,6 +225,10 @@ export class DocsPage {
       button.addEventListener('click', () => this.copyDocsCodeBlock(button, code));
       codeBlock.classList.add(CODE_COPY_BLOCK_CLASS);
       codeBlock.append(button);
+
+      if (this.doc().id === 'quick-start' && codeBlock.closest('[data-testid="starter-install"]')) {
+        addInstallOptions(codeBlock, code, button, () => this.setCopyButtonState(button, false));
+      }
     }
 
     highlightMarkdownCode(container);
@@ -269,7 +292,7 @@ export class DocsPage {
     this.updateActiveTocPath();
   }
 
-  private updateActiveTocPath(): void {
+  protected updateActiveTocPath(): void {
     const anchors = this.tocAnchors;
     const pageWindow = this.document.defaultView;
 
