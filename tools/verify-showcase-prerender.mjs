@@ -42,7 +42,9 @@ const quickStartHtml = readRouteHtml(quickStartRoute);
 
 assertNotBlankShell(quickStartHtml, quickStartRoute);
 assertContains(quickStartHtml, 'Start with', quickStartRoute);
-assertContains(quickStartHtml, 'First Table', quickStartRoute);
+assertContains(quickStartHtml, '<h2 id="first-table">First table</h2>', quickStartRoute);
+assertContains(quickStartHtml, 'data-testid="starter-preview"', quickStartRoute);
+assertContains(quickStartHtml, 'AAPL', quickStartRoute);
 assertContains(quickStartHtml, 'Angular Advanced Table Docs', quickStartRoute);
 assertContains(quickStartHtml, 'property="og:url"', quickStartRoute);
 assertContains(quickStartHtml, 'content="/docs/quick-start"', quickStartRoute);

@@ -1,10 +1,15 @@
-<article [class.docs-page-has-toc]="hasTableOfContents()" class="showcase-page showcase-container docs-page">
+<article
+  [class.docs-page-has-toc]="hasTableOfContents()"
+  [class.docs-starter]="doc().id === 'quick-start'"
+  class="showcase-page showcase-container docs-page">
   <header class="header-section docs-header">
     <div class="docs-title-group">
       <span class="docs-eyebrow">Docs</span>
       <h1 class="title" id="docs-page-title">{{ doc().label }}</h1>
     </div>
-    <p class="description">{{ doc().description }}</p>
+    <p class="description">
+      {{ doc().id === 'quick-start' ? 'Install ng-advanced-table and render your first Angular grid.' : doc().description }}
+    </p>
   </header>
 
   @if (topic().contents; as contents) {
@@ -16,6 +21,7 @@
             <li class="docs-topic-toc-item">
               <a
                 [attr.aria-current]="activeTocPath() === item.path ? 'location' : null"
+                [attr.data-testid]="`docs-toc-${item.path.slice(1)}`"
                 [attr.href]="tableOfContentsHref(item.path)"
                 [class.is-active]="activeTocPath() === item.path"
                 class="docs-topic-toc-link"
@@ -34,6 +40,16 @@
       @switch (block.kind) {
         @case ('markdown') {
           <section class="docs-markdown docs-topic-block">
+            @if (block.starter; as starter) {
+              <div [innerHTML]="starter.intro" data-testid="starter-install"></div>
+              <div class="starter-example">
+                <app-positions-table data-testid="starter-preview" />
+                <details (toggle)="updateActiveTocPath()">
+                  <summary data-testid="starter-toggle">View component code</summary>
+                  <div [innerHTML]="starter.source" data-testid="starter-source"></div>
+                </details>
+              </div>
+            }
             <div [innerHTML]="block.trustedHtml"></div>
           </section>
         }

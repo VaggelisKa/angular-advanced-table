@@ -1561,3 +1561,49 @@ input {
 .sc-detail-dialog-backdrop {
   background: var(--sc-surface);
 }
+
+.docs-starter .docs-markdown {
+  p {
+    max-width: 78ch;
+  }
+
+  .install-options {
+    display: flex;
+    gap: 4px;
+    padding: 8px 48px 8px 10px;
+    border-bottom: 1px solid var(--sc-code-border);
+
+    button {
+      min-height: 32px;
+      padding: 0 10px;
+      font: 600 0.84rem var(--sc-mono-font);
+      color: var(--sc-text-soft);
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: var(--sc-radius-sm);
+    }
+
+    button[aria-pressed='true'] {
+      color: var(--sc-accent-strong);
+      background: var(--sc-accent-soft);
+    }
+
+    button:hover {
+      text-decoration: underline;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--sc-focus);
+    }
+  }
+
+  .install-options + .docs-code-scroll {
+    padding: 16px;
+  }
+
+  .docs-code-scroll code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}

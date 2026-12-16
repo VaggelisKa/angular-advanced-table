@@ -181,3 +181,45 @@
     border-left-color: var(--sc-accent);
   }
 }
+
+.docs-starter {
+  .docs-header {
+    display: grid;
+    gap: 6px;
+  }
+
+  .title {
+    font-size: 1.8rem;
+    letter-spacing: -0.025em;
+  }
+
+  .description {
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .starter-example {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+
+  app-positions-table,
+  details {
+    display: block;
+    min-width: 0;
+  }
+
+  summary {
+    width: fit-content;
+    padding: 6px 4px;
+    font-weight: 650;
+    color: var(--sc-accent-strong);
+    cursor: pointer;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--sc-focus);
+  }
+}
