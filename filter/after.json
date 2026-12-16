@@ -1,0 +1,37 @@
+[
+  [
+    "s",
+    6,
+    "6 rows match \"s\"."
+  ],
+  [
+    "se",
+    4,
+    "4 rows match \"se\"."
+  ],
+  [
+    "sec",
+    2,
+    "2 rows match \"sec\"."
+  ],
+  [
+    "secu",
+    2,
+    "2 rows match \"secu\"."
+  ],
+  [
+    "Clear (Esc)",
+    6,
+    "All 6 rows."
+  ],
+  [
+    "zzzzz",
+    0,
+    "No rows match \"zzzzz\"."
+  ],
+  [
+    "Alpha",
+    1,
+    "1 row matches \"Alpha\"."
+  ]
+]
