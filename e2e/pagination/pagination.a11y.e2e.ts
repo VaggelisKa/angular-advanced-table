@@ -2,12 +2,32 @@ import { expect, test } from '@playwright/test';
 
 import { expectNoAxeViolations } from '../support/axe';
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { focusIndicatorOf, paintedContrast } from '../support/media';
 
 test.describe('FEATURE: Pagination accessibility', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/docs/pagination');
     await loadDocsExamplePreview(page, 'pagination', 'Client and manual pagination');
   });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test.describe(`GIVEN: a column menu in the ${scheme} theme`, () => {
+      test.use({ colorScheme: scheme });
+
+      test.describe('WHEN: the menu is idle and then receives keyboard focus', () => {
+        test('THEN: it gives both the icon and the focus outline at least 3 to 1 contrast', async ({ page }) => {
+          const menu = page.getByTestId('pagination-client').getByTestId('nat-table-header-actions-menu-name');
+
+          await expect(menu).toBeVisible();
+          expect(await paintedContrast(menu, 'color')).toBeGreaterThanOrEqual(3);
+          await page.keyboard.press('Tab');
+          await menu.focus();
+          expect((await focusIndicatorOf(menu)).outlineWidthPx).toBeGreaterThanOrEqual(2);
+          expect(await paintedContrast(menu, 'outlineColor')).toBeGreaterThanOrEqual(3);
+        });
+      });
+    });
+  }
 
   test.describe('GIVEN: the pagination example is loaded', () => {
     test.describe('WHEN: Tab traverses the pagination row', () => {

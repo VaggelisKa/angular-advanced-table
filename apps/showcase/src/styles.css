@@ -1054,7 +1054,7 @@ input {
   min-width: 0;
 
   --nat-table-cell-border-color: color-mix(in srgb, var(--sc-border) 74%, transparent);
-  --nat-table-focus-ring-color: var(--sc-focus);
+  --nat-table-focus-ring-color: var(--sc-accent-strong);
   --nat-table-focus-ring-width: 3px;
   --nat-table-radius-region: 8px;
   --nat-table-space-cell-y: 7px;
