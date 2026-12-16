@@ -1,10 +1,10 @@
 /*
  * ng-advanced-table — opt-in stock theme.
  *
- * The core table is headless by default (it inherits page/system colors). Import
- * this stylesheet once to restore the polished "stock" look:
+ * The core table inherits page and system colors by default. To use the stock
+ * theme, add this import at the top of src/styles.css, before any style rules.
  *
- *   import 'ng-advanced-table/components/theme.css';
+ *   @import 'ng-advanced-table/components/theme.css';
  *
  * It sets the public --nat-table-* tokens on :root, so it acts as an app-wide
  * default. The palette uses light-dark(), so it follows the system color scheme

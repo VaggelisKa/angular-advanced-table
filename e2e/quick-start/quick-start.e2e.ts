@@ -40,6 +40,22 @@ test.describe('FEATURE: Quick start', () => {
     });
   });
 
+  test.describe('GIVEN: a developer applying the stock theme', () => {
+    test.describe('WHEN: copying the stylesheet import from First table', () => {
+      test('THEN: it names the global stylesheet and copies a CSS import', async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await expect(page.getByTestId('docs-article')).toContainText('src/styles.css');
+        const copy = page.getByTestId('docs-copy-first-table-2');
+
+        await copy.press('Enter');
+        await expect(copy).toHaveAccessibleName(/^Copied /u);
+        expect(await page.evaluate(async () => navigator.clipboard.readText())).toBe(
+          "@import 'ng-advanced-table/components/theme.css';"
+        );
+      });
+    });
+  });
+
   test.describe('GIVEN: a reader on a phone', () => {
     test.describe('WHEN: opening the first table and its source', () => {
       test('THEN: it shows the running rows and matching component', async ({ page }) => {

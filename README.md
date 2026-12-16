@@ -61,6 +61,8 @@ Run these from the repository root:
 | `pnpm run format:check`   | Check Prettier formatting (required before merge)                  |
 | `pnpm run verify`         | Full verification (MCP security, builds, prerender, release, pack) |
 
+After `pnpm run build:packages`, run `pnpm run test:quick-start` to compile the documented first table and stock theme in a new Angular CLI app against the packed library.
+
 ## Working on the project
 
 - Library source lives under `libs/ng-advanced-table/`. Keep files in the entry point they belong to.
