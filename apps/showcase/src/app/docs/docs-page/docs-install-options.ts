@@ -1,7 +1,12 @@
 import { highlightElement } from '../../shared/prism.util';
 
 /** Keep all commands usable in raw Markdown and copy just the selected one in the browser. */
-export const addInstallOptions = (block: Element, code: HTMLElement, copy: HTMLButtonElement, resetCopy: () => void): void => {
+export const addInstallOptions = (
+  block: Element,
+  code: HTMLElement,
+  copy: HTMLButtonElement,
+  resetCopy: (manager: string) => void
+): void => {
   const commands = code.textContent
     .trim()
     .split('\n')
@@ -33,7 +38,7 @@ export const addInstallOptions = (block: Element, code: HTMLElement, copy: HTMLB
   const select = (index: number): void => {
     code.textContent = commands[index];
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(index === i)));
-    resetCopy();
+    resetCopy(managers[index]);
 
     if (code.hasAttribute('data-docs-prism-highlighted')) {
       highlightElement(code);

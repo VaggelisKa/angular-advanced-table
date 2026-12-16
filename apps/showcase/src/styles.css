@@ -1288,6 +1288,68 @@ input {
     border-color: var(--sc-positive);
   }
 
+  .docs-wrap {
+    position: absolute;
+    top: 10px;
+    right: 46px;
+  }
+
+  .is-wrapped .docs-code-scroll code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .docs-code-scroll:focus-visible {
+    outline: 2px solid var(--sc-accent-strong);
+    outline-offset: -2px;
+  }
+}
+
+.docs-topic-body {
+  .docs-heading-copy {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    margin-inline-start: 4px;
+    vertical-align: middle;
+    color: var(--sc-text-soft);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--sc-radius-xs);
+  }
+
+  .docs-heading-copy.is-copied {
+    color: var(--sc-positive);
+  }
+
+  .docs-wrap {
+    min-height: 28px;
+    padding: 0 9px;
+    font: 600 0.78rem var(--sc-font, system-ui);
+    color: var(--sc-text-soft);
+    cursor: pointer;
+    background: var(--sc-surface);
+    border: 1px solid var(--sc-code-border);
+    border-radius: var(--sc-radius-xs);
+  }
+
+  .docs-heading-copy:hover,
+  .docs-wrap:hover,
+  .docs-wrap[aria-pressed='true'] {
+    color: var(--sc-accent-strong);
+    background: var(--sc-accent-soft);
+    border-color: var(--sc-accent-strong);
+  }
+
+  .docs-heading-copy:focus-visible,
+  .docs-wrap:focus-visible {
+    outline: 2px solid var(--sc-accent-strong);
+    outline-offset: 2px;
+  }
+
   .docs-code-copy-icon {
     grid-area: 1 / 1;
     width: 15px;
@@ -1302,12 +1364,12 @@ input {
     transform: scale(0.6) rotate(-12deg);
   }
 
-  .docs-code-copy.is-copied .docs-code-copy-icon--copy {
+  .is-copied .docs-code-copy-icon--copy {
     opacity: 0;
     transform: scale(0.6) rotate(12deg);
   }
 
-  .docs-code-copy.is-copied .docs-code-copy-icon--check {
+  .is-copied .docs-code-copy-icon--check {
     opacity: 1;
     transform: scale(1) rotate(0deg);
   }
@@ -1612,10 +1674,5 @@ input {
 
   .install-options + .docs-code-scroll {
     padding: 16px;
-  }
-
-  .docs-code-scroll code {
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
   }
 }

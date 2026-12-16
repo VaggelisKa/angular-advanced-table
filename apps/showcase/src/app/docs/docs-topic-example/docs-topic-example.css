@@ -54,6 +54,7 @@
 }
 
 .docs-code-tabs {
+  flex-wrap: wrap;
   justify-self: start;
 }
 
@@ -131,18 +132,22 @@
 
 .docs-code-header {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
 }
 
 .docs-code-label {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 0.76rem;
   font-weight: 750;
   line-height: 1;
   color: var(--sc-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
 }
 
 .docs-code-copy {
@@ -219,6 +224,11 @@
   border: 1px solid var(--sc-code-border);
   border-radius: var(--sc-radius-sm);
 
+  &.is-wrapped code {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
   /* Element selector kept on purpose: Prism owns this <code>'s class
      (`language-*`) as its highlight contract, so it can't take a styling class. */
   code {
@@ -240,5 +250,7 @@
 .docs-code-tab {
   @media (width <= 720px) {
     flex: 0 0 auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 }

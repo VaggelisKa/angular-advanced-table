@@ -94,9 +94,19 @@
         <div class="docs-code-header">
           <span class="docs-code-label">{{ snippet.label }}</span>
           <button
-            [attr.aria-label]="copyButtonLabel()"
-            [class.is-copied]="copied()"
-            [title]="copyButtonLabel()"
+            [attr.aria-label]="`Wrap lines in ${snippet.label}`"
+            [attr.aria-pressed]="wrapped()"
+            [attr.data-testid]="`${snippetPanelId(snippet)}-wrap`"
+            class="docs-wrap"
+            type="button"
+            (click)="wrapped.set(!wrapped())">
+            Wrap lines
+          </button>
+          <button
+            [attr.aria-label]="copyButtonLabel(snippet)"
+            [attr.data-testid]="`${snippetPanelId(snippet)}-copy`"
+            [class.is-copied]="copiedSnippetId() === snippet.id"
+            [title]="copyButtonLabel(snippet)"
             class="docs-code-copy"
             type="button"
             (click)="copySnippet(snippet)">
@@ -110,7 +120,10 @@
             </svg>
           </button>
         </div>
-        <pre class="docs-code-block"><code [class]="`language-${snippet.language}`" [textContent]="snippet.code"></code></pre>
+        <pre
+          [attr.data-testid]="`${snippetPanelId(snippet)}-source`"
+          [class.is-wrapped]="wrapped()"
+          class="docs-code-block"><code [class]="`language-${snippet.language}`" [textContent]="snippet.code"></code></pre>
       </div>
     }
   </div>

@@ -17,21 +17,22 @@ test.describe('FEATURE: Quick start', () => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         const copy = page.getByTestId('install-copy');
 
-        for (const [manager, command, flag] of [
-          ['npm', 'npm install', '--save-exact'],
-          ['yarn', 'yarn add', '--exact'],
-          ['pnpm', 'pnpm add', '--save-exact']
+        for (const [manager, name, command, flag] of [
+          ['npm', 'npm', 'npm install', '--save-exact'],
+          ['yarn', 'Yarn', 'yarn add', '--exact'],
+          ['pnpm', 'pnpm', 'pnpm add', '--save-exact']
         ]) {
           await test.step(`THEN: it copies the ${manager} command`, async () => {
             const option = page.getByTestId(`install-${manager}`);
+            const target = `${name} install command`;
             const expected = `${command} ng-advanced-table @angular/aria@22 @angular/cdk@22 ${flag}`;
 
             await option.press('Enter');
             await expect(option).toHaveAttribute('aria-pressed', 'true');
-            await expect(copy).toHaveAccessibleName('Copy code block');
+            await expect(copy).toHaveAccessibleName(`Copy ${target}`);
             await expect(page.getByTestId('install-command')).toHaveText(expected);
             await copy.press('Space');
-            await expect(copy).toHaveAccessibleName('Copied code block');
+            await expect(copy).toHaveAccessibleName(`Copied ${target}`);
             expect(await page.evaluate(async () => navigator.clipboard.readText())).toBe(expected);
           });
         }
@@ -54,7 +55,7 @@ test.describe('FEATURE: Quick start', () => {
         await expect(source).toBeHidden();
         await page.getByTestId('starter-toggle').press('Enter');
         await expect(source).toBeVisible();
-        await expect(source).toHaveText((await readFile(path, 'utf8')).trim());
+        await expect(page.getByTestId('docs-source-first-table-1')).toHaveText((await readFile(path, 'utf8')).trim());
       });
     });
   });
