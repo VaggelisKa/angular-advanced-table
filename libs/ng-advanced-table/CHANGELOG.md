@@ -1,3 +1,16 @@
+## 3.0.1 (2026-12-21)
+
+### 🩹 Fixes
+
+- Make hidden columns discoverable in the pagination demos with directional edge fades and scroll controls that appear only when needed. ([#430](https://github.com/VaggelisKa/angular-advanced-table/pull/430))
+- Improve docs search for exact topics, Angular field examples and one-edit spelling mistakes. ([#428](https://github.com/VaggelisKa/angular-advanced-table/pull/428))
+- Keep wide documentation tables independently scrollable on narrow screens. ([#425](https://github.com/VaggelisKa/angular-advanced-table/pull/425))
+- Report the current row count in filter announcements, including after clearing a search. ([#424](https://github.com/VaggelisKa/angular-advanced-table/pull/424))
+- Show the complete client and manual pagination example source alongside the running demo. ([#426](https://github.com/VaggelisKa/angular-advanced-table/pull/426))
+- Make Quick start install commands individually copyable and show a working first table with its component source. Load the optional theme from global CSS so new Angular apps can build the example without TypeScript error TS2882. ([#427](https://github.com/VaggelisKa/angular-advanced-table/pull/427))
+- Keep column menu icons at the full header foreground color and strengthen keyboard focus rings in the docs grids. ([#429](https://github.com/VaggelisKa/angular-advanced-table/pull/429))
+- Make documentation sections shareable, identify each copy action, and let readers wrap long lines in guides and examples. Keep product and navigation labels readable on small screens. ([#431](https://github.com/VaggelisKa/angular-advanced-table/pull/431))
+
 # 3.0.0 (2026-12-15)
 
 ### 🚀 Features
