@@ -1,3 +1,5 @@
+import { untracked } from '@angular/core';
+
 import type { RowData } from '@tanstack/angular-table';
 
 import type { CellContext, Column, Row } from '../common/table-features.type';
@@ -19,9 +21,9 @@ type StaticCellContent<TData extends RowData> = string | number | boolean | bigi
  * records. Only ask TanStack for cells when a renderer needs the canonical
  * cell identity or the default treatment of nullish and non-primitive values.
  */
-export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: string, plain: boolean): StaticCellContent<TData> => {
+export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: string, plain: boolean, immutable: boolean): StaticCellContent<TData> => {
   if (plain) {
-    const value = row.getValue(id);
+    const value = readField(row, id, immutable);
 
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
       return value;
@@ -30,3 +32,6 @@ export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: strin
 
   return row.getAllCellsByColumnId()[id].getContext();
 };
+
+export const readField = <TData extends RowData>(row: Row<TData>, id: string, immutable: boolean): unknown =>
+  immutable ? untracked(() => row.getValue(id)) : row.getValue(id);

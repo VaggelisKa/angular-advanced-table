@@ -1,4 +1,5 @@
-import { Directive, TemplateRef, ViewContainerRef, inject } from '@angular/core';
+import type { OnInit } from '@angular/core';
+import { Component, Directive, TemplateRef, ViewContainerRef, inject, viewChild } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -47,5 +48,22 @@ export class NatStaticRow {
     this.previousRecord = undefined;
 
     return context;
+  }
+}
+
+// Keep the cells attached under an Angular component boundary. Skipping the
+// declaration view skips its bindings without blocking signals in child views.
+@Component({ selector: 'tr[natStaticBody]', template: '<ng-container #cells />' })
+export class NatStaticBody {
+  public readonly cells = viewChild.required('cells', { read: ViewContainerRef });
+}
+
+@Directive({ selector: 'ng-template[natStaticCells]' })
+export class NatStaticCells implements OnInit {
+  private readonly body = inject(NatStaticBody);
+  private readonly template = inject(TemplateRef);
+
+  public ngOnInit(): void {
+    this.body.cells().createEmbeddedView(this.template);
   }
 }

@@ -120,13 +120,15 @@
               [attr.data-row-id]="row.id"
               [attr.data-selected]="rowSelectedAttribute(row)"
               [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+              natStaticBody
               class="data-row"
               data-testid="nat-table-row"
               (click)="onRowClick($event, row)">
               <ng-template #body="natStaticRow" natStaticRow>
+              <ng-template natStaticCells>
                 @for (field of fields; track field.id) {
                   @let columnState = field.state;
-                  @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain);
+                  @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, !!plan);
                   @if (typeof content === 'object') {
                     @let cellTone = content && getCellTone(content.column, body.liveContext(content));
                     @if (columnState.rowHeader) {
@@ -140,7 +142,7 @@
                         scope="row">
                         <span class="data-cell-content">
                           @if (field.component; as component) {
-                            <ng-container [natStaticValue]="component" [value]="row.getValue(field.id)" />
+                            <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
                           } @else if (content && field.template; as cellTemplate) {
                             <ng-container
                               #cellInjector="natTableCellTemplateInjector"
@@ -165,7 +167,7 @@
                         [natTableBodyCellLayout]="columnState">
                         <span class="data-cell-content">
                           @if (field.component; as component) {
-                            <ng-container [natStaticValue]="component" [value]="row.getValue(field.id)" />
+                            <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
                           } @else if (content && field.template; as cellTemplate) {
                             <ng-container
                               #cellInjector="natTableCellTemplateInjector"
@@ -219,6 +221,7 @@
                     </td>
                   }
                 }
+              </ng-template>
               </ng-template>
             </tr>
           }
