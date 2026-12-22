@@ -84,6 +84,26 @@ Focusable controls inside state templates are managed by the table. Use normal b
 
 State template content is placed in a centered flex column that fills the visible table width, so projected rich content (illustrations, custom elements, block or flex layouts) lays out with a resolvable width. Reserve vertical space with `--nat-table-state-min-height` (defaults to `--nat-table-min-height`, else `0`) so the state row does not collapse when the table has no data.
 
+## Updating immutable rows in a static table
+
+If one price changes at a time, `NatTable` can skip the cells of unchanged rows. Import `NatTable` from `ng-advanced-table` and set `immutableRows` on the static renderer. Give each row a stable `id` or supply `getRowId` so edits and moves keep the same row node.
+
+```html
+<nat-table-surface>
+  <nat-table [columns]="columns" [data]="rows()" accessibleName="Open positions" immutableRows />
+</nat-table-surface>
+```
+
+Return a new array and replace only the changed record. Reusing an ID keeps the row in the table, but a new object always gets checked, even if its values are equal.
+
+```ts
+updatePrice(id: string, price: number): void {
+  this.rows.update((rows) => rows.map((row) => (row.id === id ? { ...row, price } : row)));
+}
+```
+
+Leave this option off if you change objects in place or if a getter can return a new value for the same object. It is off by default. Skipping applies when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+
 ## Background refresh
 
 When refreshing existing data, keep the rows visible and set `dataStatus="loading"`.

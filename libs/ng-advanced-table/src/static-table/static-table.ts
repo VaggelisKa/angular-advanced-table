@@ -44,6 +44,7 @@ import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { isPlainField, readStaticCell } from './static-cell.util';
+import { NatStaticRow } from './static-row.directive';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -67,6 +68,7 @@ import { isPlainField, readStaticCell } from './static-cell.util';
   exportAs: 'natTable',
   imports: [
     FlexRender,
+    NatStaticRow,
     NatTableBodyCellLayout,
     NatTableCellTemplateInjector,
     NatTableHeaderCellLayout,
@@ -84,6 +86,12 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   /** Row data rendered by the table. */
   public readonly data = input.required<readonly TData[]>();
+  /**
+   * Skip unchanged plain rows. Opt in only when every visible value is
+   * immutable for the lifetime of its record. Replace changed records and
+   * the data array, retaining the original references for unchanged rows.
+   */
+  public readonly immutableRows = input(false, { transform: booleanAttribute });
   /** TanStack column definitions for the current row type. */
   public readonly columns = input.required<readonly ColumnDef<TData, unknown>[]>();
   /** Accessible name announced for the table when no visible caption is rendered. */
@@ -293,6 +301,29 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       return { id, testId: `nat-table-cell-${id}`, template, plain: !template && isPlainField(column), state, colgroupOnly };
     });
   });
+
+  // The field array can change on each data update. Its per-column state
+  // is stable until the definition, layout or sort indicator changes.
+  protected readonly rowPlan = computed(
+    () => {
+      if (!this.immutableRows()) return null;
+
+      const fields = this.bodyColumns();
+
+      return fields.every((field) => field.plain) ? { fields, locale: this.localeId() } : null;
+    },
+    {
+      equal: (a, b) => {
+        if (!a || !b) return a === b;
+
+        return (
+          a.locale === b.locale &&
+          a.fields.length === b.fields.length &&
+          a.fields.every(({ state, colgroupOnly }, i) => state === b.fields[i].state && colgroupOnly === b.fields[i].colgroupOnly)
+        );
+      }
+    }
+  );
 
   protected readonly readCell = readStaticCell<TData>;
 
