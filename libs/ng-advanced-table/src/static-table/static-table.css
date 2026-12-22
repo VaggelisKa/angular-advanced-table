@@ -25,3 +25,9 @@ tbody .data-row.before-group .data-cell {
     var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
   );
 }
+
+/* WebKit can shift the viewport by a row on every reversal, even with no
+   focused control. Keep the moving body out of scroll anchor selection. */
+tbody {
+  overflow-anchor: none;
+}

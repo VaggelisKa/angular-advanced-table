@@ -70,7 +70,7 @@
         </tr>
       }
     </thead>
-    <tbody [natStaticRowFocus]="bodyRows()">
+    <tbody [natStaticRowFocus]="bodyRows()" data-testid="nat-table-static-body">
       @switch (bodyState()) {
         @case ('rows') {
           @let groups = subHeaderGroups();

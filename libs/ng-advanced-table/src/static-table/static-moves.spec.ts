@@ -209,6 +209,9 @@ describe('FEATURE: Moving static table rows', () => {
         const [outside] = queryAll(fixture, '[data-testid="outside"]');
         const [editor] = editors();
 
+        const [body] = queryAll(fixture, '[data-testid="nat-table-static-body"]');
+
+        expect(getComputedStyle(body).overflowAnchor).toBe('none');
         editor.focus();
         editor.blur();
         host.items.update((items) => items.toReversed());
