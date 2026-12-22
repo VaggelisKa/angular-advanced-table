@@ -29,7 +29,7 @@
       @let layoutWidths = resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [attr.data-testid]="`nat-table-col-${column.id}`" [natTablePxWidth]="layoutWidths[column.id]" />
+          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }

@@ -51,6 +51,7 @@ describe('FEATURE: Static table column layout', () => {
 
   const region = (): DebugElement => fixture.debugElement.query(By.css('[data-testid="nat-table-static-region"]'));
   const byId = (id: string): HTMLElement => region().query(By.css(`[data-testid="${id}"]`)).nativeElement as HTMLElement;
+  const columns = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-col"]');
   const cell = (id: string): HTMLElement => byId(`nat-table-cell-${id}`);
   const states = (): Record<string, TableColumnRenderState> => region().injector.get(NatTableState).columnRenderStates();
 
@@ -73,9 +74,8 @@ describe('FEATURE: Static table column layout', () => {
         await fixture.whenStable();
 
         const cells = queryAll(fixture, '[data-testid^="nat-table-cell-"]');
-        const columns = queryAll(fixture, '[data-testid^="nat-table-col-"]');
 
-        expect(columns.map((col) => col.style.width)).toStrictEqual(Array.from({ length: width }, (_, i) => `${100 + i}px`));
+        expect(columns().map((col) => col.style.width)).toStrictEqual(Array.from({ length: width }, (_, i) => `${100 + i}px`));
         expect(cells).toHaveLength(6000);
         expect(cells.every((item) => getDebugNode(item)?.providerTokens.includes(NatTableBodyCellLayout) === false)).toBe(true);
         expect(cells.every((element) => !element.hasAttribute('style'))).toBe(true);
@@ -111,7 +111,7 @@ describe('FEATURE: Static table column layout', () => {
         await fixture.whenStable();
 
         expect(byId('nat-table-header-group').getAttribute('colspan')).toBe('3');
-        expect(byId('nat-table-col-c2').style.width).toBe('130px');
+        expect(columns()[2].style.width).toBe('130px');
         expect(cell('c2').hasAttribute('style')).toBe(false);
       });
     });
@@ -214,7 +214,7 @@ describe('FEATURE: Static table column layout', () => {
         expect(Object.keys(before).filter((id) => before[id] !== after[id])).toStrictEqual(['c1', 'c0']);
         expect(cell('c2')).toBe(center);
         expect(cell('c1').style.width).toBe('184px');
-        expect(byId('nat-table-col-c1').style.width).toBe('184px');
+        expect(columns()[0].style.width).toBe('184px');
         expect(cell('c0').style.insetInlineStart).toBe('184px');
         expect(byId('nat-table-header-c0').style.insetInlineStart).toBe('184px');
         expect(cell('c5').style.insetInlineEnd).toBe('104px');
@@ -244,10 +244,10 @@ describe('FEATURE: Static table column layout', () => {
         reads.mockRestore();
         expect(Object.keys(before).filter((id) => before[id] !== states()[id])).toStrictEqual(['c3']);
         expect(cell('c3')).toBe(body);
-        expect(byId('nat-table-col-c3').style.width).toBe('177px');
+        expect(columns()[3].style.width).toBe('177px');
         const targets = mutations.map((entry) => (entry.target as HTMLElement).dataset['testid']);
 
-        expect(targets.filter((id) => id === 'nat-table-col-c3')).toHaveLength(1);
+        expect(targets.filter((id) => id === 'nat-table-col')).toHaveLength(1);
         expect(targets.filter((id) => id?.startsWith('nat-table-cell-'))).toHaveLength(0);
       });
     });
@@ -280,11 +280,7 @@ describe('FEATURE: Static table column layout', () => {
           'c1',
           'c5'
         ]);
-        expect(
-          region()
-            .queryAll(By.css('[data-testid^="nat-table-col-"]'))
-            .map((col) => (col.nativeElement as HTMLElement).style.width)
-        ).toStrictEqual(['100px', '103px', '102px', '101px', '105px']);
+        expect(columns().map((col) => col.style.width)).toStrictEqual(['100px', '103px', '102px', '101px', '105px']);
       });
     });
   });
