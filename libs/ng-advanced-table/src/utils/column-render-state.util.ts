@@ -101,6 +101,17 @@ const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): 
 const resolveRowActivationAttribute = <TData extends RowData>(meta: Column<TData, unknown>['columnDef']['meta']): 'false' | null =>
   meta?.rowActivation === false ? 'false' : null;
 
+const matchesPositionAndSort = (
+  previous: TableColumnRenderState,
+  edges: ColumnPinnedEdges,
+  ariaSort: TableColumnRenderState['ariaSort']
+): boolean =>
+  previous.ariaSort === ariaSort &&
+  previous.left === edges.left &&
+  previous.right === edges.right &&
+  previous.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
+  previous.hasPinnedEdgeRight === edges.hasPinnedEdgeRight;
+
 /** Builds one column's full render state from the shared context. */
 export const buildColumnRenderState = <TData extends RowData>(
   column: Column<TData, unknown>,
@@ -110,14 +121,7 @@ export const buildColumnRenderState = <TData extends RowData>(
   const edges = buildPinnedEdges(column, context);
   const ariaSort = resolveAriaSort(findPrimarySortEntry(context, column.id));
 
-  if (
-    sameSizeAndDefinition &&
-    sameSizeAndDefinition.ariaSort === ariaSort &&
-    sameSizeAndDefinition.left === edges.left &&
-    sameSizeAndDefinition.right === edges.right &&
-    sameSizeAndDefinition.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
-    sameSizeAndDefinition.hasPinnedEdgeRight === edges.hasPinnedEdgeRight
-  ) {
+  if (sameSizeAndDefinition && matchesPositionAndSort(sameSizeAndDefinition, edges, ariaSort)) {
     return sameSizeAndDefinition;
   }
 

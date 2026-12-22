@@ -705,6 +705,7 @@ export class NatTableState<TData extends RowData = RowData> {
       leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
       rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), widths)
     };
+
     return { visibleColumnsById, context };
   });
 
