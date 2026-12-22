@@ -16,12 +16,19 @@ test.describe('FEATURE: Static table accessibility', () => {
         const row = page.getByTestId('nat-table-row').filter({ hasText: /ord-10009/i });
 
         await test.step('THEN: keyboard focus highlights the row containing the status badge', async () => {
+          await expect(page.getByTestId('sort-customer')).toHaveAttribute('aria-pressed', 'true');
+          await expect(row.getByTestId('nat-table-cell-id')).toHaveCSS('inset-inline-start', '0px');
           await row.getByTestId('view-order').press('Enter');
           await expect(row.getByTestId('view-order')).toBeFocused();
           await expect(row.getByTestId('nat-table-cell-status')).toHaveText('Ready');
         });
 
         await test.step('THEN: axe checks the complete static table region', async () => {
+          // The showcase fades in above the table. Axe needs the final foreground
+          // and background colors, including the row's focus highlight.
+          await page.evaluate(async () => {
+            await Promise.allSettled(document.getAnimations().map(async (animation) => animation.finished));
+          });
           await expectNoAxeViolations(page, '[data-testid="nat-table-static-region"]');
         });
       });
