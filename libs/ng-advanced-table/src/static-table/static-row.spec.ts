@@ -265,6 +265,30 @@ describe('FEATURE: immutable static rows', () => {
       });
     });
 
+    describe.each([false, true])('WHEN: the next row changes group with a projected editor=%s', (editor) => {
+      it('THEN: it updates the group divider even when the preceding record is unchanged', async () => {
+        const [first, middle, last] = host.rows();
+        const marked = (): (string | undefined)[] =>
+          byTestId(fixture, 'nat-table-row')
+            .filter((row) => row.classList.contains('before-group'))
+            .map((row) => row.dataset['rowId']);
+
+        host.editor.set(editor);
+        host.group.set('price');
+        host.rows.set([first, { ...middle, price: first.price }, last]);
+        await fixture.whenStable();
+        expect(marked()).toStrictEqual([middle.id]);
+
+        host.rows.set([first, { ...middle, price: last.price }, last]);
+        await fixture.whenStable();
+        expect(marked()).toStrictEqual([first.id]);
+
+        host.group.set(undefined);
+        await fixture.whenStable();
+        expect(marked()).toStrictEqual([]);
+      });
+    });
+
     describe('WHEN: a projected editor appears and a neighboring record changes', () => {
       it('THEN: it preserves the focused input and draft and returns to plain text when removed', async () => {
         host.rows.update((rows) => [...rows]);
