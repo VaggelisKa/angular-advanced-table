@@ -311,6 +311,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         direct,
         plain: direct && !component,
         state,
+        classes: `${state.cellClassMap} is-plain`,
         colgroupOnly,
         tone: column.columnDef.meta?.cellTone
       };

@@ -29,6 +29,7 @@ const columns = (count: number): ColumnDef<Item>[] =>
         [data]="items()"
         [immutableRows]="immutable()"
         [subHeaderColumn]="group()"
+        [subHeaderLayout]="layout()"
         accessibleName="Items"
         enableRowSelection>
         @if (edit()) {
@@ -38,6 +39,7 @@ const columns = (count: number): ColumnDef<Item>[] =>
         }
       </nat-table>
     </nat-table-surface>
+    <button data-testid="outside" type="button">Continue</button>
   `
 })
 class MoveHost {
@@ -50,6 +52,7 @@ class MoveHost {
     { id: 'c', rank: 2 }
   ]);
 
+  public readonly layout = signal<'cells' | 'colspan'>('colspan');
   public readonly group = signal<string | undefined>(undefined);
   public readonly edit = signal(false);
   public readonly immutable = signal(false);
@@ -136,6 +139,39 @@ describe('FEATURE: Moving static table rows', () => {
     });
   });
 
+  describe('GIVEN: immutable rows with a changing set of keys', () => {
+    describe('WHEN: one row is inserted, one removed and surviving keys move repeatedly', () => {
+      it('THEN: it only reads new records and never rebuilds surviving rows or cells', async () => {
+        host.immutable.set(true);
+        await fixture.whenStable();
+
+        const sample = host.renderer().table.getRowModel().rows[0];
+        const read = vi.spyOn(Object.getPrototypeOf(sample) as Row<Item>, 'getValue');
+
+        for (let i = 0; i < 12; i++) {
+          const [first, second] = rows();
+          const [id, rank, otherId, otherRank] = cells();
+
+          read.mockClear();
+          host.items.update(([a, b]) => [b, { id: `new-${i}`, rank: i }, a]);
+          await fixture.whenStable();
+
+          expect(read).toHaveBeenCalledTimes(2);
+          expect(rows()[0]).toBe(second);
+          expect(rows()[2]).toBe(first);
+          const moved = cells();
+
+          expect(moved[0]).toBe(otherId);
+          expect(moved[1]).toBe(otherRank);
+          expect(moved[2].textContent).toBe(`new-${i}`);
+          expect(moved[3].textContent).toBe(String(i));
+          expect(moved[4]).toBe(id);
+          expect(moved[5]).toBe(rank);
+        }
+      });
+    });
+  });
+
   describe('GIVEN: a focused editor and a selected record', () => {
     describe.each([false, true])('WHEN: equal copies swap places under tied sorting with immutableRows=%s', (immutable) => {
       it('THEN: it moves the original editor with focus, selection, draft and updated position', async () => {
@@ -150,23 +186,63 @@ describe('FEATURE: Moving static table rows', () => {
         editor.focus();
         editor.value = 'draft';
         editor.setSelectionRange(1, 4);
-        host.items.update(([a, b, c]) => [{ ...b }, { ...a }, { ...c }]);
+
+        for (const index of [0, 1, 0, 1]) {
+          host.items.update(([a, b, c]) => [{ ...b }, { ...a }, { ...c }]);
+          await fixture.whenStable();
+
+          expect(rows()[index]).toBe(row);
+          expect(row.dataset['selected']).toBe('true');
+          expect(editors()[index]).toBe(editor);
+          expect(editor.getAttribute('aria-label')).toBe(String(index));
+          expect(editor.value).toBe('draft');
+          expect(document.activeElement === editor).toBe(true);
+          expect([editor.selectionStart, editor.selectionEnd]).toStrictEqual([1, 4]);
+        }
+      });
+
+      it('THEN: it leaves focus alone after blur, external focus or removal of the active row', async () => {
+        host.edit.set(true);
+        host.immutable.set(immutable);
         await fixture.whenStable();
 
-        expect(rows()[0]).toBe(row);
-        expect(row.dataset['selected']).toBe('true');
-        expect(editors()[0]).toBe(editor);
-        expect(editor.getAttribute('aria-label')).toBe('0');
-        expect(editor.value).toBe('draft');
-        expect(document.activeElement === editor).toBe(true);
-        expect([editor.selectionStart, editor.selectionEnd]).toStrictEqual([1, 4]);
+        const [outside] = queryAll(fixture, '[data-testid="outside"]');
+        const [editor] = editors();
+
+        const [body] = queryAll(fixture, '[data-testid="nat-table-static-body"]');
+
+        expect(getComputedStyle(body).overflowAnchor).toBe('none');
+        editor.focus();
+        editor.blur();
+        host.items.update((items) => items.toReversed());
+        await fixture.whenStable();
+        expect(document.activeElement === document.body).toBe(true);
+
+        outside.focus();
+        host.items.update((items) => items.toReversed());
+        await fixture.whenStable();
+        expect(document.activeElement === outside).toBe(true);
+
+        editor.focus();
+        const focus = vi.spyOn(editor, 'focus');
+
+        host.items.update((items) => items.slice(1));
+        await fixture.whenStable();
+        expect(focus).not.toHaveBeenCalled();
+        expect(editor.isConnected).toBe(false);
+        expect(document.activeElement === document.body).toBe(true);
       });
     });
   });
 
   describe('GIVEN: a divider before the next group', () => {
-    describe('WHEN: rows move within groups and grouping is removed', () => {
+    describe.each([
+      { immutable: false, layout: 'colspan' },
+      { immutable: true, layout: 'cells' }
+    ] as const)('WHEN: groups change repeatedly with $layout headers and immutableRows=$immutable', ({ immutable, layout }) => {
       it('THEN: it marks only adjacent boundaries without a sibling-dependent style rule', async () => {
+        host.layout.set(layout);
+        host.immutable.set(immutable);
         host.group.set('rank');
         await fixture.whenStable();
 
@@ -182,15 +258,30 @@ describe('FEATURE: Moving static table rows', () => {
             .filter((cell) => cell.matches(divider.selectorText))
             .map((cell) => cell.textContent.trim());
 
-        expect(marked()).toStrictEqual(['b', '1']);
+        const [a, b, c] = host.items();
 
-        host.items.update((items) => items.toReversed());
-        await fixture.whenStable();
-        expect(marked()).toStrictEqual(['a', '1']);
+        for (let i = 0; i < 3; i++) {
+          host.items.set([a, b, c]);
+          host.group.set('rank');
+          await fixture.whenStable();
+          expect(marked()).toStrictEqual(['b', '1']);
 
-        host.group.set(undefined);
-        await fixture.whenStable();
-        expect(marked()).toStrictEqual([]);
+          host.items.set([c, b, a]);
+          await fixture.whenStable();
+          expect(marked()).toStrictEqual(['a', '1']);
+
+          host.items.set([a, { ...b, rank: 2 }, c]);
+          await fixture.whenStable();
+          expect(marked()).toStrictEqual(['a', '1']);
+
+          host.items.set([b, c]);
+          await fixture.whenStable();
+          expect(marked()).toStrictEqual(['b', '1']);
+
+          host.group.set(undefined);
+          await fixture.whenStable();
+          expect(marked()).toStrictEqual([]);
+        }
       });
     });
   });
