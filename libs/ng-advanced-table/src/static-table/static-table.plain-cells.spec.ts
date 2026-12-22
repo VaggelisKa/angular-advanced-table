@@ -83,7 +83,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   describe('GIVEN: a table of exact primitive fields', () => {
     describe('WHEN: 500 rows of 12 visible fields render and one record changes', () => {
-      it('THEN: all 6,000 cells render with no row cell lists, cell contexts or body FlexRender outlets', async () => {
+      it('THEN: it renders 6,000 cells without row cell lists, contexts or body FlexRender outlets', async () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
         const lists = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCells');
@@ -118,7 +118,7 @@ describe('FEATURE: Plain NatTable fields', () => {
     });
 
     describe('WHEN: values include falsy primitives, objects and nullish fields', () => {
-      it('THEN: only complex or missing values use the fallback renderer', async () => {
+      it('THEN: it uses the fallback renderer only for complex or missing values', async () => {
         const values = [0, false, '', 12n, { toString: (): string => 'formatted' }, null, undefined];
 
         host.items.set(values.map((amount, index) => ({ id: String(index), amount, category: 'A' })));
@@ -130,7 +130,7 @@ describe('FEATURE: Plain NatTable fields', () => {
     });
 
     describe('WHEN: a getter also participates in sorting', () => {
-      it('THEN: the field and the model share the same cached read', async () => {
+      it('THEN: it shares the cached field value with the row model', async () => {
         const read = vi.fn(() => 4);
 
         host.items.set([
@@ -155,7 +155,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   describe('GIVEN: a mixture of plain and custom columns', () => {
     describe('WHEN: definitions and projected template targets change', () => {
-      it('THEN: formatters, tones, nested accessors and template contexts follow the current column', async () => {
+      it('THEN: it follows current formatters, tones, nested accessors and projected templates', async () => {
         const prefix = signal('Total');
         const custom: ColumnDef<Item> = {
           ...amountColumn,
@@ -199,7 +199,7 @@ describe('FEATURE: Plain NatTable fields', () => {
     });
 
     describe('WHEN: a pinned renderer reads its cell through the row API', () => {
-      it('THEN: the callback receives the original cell and only that column requests a context', async () => {
+      it('THEN: it requests only the custom context and preserves cell identity', async () => {
         const sample = host.renderer().table.getRowModel().rows[0].getAllCells()[0];
         const contexts = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getContext');
         const custom: ColumnDef<Item> = {
@@ -212,14 +212,28 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         expect(text('amount')).toStrictEqual(['start']);
-        expect(new Set(contexts.mock.contexts)).toStrictEqual(
-          new Set([host.renderer().table.getRowModel().rows[0].getAllCellsByColumnId()['amount']])
-        );
+        const canonical = host.renderer().table.getRowModel().rows[0].getAllCellsByColumnId()['amount'];
+
+        expect(contexts).toHaveBeenCalled();
+        expect(contexts.mock.contexts.every((cell) => cell === canonical)).toBe(true);
+      });
+    });
+
+    describe('WHEN: a plain column gains a tone and a missing value', () => {
+      it('THEN: it uses the tone callback and the table fallback without formatting neighboring fields', async () => {
+        host.renderer().table.setOptions((previous) => ({ ...previous, renderFallbackValue: 'Missing' }));
+        host.items.set([{ id: 'one', amount: null, category: 'A' }]);
+        host.columns.set([idColumn, { ...amountColumn, meta: { cellTone: (): 'warning' => 'warning' } }, categoryColumn]);
+        await fixture.whenStable();
+
+        expect(cells('amount')[0].dataset['tone']).toBe('warning');
+        expect(text('amount')).toStrictEqual(['Missing']);
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(4);
       });
     });
 
     describe('WHEN: the table supplies a default formatter', () => {
-      it('THEN: an otherwise plain field still uses it', async () => {
+      it('THEN: it respects the default formatter on plain fields', async () => {
         host.renderer().table.setOptions((previous) => ({
           ...previous,
           defaultColumn: { cell: (context): string => `=${context.getValue<number>()}` }
@@ -234,7 +248,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   describe('GIVEN: grouped rows with selection and a projected cell', () => {
     describe.each(['ltr', 'rtl'] as const)('WHEN: sorting, pinning and filtering change in %s', (direction) => {
-      it('THEN: cells follow visible order and selection follows the record', async () => {
+      it('THEN: it keeps visible order and selection tied to the record', async () => {
         host.direction.set(direction);
         host.items.set([
           { id: 'a', amount: 2, category: 'B' },
