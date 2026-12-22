@@ -1,5 +1,5 @@
 import type { DebugElement } from '@angular/core';
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, getDebugNode, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -8,6 +8,7 @@ import type { TableColumnRenderState } from '../common/column-render.type';
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NatTableState } from '../domain-logic/table.state';
+import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableBodyCellLayout } from '../ui/table-layout.directive';
 import { NatTable } from './static-table';
@@ -64,21 +65,19 @@ describe('FEATURE: Static table column layout', () => {
       [100, 60],
       [500, 12]
     ])('WHEN: mounting %i rows and %i columns', (height, width) => {
-      it('THEN: it mounts all 6,000 values without body layout directives or inline styles', async () => {
+      // A full 6,000-cell jsdom fixture took up to 17.6 s on CI. Only the
+      // counts below guard performance, not elapsed time on the runner.
+      it('THEN: it mounts all 6,000 values without body layout directives or inline styles', { timeout: 30_000 }, async () => {
         host.rows = records(height, width);
         host.columns.set(fields(width));
         await fixture.whenStable();
 
-        const body = region().queryAll(By.css('[data-testid^="nat-table-cell-"]'));
-        const columns = region().queryAll(By.css('[data-testid^="nat-table-col-"]'));
+        const cells = queryAll(fixture, '[data-testid^="nat-table-cell-"]');
+        const columns = queryAll(fixture, '[data-testid^="nat-table-col-"]');
 
-        expect(columns.map((col) => (col.nativeElement as HTMLElement).style.width)).toStrictEqual(
-          Array.from({ length: width }, (_, i) => `${100 + i}px`)
-        );
-        expect(body).toHaveLength(6000);
-        expect(body.filter((item) => item.providerTokens.includes(NatTableBodyCellLayout))).toHaveLength(0);
-        const cells = body.map((item) => item.nativeElement as HTMLElement);
-
+        expect(columns.map((col) => col.style.width)).toStrictEqual(Array.from({ length: width }, (_, i) => `${100 + i}px`));
+        expect(cells).toHaveLength(6000);
+        expect(cells.every((item) => getDebugNode(item)?.providerTokens.includes(NatTableBodyCellLayout) === false)).toBe(true);
         expect(cells.every((element) => !element.hasAttribute('style'))).toBe(true);
         expect(cells.every((element, index) => element.textContent === `${Math.floor(index / width)}-${index % width}`)).toBe(true);
         expect(cells.filter((element) => element.getAttribute('scope') === 'row')).toHaveLength(height);
