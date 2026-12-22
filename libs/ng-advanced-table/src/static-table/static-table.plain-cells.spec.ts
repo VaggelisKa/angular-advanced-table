@@ -83,7 +83,9 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   describe('GIVEN: a table of exact primitive fields', () => {
     describe('WHEN: 500 rows of 12 visible fields render and one record changes', () => {
-      it('THEN: it renders 6,000 cells without row cell lists, contexts or body FlexRender outlets', async () => {
+      // Creating and walking 6,000 cells in jsdom took 6.7 s on CI. Only the
+      // DOM and model work counts below are performance assertions.
+      it('THEN: it renders 6,000 cells without row cell lists, contexts or body FlexRender outlets', { timeout: 20_000 }, async () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
         const lists = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCells');
