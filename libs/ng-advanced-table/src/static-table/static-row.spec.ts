@@ -79,7 +79,9 @@ describe('FEATURE: immutable static rows', () => {
 
   describe('GIVEN: twelve plain fields per row', () => {
     describe('WHEN: data changes without a new column plan', () => {
-      it('THEN: it reads only replaced rows and constructs no cells across edits, patches, clones and moves', async () => {
+      // Mounting and updating all 6,000 cells in jsdom took 5.5 s on CI.
+      // Guard the work performed, independent of runner speed.
+      it('THEN: it checks only replaced rows and constructs no cells', { timeout: 20_000 }, async () => {
         host.rows.set(products(500));
         await fixture.whenStable();
 
@@ -97,7 +99,10 @@ describe('FEATURE: immutable static rows', () => {
           await fixture.whenStable();
 
           expect(read).toHaveBeenCalledTimes(changed.length * fields.length);
-          expect(new Set(read.mock.contexts.map((row) => (row as Row<Product>).original))).toStrictEqual(new Set(changed));
+          const checked = new Set(read.mock.contexts.map((row) => (row as Row<Product>).original));
+
+          expect(checked.size).toBe(changed.length);
+          expect(changed.every((record) => checked.has(record))).toBe(true);
           expect(built).not.toHaveBeenCalled();
           expect(prices(fixture)).toStrictEqual(rows.map((row) => String(row.price)));
         };

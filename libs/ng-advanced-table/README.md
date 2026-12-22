@@ -51,16 +51,6 @@ import { NatTableSurface } from 'ng-advanced-table/components';
 import { provideNatTableLocales } from 'ng-advanced-table/locale';
 ```
 
-## Updating immutable rows in a static table
-
-If a price change creates a new record and a new array, keep the same objects for untouched rows. With stable row IDs and plain `accessorKey` columns, `NatTable` can then skip checking those rows’ cells.
-
-```html
-<nat-table [columns]="columns" [data]="products()" accessibleName="Products" immutableRows />
-```
-
-Leave `immutableRows` off (the default) if you mutate records in place or if a getter can change without replacing its record. Replacing every object, even with an equal copy, checks every row. Custom renderers, tone callbacks and projected cell templates keep the table on its normal update path.
-
 ## Migrating from 1.x (separate packages to 2.0)
 
 The standalone `ng-advanced-table-ui`, `ng-advanced-table-utils`, and `ng-advanced-table-locales` packages are no longer published. Install only `ng-advanced-table` and rewrite the import specifiers:
