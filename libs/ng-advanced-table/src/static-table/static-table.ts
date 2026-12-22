@@ -44,6 +44,7 @@ import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { isPlainField, readStaticCell } from './static-cell.util';
+import { NatStaticScrollRegion } from './static-scroll-region.directive';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -67,6 +68,7 @@ import { isPlainField, readStaticCell } from './static-cell.util';
   exportAs: 'natTable',
   imports: [
     FlexRender,
+    NatStaticScrollRegion,
     NatTableBodyCellLayout,
     NatTableCellTemplateInjector,
     NatTableHeaderCellLayout,

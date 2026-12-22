@@ -1,5 +1,5 @@
 <!-- eslint-disable max-lines -- single cohesive static-table template (header/body/state rows); splitting into partials would fragment the table structure. -->
-<div #tableRegion class="table-region" data-testid="nat-table-static-region">
+<div #tableRegion [natStaticScrollRegion]="staticTable" class="table-region" data-testid="nat-table-static-region">
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only">{{ tableSummary() }}</p>
   }
@@ -8,6 +8,7 @@
   }
 
   <table
+    #staticTable
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
     [attr.aria-label]="tableAriaLabel()"

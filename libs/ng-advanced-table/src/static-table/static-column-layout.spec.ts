@@ -64,7 +64,7 @@ describe('FEATURE: Static table column layout', () => {
       [100, 60],
       [500, 12]
     ])('WHEN: mounting %i rows and %i columns', (height, width) => {
-      it('THEN: all 6,000 values use column widths without body layout directives or inline styles', async () => {
+      it('THEN: it mounts all 6,000 values without body layout directives or inline styles', async () => {
         host.rows = records(height, width);
         host.columns.set(fields(width));
         await fixture.whenStable();
@@ -88,7 +88,7 @@ describe('FEATURE: Static table column layout', () => {
 
   describe('GIVEN: a grouped header and mixed column constraints', () => {
     describe('WHEN: the table moves from fixed to intrinsic sizing', () => {
-      it('THEN: spanning headers, independent bounds, height and clamp overrides survive', async () => {
+      it('THEN: it preserves grouped headers, independent bounds, height and clamp overrides', async () => {
         host.columns.set([
           {
             id: 'group',
@@ -131,7 +131,7 @@ describe('FEATURE: Static table column layout', () => {
     });
 
     describe('WHEN: the outer start column resizes', () => {
-      it('THEN: only its width and the adjacent sticky offset invalidate render states', async () => {
+      it('THEN: it invalidates only the resized column and the adjacent sticky offset', async () => {
         const before = states();
         const center = cell('c2');
 
@@ -151,7 +151,7 @@ describe('FEATURE: Static table column layout', () => {
     });
 
     describe('WHEN: a plain center column resizes', () => {
-      it('THEN: the new width is written once to the column and never to its body cells', async () => {
+      it('THEN: it writes the new width once to the column and never to its body cells', async () => {
         const before = states();
         const body = cell('c3');
         const mutations: MutationRecord[] = [];
@@ -174,7 +174,7 @@ describe('FEATURE: Static table column layout', () => {
     });
 
     describe('WHEN: columns reorder, hide and switch pin zones in RTL', () => {
-      it('THEN: the body follows the colgroup and retains unaffected columns', async () => {
+      it('THEN: it keeps the body in colgroup order and retains unaffected columns', async () => {
         const before = states();
 
         host.direction.set('rtl');
