@@ -1,42 +1,67 @@
-import type { Renderer2 } from '@angular/core';
+import type { Signal } from '@angular/core';
+import { Renderer2, afterRenderEffect, inject } from '@angular/core';
+
+type RegionName = { label: string | null; labelledBy: string | null };
+type Measure = () => (() => void) | undefined;
 
 // Share one size watch across mounted tables. Even a fitting table can grow
 // or its parent shrink without an Angular render or a window resize.
-const measurements = new WeakMap<Element, () => (() => void) | undefined>();
+const measurements = new WeakMap<Element, Measure>();
 let observer: ResizeObserver | undefined;
 let tables = 0;
 
-export function observeTableOverflow(
-  region: HTMLElement,
-  table: HTMLTableElement,
-  renderer: Renderer2,
-  accessibleName: { label: string | null; labelledBy: string | null }
-): () => void {
-  let overflowing: boolean | undefined;
-  const measure = (): (() => void) | undefined => {
-    const next = region.scrollWidth > region.clientWidth || region.scrollHeight > region.clientHeight;
+const canScroll = (overflow: string): boolean => overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay';
 
-    if (overflowing === next) return undefined;
-    overflowing = next;
+function hasScrollableOverflow(region: HTMLElement): boolean {
+  const horizontal = region.scrollWidth > region.clientWidth;
+  const vertical = region.scrollHeight > region.clientHeight;
 
-    return () => {
-      const { label, labelledBy } = accessibleName;
+  if (!horizontal && !vertical) return false;
 
-      // Updating just the wrapper avoids another check of every row and cell.
-      const attributes = {
-        tabindex: '0',
-        role: label || labelledBy ? 'region' : null,
-        'aria-label': label,
-        'aria-labelledby': labelledBy
-      };
+  // A clipped or visible axis can have a large scroll extent but ignore keys.
+  const { overflowX, overflowY } = getComputedStyle(region);
 
-      for (const [name, value] of Object.entries(attributes)) {
-        if (next && value) renderer.setAttribute(region, name, value);
-        else renderer.removeAttribute(region, name);
-      }
-    };
+  return (horizontal && canScroll(overflowX)) || (vertical && canScroll(overflowY));
+}
+
+function updateTabStop(region: HTMLElement, renderer: Renderer2, overflowing: boolean): (() => void) | undefined {
+  if (overflowing) {
+    renderer.setAttribute(region, 'tabindex', '0');
+
+    return undefined;
+  }
+
+  if (region.ownerDocument.activeElement !== region && !region.matches(':focus')) {
+    renderer.removeAttribute(region, 'tabindex');
+
+    return undefined;
+  }
+
+  // Removing tabindex from the active element drops focus to the document.
+  // Leave the tab sequence immediately, then clear the attribute on exit.
+  renderer.setAttribute(region, 'tabindex', '-1');
+  const stop = renderer.listen(region, 'blur', () => {
+    stop();
+    renderer.removeAttribute(region, 'tabindex');
+  });
+
+  return stop;
+}
+
+function writeName(renderer: Renderer2, region: HTMLElement, name: RegionName | null): void {
+  const attributes = {
+    role: name?.label || name?.labelledBy ? 'region' : null,
+    'aria-label': name?.label,
+    'aria-labelledby': name?.labelledBy
   };
 
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value) renderer.setAttribute(region, key, value);
+    else renderer.removeAttribute(region, key);
+  }
+}
+
+function watchSize(region: HTMLElement, table: HTMLTableElement, measure: Measure): () => void {
   observer ??= new ResizeObserver((entries) => {
     // A single delivery can contain both the table and its scrollport.
     const pending = new Set(entries.map((entry) => measurements.get(entry.target)));
@@ -62,4 +87,48 @@ export function observeTableOverflow(
       observer = undefined;
     }
   };
+}
+
+// Keep size subscriptions stable when a label changes. Writing only to the
+// wrapper avoids another Angular check of the table's rows and cells.
+export function observeTableOverflow(container: Signal<HTMLElement | null>, readName: () => RegionName): void {
+  const renderer = inject(Renderer2);
+  let active: HTMLElement | undefined;
+
+  afterRenderEffect({
+    write: () => {
+      const name = readName();
+
+      if (active) writeName(renderer, active, name);
+    }
+  });
+
+  afterRenderEffect({
+    read: (onCleanup) => {
+      const region = container();
+      const table = region?.querySelector('table');
+
+      if (!region || !table || typeof ResizeObserver === 'undefined') return;
+
+      let stopBlur: (() => void) | undefined;
+      const stopWatching = watchSize(region, table, () => {
+        const next = hasScrollableOverflow(region);
+
+        if (next === (active === region)) return undefined;
+
+        return (): void => {
+          active = next ? region : undefined;
+          stopBlur?.();
+          stopBlur = updateTabStop(region, renderer, next);
+          writeName(renderer, region, next ? readName() : null);
+        };
+      });
+
+      onCleanup(() => {
+        active = undefined;
+        stopWatching();
+        stopBlur?.();
+      });
+    }
+  });
 }

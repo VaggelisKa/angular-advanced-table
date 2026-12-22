@@ -28,6 +28,7 @@ async function expectTableSkipped(page: Page): Promise<void> {
   await expect(region).not.toHaveAttribute('tabindex');
   await expect(region).not.toHaveAttribute('role');
   await expect(region).not.toHaveAttribute('aria-label');
+  await expect(region).not.toHaveAttribute('aria-labelledby');
   await page.getByTestId('before').focus();
   await page.keyboard.press('Tab');
   await expect(page.getByTestId('after')).toBeFocused();
@@ -118,8 +119,14 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
 
         await test.step('THEN: narrowing the container adds a tab stop until it widens again', async () => {
           await page.setViewportSize(narrow);
-          await tabIntoTable(page);
+          const region = await tabIntoTable(page);
+
           await page.setViewportSize(wide);
+          await expect(region).toHaveAttribute('tabindex', '-1');
+          await expect(region).toBeFocused();
+          await expect(region).not.toHaveAttribute('role');
+          await page.keyboard.press('Shift+Tab');
+          await expect(page.getByTestId('before')).toBeFocused();
           await expectTableSkipped(page);
         });
 
@@ -144,6 +151,7 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
         await test.step('THEN: the caption replaces the label and Enter activates the button', async () => {
           await expect(region).toHaveAccessibleName('Παραγγελίες');
           await expect(region).not.toHaveAttribute('aria-label');
+          await expect(region).toHaveAttribute('aria-labelledby');
           await page.keyboard.press(buttonTab);
           await expect(page.getByTestId('action')).toBeFocused();
           await page.keyboard.press('Enter');
@@ -157,6 +165,24 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
           await page.keyboard.press('ArrowLeft');
           await page.keyboard.type('b');
           await expect(note).toHaveValue('abc');
+        });
+
+        await test.step('THEN: fitting and restoring the wrapper leaves focus and announcements alone', async () => {
+          const live = page.getByTestId('nat-table-live-region');
+          const message = await live.innerText();
+
+          await page.setViewportSize(wide);
+          await region.evaluate((el) => el.style.setProperty('max-height', 'none'));
+          await expect(region).not.toHaveAttribute('tabindex');
+          await expect(region).not.toHaveAttribute('role');
+          await expect(region).not.toHaveAttribute('aria-labelledby');
+          await expect(note).toBeFocused();
+          await expect(live).toHaveText(message);
+          await region.evaluate((el) => el.style.removeProperty('max-height'));
+          await page.setViewportSize(narrow);
+          await expect(region).toHaveAccessibleName('Παραγγελίες');
+          await expect(note).toBeFocused();
+          await expect(live).toHaveText(message);
         });
 
         await test.step('THEN: Tab leaves the table and reverse navigation visits the controls in order', async () => {

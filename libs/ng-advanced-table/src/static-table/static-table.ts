@@ -4,8 +4,6 @@ import type { ElementRef, TemplateRef } from '@angular/core';
 import {
   Component,
   DestroyRef,
-  Renderer2,
-  afterRenderEffect,
   booleanAttribute,
   computed,
   contentChild,
@@ -339,20 +337,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
 
-    const renderer = inject(Renderer2);
+    observeTableOverflow(this.tableScrollContainer, () => {
+      const labelledBy = this.tableAriaLabelledBy();
+      const label = this.tableAriaLabel() ?? (labelledBy ? null : this.tableSummary().trim());
 
-    afterRenderEffect({
-      read: (onCleanup) => {
-        const region = this.tableScrollContainer();
-        const table = region?.querySelector('table');
-
-        if (!region || !table || typeof ResizeObserver === 'undefined') return;
-
-        const labelledBy = this.tableAriaLabelledBy();
-        const label = this.tableAriaLabel() ?? (labelledBy ? null : this.tableSummary().trim());
-
-        onCleanup(observeTableOverflow(region, table, renderer, { label, labelledBy }));
-      }
+      return { label, labelledBy };
     });
 
     // Seed and options sync come before any effect that reads the table.

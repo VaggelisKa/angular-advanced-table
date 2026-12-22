@@ -13,11 +13,13 @@ import { NatTable } from './static-table';
   imports: [NatTable, TestTableSurface],
   template: `
     <nat-table-surface>
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Services" />
+      <nat-table [accessibleName]="label()" [caption]="caption()" [columns]="columns" [data]="rows()" />
     </nat-table-surface>
   `
 })
 class OverflowHost {
+  public readonly label = signal('Services');
+  public readonly caption = signal('');
   public readonly rows = signal(buildRows(1));
   protected readonly columns = columns;
 }
@@ -32,6 +34,10 @@ async function mountTable(): Promise<{ fixture: ComponentFixture<OverflowHost>; 
   const table = root.querySelector<HTMLTableElement>('[data-testid="nat-table-static"]');
 
   if (!region || !table) throw new Error('Expected the native table and its scroll region.');
+
+  // jsdom does not resolve the overflow shorthand through theme variables.
+  region.style.overflowX = 'auto';
+  region.style.overflowY = 'auto';
 
   return { fixture, region, table };
 }
@@ -98,6 +104,68 @@ describe('FEATURE: Native table overflow measurement', () => {
         expect(region.hasAttribute('role')).toBe(false);
         expect(region.hasAttribute('tabindex')).toBe(false);
         expect(region.hasAttribute('aria-label')).toBe(false);
+      });
+    });
+
+    describe('WHEN: a visible caption replaces the label and is removed again', () => {
+      it('THEN: it updates the active name without remeasuring or replacing the observer', async () => {
+        const { region, table, fixture } = await mountTable();
+        const width = vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);
+
+        notify(region);
+        fixture.componentInstance.caption.set('Υπηρεσίες');
+        await fixture.whenStable();
+        expect(region.hasAttribute('aria-label')).toBe(false);
+        expect(region.getAttribute('aria-labelledby')).toBe(table.caption?.id);
+        fixture.componentInstance.label.set('New services');
+        fixture.componentInstance.caption.set('');
+        await fixture.whenStable();
+        expect(region.hasAttribute('aria-labelledby')).toBe(false);
+        expect(region.getAttribute('aria-label')).toBe('New services');
+        expect(width).toHaveBeenCalledTimes(1);
+        expect(observe).toHaveBeenCalledTimes(2);
+        expect(disconnect).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: only one overflowing axis accepts keyboard scrolling', () => {
+      it('THEN: it ignores clipped, hidden and visible axes independently', async () => {
+        const { region } = await mountTable();
+
+        vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);
+        vi.spyOn(region, 'scrollHeight', 'get').mockReturnValue(400);
+        region.style.overflowX = 'clip';
+        region.style.overflowY = 'visible';
+        notify(region);
+        expect(region.hasAttribute('tabindex')).toBe(false);
+        region.style.overflowY = 'auto';
+        notify(region);
+        expect(region.tabIndex).toBe(0);
+        region.style.overflowY = 'hidden';
+        notify(region);
+        expect(region.hasAttribute('role')).toBe(false);
+        expect(region.hasAttribute('tabindex')).toBe(false);
+        region.style.overflowX = 'scroll';
+        notify(region);
+        expect(region.tabIndex).toBe(0);
+      });
+    });
+
+    describe('WHEN: overflow returns before the user leaves a focused wrapper', () => {
+      it('THEN: it cancels pending blur cleanup and keeps the restored tab stop', async () => {
+        const { region } = await mountTable();
+        const width = vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);
+
+        notify(region);
+        region.focus();
+        width.mockReturnValue(0);
+        notify(region);
+        expect(document.activeElement).toBe(region);
+        expect(region.getAttribute('tabindex')).toBe('-1');
+        width.mockReturnValue(600);
+        notify(region);
+        region.blur();
+        expect(region.tabIndex).toBe(0);
       });
     });
 
