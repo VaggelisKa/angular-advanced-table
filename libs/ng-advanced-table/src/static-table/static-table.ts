@@ -294,7 +294,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     const states = this.columnRenderStates();
     const fixed = this.usesAuthoritativeLayout();
 
-    return this.visibleColumns().map((column) => {
+    return this.visibleColumns().map((column, index) => {
       const { id } = column;
       const template = templates.get(id);
       const state = states[id];
@@ -305,6 +305,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       return {
         id,
+        index,
         testId: `nat-table-cell-${id}`,
         template,
         component,
@@ -322,20 +323,36 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   // is stable until the definition, layout or sort indicator changes.
   protected readonly rowPlan = computed(
     () => {
-      if (!this.immutableRows()) return null;
-
+      const immutable = this.immutableRows();
       const fields = this.bodyColumns();
 
-      return fields.every((field) => field.direct) ? { fields, locale: this.localeId() } : null;
+      if (!fields.every((field) => field.direct)) return null;
+
+      // Fixed text with leading row headers can render directly from the
+      // compared values. Mixed layouts keep the general cell template.
+      const firstData = fields.findIndex((field) => !field.state.rowHeader);
+      const split = firstData < 0 ? fields.length : firstData;
+      const fixed =
+        !this.hasValueComponents() &&
+        fields.every((field, i) => field.colgroupOnly && !field.state.rowActivationAttribute && (i < split || !field.state.rowHeader))
+          ? { headers: fields.slice(0, split), data: fields.slice(split) }
+          : null;
+
+      return immutable || fixed ? { fields, locale: this.localeId(), fixed, immutable } : null;
     },
     {
       equal: (a, b) => {
         if (!a || !b) return a === b;
 
         return (
+          a.immutable === b.immutable &&
+          !!a.fixed === !!b.fixed &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
-          a.fields.every(({ state, colgroupOnly }, i) => state === b.fields[i].state && colgroupOnly === b.fields[i].colgroupOnly)
+          a.fields.every(
+            ({ state, colgroupOnly, component }, i) =>
+              state === b.fields[i].state && colgroupOnly === b.fields[i].colgroupOnly && component === b.fields[i].component
+          )
         );
       }
     }

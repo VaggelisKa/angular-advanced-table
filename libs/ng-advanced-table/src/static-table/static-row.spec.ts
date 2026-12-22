@@ -90,8 +90,14 @@ describe('FEATURE: immutable static rows', () => {
         const read = vi.spyOn(Object.getPrototypeOf(table.getRowModel().rows[0]) as Row<Product>, 'getValue');
         const { _cellInstanceInitFns: initializers } = table;
         const built = vi.fn();
+        const mounted = byTestId(fixture, 'nat-table-row');
 
         initializers.push(built);
+
+        // Fixed text needs anchors only for the row view, if/else and two loops.
+        // One conditional per cell would exceed this bound on every row.
+        expect(mounted).toHaveLength(500);
+        expect(mounted.every((row) => row.childNodes.length <= fields.length + 5)).toBe(true);
 
         const update = async (rows: Product[], changed: Product[]): Promise<void> => {
           read.mockClear();
@@ -124,11 +130,23 @@ describe('FEATURE: immutable static rows', () => {
 
         const clones = host.rows().map((row) => ({ ...row }));
 
+        const writes: MutationRecord[] = [];
+        const changes = new MutationObserver((batch) => writes.push(...batch));
+
+        mounted.forEach((row) => changes.observe(row, { subtree: true, childList: true, characterData: true, attributes: true }));
         await update(clones, clones);
+        expect(writes).toHaveLength(0);
 
         const replaced = clones.map((row) => ({ ...row, price: row.price + 1 }));
 
         await update(replaced, replaced);
+        changes.disconnect();
+        expect(writes).toHaveLength(500);
+        expect(writes.every((mutation) => mutation.type === 'characterData')).toBe(true);
+
+        await update([...replaced], []);
+        await update([], []);
+        expect(mounted.every((row) => !row.isConnected)).toBe(true);
       });
     });
   });
@@ -213,6 +231,48 @@ describe('FEATURE: immutable static rows', () => {
         await fixture.whenStable();
         expect(text()).toBe('second');
         expect(callback).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: a second row header moves from the start to the middle of the visible fields', () => {
+      it('THEN: it keeps headers and data in column order even with no headers or no data columns', async () => {
+        const [id, price, other] = columns;
+        const second = { ...other, meta: { rowHeader: true } };
+        const first = byTestId(fixture, 'nat-table-row')[0];
+
+        for (const layout of [[id, second, price], [price, second, id], [price], [second, id]]) {
+          host.columns.set(layout);
+          await fixture.whenStable();
+
+          expect(byTestId(fixture, 'nat-table-row')[0]).toBe(first);
+          const cells = [...first.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]')];
+
+          expect(cells.map((cell) => cell.dataset['columnId'])).toStrictEqual(layout.map((column) => column.header));
+          expect(cells.map((cell) => cell.textContent.trim())).toStrictEqual(
+            layout.map((column) => String(host.rows()[0][String(column.header)]))
+          );
+          expect(cells.map((cell) => cell.getAttribute('scope'))).toStrictEqual(
+            layout.map((column) => (column.meta?.rowHeader ? 'row' : null))
+          );
+        }
+      });
+    });
+
+    describe('WHEN: the same key alternates between primitive and fallback values', () => {
+      it('THEN: it refreshes the text, keeps the row and uses each getter once', async () => {
+        const first = byTestId(fixture, 'nat-table-row')[0];
+
+        for (const value of [false, null, '', undefined, 0n, Symbol('stock'), Number.NaN, 123]) {
+          const getter = vi.fn(() => value);
+          const replacement = Object.defineProperty({ ...host.rows()[0] }, 'field9', { get: getter, enumerable: true });
+
+          host.rows.update((rows) => rows.with(0, replacement));
+          await fixture.whenStable();
+
+          expect(byTestId(fixture, 'nat-table-row')[0]).toBe(first);
+          expect(byTestId(fixture, 'nat-table-cell-field9')[0].textContent.trim()).toBe(String(value ?? ''));
+          expect(getter).toHaveBeenCalledTimes(1);
+        }
       });
     });
 
