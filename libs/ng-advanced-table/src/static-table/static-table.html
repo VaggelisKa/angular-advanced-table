@@ -120,6 +120,7 @@
               [attr.data-row-id]="row.id"
               [attr.data-selected]="rowSelectedAttribute(row)"
               [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+              [class.is-last]="$last"
               class="data-row"
               data-testid="nat-table-row"
               (click)="onRowClick($event, row)">
@@ -148,6 +149,7 @@
                           [attr.data-tone]="cellTone"
                           [class]="field.state.cellClassMap"
                           [natTableBodyCellLayout]="field.state"
+                          class="rendered-cell"
                           scope="row">
                           <span class="data-cell-content">
                             @if (field.template; as cellTemplate) {
@@ -171,7 +173,8 @@
                           [attr.data-testid]="field.testId"
                           [attr.data-tone]="cellTone"
                           [class]="field.state.cellClassMap"
-                          [natTableBodyCellLayout]="field.state">
+                          [natTableBodyCellLayout]="field.state"
+                          class="rendered-cell">
                           <span class="data-cell-content">
                             @if (field.template; as cellTemplate) {
                               <ng-container
