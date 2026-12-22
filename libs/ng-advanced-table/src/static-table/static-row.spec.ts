@@ -76,8 +76,7 @@ describe('FEATURE: immutable static rows', () => {
   let host: StaticRowHost;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-    fixture = TestBed.createComponent(StaticRowHost);
+    fixture = TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] }).createComponent(StaticRowHost);
     host = fixture.componentInstance;
   });
 
@@ -222,8 +221,7 @@ describe('FEATURE: immutable static rows', () => {
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
 
-        const row = host.renderer().table.getRowModel().rows[0];
-        const read = vi.spyOn(Object.getPrototypeOf(row) as Row<Product>, 'getValue');
+        const read = vi.spyOn(Object.getPrototypeOf(host.renderer().table.getRowModel().rows[0]) as Row<Product>, 'getValue');
 
         host.locale.set('en-US');
         await fixture.whenStable();
@@ -275,6 +273,7 @@ describe('FEATURE: immutable static rows', () => {
         const text = (): string => byTestId(fixture, 'nat-table-cell-field0')[0].textContent.trim();
 
         expect(text()).toBe('first');
+        expect(byTestId(fixture, 'nat-table-row')[0].classList.contains('is-plain-row')).toBe(false);
         expect(byTestId(fixture, 'nat-table-cell-field0')[0].classList.contains('is-plain')).toBe(false);
         label = 'second';
         host.rows.update((rows) => [...rows]);
@@ -283,6 +282,7 @@ describe('FEATURE: immutable static rows', () => {
         host.rows.update((rows) => rows.with(0, { ...rows[0], field0: false }));
         await fixture.whenStable();
         expect(text()).toBe('false');
+        expect(byTestId(fixture, 'nat-table-row')[0].classList.contains('is-plain-row')).toBe(true);
         expect(byTestId(fixture, 'nat-table-cell-field0')[0].classList.contains('is-plain')).toBe(true);
       });
     });

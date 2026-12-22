@@ -100,7 +100,7 @@ export class NatStaticRow implements OnInit {
     this.view = this.container.createEmbeddedView(this.natStaticRow(), { $implicit: this });
   }
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null, fields: PlainFields | null): string {
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null, fields: PlainFields | null): boolean {
     const unchanged = plan !== null && plan === this.previousPlan && Object.is(row.original, this.row.original);
     const skip = unchanged || this.checkValues(row, fields);
 
@@ -115,7 +115,7 @@ export class NatStaticRow implements OnInit {
 
     this.previousPlan = plan;
 
-    return row.id;
+    return this.values !== null;
   }
 
   /** Check every accessor even for in-place edits. Only unchanged primitive

@@ -5,6 +5,13 @@
   --nat-table-cell-max-lines: 2;
 }
 
+/* A stacking context lets the browser reuse the paint of unchanged rows.
+   Only isolate fixed text rows. Pinned cells and controls must still be
+   able to paint above their neighbors. */
+.is-plain-row {
+  isolation: isolate;
+}
+
 /* Keep the grid divider's specificity without making row moves invalidate
    sibling selectors, even for tables with no groups. */
 tbody .data-row.before-group .data-cell {
