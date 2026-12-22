@@ -43,9 +43,10 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
 import { isPlainField, readField, readStaticCell, staticValueComponent, usesColgroupOnly } from './static-cell.util';
 import { NatStaticRowFocus } from './static-row-focus.directive';
-import { NatStaticBody, NatStaticCells, NatStaticRow, NatStaticTemplate } from './static-row.directive';
+import { NatStaticRow } from './static-row.directive';
 import { NatStaticValue } from './static-value.directive';
 
 /**

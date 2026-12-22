@@ -80,180 +80,189 @@
           @let rows = bodyRows();
           @let useComponents = hasValueComponents();
           <ng-template #factory="natStaticTemplate" natStaticTemplate>
-            <ng-template [natStaticCells]="rows" let-body>
-              @let row = body.row;
-              @let rowIndex = body.rowIndex;
-              @if (fixed && body.values; as values) {
-                @for (field of fixed.headers; track field.id) {
-                  <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
-                    <span class="data-cell-content">{{ values[field.index] }}</span>
-                  </th>
-                }
-                @for (field of fixed.data; track field.id) {
-                  <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
-                    <span class="data-cell-content">{{ values[field.index] }}</span>
-                  </td>
-                }
-              } @else {
-                @for (field of fields; track field.id) {
-                  @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, useComponents && !!plan);
-                  @if (typeof content === 'object') {
-                    @let cellTone = content && getCellTone(content.column, body.liveContext(content));
-                    @if (field.state.rowHeader) {
-                      <th
-                        [attr.data-column-id]="field.id"
-                        [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                        [attr.data-testid]="field.testId"
-                        [attr.data-tone]="cellTone"
-                        [class]="field.state.cellClassMap"
-                        [class.rendered-cell]="true"
-                        [natTableBodyCellLayout]="field.state"
-                        scope="row">
-                        <span class="data-cell-content">
-                          @if (field.component; as component) {
-                            <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
-                          } @else if (content && field.template; as cellTemplate) {
-                            <ng-container
-                              #cellInjector="natTableCellTemplateInjector"
-                              [ngTemplateOutlet]="cellTemplate"
-                              [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
-                              [ngTemplateOutletInjector]="cellInjector.injector"
-                              natTableCellTemplateInjector />
-                          } @else if (content) {
-                            <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
-                              {{ rendered }}
-                            </ng-container>
-                          }
-                        </span>
-                      </th>
-                    } @else {
-                      <td
-                        [attr.data-column-id]="field.id"
-                        [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                        [attr.data-testid]="field.testId"
-                        [attr.data-tone]="cellTone"
-                        [class]="field.state.cellClassMap"
-                        [class.rendered-cell]="true"
-                        [natTableBodyCellLayout]="field.state">
-                        <span class="data-cell-content">
-                          @if (field.component; as component) {
-                            <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
-                          } @else if (content && field.template; as cellTemplate) {
-                            <ng-container
-                              #cellInjector="natTableCellTemplateInjector"
-                              [ngTemplateOutlet]="cellTemplate"
-                              [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
-                              [ngTemplateOutletInjector]="cellInjector.injector"
-                              natTableCellTemplateInjector />
-                          } @else if (content) {
-                            <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
-                              {{ rendered }}
-                            </ng-container>
-                          }
-                        </span>
-                      </td>
-                    }
-                  } @else if (field.colgroupOnly && !field.state.rowHeader) {
-                    <td
-                      [attr.class]="field.classes"
-                      [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                      [attr.data-testid]="field.testId">
-                      <span class="data-cell-content">{{ content }}</span>
-                    </td>
-                  } @else if (field.colgroupOnly) {
-                    <th
-                      [attr.class]="field.classes"
-                      [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                      [attr.data-testid]="field.testId"
-                      scope="row">
-                      <span class="data-cell-content">{{ content }}</span>
-                    </th>
-                  } @else if (field.state.rowHeader) {
+            <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
+              @for (field of fields; track field.id) {
+                @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, useComponents && !!plan);
+                @if (typeof content === 'object') {
+                  @let cellTone = content && getCellTone(content.column, body.liveContext(content));
+                  @if (field.state.rowHeader) {
                     <th
                       [attr.data-column-id]="field.id"
                       [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
+                      [attr.data-tone]="cellTone"
                       [class]="field.state.cellClassMap"
+                      [class.rendered-cell]="true"
                       [natTableBodyCellLayout]="field.state"
                       scope="row">
-                      <span class="data-cell-content">{{ content }}</span>
+                      <span class="data-cell-content">
+                        @if (field.component; as component) {
+                          <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
+                        } @else if (content && field.template; as cellTemplate) {
+                          <ng-container
+                            #cellInjector="natTableCellTemplateInjector"
+                            [ngTemplateOutlet]="cellTemplate"
+                            [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
+                            [ngTemplateOutletInjector]="cellInjector.injector"
+                            natTableCellTemplateInjector />
+                        } @else if (content) {
+                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
+                            {{ rendered }}
+                          </ng-container>
+                        }
+                      </span>
                     </th>
                   } @else {
                     <td
                       [attr.data-column-id]="field.id"
                       [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
+                      [attr.data-tone]="cellTone"
                       [class]="field.state.cellClassMap"
+                      [class.rendered-cell]="true"
                       [natTableBodyCellLayout]="field.state">
-                      <span class="data-cell-content">{{ content }}</span>
+                      <span class="data-cell-content">
+                        @if (field.component; as component) {
+                          <ng-container [natStaticValue]="component" [value]="readValue(row, field.id, !!plan)" />
+                        } @else if (content && field.template; as cellTemplate) {
+                          <ng-container
+                            #cellInjector="natTableCellTemplateInjector"
+                            [ngTemplateOutlet]="cellTemplate"
+                            [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
+                            [ngTemplateOutletInjector]="cellInjector.injector"
+                            natTableCellTemplateInjector />
+                        } @else if (content) {
+                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
+                            {{ rendered }}
+                          </ng-container>
+                        }
+                      </span>
                     </td>
                   }
+                } @else if (field.colgroupOnly && !field.state.rowHeader) {
+                  <td
+                    [attr.class]="field.classes"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </td>
+                } @else if (field.colgroupOnly) {
+                  <th
+                    [attr.class]="field.classes"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    scope="row">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </th>
+                } @else if (field.state.rowHeader) {
+                  <th
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [class]="field.state.cellClassMap"
+                    [natTableBodyCellLayout]="field.state"
+                    scope="row">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </th>
+                } @else {
+                  <td
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [class]="field.state.cellClassMap"
+                    [natTableBodyCellLayout]="field.state">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </td>
                 }
               }
             </ng-template>
           </ng-template>
-          @for (row of rows; track row.id; let rowIndex = $index) {
-            @let subHeader = groups.get(row.id);
-            @if (subHeader) {
-              <ng-template #subHeaderInnerContent>
-                <div class="sub-header-content">
-                  @if (getSubHeaderAriaText(subHeader); as ariaText) {
-                    <span class="sr-only">{{ ariaText }}</span>
-                  }
-                  @if (subHeaderTemplateRef(); as templateRef) {
-                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
-                  } @else {
-                    <span aria-hidden="true">{{ subHeader.value }}</span>
-                  }
-                </div>
-              </ng-template>
-              <tr class="sub-header-row" data-testid="nat-table-sub-header-row">
-                @if (subHeaderLayout() === 'colspan') {
-                  <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
-                    <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                  </td>
-                } @else {
-                  <!-- `cells` layout mirrors NatGrid: one td per visible column so
-                       pinned zones run unbroken through the sub-header row. -->
-                  @for (field of fields; track field.id; let first = $first) {
-                    <td
-                      [attr.data-column-id]="field.id"
-                      [class]="field.state.cellClassMap"
-                      [class.sub-header-cell]="true"
-                      [natTableBodyCellLayout]="field.state">
-                      @if (first) {
-                        <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                      }
-                    </td>
-                  }
+          <ng-template #groupHeader let-subHeader>
+            <ng-template #subHeaderInnerContent>
+              <div class="sub-header-content">
+                @if (getSubHeaderAriaText(subHeader); as ariaText) {
+                  <span class="sr-only">{{ ariaText }}</span>
                 }
-              </tr>
-            }
-            @if (useComponents) {
+                @if (subHeaderTemplateRef(); as templateRef) {
+                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
+                } @else {
+                  <span aria-hidden="true">{{ subHeader.value }}</span>
+                }
+              </div>
+            </ng-template>
+            <tr class="sub-header-row" data-testid="nat-table-sub-header-row">
+              @if (subHeaderLayout() === 'colspan') {
+                <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
+                  <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                </td>
+              } @else {
+                <!-- `cells` layout mirrors NatGrid: one td per visible column so
+                       pinned zones run unbroken through the sub-header row. -->
+                @for (field of fields; track field.id) {
+                  <td
+                    [attr.data-column-id]="field.id"
+                    [class]="field.state.cellClassMap"
+                    [class.sub-header-cell]="true"
+                    [natTableBodyCellLayout]="field.state">
+                    @if ($first) {
+                      <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                    }
+                  </td>
+                }
+              }
+            </tr>
+          </ng-template>
+          @if (useComponents) {
+            @for (row of rows; track row.id) {
+              @if (groups.get(row.id); as subHeader) {
+                <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
+              }
               <tr
                 #rich="natStaticBody"
                 [attr.data-row-id]="row.id"
                 [attr.data-selected]="rowSelectedAttribute(row)"
-                [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+                [class.before-group]="groups.size > 0 && !$last && groups.has(rows[$index + 1].id)"
                 [class.is-last]="$last"
                 [natStaticBody]="factory.cells"
                 [plan]="plan"
-                [record]="rich.bind(row, rowIndex, plan)"
+                [record]="rich.bind(row, $index, plan)"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)"></tr>
-            } @else {
+            }
+          } @else {
+            @for (row of rows; track row.id; let rowIndex = $index) {
+              @if (groups.get(row.id); as subHeader) {
+                <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
+              }
               <tr
-                [attr.data-row-id]="body.bind(row, rowIndex, plan)"
+                [attr.data-row-id]="body.bind(row, plan)"
                 [attr.data-selected]="rowSelectedAttribute(row)"
                 [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">
-                <ng-container #body="natStaticRow" [natStaticRow]="factory.cells" />
+                <ng-template #body="natStaticRow" natStaticRow>
+                  @if (fixed && body.values; as values) {
+                    @for (field of fixed.headers; track field.id) {
+                      <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
+                        <span class="data-cell-content">{{ values[field.index] }}</span>
+                      </th>
+                    }
+                    @for (field of fixed.data; track field.id) {
+                      <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
+                        <span class="data-cell-content">{{ values[field.index] }}</span>
+                      </td>
+                    }
+                  } @else {
+                    <ng-container
+                      [ngTemplateOutlet]="factory.cells"
+                      [ngTemplateOutletContext]="{ $implicit: row, rowIndex: rowIndex, body: body }" />
+                  }
+                </ng-template>
               </tr>
             }
           }
