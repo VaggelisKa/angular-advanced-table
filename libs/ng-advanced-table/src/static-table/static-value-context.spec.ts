@@ -49,7 +49,7 @@ const units: ColumnDef<Stock> = { accessorKey: 'units', header: 'Units', meta: {
   selector: 'test-component-host',
   imports: [NatTable, TestTableSurface, NatTableCellTemplate],
   template: `
-    <nat-table-surface [locale]="locale()" [state]="state()">
+    <nat-table-surface [locale]="locale()" [state]="state()" columnSizingMode="fixed">
       <nat-table
         [columns]="columns()"
         [data]="rows()"
@@ -93,6 +93,40 @@ describe('FEATURE: static value components and live cell contexts', () => {
   });
 
   describe('GIVEN: a keyed table with two component columns', () => {
+    describe('WHEN: a keyed row moves repeatedly as its neighbors and templates change', () => {
+      it('THEN: it keeps the focused component, clips only plain text and activates the latest record', async () => {
+        host.columns.set([count, { accessorKey: 'units', header: 'Units' }]);
+        await fixture.whenStable();
+        const [button] = nodes('counter');
+
+        button.focus();
+
+        for (let i = 0; i < 12; i++) {
+          const index = (i + 1) % 2;
+          const record = { id: 'a', count: 100 + i, units: i };
+          const other = { id: `new-${i}`, count: 50, units: 1 };
+          const editing = i % 3 === 1;
+
+          host.rows.set(index === 0 ? [record, other] : [other, record]);
+          host.editing.set(editing);
+          await fixture.whenStable();
+
+          expect(nodes('counter')[index]).toBe(button);
+          expect(document.activeElement).toBe(button);
+          expect(nodes('nat-table-cell-count')[index].classList.contains('is-plain')).toBe(false);
+          expect(nodes('nat-table-cell-units')[index].classList.contains('is-plain')).toBe(!editing);
+          const previous = host.activated;
+
+          button.click();
+          await fixture.whenStable();
+          expect(button.textContent).toBe(`en/${record.count + i + 1}`);
+          expect(host.activated).toBe(previous);
+          nodes('nat-table-cell-count')[index].click();
+          expect(host.activated).toBe(record);
+        }
+      });
+    });
+
     describe('WHEN: a child signal, locale, sorting and component type change', () => {
       it('THEN: it updates live dependencies and replaces only the changed type', async () => {
         await fixture.whenStable();

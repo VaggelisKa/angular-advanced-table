@@ -10,7 +10,7 @@ import { NatStaticValue } from './static-value.directive';
 
 type Product = { id: string; amount: number; [field: string]: string | number };
 
-const counts = { created: 0, destroyed: 0, checks: 0, calculations: 0 };
+const counts = { created: 0, destroyed: 0, writes: 0, checks: 0, calculations: 0 };
 const format = (amount: number): string => (amount / 100).toFixed(2);
 
 @Component({
@@ -18,7 +18,14 @@ const format = (amount: number): string => (amount / 100).toFixed(2);
   template: '<span data-testid="amount">{{ render() }}</span>'
 })
 class Amount {
-  public readonly value = input.required<number>();
+  public readonly value = input.required<number, number>({
+    transform: (value): number => {
+      counts.writes++;
+
+      return value;
+    }
+  });
+
   private readonly formatted = computed(() => {
     counts.calculations++;
 
@@ -64,7 +71,7 @@ describe('FEATURE: value-only components in a static table', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(ValueHost);
     host = fixture.componentInstance;
-    Object.assign(counts, { created: 0, destroyed: 0, checks: 0, calculations: 0 });
+    Object.assign(counts, { created: 0, destroyed: 0, writes: 0, checks: 0, calculations: 0 });
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -78,7 +85,7 @@ describe('FEATURE: value-only components in a static table', () => {
         const fields = makeFields(columns);
         const bound = fields.slice(0, components);
         const total = rows * components;
-        const writes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
+        const changes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
 
         host.columns.set(
           ['id', ...fields].map((accessorKey) => ({
@@ -101,8 +108,8 @@ describe('FEATURE: value-only components in a static table', () => {
         const expected = (): string[] => host.rows().flatMap((record) => bound.map((key) => format(Number(record[key]))));
 
         expect(displayed()).toStrictEqual(expected());
-        expect(counts.created).toBe(total);
-        expect(counts.calculations).toBe(total);
+        expect(counts).toStrictEqual({ created: total, destroyed: 0, writes: total, checks: total, calculations: total });
+        expect(changes).toHaveBeenCalledTimes(total);
 
         const built = vi.fn();
         const sample = host.renderer().table.getRowModel().rows[0];
@@ -115,13 +122,14 @@ describe('FEATURE: value-only components in a static table', () => {
         const update = async (records: Product[], changed: number, replacements = changed): Promise<void> => {
           counts.checks = 0;
           counts.calculations = 0;
-          writes.mockClear();
+          counts.writes = 0;
+          changes.mockClear();
           reads.mockClear();
           host.rows.set(records);
           await fixture.whenStable();
 
-          expect(counts).toStrictEqual({ created: total, destroyed: 0, checks: changed, calculations: changed });
-          expect(writes).toHaveBeenCalledTimes(changed);
+          expect(counts).toStrictEqual({ created: total, destroyed: 0, writes: changed, checks: changed, calculations: changed });
+          expect(changes).toHaveBeenCalledTimes(changed);
           expect(reads).toHaveBeenCalledTimes(replacements * columns);
           expect(built).not.toHaveBeenCalled();
           expect(displayed()).toStrictEqual(expected());
