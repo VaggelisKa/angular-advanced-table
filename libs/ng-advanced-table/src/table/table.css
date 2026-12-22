@@ -175,7 +175,7 @@
  * overflow is visible, so overflowing text spills for the focused moment —
  * an accepted trade because a hidden focus indicator is a WCAG 2.4.7 failure
  * while the spill is transient. `:has()` and `:focus-visible` are Safari
- * 15.4+, inside the 16.5 support floor.
+ * 15.4+, inside the support floor.
  */
 .header-cell.is-width-constrained:has(:focus-visible),
 .data-cell.is-width-constrained:has(:focus-visible),
@@ -353,7 +353,7 @@ tbody .data-row:last-child .data-cell {
 /* The last row of each group: the data row directly before a sub-header row.
    Falls back to the regular cell divider, so groups look unchanged until the
    token is set (e.g. `0` to let the sub-header's own border close the group).
-   `:has()` is Safari 15.4+, inside the 16.5 support floor. */
+   `:has()` is Safari 15.4+, inside the support floor. */
 tbody .data-row:has(+ .sub-header-row) .data-cell {
   border-bottom-width: var(
     --nat-table-group-last-row-border-width,

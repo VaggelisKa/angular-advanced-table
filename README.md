@@ -20,7 +20,7 @@ Install and API details are in [`libs/ng-advanced-table/README.md`](libs/ng-adva
 
 ```
 .
-├── AGENTS.md                 # Contributor rules, layering, and release process
+├── AGENTS.md                 # Contributor rules that no check enforces
 ├── CONTEXT.md                # Project terminology
 ├── apps/
 │   └── showcase/             # Documentation site, gallery, and live examples
@@ -43,7 +43,7 @@ Install and API details are in [`libs/ng-advanced-table/README.md`](libs/ng-adva
 └── pnpm-workspace.yaml       # Dependency catalogs and workspace config
 ```
 
-Entry-point and element-layer import rules are in `AGENTS.md`.
+Lint enforces the import rules between entry points (`eslint.config.base.mjs`) and between element layers (the `lint-suite` boundaries preset).
 
 ## Common commands
 
@@ -73,7 +73,7 @@ After `pnpm run build:packages`, run `pnpm run test:quick-start` to compile the 
 
 ## Guidelines
 
-Read `AGENTS.md` first. It covers the release workflow, pnpm catalogs, entry-point and element layering, documentation ownership, Angular conventions, accessibility, testing style, and Safari 16.5+ support.
+Read `AGENTS.md` first. It holds the rules that lint, tests, and the build do not enforce, such as version plans, library scope, and iOS 17+ and Safari 17+ support.
 
 `CONTEXT.md` defines the terms used in this repository.
 

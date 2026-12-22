@@ -4,7 +4,7 @@
 //
 //   1. Size. Each entry point's FESM bundle has a gzipped ceiling in
 //      tools/package-size-budget.json.
-//   2. Entry-point layering. AGENTS.md requires cross-entry imports to use the
+//   2. Entry-point layering. Cross-entry imports must use the
 //      package specifier so each layer stays separately tree-shakeable. A deep
 //      relative import across an entry-point boundary silently inlines the code
 //      instead — which lint catches in source, but this catches in the artifact

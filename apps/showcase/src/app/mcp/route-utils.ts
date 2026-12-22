@@ -110,7 +110,6 @@ export const readSearchLimit = (input: WebMcpToolInput): number => {
 export const normalizeRoutePath = (value: string, origin: string = SITE_ORIGIN): string | undefined => {
   let url: URL;
 
-  /* try/catch rather than `URL.canParse`, which Safari 16.5 lacks. */
   try {
     url = new URL(value, `${origin}/`);
   } catch {
