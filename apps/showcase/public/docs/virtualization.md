@@ -156,4 +156,4 @@ Virtualized grids still require keyboard-only and screen-reader testing. The lib
 - Remote windowing holds one contiguous loaded window. Jumping replaces it. Disjoint windows are not accumulated or cached. Caching, eviction, retries, and request cancellation stay consumer-owned.
 - The remote scroll extent must stay under roughly 16,000,000 CSS pixels (`remoteRowCount × rowHeight`), about 363,000 rows at a 44px row height, because layout engines silently clamp taller elements. Development builds warn with the effective maximum row count.
 - Printing currently reflects the mounted window. Use export or temporarily render a non-virtual table for print workflows.
-- Safari 16.5 is supported, but custom interactive cells still need application-level VoiceOver testing.
+- Safari 17 is supported, but custom interactive cells still need application-level VoiceOver testing.

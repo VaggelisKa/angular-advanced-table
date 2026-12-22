@@ -73,7 +73,7 @@ After `pnpm run build:packages`, run `pnpm run test:quick-start` to compile the 
 
 ## Guidelines
 
-Read `AGENTS.md` first. It holds the rules that lint, tests, and the build do not enforce, such as version plans, library scope, and Safari 16.5+ support.
+Read `AGENTS.md` first. It holds the rules that lint, tests, and the build do not enforce, such as version plans, library scope, and iOS 17+ and Safari 17+ support.
 
 `CONTEXT.md` defines the terms used in this repository.
 

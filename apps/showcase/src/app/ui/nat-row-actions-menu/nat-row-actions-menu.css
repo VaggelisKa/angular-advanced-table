@@ -53,7 +53,7 @@
   box-shadow:
     0 16px 36px rgb(15 20 25 / 16%),
     0 2px 8px rgb(15 20 25 / 8%);
-  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari 16.5 requires the prefix; unprefixed lands in Safari 18 */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Safari 17 requires the prefix; unprefixed lands in Safari 18 */
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }

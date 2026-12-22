@@ -10,7 +10,7 @@ Only rules that lint, tests, the build, or the surrounding code will not teach y
 
 - Search and filter controls, data fetching, and breakpoint handling belong to the consuming app. Do not add them to the library.
 - Never declare a public `--nat-table-*` or `--nat-list-*` token on a component host: it silently overrides the value a consumer set on an ancestor (#243). Defaults belong in `components/theme.css`.
-- Support Safari 16.5+. CI only runs Chrome, so check newer CSS and platform features yourself and add a fallback.
+- Support iOS 17+ and Safari 17+. CI only runs Chrome, so check newer CSS and platform features yourself and add a fallback.
 - Meet WCAG AA, including keyboard and focus behavior that axe cannot detect.
 
 ## Checks

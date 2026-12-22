@@ -167,7 +167,7 @@
    the last-item token this takes the full 1-4 value `border-width` shorthand,
    which is what lets it fall back to the regular item border and leave groups
    unchanged until it is set (e.g. `1px 1px 0` to drop the bottom edge).
-   `:has()` is Safari 15.4+, inside the 16.5 support floor. */
+   `:has()` is Safari 15.4+, inside the support floor. */
 .nat-list > .list-item:has(+ .list-sub-header),
 .nat-list > .list-row:has(+ .list-sub-header) > .list-item {
   border-width: var(

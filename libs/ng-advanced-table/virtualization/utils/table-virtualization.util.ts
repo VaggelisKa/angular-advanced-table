@@ -100,7 +100,7 @@ export const normalizeNatTableRowWindowOffset = (
  * Conservative cross-engine ceiling for the body's scroll extent, in CSS
  * pixels. Layout engines compute in fixed-point units backed by a 32-bit
  * integer and clamp element heights silently past their maximum: Blink and
- * WebKit (Safari included, so Safari 16.5) share the 1/64-px `LayoutUnit`,
+ * WebKit (Safari included) share the 1/64-px `LayoutUnit`,
  * whose ceiling is 2^31 / 64 ≈ 33,554,432px; Gecko uses 60-per-px app units
  * in an int32, giving ≈ 2^30 / 60 ≈ 17,895,697px. Past the ceiling the spacer
  * rows stop growing while the logical extent keeps counting, so scroll
