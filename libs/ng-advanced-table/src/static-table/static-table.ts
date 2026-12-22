@@ -4,6 +4,8 @@ import type { ElementRef, TemplateRef } from '@angular/core';
 import {
   Component,
   DestroyRef,
+  Renderer2,
+  afterRenderEffect,
   booleanAttribute,
   computed,
   contentChild,
@@ -43,6 +45,7 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import { observeTableOverflow } from './static-table-overflow';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -297,6 +300,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   // ─── DOM-coupled state ───
 
+  private readonly tableRef = viewChild.required<ElementRef<HTMLTableElement>>('nativeTable');
   private readonly tableRegionRef = viewChild<ElementRef<HTMLElement>>('tableRegion');
 
   // ─── Template-bound util aliases ───
@@ -335,6 +339,21 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     effect(() => this.state.enableSubHeaders.set(this.enableSubHeaders()));
 
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
+
+    const renderer = inject(Renderer2);
+
+    afterRenderEffect({
+      read: (onCleanup) => {
+        const region = this.tableScrollContainer();
+
+        if (!region || typeof ResizeObserver === 'undefined') return;
+
+        const labelledBy = this.tableAriaLabelledBy();
+        const label = this.tableAriaLabel() ?? (labelledBy ? null : this.tableSummary().trim());
+
+        onCleanup(observeTableOverflow(region, this.tableRef().nativeElement, renderer, { label, labelledBy }));
+      }
+    });
 
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
