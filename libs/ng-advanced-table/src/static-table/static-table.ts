@@ -43,7 +43,7 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { createStaticCellReader, isPlainField } from './static-cell.util';
+import { isPlainField, readStaticCell } from './static-cell.util';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -275,11 +275,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return this.visibleColumns().map((column) => {
       const template = templates.get(column.id);
 
-      return { id: column.id, column, template, plain: !template && isPlainField(column) };
+      return { id: column.id, testId: `nat-table-cell-${column.id}`, template, plain: !template && isPlainField(column) };
     });
   });
 
-  protected readonly readCell = createStaticCellReader<TData>();
+  protected readonly readCell = readStaticCell<TData>;
 
   /**
    * Template ids to check against the columns. Reads the column definitions so

@@ -1,5 +1,4 @@
 import type { RowData } from '@tanstack/angular-table';
-import { constructCell } from '@tanstack/angular-table';
 
 import type { CellContext, Column, Row } from '../common/table-features.type';
 
@@ -16,37 +15,18 @@ export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Co
 type StaticCellContent<TData extends RowData> = string | number | boolean | bigint | CellContext<TData>;
 
 /**
- * Keep custom contexts stable across checks and column moves. Getting a row's
- * visible cells would also construct all its plain (and hidden) siblings.
+ * Share accessor reads with sorting and filtering, including getter-backed
+ * records. Only ask TanStack for cells when a renderer needs the canonical
+ * cell identity or the default treatment of nullish and non-primitive values.
  */
-export const createStaticCellReader = <TData extends RowData>() => {
-  const columns = new WeakMap<Column<TData>, WeakMap<Row<TData>, CellContext<TData>>>();
+export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: string, plain: boolean): StaticCellContent<TData> => {
+  if (plain) {
+    const value = row.getValue(id);
 
-  return (row: Row<TData>, column: Column<TData>, plain: boolean): StaticCellContent<TData> => {
-    if (plain) {
-      // Share the row's accessor cache with sorting and filtering, including
-      // getter-backed records. Nullish values need renderFallbackValue.
-      const value = row.getValue(column.id);
-
-      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
-        return value;
-      }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+      return value;
     }
+  }
 
-    let rows = columns.get(column);
-
-    if (!rows) {
-      rows = new WeakMap();
-      columns.set(column, rows);
-    }
-
-    let context = rows.get(row);
-
-    if (!context) {
-      context = constructCell(column, row, column.table).getContext();
-      rows.set(row, context);
-    }
-
-    return context;
-  };
+  return row.getAllCellsByColumnId()[id].getContext();
 };

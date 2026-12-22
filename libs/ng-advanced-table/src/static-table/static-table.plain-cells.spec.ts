@@ -1,0 +1,286 @@
+import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+
+import { FlexRenderDirective } from '@tanstack/angular-table';
+
+import type { ColumnDef } from '../common/table-features.type';
+import type { NatTableUserState } from '../common/table-state.type';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
+import { NatTable } from './static-table';
+
+type Item = { id: string; amount: unknown; category: string; details?: { label: string } };
+
+const idColumn: ColumnDef<Item> = { accessorKey: 'id', header: 'Code', meta: { label: 'Code', rowHeader: true } };
+const amountColumn: ColumnDef<Item> = { accessorKey: 'amount', header: 'Amount', sortFn: 'basic' };
+const categoryColumn: ColumnDef<Item> = {
+  accessorKey: 'category',
+  header: 'Category',
+  filterFn: (row, id, value) => row.getValue(id) === value
+};
+
+@Component({
+  selector: 'test-plain-table',
+  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
+  template: `
+    <nat-table-surface [direction]="direction()" [state]="state()">
+      <nat-table
+        [caption]="caption()"
+        [columns]="columns()"
+        [data]="items()"
+        [subHeaderColumn]="group()"
+        accessibleName="Stock"
+        enableRowSelection
+        subHeaderLayout="cells">
+        @switch (projected()) {
+          @case ('id') {
+            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="id">{{ cell.id }}/{{ i }}/{{ value }}</ng-template>
+          }
+          @case ('amount') {
+            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="amount"
+              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
+            >
+          }
+          @case ('category') {
+            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="category"
+              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
+            >
+          }
+        }
+      </nat-table>
+    </nat-table-surface>
+  `
+})
+class PlainTableHost {
+  public readonly renderer = viewChild.required<NatTable<Item>>(NatTable);
+  public readonly items = signal<Item[]>([{ id: 'one', amount: 0, category: 'A' }]);
+  public readonly columns = signal<ColumnDef<Item>[]>([idColumn, amountColumn, categoryColumn]);
+  public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly group = signal<string | undefined>(undefined);
+  public readonly projected = signal<string | undefined>(undefined);
+  public readonly caption = signal<string | undefined>(undefined);
+  public readonly direction = signal<'ltr' | 'rtl'>('ltr');
+}
+
+describe('FEATURE: Plain NatTable fields', () => {
+  let fixture: ComponentFixture<PlainTableHost>;
+  let host: PlainTableHost;
+
+  const cells = (id: string): HTMLElement[] => queryAll(fixture, `[data-testid="nat-table-cell-${id}"]`);
+  const text = (id: string): string[] => cells(id).map((cell) => cell.textContent.trim());
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(PlainTableHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  describe('GIVEN: a table of exact primitive fields', () => {
+    describe('WHEN: 500 rows of 12 visible fields render and one record changes', () => {
+      it('THEN: all 6,000 cells render with no row cell lists, cell contexts or body FlexRender outlets', async () => {
+        const sample = host.renderer().table.getRowModel().rows[0];
+        const cell = sample.getAllCells()[0];
+        const lists = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCells');
+        const contexts = vi.spyOn(Object.getPrototypeOf(cell) as typeof cell, 'getContext');
+        const keys = Array.from({ length: 9 }, (_, i) => `extra${i}`);
+        const fields = Object.fromEntries(keys.map((key, index) => [key, index]));
+
+        host.columns.update((columns) => [...columns, ...keys.map((key) => ({ accessorKey: key, header: key, size: 132 }))]);
+        host.items.set(Array.from({ length: 500 }, (_, i) => ({ id: String(i), amount: i, category: 'A', ...fields })));
+        host.caption.set('Current stock');
+        await fixture.whenStable();
+
+        const rows = queryAll(fixture, '[data-testid="nat-table-row"]');
+        const table = queryRequired<HTMLTableElement>(fixture, '[data-testid="nat-table-static"]');
+
+        expect(rows).toHaveLength(500);
+        expect(queryAll(fixture, '[data-testid^="nat-table-cell-"]')).toHaveLength(6000);
+        expect(table.caption?.textContent.trim()).toBe('Current stock');
+        expect(table.getAttribute('aria-labelledby')).toBe(table.caption?.id);
+        expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
+        expect(text('amount')[499]).toBe('499');
+        // One FlexRender directive per header, none in the body.
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(12);
+
+        host.items.update((items) => items.map((item, index) => (index === 499 ? { ...item, amount: -1 } : item)));
+        await fixture.whenStable();
+
+        expect(text('amount')[499]).toBe('-1');
+        expect(lists).not.toHaveBeenCalled();
+        expect(contexts).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: values include falsy primitives, objects and nullish fields', () => {
+      it('THEN: only complex or missing values use the fallback renderer', async () => {
+        const values = [0, false, '', 12n, { toString: (): string => 'formatted' }, null, undefined];
+
+        host.items.set(values.map((amount, index) => ({ id: String(index), amount, category: 'A' })));
+        await fixture.whenStable();
+
+        expect(text('amount')).toStrictEqual(['0', 'false', '', '12', 'formatted', '', '']);
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(6);
+      });
+    });
+
+    describe('WHEN: a getter also participates in sorting', () => {
+      it('THEN: the field and the model share the same cached read', async () => {
+        const read = vi.fn(() => 4);
+
+        host.items.set([
+          {
+            id: 'a',
+            get amount(): number {
+              return read();
+            },
+            category: 'A'
+          },
+          { id: 'b', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+        host.state.set({ sorting: [{ id: 'amount', desc: false }] });
+        await fixture.whenStable();
+
+        expect(text('amount')).toStrictEqual(['2', '4']);
+        expect(read).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  describe('GIVEN: a mixture of plain and custom columns', () => {
+    describe('WHEN: definitions and projected template targets change', () => {
+      it('THEN: formatters, tones, nested accessors and template contexts follow the current column', async () => {
+        const prefix = signal('Total');
+        const custom: ColumnDef<Item> = {
+          ...amountColumn,
+          meta: { cellTone: ({ row }) => (row.original.category === 'A' ? 'positive' : null) },
+          cell: (info) => `${prefix()} ${info.getValue<number>()}`
+        };
+
+        host.items.set([{ id: 'one', amount: 2, category: 'A', details: { label: 'nested' } }]);
+        host.columns.set([
+          idColumn,
+          custom,
+          { accessorKey: 'details.label', header: 'Label' },
+          { id: 'computed', accessorFn: (row): string => row.id.toUpperCase() }
+        ]);
+        await fixture.whenStable();
+
+        expect(text('amount')).toStrictEqual(['Total 2']);
+        expect(cells('amount')[0].dataset['tone']).toBe('positive');
+        expect(text('details_label')).toStrictEqual(['nested']);
+        expect(text('computed')).toStrictEqual(['ONE']);
+        prefix.set('Sum');
+        await fixture.whenStable();
+        expect(text('amount')).toStrictEqual(['Sum 2']);
+
+        host.projected.set('id');
+        await fixture.whenStable();
+        expect(text('id')).toStrictEqual(['one_id/0/one']);
+
+        host.projected.set('amount');
+        await fixture.whenStable();
+        expect(text('id')).toStrictEqual(['one']);
+        expect(text('amount')).toStrictEqual(['one_amount/0/2']);
+        expect(cells('amount')[0].dataset['tone']).toBe('positive');
+
+        host.projected.set(undefined);
+        host.columns.set([idColumn, amountColumn]);
+        await fixture.whenStable();
+        expect(text('amount')).toStrictEqual(['2']);
+        expect(cells('amount')[0].hasAttribute('data-tone')).toBe(false);
+      });
+    });
+
+    describe('WHEN: a pinned renderer reads its cell through the row API', () => {
+      it('THEN: the callback receives the original cell and only that column requests a context', async () => {
+        const sample = host.renderer().table.getRowModel().rows[0].getAllCells()[0];
+        const contexts = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getContext');
+        const custom: ColumnDef<Item> = {
+          ...amountColumn,
+          cell: ({ cell, row, column }) => (row.getAllCellsByColumnId()[column.id] === cell ? column.getIsPinned() : 'different')
+        };
+
+        host.columns.set([idColumn, custom, categoryColumn]);
+        host.state.set({ columnPinning: { start: ['amount'], end: [] } });
+        await fixture.whenStable();
+
+        expect(text('amount')).toStrictEqual(['start']);
+        expect(new Set(contexts.mock.contexts)).toStrictEqual(
+          new Set([host.renderer().table.getRowModel().rows[0].getAllCellsByColumnId()['amount']])
+        );
+      });
+    });
+
+    describe('WHEN: the table supplies a default formatter', () => {
+      it('THEN: an otherwise plain field still uses it', async () => {
+        host.renderer().table.setOptions((previous) => ({
+          ...previous,
+          defaultColumn: { cell: (context): string => `=${context.getValue<number>()}` }
+        }));
+        host.columns.set([amountColumn]);
+        await fixture.whenStable();
+
+        expect(text('amount')).toStrictEqual(['=0']);
+      });
+    });
+  });
+
+  describe('GIVEN: grouped rows with selection and a projected cell', () => {
+    for (const direction of ['ltr', 'rtl'] as const) {
+      describe(`WHEN: sorting, pinning and filtering change in ${direction}`, () => {
+        it('THEN: cells follow visible order and selection follows the record', async () => {
+          host.direction.set(direction);
+          host.items.set([
+            { id: 'a', amount: 2, category: 'B' },
+            { id: 'b', amount: 1, category: 'A' },
+            { id: 'c', amount: 3, category: 'A' }
+          ]);
+          host.group.set('category');
+          host.projected.set('category');
+          host.state.set({
+            rowSelection: { c: true },
+            sorting: [{ id: 'amount', desc: true }],
+            columnOrder: ['amount', 'id', 'category'],
+            columnPinning: { start: ['category', 'amount'], end: ['id'] }
+          });
+          await fixture.whenStable();
+
+          const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+          const firstRow = queryRequired(fixture, '[data-testid="nat-table-row"]');
+
+          expect(table.dir).toBe(direction);
+          expect(table.getAttribute('aria-label')).toBe('Stock');
+          expect(text('id')).toStrictEqual(['c', 'b', 'a']);
+          expect(text('category')).toStrictEqual(['c_category/0/A', 'b_category/1/A', 'a_category/2/B']);
+          expect(firstRow.dataset['selected']).toBe('true');
+          expect(firstRow.firstElementChild).toBe(cells('category')[0]);
+          expect(firstRow.lastElementChild).toBe(cells('id')[0]);
+          expect(cells('category')[0].style.insetInlineStart).toBe('0px');
+          expect(cells('id')[0].style.insetInlineEnd).toBe('0px');
+          expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(2);
+
+          host.state.update((state) => ({
+            ...state,
+            columnFilters: [{ id: 'category', value: 'A' }],
+            columnPinning: { start: [], end: [] },
+            columnVisibility: { category: false }
+          }));
+          await fixture.whenStable();
+
+          expect(text('id')).toStrictEqual(['c', 'b']);
+          expect(text('amount')).toStrictEqual(['3', '1']);
+          expect(firstRow.firstElementChild).toBe(cells('amount')[0]);
+          expect(cells('category')).toHaveLength(0);
+          expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(1);
+        });
+      });
+    }
+  });
+});

@@ -15,7 +15,8 @@
     [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null">
+    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
         {{
@@ -120,59 +121,75 @@
               (click)="onRowClick($event, row)">
               @for (field of fields; track field.id) {
                 @let columnState = columnStates[field.id];
-                @let content = readCell(row, field.column, field.plain);
-                @let context = typeof content === 'object' ? content : null;
-                @let cellTone = context ? getCellTone(field.column, context) : null;
-                @if (columnState?.rowHeader) {
+                @let content = readCell(row, field.id, field.plain);
+                @if (typeof content === 'object') {
+                  @let cellTone = getCellTone(content.column, content);
+                  @if (columnState?.rowHeader) {
+                    <th
+                      [attr.data-column-id]="field.id"
+                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-testid]="field.testId"
+                      [attr.data-tone]="cellTone"
+                      [class]="columnState?.cellClassMap"
+                      [natTableBodyCellLayout]="columnState"
+                      scope="row">
+                      <span class="data-cell-content">
+                        @if (field.template; as cellTemplate) {
+                          <ng-container
+                            #cellInjector="natTableCellTemplateInjector"
+                            [ngTemplateOutlet]="cellTemplate"
+                            [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
+                            [ngTemplateOutletInjector]="cellInjector.injector"
+                            natTableCellTemplateInjector />
+                        } @else {
+                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
+                            {{ rendered }}
+                          </ng-container>
+                        }
+                      </span>
+                    </th>
+                  } @else {
+                    <td
+                      [attr.data-column-id]="field.id"
+                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-testid]="field.testId"
+                      [attr.data-tone]="cellTone"
+                      [class]="columnState?.cellClassMap"
+                      [natTableBodyCellLayout]="columnState">
+                      <span class="data-cell-content">
+                        @if (field.template; as cellTemplate) {
+                          <ng-container
+                            #cellInjector="natTableCellTemplateInjector"
+                            [ngTemplateOutlet]="cellTemplate"
+                            [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
+                            [ngTemplateOutletInjector]="cellInjector.injector"
+                            natTableCellTemplateInjector />
+                        } @else {
+                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
+                            {{ rendered }}
+                          </ng-container>
+                        }
+                      </span>
+                    </td>
+                  }
+                } @else if (columnState?.rowHeader) {
                   <th
                     [attr.data-column-id]="field.id"
-                    [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
-                    [attr.data-testid]="`nat-table-cell-${field.id}`"
-                    [attr.data-tone]="cellTone"
-                    [class]="columnState?.cellClassMap"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [class]="columnState.cellClassMap"
                     [natTableBodyCellLayout]="columnState"
                     scope="row">
-                    <span class="data-cell-content">
-                      @if (!context) {
-                        {{ content }}
-                      } @else if (field.template; as cellTemplate) {
-                        <ng-container
-                          #cellInjector="natTableCellTemplateInjector"
-                          [ngTemplateOutlet]="cellTemplate"
-                          [ngTemplateOutletContext]="getCellTemplateContext(context.cell, rowIndex)"
-                          [ngTemplateOutletInjector]="cellInjector.injector"
-                          natTableCellTemplateInjector />
-                      } @else {
-                        <ng-container *flexRender="field.column.columnDef.cell; props: context; let rendered">
-                          {{ rendered }}
-                        </ng-container>
-                      }
-                    </span>
+                    <span class="data-cell-content">{{ content }}</span>
                   </th>
                 } @else {
                   <td
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
-                    [attr.data-testid]="`nat-table-cell-${field.id}`"
-                    [attr.data-tone]="cellTone"
+                    [attr.data-testid]="field.testId"
                     [class]="columnState?.cellClassMap"
                     [natTableBodyCellLayout]="columnState">
-                    <span class="data-cell-content">
-                      @if (!context) {
-                        {{ content }}
-                      } @else if (field.template; as cellTemplate) {
-                        <ng-container
-                          #cellInjector="natTableCellTemplateInjector"
-                          [ngTemplateOutlet]="cellTemplate"
-                          [ngTemplateOutletContext]="getCellTemplateContext(context.cell, rowIndex)"
-                          [ngTemplateOutletInjector]="cellInjector.injector"
-                          natTableCellTemplateInjector />
-                      } @else {
-                        <ng-container *flexRender="field.column.columnDef.cell; props: context; let rendered">
-                          {{ rendered }}
-                        </ng-container>
-                      }
-                    </span>
+                    <span class="data-cell-content">{{ content }}</span>
                   </td>
                 }
               }
