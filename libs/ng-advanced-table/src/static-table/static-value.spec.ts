@@ -5,10 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import type { ColumnDef, Row } from '../common/table-features.type';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatStaticBody } from './static-body.component';
 import { NatTable } from './static-table';
 import { NatStaticValue } from './static-value.directive';
 
-type Product = { id: string; amount: number; [field: string]: string | number };
+type Product = { id: string; amount: number; [field: string]: unknown };
 
 const counts = { created: 0, destroyed: 0, writes: 0, checks: 0, calculations: 0 };
 const format = (amount: number): string => (amount / 100).toFixed(2);
@@ -75,6 +76,44 @@ describe('FEATURE: value-only components in a static table', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  describe('GIVEN: a table with direct accessors', () => {
+    describe('WHEN: a plain column changes without any value components', () => {
+      it('THEN: it bypasses the component row bindings', async () => {
+        const bindings = vi.spyOn(NatStaticBody.prototype, 'bind');
+
+        host.columns.set([{ accessorKey: 'amount', header: 'Amount' }]);
+        host.rows.set([{ id: 'a', amount: 10 }]);
+        await fixture.whenStable();
+        host.rows.set([{ id: 'a', amount: 12 }]);
+        await fixture.whenStable();
+
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-amount"]')[0].textContent.trim()).toBe('12');
+        expect(bindings).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: a non-primitive field needs formatting beside a component', () => {
+      it('THEN: it keeps the formatter live without rewriting the unchanged input', async () => {
+        let label = 'first';
+
+        host.columns.set([
+          { accessorKey: 'amount', header: 'Amount', meta: { staticValueComponent: Amount } },
+          { accessorKey: 'detail', header: 'Detail' }
+        ]);
+        host.rows.set([{ id: 'a', amount: 10, detail: { toString: (): string => label } }]);
+        await fixture.whenStable();
+        const detail = (): string => queryAll(fixture, '[data-testid="nat-table-cell-detail"]')[0].textContent.trim();
+
+        expect(detail()).toBe('first');
+        label = 'second';
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(detail()).toBe('second');
+        expect(counts).toStrictEqual({ created: 1, destroyed: 0, writes: 1, checks: 1, calculations: 1 });
+      });
+    });
+  });
 
   describe.each([
     { rows: 200, columns: 10, components: 2 },
