@@ -246,18 +246,17 @@
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">
+                <!-- NatStaticRow chooses this template only after validating all fixed text values. -->
                 <ng-template #body="natStaticRow" natStaticRow>
-                  @if (fixed && body.values; as values) {
-                    @for (field of fixed.headers; track field.id) {
-                      <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
-                        <span class="data-cell-content">{{ values[field.index] }}</span>
-                      </th>
-                    }
-                    @for (field of fixed.data; track field.id) {
-                      <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
-                        <span class="data-cell-content">{{ values[field.index] }}</span>
-                      </td>
-                    }
+                  @for (field of fixed?.headers; track field.id) {
+                    <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
+                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                    </th>
+                  }
+                  @for (field of fixed?.data; track field.id) {
+                    <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
+                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                    </td>
                   }
                 </ng-template>
               </tr>

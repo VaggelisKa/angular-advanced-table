@@ -2,4 +2,4 @@
 ng-advanced-table: patch
 ---
 
-Reduce repainting when editing fixed-layout `NatTable` rows that contain only plain text.
+Reduce repainting and remove a redundant Angular view from each fixed-layout `NatTable` row that contains only plain text.
