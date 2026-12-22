@@ -1,0 +1,44 @@
+/*
+ * Cell clipping exists for ellipsis/clamping, but it also clips the focus
+ * outline of interactive controls projected into a cell. While a cell contains
+ * a focus-visible descendant, lift the clipping so the control's ring paints
+ * fully; the ellipsis or line clamp returns the moment focus leaves. This
+ * also applies to clamped cells: `-webkit-line-clamp` stops truncating while
+ * overflow is visible, so overflowing text spills for the focused moment —
+ * an accepted trade because a hidden focus indicator is a WCAG 2.4.7 failure
+ * while the spill is transient. `:has()` and `:focus-visible` are Safari
+ * 15.4+, inside the support floor.
+ */
+.header-cell.is-width-constrained:has(:focus-visible),
+.data-cell.is-width-constrained:has(:focus-visible),
+.header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary,
+.data-cell:has(:focus-visible) .data-cell-content {
+  overflow: visible;
+}
+
+/* The final rendered row's bottom edge. Off by default so the region border
+   (or the consumer's own container edge) closes the table; opt in with the
+   last-row tokens when a divider is wanted below the final row. */
+tbody .data-row:last-child .data-cell {
+  /* Longhands, not the `border-bottom` shorthand: only the width and color
+     change here, so the divider's style stays with the base cell rule. */
+  border-bottom-color: var(
+    --nat-table-last-row-border-color,
+    var(
+      --sys-nat-table-last-row-border-color,
+      var(--nat-table-cell-border-color, var(--sys-nat-table-cell-border-color, rgb(128 128 128 / 24%)))
+    )
+  );
+  border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0));
+}
+
+/* The last row of each group: the data row directly before a sub-header row.
+   Falls back to the regular cell divider, so groups look unchanged until the
+   token is set (e.g. `0` to let the sub-header's own border close the group).
+   `:has()` is Safari 15.4+, inside the support floor. */
+tbody .data-row:has(+ .sub-header-row) .data-cell {
+  border-bottom-width: var(
+    --nat-table-group-last-row-border-width,
+    var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
+  );
+}
