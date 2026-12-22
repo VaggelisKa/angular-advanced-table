@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -6,66 +6,10 @@ import { By } from '@angular/platform-browser';
 import { FlexRenderDirective } from '@tanstack/angular-table';
 
 import type { ColumnDef } from '../common/table-features.type';
-import type { NatTableUserState } from '../common/table-state.type';
+import type { Item } from '../test-helpers/plain-table-host.helper';
+import { PlainTableHost, amountColumn, categoryColumn, idColumn } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
-import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTableBodyCellLayout } from '../ui/table-layout.directive';
-import { NatTable } from './static-table';
-
-type Item = { id: string; amount: unknown; category: string; details?: { label: string } };
-
-const idColumn: ColumnDef<Item> = { accessorKey: 'id', header: 'Code', meta: { label: 'Code', rowHeader: true } };
-const amountColumn: ColumnDef<Item> = { accessorKey: 'amount', header: 'Amount', sortFn: 'basic' };
-const categoryColumn: ColumnDef<Item> = {
-  accessorKey: 'category',
-  header: 'Category',
-  filterFn: (row, id, value) => row.getValue(id) === value
-};
-
-@Component({
-  selector: 'test-plain-table',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
-  template: `
-    <nat-table-surface [columnSizingMode]="sizing()" [direction]="direction()" [state]="state()">
-      <nat-table
-        [caption]="caption()"
-        [columns]="columns()"
-        [data]="items()"
-        [subHeaderColumn]="group()"
-        accessibleName="Stock"
-        enableRowSelection
-        subHeaderLayout="cells">
-        @switch (projected()) {
-          @case ('id') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="id">{{ cell.id }}/{{ i }}/{{ value }}</ng-template>
-          }
-          @case ('amount') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="amount"
-              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
-            >
-          }
-          @case ('category') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="category"
-              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
-            >
-          }
-        }
-      </nat-table>
-    </nat-table-surface>
-  `
-})
-class PlainTableHost {
-  public readonly renderer = viewChild.required<NatTable<Item>>(NatTable);
-  public readonly items = signal<Item[]>([{ id: 'one', amount: 0, category: 'A' }]);
-  public readonly columns = signal<ColumnDef<Item>[]>([idColumn, amountColumn, categoryColumn]);
-  public readonly state = signal<Partial<NatTableUserState>>({});
-  public readonly group = signal<string | undefined>(undefined);
-  public readonly projected = signal<string | undefined>(undefined);
-  public readonly caption = signal<string | undefined>(undefined);
-  public readonly sizing = signal<'fill' | 'fixed'>('fill');
-  public readonly direction = signal<'ltr' | 'rtl'>('ltr');
-}
 
 describe('FEATURE: Plain NatTable fields', () => {
   let fixture: ComponentFixture<PlainTableHost>;
@@ -278,6 +222,29 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(cells('amount')[0].dataset['tone']).toBe('warning');
         expect(text('amount')).toStrictEqual(['Missing']);
         expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(4);
+      });
+    });
+
+    describe('WHEN: fixed columns have independent size or line constraints', () => {
+      it('THEN: it applies each constraint and keeps aliased or custom content on the original renderer', async () => {
+        host.sizing.set('fixed');
+        host.columns.set([
+          { ...idColumn, size: 96, minSize: 64 },
+          { ...amountColumn, size: 80, maxSize: 140 },
+          { ...categoryColumn, meta: { cellMaxLines: 1, cellHeight: 40 } },
+          { accessorKey: 'category', id: 'alias', size: 100 },
+          { accessorKey: 'amount', id: 'formatted', cell: 'formatted', size: 90 }
+        ]);
+        await fixture.whenStable();
+
+        expect(cells('id')[0].style.minWidth).toBe('64px');
+        expect(cells('amount')[0].style.maxWidth).toBe('140px');
+        expect(cells('category')[0].style.getPropertyValue('--nat-table-cell-max-lines')).toBe('1');
+        expect(cells('category')[0].style.height).toBe('40px');
+        expect(text('alias')).toStrictEqual(['A']);
+        expect(text('formatted')).toStrictEqual(['formatted']);
+        expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(5);
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(7);
       });
     });
 
