@@ -4,8 +4,3 @@
 .data-cell.is-cell-clamped {
   --nat-table-cell-max-lines: 2;
 }
-
-.table-region:focus-visible {
-  outline: 2px solid var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
-  outline-offset: -2px;
-}
