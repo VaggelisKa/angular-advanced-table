@@ -15,6 +15,13 @@ test.describe('FEATURE: Static table accessibility', () => {
 
         const row = page.getByTestId('nat-table-row').filter({ hasText: /ord-10009/i });
 
+        await test.step('THEN: the orders are sorted and the row header is pinned before focus enters the table', async () => {
+          const first = page.locator('[data-testid="nat-table-row"]:first-child');
+
+          await expect(first.getByTestId('nat-table-cell-customer')).toHaveText('Beacon Tech');
+          await expect(row.getByTestId('nat-table-cell-id')).toHaveCSS('inset-inline-start', '0px');
+        });
+
         await test.step('THEN: keyboard focus highlights the row containing the status badge', async () => {
           await row.getByTestId('view-order').press('Enter');
           await expect(row.getByTestId('view-order')).toBeFocused();
