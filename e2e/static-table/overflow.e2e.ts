@@ -71,26 +71,36 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
         }
 
         test('THEN: it reaches both edges and exits in either direction', async ({ page }) => {
-          await expect(page.getByTestId('nat-table-row')).toHaveCount(count);
+          const region = await test.step('THEN: Tab focuses the named scroll region around the native table', async () => {
+            await expect(page.getByTestId('nat-table-row')).toHaveCount(count);
 
-          const region = await tabIntoTable(page);
+            const wrapper = await tabIntoTable(page);
 
-          await expect(region).toHaveAccessibleName('Orders');
-          await expect(page.getByTestId('nat-table-static')).toHaveRole('table');
-          await expect(region.evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollWidth > el.clientWidth)).resolves.toBe(
-            true
-          );
-          await reachEdge(page, region, 'PageDown');
-          await reachEdge(page, region, 'ArrowRight');
-          await expect(region.locator('[data-testid="nat-table-row"]:last-child')).toBeInViewport();
-          await expect(page.getByTestId('nat-table-header-field7')).toBeInViewport();
-          await expect(region).toBeFocused();
-          await page.keyboard.press('Tab');
-          await expect(page.getByTestId('after')).toBeFocused();
-          await page.keyboard.press('Shift+Tab');
-          await expect(region).toBeFocused();
-          await page.keyboard.press('Shift+Tab');
-          await expect(page.getByTestId('before')).toBeFocused();
+            await expect(wrapper).toHaveAccessibleName('Orders');
+            await expect(page.getByTestId('nat-table-static')).toHaveRole('table');
+            await expect(wrapper.evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollWidth > el.clientWidth)).resolves.toBe(
+              true
+            );
+
+            return wrapper;
+          });
+
+          await test.step('THEN: Page Down and Arrow Right reveal the last row and column', async () => {
+            await reachEdge(page, region, 'PageDown');
+            await reachEdge(page, region, 'ArrowRight');
+            await expect(region.getByTestId('nat-table-row').last()).toBeInViewport();
+            await expect(page.getByTestId('nat-table-header-field7')).toBeInViewport();
+            await expect(region).toBeFocused();
+          });
+
+          await test.step('THEN: Tab exits forward and Shift+Tab returns and exits backward', async () => {
+            await page.keyboard.press('Tab');
+            await expect(page.getByTestId('after')).toBeFocused();
+            await page.keyboard.press('Shift+Tab');
+            await expect(region).toBeFocused();
+            await page.keyboard.press('Shift+Tab');
+            await expect(page.getByTestId('before')).toBeFocused();
+          });
         });
       });
     });
@@ -99,19 +109,27 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
   test.describe('GIVEN: a table with changing dimensions', () => {
     test.describe('WHEN: rows and container width change independently', () => {
       test('THEN: it enters the tab order only while at least one axis overflows', async ({ page }) => {
-        await page.getByTestId('small').click();
-        await expect(page.getByTestId('nat-table-row')).toHaveCount(1);
-        await page.setViewportSize(wide);
-        await expectTableSkipped(page);
-        await page.setViewportSize(narrow);
-        await tabIntoTable(page);
-        await page.setViewportSize(wide);
-        await expectTableSkipped(page);
-        await page.getByTestId('large').click();
-        await expect(page.getByTestId('nat-table-row')).toHaveCount(100);
-        await tabIntoTable(page);
-        await page.getByTestId('small').click();
-        await expectTableSkipped(page);
+        await test.step('THEN: the wide layout skips a short table', async () => {
+          await page.getByTestId('small').click();
+          await expect(page.getByTestId('nat-table-row')).toHaveCount(1);
+          await page.setViewportSize(wide);
+          await expectTableSkipped(page);
+        });
+
+        await test.step('THEN: narrowing the container adds a tab stop until it widens again', async () => {
+          await page.setViewportSize(narrow);
+          await tabIntoTable(page);
+          await page.setViewportSize(wide);
+          await expectTableSkipped(page);
+        });
+
+        await test.step('THEN: adding rows restores keyboard access until the rows fit again', async () => {
+          await page.getByTestId('large').click();
+          await expect(page.getByTestId('nat-table-row')).toHaveCount(100);
+          await tabIntoTable(page);
+          await page.getByTestId('small').click();
+          await expectTableSkipped(page);
+        });
       });
     });
 
@@ -123,26 +141,34 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
         const note = page.getByTestId('note');
         const buttonTab = tabToButton(browserName);
 
-        await expect(region).toHaveAccessibleName('Παραγγελίες');
-        await expect(region).not.toHaveAttribute('aria-label');
-        await page.keyboard.press(buttonTab);
-        await expect(page.getByTestId('action')).toBeFocused();
-        await page.keyboard.press('Enter');
-        await expect(page.getByTestId('edited')).toHaveText('true');
-        await page.keyboard.press('Tab');
-        await expect(note).toBeFocused();
-        await page.keyboard.type('ac');
-        await page.keyboard.press('ArrowLeft');
-        await page.keyboard.type('b');
-        await expect(note).toHaveValue('abc');
-        await page.keyboard.press('Tab');
-        await expect(page.getByTestId('after')).toBeFocused();
-        await page.keyboard.press('Shift+Tab');
-        await expect(note).toBeFocused();
-        await page.keyboard.press(`Shift+${buttonTab}`);
-        await expect(page.getByTestId('action')).toBeFocused();
-        await page.keyboard.press('Shift+Tab');
-        await expect(region).toBeFocused();
+        await test.step('THEN: the caption replaces the label and Enter activates the button', async () => {
+          await expect(region).toHaveAccessibleName('Παραγγελίες');
+          await expect(region).not.toHaveAttribute('aria-label');
+          await page.keyboard.press(buttonTab);
+          await expect(page.getByTestId('action')).toBeFocused();
+          await page.keyboard.press('Enter');
+          await expect(page.getByTestId('edited')).toHaveText('true');
+        });
+
+        await test.step('THEN: Arrow Left moves the text cursor within the input', async () => {
+          await page.keyboard.press('Tab');
+          await expect(note).toBeFocused();
+          await page.keyboard.type('ac');
+          await page.keyboard.press('ArrowLeft');
+          await page.keyboard.type('b');
+          await expect(note).toHaveValue('abc');
+        });
+
+        await test.step('THEN: Tab leaves the table and reverse navigation visits the controls in order', async () => {
+          await page.keyboard.press('Tab');
+          await expect(page.getByTestId('after')).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(note).toBeFocused();
+          await page.keyboard.press(`Shift+${buttonTab}`);
+          await expect(page.getByTestId('action')).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(region).toBeFocused();
+        });
       });
     });
   });
