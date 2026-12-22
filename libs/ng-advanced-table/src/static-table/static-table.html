@@ -79,7 +79,7 @@
           @let fixed = plan?.fixed;
           @let rows = bodyRows();
           @let useComponents = hasValueComponents();
-          <ng-template #factory="natStaticTemplate" natStaticTemplate>
+          <ng-template #factory="natStaticTemplate" [natStaticTemplate]="useComponents">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
               @for (field of fields; track field.id) {
                 @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, useComponents && !!plan);
@@ -214,7 +214,9 @@
               }
             </tr>
           </ng-template>
-          @if (useComponents) {
+          <!-- Keep late-added components live in a body that started with text rows. -->
+          @let bindings = factory.componentRows === useComponents ? plan : null;
+          @if (factory.componentRows) {
             @for (row of rows; track row.id) {
               @if (groups.get(row.id); as subHeader) {
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
@@ -226,8 +228,8 @@
                 [class.before-group]="groups.size > 0 && !$last && groups.has(rows[$index + 1].id)"
                 [class.is-last]="$last"
                 [natStaticBody]="factory.cells"
-                [plan]="plan"
-                [record]="rich.bind(row, $index, plan)"
+                [plan]="bindings"
+                [record]="rich.bind(row, $index, bindings)"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)"></tr>
@@ -242,7 +244,7 @@
                 [attr.data-selected]="rowSelectedAttribute(row)"
                 [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
-                [class.is-plain-row]="body.bind(row, plan, rowIndex, factory.cells)"
+                [class.is-plain-row]="body.bind(row, bindings, rowIndex, factory.cells)"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">

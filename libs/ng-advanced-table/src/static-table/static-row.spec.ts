@@ -211,6 +211,7 @@ describe('FEATURE: immutable static rows', () => {
         const first = byTestId(fixture, 'nat-table-row')[0];
 
         for (const value of [false, null, '', undefined, 0n, Symbol('stock'), Number.NaN, 123]) {
+          const plain = ['boolean', 'string', 'number', 'bigint'].includes(typeof value);
           const getter = vi.fn(() => value);
           const replacement = Object.defineProperty({ ...host.rows()[0] }, 'field9', { get: getter, enumerable: true });
 
@@ -219,8 +220,6 @@ describe('FEATURE: immutable static rows', () => {
 
           expect(byTestId(fixture, 'nat-table-row')[0]).toBe(first);
           expect(byTestId(fixture, 'nat-table-cell-field9')[0].textContent.trim()).toBe(String(value ?? ''));
-          const plain = value != null && typeof value !== 'symbol';
-
           expect(getComputedStyle(first).isolation === 'isolate').toBe(plain);
           expect(getter).toHaveBeenCalledTimes(1);
         }

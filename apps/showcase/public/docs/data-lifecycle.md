@@ -135,6 +135,8 @@ The component needs an unaliased `value` signal input. The table passes the raw 
 
 `NatTable` updates the input when its value changes. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
 
+For the fastest edits, configure value components before showing the rows. If you add the first or remove the last value component later, the table keeps neighboring controls and checks every row until you restore the original configuration or clear and repopulate the table.
+
 This option only affects the static table. Use `cell` with `flexRenderComponent` for additional inputs, output handlers or a custom injector. An explicit `cell` renderer takes precedence over the value component, and a projected `natTableCell` template overrides both.
 
 ## Background refresh
