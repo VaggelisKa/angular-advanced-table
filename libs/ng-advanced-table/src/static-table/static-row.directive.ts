@@ -8,7 +8,11 @@ import type { Row } from '../common/table-features.type';
 import type { PlainValue } from './static-cell.type';
 import { isPlainValue } from './static-cell.util';
 
-type PlainFields = readonly { readonly id: string }[];
+type RowPlan = {
+  readonly fields: readonly { readonly id: string }[];
+  readonly fixed: object | null;
+  readonly immutable: boolean;
+};
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -34,9 +38,7 @@ export class NatStaticCells<TData extends RowData> {
   public static ngTemplateContextGuard<TData extends RowData>(
     _directive: NatStaticCells<TData>,
     _context: unknown
-  ): _context is {
-    $implicit: { row: Row<TData>; rowIndex: number; values?: readonly PlainValue[] | null; liveContext<T>(context: T): T };
-  } {
+  ): _context is { $implicit: { row: Row<TData>; rowIndex: number; values?: PlainValue[] | null; liveContext<T>(context: T): T } } {
     void _directive;
     void _context;
 
@@ -86,12 +88,11 @@ export class NatStaticBody {
 /** Plain rows keep the lightweight embedded view. Context renderers always stay attached. */
 @Directive({ selector: 'ng-container[natStaticRow]', exportAs: 'natStaticRow' })
 export class NatStaticRow implements OnInit {
-  public values: PlainValue[] | null = null;
-  private previousFields: PlainFields | null = null;
   public readonly natStaticRow = input.required<TemplateRef<unknown>>();
   private readonly container = inject(ViewContainerRef);
   private view!: EmbeddedViewRef<unknown>;
-  private previousPlan: object | null = null;
+  public values: PlainValue[] | null = null;
+  private previousPlan: RowPlan | null = null;
   private detached = false;
   public row!: Row;
   public rowIndex = 0;
@@ -100,9 +101,9 @@ export class NatStaticRow implements OnInit {
     this.view = this.container.createEmbeddedView(this.natStaticRow(), { $implicit: this });
   }
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null, fields: PlainFields | null): boolean {
-    const unchanged = plan !== null && plan === this.previousPlan && Object.is(row.original, this.row.original);
-    const skip = unchanged || this.checkValues(row, fields);
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): boolean {
+    const unchanged = plan?.immutable === true && plan === this.previousPlan && Object.is(row.original, this.row.original);
+    const skip = unchanged || this.compareValues(row, plan);
 
     this.row = row as Row;
     this.rowIndex = index;
@@ -118,26 +119,28 @@ export class NatStaticRow implements OnInit {
     return this.values !== null;
   }
 
-  /** Check every accessor even for in-place edits. Only unchanged primitive
-   * output with the same column layout can reuse the existing cell bindings. */
-  private checkValues<TData extends RowData>(row: Row<TData>, fields: PlainFields | null): boolean {
-    const previous = fields === this.previousFields ? this.values : null;
+  // Replace the record even when all of its visible values compare equal.
+  // Never reuse non-primitive output or a previous column layout.
+  private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
+    const previous = plan === this.previousPlan ? this.values : null;
 
-    this.previousFields = fields;
     this.values = null;
 
-    if (!fields) return false;
+    if (!plan?.fixed) return false;
 
-    let same = previous !== null;
+    const fields = plan.fields;
     const values = previous ?? new Array<PlainValue>(fields.length);
+    let same = previous !== null;
 
     for (let i = 0; i < fields.length; i++) {
       const value = row.getValue(fields[i].id);
 
       if (!isPlainValue(value)) return false;
 
-      if (!Object.is(values[i], value)) same = false;
-      values[i] = value;
+      if (!Object.is(value, values[i])) {
+        same = false;
+        values[i] = value;
+      }
     }
 
     this.values = values;
@@ -145,6 +148,7 @@ export class NatStaticRow implements OnInit {
     return same;
   }
 
+  /** Even a plain accessor can yield a value that needs a live renderer. */
   public liveContext<T>(context: T): T {
     this.previousPlan = null;
 

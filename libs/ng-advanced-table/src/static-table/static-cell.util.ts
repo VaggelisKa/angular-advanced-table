@@ -41,7 +41,9 @@ export const readStaticCell = <TData extends RowData>(
   if (plain) {
     const value = readField(row, id, immutable);
 
-    if (isPlainValue(value)) return value;
+    if (isPlainValue(value)) {
+      return value;
+    }
   }
 
   return row.getAllCellsByColumnId()[id].getContext();

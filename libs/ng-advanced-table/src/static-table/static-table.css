@@ -1,24 +1,7 @@
-/* The default clamp used to be an inline value on every clamped cell.
-   Keep the same inheritance boundary for cells sized by the colgroup.
-   Explicit column clamps still come from the layout directive. */
-.data-cell.is-cell-clamped {
+/* The directive normally supplies the default clamp on each cell.
+   Keep the same limit when the colgroup handles a plain field's width. */
+.data-cell.is-plain {
   --nat-table-cell-max-lines: 2;
-}
-
-/* A stacking context lets the browser reuse the paint of unchanged rows.
-   Only isolate fixed text rows. Pinned cells and controls must still be
-   able to paint above their neighbors. */
-.is-plain-row {
-  isolation: isolate;
-}
-
-/* Keep the grid divider's specificity without making row moves invalidate
-   sibling selectors, even for tables with no groups. */
-tbody .data-row.before-group .data-cell {
-  border-bottom-width: var(
-    --nat-table-group-last-row-border-width,
-    var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
-  );
 }
 
 /* A fixed plain field contains text only. Let the wrapper clip that text
@@ -32,4 +15,52 @@ tbody .data-row.before-group .data-cell {
   .is-plain .data-cell-content {
     overflow: clip;
   }
+}
+
+/* A stacking context lets the browser reuse the paint of unchanged rows.
+   Only isolate fixed text rows so pinned cells and controls can still
+   paint above their neighbors. */
+.is-plain-row {
+  isolation: isolate;
+}
+
+/* Only renderer outlets and sub-headers can contain focusable body content.
+   Plain fields never need a descendant focus check when rows move. */
+.header-cell.is-width-constrained:has(:focus-visible),
+.rendered-cell.is-width-constrained:has(:focus-visible),
+.sub-header-cell.is-width-constrained:has(:focus-visible),
+.header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary,
+.rendered-cell:has(:focus-visible) .data-cell-content {
+  overflow: visible;
+}
+
+/* The final rendered row's bottom edge. Off by default so the region border
+   (or the consumer's own container edge) closes the table; opt in with the
+   last-row tokens when a divider is wanted below the final row. */
+tbody .data-row.is-last .data-cell {
+  /* Longhands, not the `border-bottom` shorthand: only the width and color
+     change here, so the divider's style stays with the base cell rule. */
+  border-bottom-color: var(
+    --nat-table-last-row-border-color,
+    var(
+      --sys-nat-table-last-row-border-color,
+      var(--nat-table-cell-border-color, var(--sys-nat-table-cell-border-color, rgb(128 128 128 / 24%)))
+    )
+  );
+  border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0));
+}
+
+/* Keep the grid divider's specificity without making row moves invalidate
+   sibling selectors, even for tables with no groups. */
+tbody .data-row.before-group .data-cell {
+  border-bottom-width: var(
+    --nat-table-group-last-row-border-width,
+    var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
+  );
+}
+
+/* WebKit can shift the viewport by a row on every reversal, even with no
+   focused control. Keep the moving body out of scroll anchor selection. */
+tbody {
+  overflow-anchor: none;
 }

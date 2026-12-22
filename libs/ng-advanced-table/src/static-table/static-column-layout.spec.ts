@@ -51,6 +51,7 @@ describe('FEATURE: Static table column layout', () => {
 
   const region = (): DebugElement => fixture.debugElement.query(By.css('[data-testid="nat-table-static-region"]'));
   const byId = (id: string): HTMLElement => region().query(By.css(`[data-testid="${id}"]`)).nativeElement as HTMLElement;
+  const columns = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-col"]');
   const cell = (id: string): HTMLElement => byId(`nat-table-cell-${id}`);
   const states = (): Record<string, TableColumnRenderState> => region().injector.get(NatTableState).columnRenderStates();
 
@@ -73,9 +74,8 @@ describe('FEATURE: Static table column layout', () => {
         await fixture.whenStable();
 
         const cells = queryAll(fixture, '[data-testid^="nat-table-cell-"]');
-        const columns = queryAll(fixture, '[data-testid^="nat-table-col-"]');
 
-        expect(columns.map((col) => col.style.width)).toStrictEqual(Array.from({ length: width }, (_, i) => `${100 + i}px`));
+        expect(columns().map((col) => col.style.width)).toStrictEqual(Array.from({ length: width }, (_, i) => `${100 + i}px`));
         expect(cells).toHaveLength(6000);
         expect(cells.every((item) => getDebugNode(item)?.providerTokens.includes(NatTableBodyCellLayout) === false)).toBe(true);
         expect(cells.every((element) => !element.hasAttribute('style'))).toBe(true);
@@ -86,6 +86,36 @@ describe('FEATURE: Static table column layout', () => {
   });
 
   describe('GIVEN: a grouped header and mixed column constraints', () => {
+    describe('WHEN: a visible column changes its bounds and later returns to a fixed width', () => {
+      it('THEN: it refreshes the group span and drops obsolete bounds and overrides', async () => {
+        const group = (column: ColumnDef<Row>): ColumnDef<Row>[] => [
+          { id: 'group', header: 'Group', columns: [...fields(2), column] }
+        ];
+
+        host.columns.set(group({ accessorKey: 'c2', size: 130, minSize: 85, maxSize: 160 }));
+        await fixture.whenStable();
+        const initial = states()['c2'];
+
+        host.columns.set(group({ accessorKey: 'c2', size: 130, minSize: 92, maxSize: 145, meta: { cellMaxLines: 4 } }));
+        host.state.set({ columnVisibility: { c1: false } });
+        await fixture.whenStable();
+
+        expect(states()['c2']).not.toBe(initial);
+        expect(byId('nat-table-header-group').getAttribute('colspan')).toBe('2');
+        expect(cell('c2').style.minWidth).toBe('92px');
+        expect(cell('c2').style.maxWidth).toBe('145px');
+        expect(cell('c2').style.getPropertyValue('--nat-table-cell-max-lines')).toBe('4');
+
+        host.columns.set(group({ accessorKey: 'c2', size: 130 }));
+        host.state.set({ columnVisibility: {} });
+        await fixture.whenStable();
+
+        expect(byId('nat-table-header-group').getAttribute('colspan')).toBe('3');
+        expect(columns()[2].style.width).toBe('130px');
+        expect(cell('c2').hasAttribute('style')).toBe(false);
+      });
+    });
+
     describe('WHEN: the table moves from fixed to intrinsic sizing', () => {
       it('THEN: it preserves grouped headers, independent bounds, height and clamp overrides', async () => {
         host.columns.set([
@@ -129,6 +159,48 @@ describe('FEATURE: Static table column layout', () => {
       await fixture.whenStable();
     });
 
+    describe.each(['ltr', 'rtl'] as const)('WHEN: resizing, hiding and moving columns repeatedly in %s', (direction) => {
+      it('THEN: it updates both sticky edges, retains a stable center and releases hidden layouts', async () => {
+        host.direction.set(direction);
+        const center = states()['c2'];
+        const body = cell('c2');
+
+        for (let cycle = 0; cycle < 4; cycle++) {
+          const previous = states()['c3'];
+          const start = 130 + cycle;
+          const end = 150 + cycle;
+
+          host.state.set({
+            columnPinning: { start: ['c1', 'c0'], end: ['c5', 'c4'] },
+            columnSizing: { c1: start, c4: end },
+            columnVisibility: { c3: false }
+          });
+          await fixture.whenStable();
+
+          expect(Object.keys(states())).toStrictEqual(['c1', 'c0', 'c2', 'c5', 'c4']);
+          expect(cell('c0').style.insetInlineStart).toBe(`${start}px`);
+          expect(cell('c5').style.insetInlineEnd).toBe(`${end}px`);
+          expect(byId('nat-table-header-c0').style.insetInlineStart).toBe(`${start}px`);
+          expect(byId('nat-table-header-c5').style.insetInlineEnd).toBe(`${end}px`);
+
+          host.state.set({
+            columnPinning: { start: ['c4', 'c0'], end: ['c5', 'c1'] },
+            columnSizing: { c1: start, c4: end },
+            columnVisibility: {},
+            columnOrder: ['c3', 'c2']
+          });
+          await fixture.whenStable();
+
+          expect(Object.keys(states())).toStrictEqual(['c4', 'c0', 'c3', 'c2', 'c5', 'c1']);
+          expect(states()['c3']).not.toBe(previous);
+          expect(states()['c2']).toBe(center);
+          expect(cell('c2')).toBe(body);
+          expect(cell('c0').style.insetInlineStart).toBe(`${end}px`);
+          expect(cell('c5').style.insetInlineEnd).toBe(`${start}px`);
+        }
+      });
+    });
+
     describe('WHEN: the outer start column resizes', () => {
       it('THEN: it invalidates only the resized column and the adjacent sticky offset', async () => {
         const before = states();
@@ -142,7 +214,7 @@ describe('FEATURE: Static table column layout', () => {
         expect(Object.keys(before).filter((id) => before[id] !== after[id])).toStrictEqual(['c1', 'c0']);
         expect(cell('c2')).toBe(center);
         expect(cell('c1').style.width).toBe('184px');
-        expect(byId('nat-table-col-c1').style.width).toBe('184px');
+        expect(columns()[0].style.width).toBe('184px');
         expect(cell('c0').style.insetInlineStart).toBe('184px');
         expect(byId('nat-table-header-c0').style.insetInlineStart).toBe('184px');
         expect(cell('c5').style.insetInlineEnd).toBe('104px');
@@ -153,6 +225,10 @@ describe('FEATURE: Static table column layout', () => {
       it('THEN: it writes the new width once to the column and never to its body cells', async () => {
         const before = states();
         const body = cell('c3');
+        const unchanged = region().injector.get(NatTableState).visibleColumns()[2];
+
+        expect(unchanged.id).toBe('c2');
+        const reads = vi.spyOn(unchanged, 'getSize');
         const mutations: MutationRecord[] = [];
 
         const writes = new MutationObserver((batch) => mutations.push(...batch));
@@ -162,12 +238,16 @@ describe('FEATURE: Static table column layout', () => {
         await fixture.whenStable();
         writes.disconnect();
 
+        // The shared width pass reads each untouched size once. Rebuilding
+        // the render state would read it again for the cell styles.
+        expect(reads).toHaveBeenCalledTimes(1);
+        reads.mockRestore();
         expect(Object.keys(before).filter((id) => before[id] !== states()[id])).toStrictEqual(['c3']);
         expect(cell('c3')).toBe(body);
-        expect(byId('nat-table-col-c3').style.width).toBe('177px');
+        expect(columns()[3].style.width).toBe('177px');
         const targets = mutations.map((entry) => (entry.target as HTMLElement).dataset['testid']);
 
-        expect(targets.filter((id) => id === 'nat-table-col-c3')).toHaveLength(1);
+        expect(targets.filter((id) => id === 'nat-table-col')).toHaveLength(1);
         expect(targets.filter((id) => id?.startsWith('nat-table-cell-'))).toHaveLength(0);
       });
     });
@@ -200,11 +280,7 @@ describe('FEATURE: Static table column layout', () => {
           'c1',
           'c5'
         ]);
-        expect(
-          region()
-            .queryAll(By.css('[data-testid^="nat-table-col-"]'))
-            .map((col) => (col.nativeElement as HTMLElement).style.width)
-        ).toStrictEqual(['100px', '103px', '102px', '101px', '105px']);
+        expect(columns().map((col) => col.style.width)).toStrictEqual(['100px', '103px', '102px', '101px', '105px']);
       });
     });
   });
