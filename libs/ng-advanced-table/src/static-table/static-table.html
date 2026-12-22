@@ -238,7 +238,7 @@
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
               }
               <tr
-                [attr.data-row-id]="body.bind(row, plan)"
+                [attr.data-row-id]="body.bind(row, plan, rowIndex, factory.cells)"
                 [attr.data-selected]="rowSelectedAttribute(row)"
                 [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
@@ -257,10 +257,6 @@
                         <span class="data-cell-content">{{ values[field.index] }}</span>
                       </td>
                     }
-                  } @else {
-                    <ng-container
-                      [ngTemplateOutlet]="factory.cells"
-                      [ngTemplateOutletContext]="{ $implicit: row, rowIndex: rowIndex, body: body }" />
                   }
                 </ng-template>
               </tr>
