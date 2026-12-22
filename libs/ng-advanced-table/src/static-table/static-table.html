@@ -148,8 +148,8 @@
                           [attr.data-testid]="field.testId"
                           [attr.data-tone]="cellTone"
                           [class]="field.state.cellClassMap"
+                          [class.rendered-cell]="true"
                           [natTableBodyCellLayout]="field.state"
-                          class="rendered-cell"
                           scope="row">
                           <span class="data-cell-content">
                             @if (field.template; as cellTemplate) {
@@ -173,8 +173,8 @@
                           [attr.data-testid]="field.testId"
                           [attr.data-tone]="cellTone"
                           [class]="field.state.cellClassMap"
-                          [natTableBodyCellLayout]="field.state"
-                          class="rendered-cell">
+                          [class.rendered-cell]="true"
+                          [natTableBodyCellLayout]="field.state">
                           <span class="data-cell-content">
                             @if (field.template; as cellTemplate) {
                               <ng-container
