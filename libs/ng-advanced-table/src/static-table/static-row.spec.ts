@@ -195,11 +195,14 @@ describe('FEATURE: immutable static rows', () => {
       });
     });
 
-    describe('WHEN: a plain field needs object formatting', () => {
+    describe.each(['object', 'callable'])('WHEN: a plain field needs %s formatting', (kind) => {
       it('THEN: it keeps that row live while its primitive neighbors stay unchanged', async () => {
         let label = 'first';
+        const format = { toString: (): string => label };
+        const callback = vi.fn();
+        const field0 = kind === 'callable' ? Object.assign(callback, format) : format;
 
-        host.rows.update((rows) => rows.with(0, { ...rows[0], field0: { toString: (): string => label } }));
+        host.rows.update((rows) => rows.with(0, { ...rows[0], field0 }));
         await fixture.whenStable();
 
         const text = (): string => byTestId(fixture, 'nat-table-cell-field0')[0].textContent.trim();
@@ -209,6 +212,27 @@ describe('FEATURE: immutable static rows', () => {
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         expect(text()).toBe('second');
+        expect(callback).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: a skipped row gains and loses a pinned column', () => {
+      it('THEN: it switches the row header between plain clipping and sticky layout without replacing the record', async () => {
+        const header = (): HTMLElement => byTestId(fixture, 'nat-table-cell-id')[0];
+
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(true);
+
+        host.state.set({ columnPinning: { start: ['id'], end: [] } });
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(false);
+        expect(header().style.insetInlineStart).toBe('0px');
+
+        host.state.set({ columnPinning: { start: [], end: [] } });
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(true);
+        expect(header().style.insetInlineStart).toBe('');
       });
     });
 
