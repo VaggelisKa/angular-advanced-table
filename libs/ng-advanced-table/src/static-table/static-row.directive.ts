@@ -3,14 +3,14 @@ import { Directive, TemplateRef, ViewContainerRef, inject } from '@angular/core'
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import { readStaticCell } from './static-cell.util';
+import type { PlainValue } from './static-cell.type';
+import { isPlainValue } from './static-cell.util';
 
 type RowPlan = {
   readonly fields: readonly { readonly id: string }[];
   readonly fixed: object | null;
+  readonly immutable: boolean;
 };
-
-type PlainValue = string | number | boolean | bigint;
 
 /**
  * One embedded view per keyed row. Keep its cells in the table's style scope
@@ -30,9 +30,10 @@ export class NatStaticRow {
    * Passing the plan directly avoids two input signals per mounted row.
    */
   public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): Row<TData> {
-    if (!plan && !this.previousPlan && !this.detached) return row;
+    if (!plan && !this.previousPlan) return row;
 
-    const unchanged = plan !== null && plan === this.previousPlan && Object.is(row.original, this.previousRecord);
+    const immutable = plan?.immutable === true;
+    const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord);
     const skip = unchanged || this.compareValues(row, plan);
 
     if (skip !== this.detached) {
@@ -46,7 +47,7 @@ export class NatStaticRow {
     }
 
     this.previousPlan = plan;
-    this.previousRecord = plan ? row.original : undefined;
+    this.previousRecord = immutable ? row.original : undefined;
 
     return row;
   }
@@ -65,13 +66,14 @@ export class NatStaticRow {
     let same = previous !== null;
 
     for (let i = 0; i < fields.length; i++) {
-      const value = readStaticCell(row, fields[i].id, true);
+      const value = row.getValue(fields[i].id);
 
-      if (typeof value === 'object') return false;
+      if (!isPlainValue(value)) return false;
 
-      if (!Object.is(value, values[i])) same = false;
-
-      values[i] = value;
+      if (!Object.is(value, values[i])) {
+        same = false;
+        values[i] = value;
+      }
     }
 
     this.values = values;

@@ -1,6 +1,7 @@
 import type { RowData } from '@tanstack/angular-table';
 
 import type { CellContext, Column, Row } from '../common/table-features.type';
+import type { PlainValue } from './static-cell.type';
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
 export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Column<TData>): boolean =>
@@ -12,7 +13,10 @@ export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Co
   table.options.defaultColumn?.cell === undefined &&
   columnDef.cell === table.getDefaultColumnDef().cell;
 
-type StaticCellContent<TData extends RowData> = string | number | boolean | bigint | CellContext<TData>;
+type StaticCellContent<TData extends RowData> = PlainValue | CellContext<TData>;
+
+export const isPlainValue = (value: unknown): value is PlainValue =>
+  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint';
 
 /**
  * Share accessor reads with sorting and filtering, including getter-backed
@@ -23,7 +27,7 @@ export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: strin
   if (plain) {
     const value = row.getValue(id);
 
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    if (isPlainValue(value)) {
       return value;
     }
   }
