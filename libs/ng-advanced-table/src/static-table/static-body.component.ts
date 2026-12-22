@@ -13,12 +13,17 @@ import type { Row } from '../common/table-features.type';
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
 export class NatStaticTemplate implements OnInit {
+  public readonly natStaticTemplate = input.required<boolean>();
+  public componentRows = false;
   public cells!: TemplateRef<unknown>;
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
 
   public ngOnInit(): void {
+    // Keep this repeater for the body's lifetime. Replacing it when a
+    // neighboring column changes would discard focused controls and drafts.
+    this.componentRows = this.natStaticTemplate();
     this.container.createEmbeddedView(this.template).detach();
   }
 }

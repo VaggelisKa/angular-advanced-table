@@ -78,6 +78,35 @@ describe('FEATURE: value-only components in a static table', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('GIVEN: a table with direct accessors', () => {
+    describe('WHEN: a plain table gains its first value column and later remounts', () => {
+      it('THEN: it updates the mounted rows live and skips unchanged reads again after repopulating', async () => {
+        const plain = { accessorKey: 'amount', header: 'Amount' };
+        const records = [{ id: 'a', amount: 10 }];
+
+        host.columns.set([plain]);
+        host.rows.set(records);
+        await fixture.whenStable();
+        const [row] = queryAll(fixture, '[data-testid="nat-table-row"]');
+
+        host.columns.set([{ ...plain, meta: { staticValueComponent: Amount } }]);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')[0]).toBe(row);
+        expect(queryAll(fixture, '[data-testid="amount"]')[0].textContent).toBe('0.10');
+        host.rows.set([]);
+        await fixture.whenStable();
+        expect(counts.destroyed).toBe(1);
+        host.rows.set(records);
+        await fixture.whenStable();
+        const sample = host.renderer().table.getRowModel().rows[0];
+        const reads = vi.spyOn(Object.getPrototypeOf(sample) as Row<Product>, 'getValue');
+
+        host.rows.set([...records]);
+        await fixture.whenStable();
+        expect(reads).not.toHaveBeenCalled();
+        expect(counts).toStrictEqual({ created: 2, destroyed: 1, writes: 2, checks: 2, calculations: 2 });
+      });
+    });
+
     describe('WHEN: a plain column changes without any value components', () => {
       it('THEN: it bypasses the component row bindings', async () => {
         const bindings = vi.spyOn(NatStaticBody.prototype, 'bind');

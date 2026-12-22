@@ -1,4 +1,4 @@
-import { Component, inject, input, output, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { Component, input, provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -6,44 +6,15 @@ import type { FlexRenderComponent } from '@tanstack/angular-table';
 import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { Cell, ColumnDef } from '../common/table-features.type';
-import type { NatTableUserState } from '../common/table-state.type';
-import { NatTableService } from '../domain-logic/table.service';
+import type { Stock } from '../test-helpers/static-value-host.helper';
+import { Counter, Units, ValueContextHost, count, units } from '../test-helpers/static-value-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
-import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { staticValueComponent } from './static-cell.util';
-import { NatTable } from './static-table';
-
-type Stock = { id: string; count: number; units: number };
-
-@Component({
-  selector: 'test-counter',
-  template: `<button data-testid="counter" type="button" (click)="add()">{{ locale() }}/{{ value() + delta() }}</button>`
-})
-class Counter {
-  public readonly value = input.required<number>();
-  public readonly delta = signal(0);
-  public readonly locale = inject(NatTableService).locale;
-  public readonly changed = output<number>();
-
-  public add(): void {
-    this.delta.update((n) => n + 1);
-    this.changed.emit(this.value() + this.delta());
-  }
-}
-
-@Component({ selector: 'test-units', template: '<span data-testid="units">{{ value() }}</span>' })
-class Units {
-  public readonly value = input<number>();
-}
 
 @Component({ selector: 'test-alias[renamed]', template: '{{ value() }}' })
 class Aliased {
   public readonly value = input.required<number>({ alias: 'renamed' });
 }
-
-const count: ColumnDef<Stock> = { accessorKey: 'count', header: 'Count', sortFn: 'basic', meta: { staticValueComponent: Counter } };
-const units: ColumnDef<Stock> = { accessorKey: 'units', header: 'Units', meta: { staticValueComponent: Units, rowHeader: true } };
 
 const withOutput = (column: ColumnDef<Stock>, receive: (row: Stock, value: number) => void): ColumnDef<Stock> => ({
   ...column,
@@ -54,51 +25,83 @@ const withOutput = (column: ColumnDef<Stock>, receive: (row: Stock, value: numbe
     })
 });
 
-@Component({
-  selector: 'test-component-host',
-  imports: [NatTable, TestTableSurface, NatTableCellTemplate],
-  template: `
-    <nat-table-surface [locale]="locale()" [state]="state()" columnSizingMode="fixed">
-      <nat-table
-        [columns]="columns()"
-        [data]="rows()"
-        [immutableRows]="immutable()"
-        accessibleName="Stock"
-        (rowActivate)="activated = $event.rowData">
-        @if (editing()) {
-          <ng-template let-index="rowIndex" let-value natTableCell="units">
-            <input [attr.aria-label]="index" [value]="value" data-testid="editor" />
-          </ng-template>
-        }
-      </nat-table>
-    </nat-table-surface>
-  `
-})
-class Host {
-  public readonly table = viewChild.required<NatTable<Stock>>(NatTable);
-  public readonly rows = signal<Stock[]>([
-    { id: 'a', count: 10, units: 2 },
-    { id: 'b', count: 20, units: 3 }
-  ]);
-
-  public readonly columns = signal([count, units]);
-  public readonly locale = signal('en');
-  public readonly state = signal<Partial<NatTableUserState>>({});
-  public readonly editing = signal(false);
-  public readonly immutable = signal(true);
-  public activated?: Stock;
-}
-
 describe('FEATURE: static value components and live cell contexts', () => {
-  let fixture: ComponentFixture<Host>;
-  let host: Host;
+  let fixture: ComponentFixture<ValueContextHost>;
+  let host: ValueContextHost;
   const nodes = (id: string): HTMLElement[] => queryAll(fixture, `[data-testid="${id}"]`);
   const text = (id: string): string[] => nodes(id).map((node) => node.textContent.trim());
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-    fixture = TestBed.createComponent(Host);
+    fixture = TestBed.createComponent(ValueContextHost);
     host = fixture.componentInstance;
+  });
+
+  describe.each([true, false])('GIVEN: a focused sibling editor with immutableRows set to %s', (immutable) => {
+    describe.each([
+      { enabled: true, direction: 'removed and restored' },
+      { enabled: false, direction: 'added and removed' }
+    ])('WHEN: the only value component is $direction', ({ enabled }) => {
+      it('THEN: it preserves the row, draft, caret and focus and keeps the new component live', async () => {
+        const sibling: ColumnDef<Stock> = { accessorKey: 'units', header: 'Units' };
+        const configure = (active: boolean): void => host.columns.set([{ ...count, meta: active ? count.meta : undefined }, sibling]);
+
+        host.immutable.set(immutable);
+        host.editing.set(true);
+        configure(enabled);
+        await fixture.whenStable();
+        const [row] = nodes('nat-table-row');
+        const [editor] = nodes('editor') as HTMLInputElement[];
+
+        editor.focus();
+        editor.value = 'draft';
+        editor.setSelectionRange(1, 4);
+
+        for (const active of [!enabled, enabled]) {
+          configure(active);
+          await fixture.whenStable();
+          const [current] = nodes('editor') as HTMLInputElement[];
+
+          expect({
+            row: nodes('nat-table-row')[0] === row,
+            editor: current === editor,
+            focused: document.activeElement === editor,
+            draft: current.value,
+            range: [current.selectionStart, current.selectionEnd]
+          }).toStrictEqual({ row: true, editor: true, focused: true, draft: 'draft', range: [1, 4] });
+          expect(nodes('counter')).toHaveLength(active ? 2 : 0);
+        }
+
+        host.editing.set(false);
+        configure(true);
+        await fixture.whenStable();
+        const [button] = nodes('counter');
+
+        host.rows.update((records) => [...records]);
+        await fixture.whenStable();
+        button.click();
+        await fixture.whenStable();
+        expect(button.textContent).toBe('en/11');
+        host.rows.update((records) => records.with(0, { ...records[0], count: 40 }));
+        await fixture.whenStable();
+        expect(nodes('counter')[0]).toBe(button);
+        expect(button.textContent).toBe('en/41');
+
+        configure(false);
+        await fixture.whenStable();
+
+        host.rows.update((records) => {
+          const first = immutable ? { ...records[0] } : records[0];
+
+          first.count = 60;
+
+          return records.with(0, first);
+        });
+
+        await fixture.whenStable();
+        expect(text('nat-table-cell-count')).toStrictEqual(['60', '20']);
+      });
+    });
   });
 
   describe.each([true, false])('GIVEN: fixed text with immutableRows set to %s', (immutable) => {
