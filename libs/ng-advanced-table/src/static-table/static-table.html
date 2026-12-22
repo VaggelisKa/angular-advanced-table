@@ -172,22 +172,39 @@
                       </span>
                     </td>
                   }
-                } @else if (columnState.rowHeader) {
+                } @else if (field.colgroupOnly && !columnState.rowHeader) {
+                  <td
+                    [attr.class]="field.classes"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                    [attr.data-testid]="field.testId">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </td>
+                } @else if (field.colgroupOnly) {
                   <th
                     [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
+                    scope="row">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </th>
+                } @else if (columnState.rowHeader) {
+                  <th
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [class]="columnState.cellClassMap"
                     [natTableBodyCellLayout]="columnState"
                     scope="row">
                     <span class="data-cell-content">{{ content }}</span>
                   </th>
                 } @else {
                   <td
-                    [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
+                    [class]="columnState.cellClassMap"
                     [natTableBodyCellLayout]="columnState">
                     <span class="data-cell-content">{{ content }}</span>
                   </td>

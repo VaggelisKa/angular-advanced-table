@@ -279,7 +279,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const template = templates.get(id);
       const state = states[id];
       const plain = !template && isPlainField(column);
-      const clipText =
+      // Fixed columns already have a width on <col>. Keep per-cell layout
+      // for sticky insets, independent bounds, heights and custom clamps.
+      const colgroupOnly =
         fixed &&
         !state.pinnedLeft &&
         !state.pinnedRight &&
@@ -288,9 +290,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         state.cellHeight === null &&
         column.columnDef.meta?.cellMaxLines === undefined;
 
-      const classes = clipText ? `${state.cellClassMap} is-plain` : state.cellClassMap;
+      const classes = `${state.cellClassMap} is-plain`;
 
-      return { id, testId: `nat-table-cell-${id}`, template, plain, state, classes };
+      return { id, testId: `nat-table-cell-${id}`, template, plain, state, classes, colgroupOnly };
     });
   });
 
