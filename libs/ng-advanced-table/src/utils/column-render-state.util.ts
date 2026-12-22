@@ -104,8 +104,23 @@ const resolveRowActivationAttribute = <TData extends RowData>(meta: Column<TData
 /** Builds one column's full render state from the shared context. */
 export const buildColumnRenderState = <TData extends RowData>(
   column: Column<TData, unknown>,
-  context: ColumnRenderStateContext<TData>
+  context: ColumnRenderStateContext<TData>,
+  sameSizeAndDefinition?: TableColumnRenderState
 ): TableColumnRenderState => {
+  const edges = buildPinnedEdges(column, context);
+  const ariaSort = resolveAriaSort(findPrimarySortEntry(context, column.id));
+
+  if (
+    sameSizeAndDefinition &&
+    sameSizeAndDefinition.ariaSort === ariaSort &&
+    sameSizeAndDefinition.left === edges.left &&
+    sameSizeAndDefinition.right === edges.right &&
+    sameSizeAndDefinition.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
+    sameSizeAndDefinition.hasPinnedEdgeRight === edges.hasPinnedEdgeRight
+  ) {
+    return sameSizeAndDefinition;
+  }
+
   const { state, userColumnSizing, widths } = context;
   const sizing = userColumnSizing[column.id];
   const resizedWidth = readColumnEntry(state.columnSizing, column.id);
@@ -113,8 +128,6 @@ export const buildColumnRenderState = <TData extends RowData>(
   const { width, minWidth, maxWidth } = buildColumnWidths(column, sizing, resizedWidth, widths);
   const resizedDimension = resizedWidth !== undefined ? width : null;
   const { headerWidth, headerMinWidth, headerMaxWidth } = buildHeaderWidths(meta, resizedDimension);
-  const edges = buildPinnedEdges(column, context);
-  const primarySortEntry = findPrimarySortEntry(context, column.id);
   const cellMaxLines = normalizeCellMaxLines(meta?.cellMaxLines ?? DEFAULT_CELL_MAX_LINES);
 
   const flags: ColumnRenderFlags = {
@@ -140,7 +153,7 @@ export const buildColumnRenderState = <TData extends RowData>(
     headerConstrainedWidth: flags.headerConstrainedWidth,
     cellHeight: normalizeMetaDimension(meta?.cellHeight),
     cellMaxLines,
-    ariaSort: resolveAriaSort(primarySortEntry),
+    ariaSort,
     rowHeader: flags.isRowHeader,
     rowActivationAttribute: resolveRowActivationAttribute(meta),
     headerClassMap: buildHeaderClassMap(edges, flags),

@@ -686,7 +686,7 @@ export class NatTableState<TData extends RowData = RowData> {
 
   // ─── Column render state ───
 
-  public readonly columnRenderStates = computed<Record<string, TableColumnRenderState>>(() => {
+  private readonly columnRenderInputs = computed(() => {
     const visibleColumns = this.visibleColumns();
     const widths = this.resolvedColumnWidths();
     const state = this.mergedState();
@@ -705,14 +705,33 @@ export class NatTableState<TData extends RowData = RowData> {
       leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
       rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), widths)
     };
-    const result: Record<string, TableColumnRenderState> = {};
-
-    for (const column of visibleColumns) {
-      result[column.id] = buildColumnRenderState(column, context);
-    }
-
-    return result;
+    return { visibleColumnsById, context };
   });
+
+  // Keep only the previous visible columns. A reorder can move a column without
+  // changing any of its layout, while resizing a pin can move its neighbours.
+  public readonly columnRenderStates = linkedSignal<
+    ReturnType<typeof this.columnRenderInputs>,
+    Record<string, TableColumnRenderState>
+  >({
+    source: this.columnRenderInputs,
+    computation: ({ visibleColumnsById, context }, previous) => {
+      const result: Record<string, TableColumnRenderState> = {};
+
+      for (const [id, column] of visibleColumnsById) {
+        const prior = previous?.source;
+        const reuse =
+          prior?.visibleColumnsById.get(id) === column &&
+          prior.context.userColumnSizing[id] === context.userColumnSizing[id] &&
+          prior.context.state.columnSizing[id] === context.state.columnSizing[id] &&
+          prior.context.widths[id] === context.widths[id];
+
+        result[id] = buildColumnRenderState(column, context, reuse ? previous?.value[id] : undefined);
+      }
+
+      return result;
+    }
+  }).asReadonly();
 
   // ─── Render cycle tracking ───
 

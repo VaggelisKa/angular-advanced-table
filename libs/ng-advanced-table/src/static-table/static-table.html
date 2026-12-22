@@ -99,10 +99,10 @@
                   <!-- `cells` layout mirrors NatGrid: one td per visible column so
                        pinned zones run unbroken through the sub-header row. -->
                   @for (field of fields; track field.id; let first = $first) {
-                    @let columnState = columnStates[field.id];
+                    @let columnState = field.state;
                     <td
                       [attr.data-column-id]="field.id"
-                      [class]="columnState?.cellClassMap"
+                      [class]="columnState.cellClassMap"
                       [class.sub-header-cell]="true"
                       [natTableBodyCellLayout]="columnState">
                       @if (first) {
@@ -120,17 +120,17 @@
               data-testid="nat-table-row"
               (click)="onRowClick($event, row)">
               @for (field of fields; track field.id) {
-                @let columnState = columnStates[field.id];
+                @let columnState = field.state;
                 @let content = readCell(row, field.id, field.plain);
                 @if (typeof content === 'object') {
                   @let cellTone = getCellTone(content.column, content);
-                  @if (columnState?.rowHeader) {
+                  @if (columnState.rowHeader) {
                     <th
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
                       [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
+                      [class]="columnState.cellClassMap"
                       [natTableBodyCellLayout]="columnState"
                       scope="row">
                       <span class="data-cell-content">
@@ -151,10 +151,10 @@
                   } @else {
                     <td
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
                       [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
+                      [class]="columnState.cellClassMap"
                       [natTableBodyCellLayout]="columnState">
                       <span class="data-cell-content">
                         @if (field.template; as cellTemplate) {
@@ -172,7 +172,24 @@
                       </span>
                     </td>
                   }
-                } @else if (columnState?.rowHeader) {
+                } @else if (field.colgroupOnly && !columnState.rowHeader) {
+                  <td
+                    [attr.class]="columnState.cellClassMap"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                    [attr.data-testid]="field.testId">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </td>
+                } @else if (field.colgroupOnly) {
+                  <th
+                    [attr.class]="columnState.cellClassMap"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    scope="row">
+                    <span class="data-cell-content">{{ content }}</span>
+                  </th>
+                } @else if (columnState.rowHeader) {
                   <th
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
@@ -185,9 +202,9 @@
                 } @else {
                   <td
                     [attr.data-column-id]="field.id"
-                    [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
-                    [class]="columnState?.cellClassMap"
+                    [class]="columnState.cellClassMap"
                     [natTableBodyCellLayout]="columnState">
                     <span class="data-cell-content">{{ content }}</span>
                   </td>

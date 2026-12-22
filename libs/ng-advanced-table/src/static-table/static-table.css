@@ -1,0 +1,6 @@
+/* The default clamp used to be an inline value on every clamped cell.
+   Keep the same inheritance boundary for cells sized by the colgroup.
+   Explicit column clamps still come from the layout directive. */
+.data-cell.is-cell-clamped {
+  --nat-table-cell-max-lines: 2;
+}
