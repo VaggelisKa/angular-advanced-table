@@ -1,6 +1,18 @@
-/* The default clamp used to be an inline value on every clamped cell.
-   Keep the same inheritance boundary for cells sized by the colgroup.
-   Explicit column clamps still come from the layout directive. */
-.data-cell.is-cell-clamped {
+/* The directive normally supplies the default clamp on each cell.
+   Keep the same limit when the colgroup handles a plain field's width. */
+.data-cell.is-plain {
   --nat-table-cell-max-lines: 2;
+}
+
+/* A fixed plain field contains text only. Let the wrapper clip that text
+   without making both the wrapper and its table cell scroll containers.
+   Other cells retain the shared clipping and focus rules. */
+@supports (overflow: clip) {
+  .data-cell.is-plain {
+    overflow: visible;
+  }
+
+  .is-plain .data-cell-content {
+    overflow: clip;
+  }
 }

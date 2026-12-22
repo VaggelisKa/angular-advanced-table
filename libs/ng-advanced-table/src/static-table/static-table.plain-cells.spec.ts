@@ -10,6 +10,7 @@ import type { NatTableUserState } from '../common/table-state.type';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
+import { NatTableBodyCellLayout } from '../ui/table-layout.directive';
 import { NatTable } from './static-table';
 
 type Item = { id: string; amount: unknown; category: string; details?: { label: string } };
@@ -26,7 +27,7 @@ const categoryColumn: ColumnDef<Item> = {
   selector: 'test-plain-table',
   imports: [NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
-    <nat-table-surface [direction]="direction()" [state]="state()">
+    <nat-table-surface [columnSizingMode]="sizing()" [direction]="direction()" [state]="state()">
       <nat-table
         [caption]="caption()"
         [columns]="columns()"
@@ -62,6 +63,7 @@ class PlainTableHost {
   public readonly group = signal<string | undefined>(undefined);
   public readonly projected = signal<string | undefined>(undefined);
   public readonly caption = signal<string | undefined>(undefined);
+  public readonly sizing = signal<'fill' | 'fixed'>('fill');
   public readonly direction = signal<'ltr' | 'rtl'>('ltr');
 }
 
@@ -95,6 +97,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         host.columns.update((columns) => [...columns, ...keys.map((key) => ({ accessorKey: key, header: key, size: 132 }))]);
         host.items.set(Array.from({ length: 500 }, (_, i) => ({ id: String(i), amount: i, category: 'A', ...fields })));
+        host.sizing.set('fixed');
         host.caption.set('Current stock');
         await fixture.whenStable();
 
@@ -109,6 +112,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(text('amount')[499]).toBe('499');
         // One FlexRender directive per header, none in the body.
         expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(12);
+        expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(0);
 
         host.items.update((items) => items.map((item, index) => (index === 499 ? { ...item, amount: -1 } : item)));
         await fixture.whenStable();
@@ -116,6 +120,49 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(text('amount')[499]).toBe('-1');
         expect(lists).not.toHaveBeenCalled();
         expect(contexts).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: fixed text shares a column with a formatted object', () => {
+      it('THEN: it clips only plain values and restores layout as constraints change', async () => {
+        const longText = 'long text '.repeat(60);
+
+        host.sizing.set('fixed');
+        host.columns.set([idColumn, { ...amountColumn, size: 96 }, categoryColumn]);
+        host.items.set([
+          { id: 'one', amount: longText, category: 'A' },
+          { id: 'two', amount: { toString: (): string => 'formatted' }, category: 'B' }
+        ]);
+        await fixture.whenStable();
+
+        const [plain, object] = cells('amount');
+
+        expect(plain.classList.contains('is-plain')).toBe(true);
+        expect(plain.style.width).toBe('');
+        expect(plain.textContent.trim()).toBe(longText.trim());
+        expect(object.classList.contains('is-plain')).toBe(false);
+        expect(object.style.width).toBe('96px');
+        expect(object.textContent.trim()).toBe('formatted');
+
+        host.projected.set('amount');
+        await fixture.whenStable();
+        expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
+        expect(cells('amount')[0].style.width).toBe('96px');
+
+        host.projected.set(undefined);
+        host.state.set({ columnPinning: { start: ['amount'], end: [] } });
+        await fixture.whenStable();
+        expect(cells('amount')[0].style.insetInlineStart).toBe('0px');
+        expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
+
+        host.state.set({ columnPinning: { start: [], end: [] } });
+        await fixture.whenStable();
+        expect(cells('amount')[0].classList.contains('is-plain')).toBe(true);
+
+        host.sizing.set('fill');
+        await fixture.whenStable();
+        expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
+        expect(cells('amount')[0].style.width).toBe('96px');
       });
     });
 
