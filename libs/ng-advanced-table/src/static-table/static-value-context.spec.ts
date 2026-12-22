@@ -113,7 +113,11 @@ describe('FEATURE: static value components and live cell contexts', () => {
 
           expect(nodes('counter')[index]).toBe(button);
           expect(document.activeElement).toBe(button);
+          expect(getComputedStyle(nodes('nat-table-row')[index]).isolation).not.toBe('isolate');
+          expect(nodes('nat-table-row').map((row) => row.classList.contains('is-last'))).toStrictEqual([false, true]);
+          expect(nodes('nat-table-cell-count')[index].classList.contains('rendered-cell')).toBe(true);
           expect(nodes('nat-table-cell-count')[index].classList.contains('is-plain')).toBe(false);
+          expect(nodes('nat-table-cell-units')[index].classList.contains('rendered-cell')).toBe(editing);
           expect(nodes('nat-table-cell-units')[index].classList.contains('is-plain')).toBe(!editing);
           const previous = host.activated;
 
