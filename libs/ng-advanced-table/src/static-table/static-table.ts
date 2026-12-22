@@ -310,6 +310,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         component,
         direct,
         plain: direct && !component,
+        classes: `${state.cellClassMap} is-plain`,
         state,
         colgroupOnly,
         tone: column.columnDef.meta?.cellTone
@@ -336,6 +337,29 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
           a.fields.length === b.fields.length &&
           a.fields.every(({ state, colgroupOnly }, i) => state === b.fields[i].state && colgroupOnly === b.fields[i].colgroupOnly)
         );
+      }
+    }
+  );
+
+  // With leading row headers and a fixed colgroup, the tag and layout
+  // are known for each run of fields before we visit any records.
+  protected readonly plainColumns = computed(
+    () => {
+      const fields = this.bodyColumns();
+
+      if (!fields.every((field) => field.plain && field.colgroupOnly)) return null;
+
+      const firstData = fields.findIndex((field) => !field.state.rowHeader);
+      const split = firstData < 0 ? fields.length : firstData;
+      const data = fields.slice(split);
+
+      return data.some((field) => field.state.rowHeader) ? null : { fields, headers: fields.slice(0, split), data };
+    },
+    {
+      equal: (a, b) => {
+        if (!a || !b) return a === b;
+
+        return a.fields.length === b.fields.length && a.fields.every(({ state }, i) => state === b.fields[i].state);
       }
     }
   );

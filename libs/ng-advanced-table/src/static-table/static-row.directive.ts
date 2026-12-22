@@ -5,6 +5,10 @@ import { Component, Directive, TemplateRef, ViewContainerRef, inject, input } fr
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import type { PlainValue } from './static-cell.type';
+import { isPlainValue } from './static-cell.util';
+
+type PlainFields = readonly { readonly id: string }[];
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -30,7 +34,9 @@ export class NatStaticCells<TData extends RowData> {
   public static ngTemplateContextGuard<TData extends RowData>(
     _directive: NatStaticCells<TData>,
     _context: unknown
-  ): _context is { $implicit: { row: Row<TData>; rowIndex: number; liveContext<T>(context: T): T } } {
+  ): _context is {
+    $implicit: { row: Row<TData>; rowIndex: number; values?: readonly PlainValue[] | null; liveContext<T>(context: T): T };
+  } {
     void _directive;
     void _context;
 
@@ -80,6 +86,8 @@ export class NatStaticBody {
 /** Plain rows keep the lightweight embedded view. Context renderers always stay attached. */
 @Directive({ selector: 'ng-container[natStaticRow]', exportAs: 'natStaticRow' })
 export class NatStaticRow implements OnInit {
+  public values: PlainValue[] | null = null;
+  private previousFields: PlainFields | null = null;
   public readonly natStaticRow = input.required<TemplateRef<unknown>>();
   private readonly container = inject(ViewContainerRef);
   private view!: EmbeddedViewRef<unknown>;
@@ -92,8 +100,9 @@ export class NatStaticRow implements OnInit {
     this.view = this.container.createEmbeddedView(this.natStaticRow(), { $implicit: this });
   }
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null): string {
-    const skip = plan !== null && plan === this.previousPlan && Object.is(row.original, this.row.original);
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null, fields: PlainFields | null): string {
+    const unchanged = plan !== null && plan === this.previousPlan && Object.is(row.original, this.row.original);
+    const skip = unchanged || this.checkValues(row, fields);
 
     this.row = row as Row;
     this.rowIndex = index;
@@ -107,6 +116,33 @@ export class NatStaticRow implements OnInit {
     this.previousPlan = plan;
 
     return row.id;
+  }
+
+  /** Check every accessor even for in-place edits. Only unchanged primitive
+   * output with the same column layout can reuse the existing cell bindings. */
+  private checkValues<TData extends RowData>(row: Row<TData>, fields: PlainFields | null): boolean {
+    const previous = fields === this.previousFields ? this.values : null;
+
+    this.previousFields = fields;
+    this.values = null;
+
+    if (!fields) return false;
+
+    let same = previous !== null;
+    const values = previous ?? new Array<PlainValue>(fields.length);
+
+    for (let i = 0; i < fields.length; i++) {
+      const value = row.getValue(fields[i].id);
+
+      if (!isPlainValue(value)) return false;
+
+      if (!Object.is(values[i], value)) same = false;
+      values[i] = value;
+    }
+
+    this.values = values;
+
+    return same;
   }
 
   public liveContext<T>(context: T): T {

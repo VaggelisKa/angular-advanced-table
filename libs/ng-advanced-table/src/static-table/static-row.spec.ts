@@ -4,8 +4,10 @@ import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
+import { NatTableService } from '../domain-logic/table.service';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
+import { NatStaticRow } from './static-row.directive';
 import { NatTable } from './static-table';
 
 type Product = { id: string; price: number; [field: string]: unknown };
@@ -29,24 +31,28 @@ const products = (count: number): Product[] =>
   imports: [NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface [locale]="locale()" [state]="state()" columnSizingMode="fixed">
-      <nat-table
-        [columns]="columns()"
-        [data]="rows()"
-        [immutableRows]="immutable()"
-        [subHeaderColumn]="group()"
-        accessibleName="Prices"
-        enableRowSelection
-        (rowActivate)="activated = $event.rowData">
-        @if (editor()) {
-          <ng-template let-index="rowIndex" let-value natTableCell="price">
-            <input [attr.aria-label]="index" [value]="value" data-testid="price-editor" />
-          </ng-template>
-        }
-      </nat-table>
+      @if (mounted()) {
+        <nat-table
+          [columns]="columns()"
+          [data]="rows()"
+          [immutableRows]="immutable()"
+          [subHeaderColumn]="group()"
+          accessibleName="Prices"
+          enableRowSelection
+          (rowActivate)="activated = $event.rowData">
+          @if (editor()) {
+            <ng-template let-index="rowIndex" let-value natTableCell="price">
+              <input [attr.aria-label]="index" [value]="value" data-testid="price-editor" />
+            </ng-template>
+          }
+        </nat-table>
+      }
     </nat-table-surface>
   `
 })
 class StaticRowHost {
+  public readonly mounted = signal(true);
+  public readonly surface = viewChild.required(TestTableSurface, { read: NatTableService });
   public readonly renderer = viewChild.required<NatTable<Product>>(NatTable);
   public readonly rows = signal(products(3));
   public readonly columns = signal(columns);
@@ -81,55 +87,87 @@ describe('FEATURE: immutable static rows', () => {
     describe('WHEN: data changes without a new column plan', () => {
       // Mounting and updating all 6,000 cells in jsdom took 5.5 s on CI.
       // Guard the work performed, independent of runner speed.
-      it('THEN: it checks only replaced rows and constructs no cells', { timeout: 20_000 }, async () => {
-        host.rows.set(products(500));
-        await fixture.whenStable();
-
-        // Observe TanStack work on this table, including rows created after each replacement.
-        const table = host.renderer().table;
-        const read = vi.spyOn(Object.getPrototypeOf(table.getRowModel().rows[0]) as Row<Product>, 'getValue');
-        const { _cellInstanceInitFns: initializers } = table;
-        const built = vi.fn();
-
-        initializers.push(built);
-
-        const update = async (rows: Product[], changed: Product[]): Promise<void> => {
-          read.mockClear();
-          host.rows.set(rows);
+      it.each(['workflow', 'repeated edits'])(
+        'THEN: it limits checks and writes to changed rows during %s',
+        { timeout: 20_000 },
+        async (scenario) => {
+          host.rows.set(products(500));
           await fixture.whenStable();
 
-          expect(read).toHaveBeenCalledTimes(changed.length * fields.length);
-          const checked = new Set(read.mock.contexts.map((row) => (row as Row<Product>).original));
+          // Observe TanStack work on this table, including rows created after each replacement.
+          const table = host.renderer().table;
+          const read = vi.spyOn(Object.getPrototypeOf(table.getRowModel().rows[0]) as Row<Product>, 'getValue');
+          const { _cellInstanceInitFns: initializers } = table;
+          const built = vi.fn();
 
-          expect(checked.size).toBe(changed.length);
-          expect(changed.every((record) => checked.has(record))).toBe(true);
-          expect(built).not.toHaveBeenCalled();
-          expect(prices(fixture)).toStrictEqual(rows.map((row) => String(row.price)));
-        };
+          initializers.push(built);
 
-        for (let index = 0; index < 10; index++) {
-          const edit = { ...host.rows()[index], price: 200 + index };
+          const surface = host.surface();
+          const mounted = byTestId(fixture, 'nat-table-row');
+          const writes: MutationRecord[] = [];
+          const observer = new MutationObserver((batch) => writes.push(...batch));
 
-          await update(host.rows().with(index, edit), [edit]);
+          expect(mounted).toHaveLength(500);
+          // Allow row-level anchors for the template, conditional and two loops.
+          // A per-cell branch adds at least one node per field.
+          expect(mounted.every((row) => row.childNodes.length <= fields.length + 5)).toBe(true);
+          expect(mounted.every((row) => row.children.length === fields.length)).toBe(true);
+
+          mounted.forEach((row) => observer.observe(row, { subtree: true, childList: true, characterData: true }));
+
+          const update = async (rows: Product[], changed: Product[], textWrites = changed.length): Promise<void> => {
+            writes.length = 0;
+            read.mockClear();
+            host.rows.set(rows);
+            await fixture.whenStable();
+
+            expect(read).toHaveBeenCalledTimes(changed.length * fields.length);
+            const checked = new Set(read.mock.contexts.map((row) => (row as Row<Product>).original));
+
+            expect(checked.size).toBe(changed.length);
+            expect(changed.every((record) => checked.has(record))).toBe(true);
+            expect(built).not.toHaveBeenCalled();
+            expect(writes).toHaveLength(textWrites);
+            expect(writes.every((mutation) => mutation.type === 'characterData')).toBe(true);
+            expect(prices(fixture)).toStrictEqual(rows.map((row) => String(row.price)));
+          };
+
+          const edit = async (index: number): Promise<void> => {
+            const replacement = { ...host.rows()[index], price: 200 + index };
+
+            await update(host.rows().with(index, replacement), [replacement]);
+          };
+
+          if (scenario === 'workflow') {
+            await edit(0);
+            const patch = host.rows().map((row, i) => (i % 10 === 0 ? { ...row, price: row.price + 1 } : row));
+
+            const changed = patch.filter((_, i) => i % 10 === 0);
+
+            await update(patch, changed);
+            const clones = patch.map((row) => ({ ...row }));
+
+            await update(clones, clones, 0);
+            const replaced = clones.map((row) => ({ ...row, price: row.price + 1 }));
+
+            await update(replaced, replaced);
+            await update(replaced.toReversed(), []);
+            mounted.reverse();
+          } else {
+            for (let index = 0; index < 10; index++) await edit(index);
+
+            await update([...host.rows()], []);
+          }
+
+          expect(byTestId(fixture, 'nat-table-row').every((row, i) => row === mounted[i])).toBe(true);
+          observer.disconnect();
+          expect(surface.controller()).toBe(host.renderer());
+          host.mounted.set(false);
+          await fixture.whenStable();
+          expect(surface.controller()).toBeNull();
+          expect(mounted.every((row) => !row.isConnected)).toBe(true);
         }
-
-        const patch = host.rows().map((row, i) => (i % 10 === 0 ? { ...row, price: row.price + 1 } : row));
-
-        await update(
-          patch,
-          patch.filter((_, i) => i % 10 === 0)
-        );
-        await update([...patch], []);
-        await update(patch.toReversed(), []);
-
-        const clones = host.rows().map((row) => ({ ...row }));
-
-        await update(clones, clones);
-
-        const replaced = clones.map((row) => ({ ...row, price: row.price + 1 }));
-
-        await update(replaced, replaced);
-      });
+      );
     });
   });
 
@@ -195,6 +233,38 @@ describe('FEATURE: immutable static rows', () => {
       });
     });
 
+    describe('WHEN: row headers move between leading, interleaved and hidden positions', () => {
+      it('THEN: it preserves field order, semantics and values on both rendering paths', async () => {
+        const bind = vi.spyOn(NatStaticRow.prototype, 'bind');
+        const [id, price, other] = columns;
+        const secondHeader = { ...other, meta: { rowHeader: true } };
+        const first = byTestId(fixture, 'nat-table-row')[0];
+
+        const interleaved = [price, secondHeader, id];
+
+        for (const layout of [[id, secondHeader, price], interleaved, [price], [secondHeader, id]]) {
+          bind.mockClear();
+          host.columns.set(layout);
+          await fixture.whenStable();
+
+          expect(byTestId(fixture, 'nat-table-row')[0]).toBe(first);
+          const slots = layout === interleaved ? undefined : layout.length;
+
+          expect(bind).toHaveBeenCalled();
+          expect(bind.mock.contexts.every((row) => row instanceof NatStaticRow && row.values?.length === slots)).toBe(true);
+          const cells = [...first.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]')];
+
+          expect(cells.map((cell) => cell.dataset['columnId'])).toStrictEqual(layout.map((field) => field.header));
+          const expected = layout.map((field) => String(host.rows()[0][String(field.header)]));
+
+          expect(cells.map((cell) => cell.textContent.trim())).toStrictEqual(expected);
+          expect(cells.map((cell) => cell.getAttribute('scope'))).toStrictEqual(
+            layout.map((field) => (field.meta?.rowHeader ? 'row' : null))
+          );
+        }
+      });
+    });
+
     describe('WHEN: a plain field needs object formatting', () => {
       it('THEN: it keeps that row live while its primitive neighbors stay unchanged', async () => {
         let label = 'first';
@@ -205,10 +275,15 @@ describe('FEATURE: immutable static rows', () => {
         const text = (): string => byTestId(fixture, 'nat-table-cell-field0')[0].textContent.trim();
 
         expect(text()).toBe('first');
+        expect(byTestId(fixture, 'nat-table-cell-field0')[0].classList.contains('is-plain')).toBe(false);
         label = 'second';
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         expect(text()).toBe('second');
+        host.rows.update((rows) => rows.with(0, { ...rows[0], field0: false }));
+        await fixture.whenStable();
+        expect(text()).toBe('false');
+        expect(byTestId(fixture, 'nat-table-cell-field0')[0].classList.contains('is-plain')).toBe(true);
       });
     });
 
@@ -273,6 +348,14 @@ describe('FEATURE: immutable static rows', () => {
     describe('WHEN: mutable records are published in a new array without opting in', () => {
       it('THEN: it reads the changed field even with the same object identity', async () => {
         host.immutable.set(false);
+        await fixture.whenStable();
+        host.rows.update((rows) => rows.map((row) => ({ ...row })));
+        await fixture.whenStable();
+        host.columns.set(columns.with(1, { ...columns[1], meta: { rowActivation: false } }));
+        await fixture.whenStable();
+        byTestId(fixture, 'nat-table-cell-price')[0].click();
+        expect(host.activated).toBeUndefined();
+        host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         host.rows()[0].price = 125;
         host.rows.update((rows) => [...rows]);
