@@ -1,62 +1,10 @@
-import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import type { ColumnDef, Row } from '../common/table-features.type';
-import type { NatTableUserState } from '../common/table-state.type';
-import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTable } from './static-table';
-
-type Product = { id: string; price: number; [field: string]: unknown };
-
-const fields = ['id', 'price', ...Array.from({ length: 10 }, (_, index) => `field${index}`)];
-const columns: ColumnDef<Product>[] = fields.map((accessorKey) => ({
-  accessorKey,
-  header: accessorKey,
-  size: 132,
-  meta: { rowHeader: accessorKey === 'id' }
-}));
-const products = (count: number): Product[] =>
-  Array.from({ length: count }, (_, index) => ({
-    ...Object.fromEntries(fields.map((field) => [field, index])),
-    id: `item-${index}`,
-    price: index
-  }));
-
-@Component({
-  selector: 'test-static-row-host',
-  imports: [NatTable, NatTableCellTemplate, TestTableSurface],
-  template: `
-    <nat-table-surface [locale]="locale()" [state]="state()" columnSizingMode="fixed">
-      <nat-table
-        [columns]="columns()"
-        [data]="rows()"
-        [immutableRows]="immutable()"
-        [subHeaderColumn]="group()"
-        accessibleName="Prices"
-        enableRowSelection
-        (rowActivate)="activated = $event.rowData">
-        @if (editor()) {
-          <ng-template let-index="rowIndex" let-value natTableCell="price">
-            <input [attr.aria-label]="index" [value]="value" data-testid="price-editor" />
-          </ng-template>
-        }
-      </nat-table>
-    </nat-table-surface>
-  `
-})
-class StaticRowHost {
-  public readonly renderer = viewChild.required<NatTable<Product>>(NatTable);
-  public readonly rows = signal(products(3));
-  public readonly columns = signal(columns);
-  public readonly state = signal<Partial<NatTableUserState>>({});
-  public readonly locale = signal('en');
-  public readonly group = signal<string | undefined>(undefined);
-  public readonly immutable = signal(true);
-  public readonly editor = signal(false);
-  public activated?: Product;
-}
+import type { Row } from '../common/table-features.type';
+import type { Product } from '../test-helpers/static-row-host.helper';
+import { StaticRowHost, columns, fields, products } from '../test-helpers/static-row-host.helper';
 
 const byTestId = (fixture: ComponentFixture<StaticRowHost>, id: string): HTMLElement[] => [
   ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(`[data-testid="${id}"]`)
@@ -351,6 +299,42 @@ describe('FEATURE: immutable static rows', () => {
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         expect(prices(fixture)).toStrictEqual(['0', '5', '10']);
+      });
+    });
+
+    describe('WHEN: activation changes after skipping unchanged fixed text', () => {
+      it('THEN: it applies the latest click policy to the price cell', async () => {
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        host.columns.set([columns[0], { ...columns[1], meta: { rowActivation: false } }]);
+        await fixture.whenStable();
+        byTestId(fixture, 'nat-table-cell-price')[0].click();
+        expect(host.activated).toBeUndefined();
+
+        host.columns.set(columns);
+        await fixture.whenStable();
+        byTestId(fixture, 'nat-table-cell-price')[0].click();
+        expect(host.activated).toBe(host.rows()[0]);
+      });
+    });
+
+    describe('WHEN: getters depend on a changing value without opting in', () => {
+      it('THEN: it reads each getter once per new array even after an equal result', async () => {
+        let current = 25;
+        const getPrice = vi.fn(() => current);
+        const rows = host.rows().map((row) => Object.defineProperty(row, 'price', { get: getPrice }));
+
+        host.immutable.set(false);
+
+        for (const price of [25, 25, 70, 0]) {
+          current = price;
+          getPrice.mockClear();
+          host.rows.set([...rows]);
+          await fixture.whenStable();
+
+          expect(getPrice).toHaveBeenCalledTimes(rows.length);
+          expect(prices(fixture)).toStrictEqual(rows.map(() => String(price)));
+        }
       });
     });
 
