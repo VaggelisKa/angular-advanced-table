@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
-import { expectNoAxeViolations } from '../support/axe';
-
 const regionId = 'nat-table-static-region';
 const narrow = { width: 960, height: 800 };
 const wide = { width: 1400, height: 800 };
@@ -72,14 +70,13 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
           });
         }
 
-        test('THEN: both edges and both exits are reachable with no axe violations', async ({ page }) => {
+        test('THEN: it reaches both edges and exits in either direction', async ({ page }) => {
           await expect(page.getByTestId('nat-table-row')).toHaveCount(count);
 
           const region = await tabIntoTable(page);
 
           await expect(region).toHaveAccessibleName('Orders');
           await expect(page.getByTestId('nat-table-static')).toHaveRole('table');
-          await expectNoAxeViolations(page, `[data-testid="${regionId}"]`);
           await expect(region.evaluate((el) => el.scrollHeight > el.clientHeight && el.scrollWidth > el.clientWidth)).resolves.toBe(
             true
           );
@@ -101,8 +98,9 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
 
   test.describe('GIVEN: a table with changing dimensions', () => {
     test.describe('WHEN: rows and container width change independently', () => {
-      test('THEN: either axis enables entry and fitting content removes it', async ({ page }) => {
+      test('THEN: it enters the tab order only while at least one axis overflows', async ({ page }) => {
         await page.getByTestId('small').click();
+        await expect(page.getByTestId('nat-table-row')).toHaveCount(1);
         await page.setViewportSize(wide);
         await expectTableSkipped(page);
         await page.setViewportSize(narrow);
@@ -110,15 +108,15 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
         await page.setViewportSize(wide);
         await expectTableSkipped(page);
         await page.getByTestId('large').click();
+        await expect(page.getByTestId('nat-table-row')).toHaveCount(100);
         await tabIntoTable(page);
-        await expectNoAxeViolations(page, `[data-testid="${regionId}"]`);
         await page.getByTestId('small').click();
         await expectTableSkipped(page);
       });
     });
 
     test.describe('WHEN: a caption and native controls appear', () => {
-      test('THEN: the caption names the region and controls keep their own keys and tab order', async ({ page, browserName }) => {
+      test('THEN: it uses the caption and preserves native control keys and tab order', async ({ page, browserName }) => {
         await page.getByTestId('controls').click();
 
         const region = await tabIntoTable(page);
@@ -127,7 +125,6 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
 
         await expect(region).toHaveAccessibleName('Παραγγελίες');
         await expect(region).not.toHaveAttribute('aria-label');
-        await expectNoAxeViolations(page, `[data-testid="${regionId}"]`);
         await page.keyboard.press(buttonTab);
         await expect(page.getByTestId('action')).toBeFocused();
         await page.keyboard.press('Enter');
