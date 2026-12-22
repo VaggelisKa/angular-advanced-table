@@ -177,7 +177,7 @@
                     }
                   } @else if (field.colgroupOnly && !columnState.rowHeader) {
                     <td
-                      [attr.class]="columnState.cellClassMap"
+                      [attr.class]="field.classes"
                       [attr.data-column-id]="field.id"
                       [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId">
@@ -185,7 +185,7 @@
                     </td>
                   } @else if (field.colgroupOnly) {
                     <th
-                      [attr.class]="columnState.cellClassMap"
+                      [attr.class]="field.classes"
                       [attr.data-column-id]="field.id"
                       [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
