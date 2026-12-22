@@ -120,17 +120,17 @@
               data-testid="nat-table-row"
               (click)="onRowClick($event, row)">
               @for (field of fields; track field.id) {
-                @let columnState = columnStates[field.id];
+                @let columnState = field.state;
                 @let content = readCell(row, field.id, field.plain);
                 @if (typeof content === 'object') {
                   @let cellTone = getCellTone(content.column, content);
-                  @if (columnState?.rowHeader) {
+                  @if (columnState.rowHeader) {
                     <th
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
                       [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
+                      [class]="columnState.cellClassMap"
                       [natTableBodyCellLayout]="columnState"
                       scope="row">
                       <span class="data-cell-content">
@@ -151,10 +151,10 @@
                   } @else {
                     <td
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
                       [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
+                      [class]="columnState.cellClassMap"
                       [natTableBodyCellLayout]="columnState">
                       <span class="data-cell-content">
                         @if (field.template; as cellTemplate) {
@@ -172,22 +172,22 @@
                       </span>
                     </td>
                   }
-                } @else if (columnState?.rowHeader) {
+                } @else if (columnState.rowHeader) {
                   <th
+                    [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
-                    [class]="columnState.cellClassMap"
                     [natTableBodyCellLayout]="columnState"
                     scope="row">
                     <span class="data-cell-content">{{ content }}</span>
                   </th>
                 } @else {
                   <td
+                    [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
-                    [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
+                    [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
-                    [class]="columnState?.cellClassMap"
                     [natTableBodyCellLayout]="columnState">
                     <span class="data-cell-content">{{ content }}</span>
                   </td>

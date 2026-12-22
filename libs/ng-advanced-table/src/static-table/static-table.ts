@@ -77,7 +77,7 @@ import { isPlainField, readStaticCell } from './static-cell.util';
   templateUrl: './static-table.html',
   // Shares the table skeleton's stylesheet: the static renderer produces the
   // same class structure (header cells, data rows, state rows, pinned zones).
-  styleUrl: '../table/table.css'
+  styleUrls: ['../table/table.css', './static-table.css']
 })
 export class NatTable<TData extends RowData = RowData> implements NatTableUiController<TData> {
   // ─── Inputs ───
@@ -271,11 +271,26 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
+    const states = this.columnRenderStates();
+    const fixed = this.usesAuthoritativeLayout();
 
     return this.visibleColumns().map((column) => {
-      const template = templates.get(column.id);
+      const { id } = column;
+      const template = templates.get(id);
+      const state = states[id];
+      const plain = !template && isPlainField(column);
+      const clipText =
+        fixed &&
+        !state.pinnedLeft &&
+        !state.pinnedRight &&
+        state.width === state.minWidth &&
+        state.width === state.maxWidth &&
+        state.cellHeight === null &&
+        column.columnDef.meta?.cellMaxLines === undefined;
 
-      return { id: column.id, testId: `nat-table-cell-${column.id}`, template, plain: !template && isPlainField(column) };
+      const classes = clipText ? `${state.cellClassMap} is-plain` : state.cellClassMap;
+
+      return { id, testId: `nat-table-cell-${id}`, template, plain, state, classes };
     });
   });
 
