@@ -46,6 +46,7 @@ import { requireNatTableService } from '../utils/table-service.util';
 import { isPlainField, readStaticCell } from './static-cell.util';
 import { NatStaticRowFocus } from './static-row-focus.directive';
 import { NatStaticRow } from './static-row.directive';
+import { NatStaticValue } from './static-value.directive';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -71,6 +72,7 @@ import { NatStaticRow } from './static-row.directive';
     FlexRender,
     NatStaticRow,
     NatStaticRowFocus,
+    NatStaticValue,
     NatTableBodyCellLayout,
     NatTableCellTemplateInjector,
     NatTableHeaderCellLayout,
@@ -300,7 +302,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         state.cellHeight === null &&
         column.columnDef.meta?.cellMaxLines === undefined;
 
-      return { id, testId: `nat-table-cell-${id}`, template, plain: !template && isPlainField(column), state, colgroupOnly };
+      const component =
+        !template && column.columnDef.cell === column.table.getDefaultColumnDef().cell
+          ? column.columnDef.meta?.staticValueComponent
+          : undefined;
+      const plain = !template && !component && isPlainField(column);
+
+      return { id, testId: `nat-table-cell-${id}`, template, component, plain, state, colgroupOnly, tone: column.columnDef.meta?.cellTone };
     });
   });
 

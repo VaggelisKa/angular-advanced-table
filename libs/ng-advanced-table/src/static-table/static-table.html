@@ -126,9 +126,9 @@
               <ng-template #body="natStaticRow" natStaticRow>
                 @for (field of fields; track field.id) {
                   @let columnState = field.state;
-                  @let content = readCell(row, field.id, field.plain);
+                  @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain);
                   @if (typeof content === 'object') {
-                    @let cellTone = getCellTone(content.column, body.liveContext(content));
+                    @let cellTone = content && getCellTone(content.column, body.liveContext(content));
                     @if (columnState.rowHeader) {
                       <th
                         [attr.data-column-id]="field.id"
@@ -139,14 +139,16 @@
                         [natTableBodyCellLayout]="columnState"
                         scope="row">
                         <span class="data-cell-content">
-                          @if (field.template; as cellTemplate) {
+                          @if (field.component; as component) {
+                            <ng-container [natStaticValue]="component" [value]="row.getValue(field.id)" />
+                          } @else if (content && field.template; as cellTemplate) {
                             <ng-container
                               #cellInjector="natTableCellTemplateInjector"
                               [ngTemplateOutlet]="cellTemplate"
                               [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
                               [ngTemplateOutletInjector]="cellInjector.injector"
                               natTableCellTemplateInjector />
-                          } @else {
+                          } @else if (content) {
                             <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
                               {{ rendered }}
                             </ng-container>
@@ -162,14 +164,16 @@
                         [class]="columnState.cellClassMap"
                         [natTableBodyCellLayout]="columnState">
                         <span class="data-cell-content">
-                          @if (field.template; as cellTemplate) {
+                          @if (field.component; as component) {
+                            <ng-container [natStaticValue]="component" [value]="row.getValue(field.id)" />
+                          } @else if (content && field.template; as cellTemplate) {
                             <ng-container
                               #cellInjector="natTableCellTemplateInjector"
                               [ngTemplateOutlet]="cellTemplate"
                               [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
                               [ngTemplateOutletInjector]="cellInjector.injector"
                               natTableCellTemplateInjector />
-                          } @else {
+                          } @else if (content) {
                             <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
                               {{ rendered }}
                             </ng-container>

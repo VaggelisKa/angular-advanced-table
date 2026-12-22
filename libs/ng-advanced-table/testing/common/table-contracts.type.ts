@@ -1,4 +1,4 @@
-import type { Signal } from '@angular/core';
+import type { Signal, Type } from '@angular/core';
 
 import type {
   ColumnFiltersState,
@@ -72,6 +72,8 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly hiddenHeaderLabel?: string;
   readonly align?: 'start' | 'end';
   readonly rowHeader?: boolean;
+  /** Static table only. Bind the accessor to a component's unaliased `value` input. Explicit cell renderers and templates take precedence. */
+  readonly staticValueComponent?: Type<{ readonly value: Signal<TValue | undefined> }>;
   readonly reorderable?: boolean;
   readonly rowActivation?: boolean;
   readonly cellTone?: (context: CellContext<TData, TValue>) => NatTableCellTone | null;

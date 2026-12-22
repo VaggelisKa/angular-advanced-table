@@ -1,3 +1,5 @@
+import type { Signal, Type } from '@angular/core';
+
 import type { CellData, RowData, TableFeatures } from '@tanstack/angular-table';
 
 import type { NatTableColumnReorderResult } from './column-render.type';
@@ -42,6 +44,8 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly align?: 'start' | 'end';
   /** Marks the body cell for this column as the row header announced by screen readers. */
   readonly rowHeader?: boolean;
+  /** Static table only. Bind the accessor to a component's unaliased `value` input. Explicit cell renderers and templates take precedence. */
+  readonly staticValueComponent?: Type<{ readonly value: Signal<TValue | undefined> }>;
   /** Per-column override for the reorder surface enabler (drag, keyboard, Move buttons). When unset, falls back to the surface `enableReordering`: surface on → reorderable unless set to `false`; surface off → not reorderable unless set to `true`. Setting `false` only blocks grabbing this column; a neighbor reordered past it can still displace it. */
   readonly reorderable?: boolean;
   /**
