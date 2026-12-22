@@ -29,8 +29,8 @@ export class NatStaticRow {
    * Bind the current live row before Angular visits its embedded cells.
    * Passing the plan directly avoids two input signals per mounted row.
    */
-  public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): Row<TData> {
-    if (!plan && !this.previousPlan) return row;
+  public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): string {
+    if (!plan && !this.previousPlan) return row.id;
 
     const immutable = plan?.immutable === true;
     const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord);
@@ -49,11 +49,11 @@ export class NatStaticRow {
     this.previousPlan = plan;
     this.previousRecord = immutable ? row.original : undefined;
 
-    return row;
+    return row.id;
   }
 
-  // Replace the record even when all of its visible values compare equal.
-  // Never reuse non-primitive output or a previous column layout.
+  // The cached slots only hold primitive values. An equal prefix needs no
+  // type checks. After the first difference, only read and validate the rest.
   private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
     const previous = plan === this.previousPlan ? this.values : null;
 
@@ -68,12 +68,12 @@ export class NatStaticRow {
     for (let i = 0; i < fields.length; i++) {
       const value = row.getValue(fields[i].id);
 
+      if (same && Object.is(value, values[i])) continue;
+
       if (!isPlainValue(value)) return false;
 
-      if (!Object.is(value, values[i])) {
-        same = false;
-        values[i] = value;
-      }
+      same = false;
+      values[i] = value;
     }
 
     this.values = values;

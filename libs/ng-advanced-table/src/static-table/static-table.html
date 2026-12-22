@@ -78,8 +78,7 @@
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
           @let rows = bodyRows();
-          @for (source of rows; track source.id; let rowIndex = $index) {
-            @let row = body.bind(source, plan);
+          @for (row of rows; track row.id; let rowIndex = $index) {
             @let subHeader = groups.get(row.id);
             @if (subHeader) {
               <ng-template #subHeaderInnerContent>
@@ -117,7 +116,7 @@
               </tr>
             }
             <tr
-              [attr.data-row-id]="row.id"
+              [attr.data-row-id]="body.bind(row, plan)"
               [attr.data-selected]="rowSelectedAttribute(row)"
               [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
               [class.is-last]="$last"

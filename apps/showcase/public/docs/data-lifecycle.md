@@ -102,7 +102,9 @@ updatePrice(id: string, price: number): void {
 }
 ```
 
-Leave this option off if you change objects in place or if a getter can return a new value for the same object. It is off by default. Skipping applies when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+Leave this option off if you change objects in place or if a getter can return a new value for the same object. By default, the table reads fields again when you supply a new array. For fixed columns showing plain text, it can reuse the rendered cells after checking that the values still match.
+
+With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
 
 ## Background refresh
 
