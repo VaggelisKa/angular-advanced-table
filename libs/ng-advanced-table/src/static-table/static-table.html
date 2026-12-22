@@ -77,55 +77,10 @@
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let rows = bodyRows();
-          @for (source of rows; track source.id; let rowIndex = $index) {
-            @let row = body.bind(source, plan);
-            @let subHeader = groups.get(row.id);
-            @if (subHeader) {
-              <ng-template #subHeaderInnerContent>
-                <div class="sub-header-content">
-                  @if (getSubHeaderAriaText(subHeader); as ariaText) {
-                    <span class="sr-only">{{ ariaText }}</span>
-                  }
-                  @if (subHeaderTemplateRef(); as templateRef) {
-                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
-                  } @else {
-                    <span aria-hidden="true">{{ subHeader.value }}</span>
-                  }
-                </div>
-              </ng-template>
-              <tr class="sub-header-row" data-testid="nat-table-sub-header-row">
-                @if (subHeaderLayout() === 'colspan') {
-                  <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
-                    <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                  </td>
-                } @else {
-                  <!-- `cells` layout mirrors NatGrid: one td per visible column so
-                       pinned zones run unbroken through the sub-header row. -->
-                  @for (field of fields; track field.id; let first = $first) {
-                    @let columnState = field.state;
-                    <td
-                      [attr.data-column-id]="field.id"
-                      [class]="columnState.cellClassMap"
-                      [class.sub-header-cell]="true"
-                      [natTableBodyCellLayout]="columnState">
-                      @if (first) {
-                        <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                      }
-                    </td>
-                  }
-                }
-              </tr>
-            }
-            <tr
-              [attr.data-row-id]="row.id"
-              [attr.data-selected]="rowSelectedAttribute(row)"
-              [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
-              natStaticBody
-              class="data-row"
-              data-testid="nat-table-row"
-              (click)="onRowClick($event, row)">
-              <ng-template #body="natStaticRow" natStaticRow>
-              <ng-template natStaticCells>
+          <ng-template #factory="natStaticTemplate" natStaticTemplate>
+            <ng-template natStaticCells let-body>
+              @let row = body.row;
+              @let rowIndex = body.rowIndex;
                 @for (field of fields; track field.id) {
                   @let columnState = field.state;
                   @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, !!plan);
@@ -221,9 +176,67 @@
                     </td>
                   }
                 }
+            </ng-template>
+          </ng-template>
+          @for (row of rows; track row.id; let rowIndex = $index) {
+            @let subHeader = groups.get(row.id);
+            @if (subHeader) {
+              <ng-template #subHeaderInnerContent>
+                <div class="sub-header-content">
+                  @if (getSubHeaderAriaText(subHeader); as ariaText) {
+                    <span class="sr-only">{{ ariaText }}</span>
+                  }
+                  @if (subHeaderTemplateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
+                  } @else {
+                    <span aria-hidden="true">{{ subHeader.value }}</span>
+                  }
+                </div>
               </ng-template>
-              </ng-template>
+              <tr class="sub-header-row" data-testid="nat-table-sub-header-row">
+                @if (subHeaderLayout() === 'colspan') {
+                  <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
+                    <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                  </td>
+                } @else {
+                  <!-- `cells` layout mirrors NatGrid: one td per visible column so
+                       pinned zones run unbroken through the sub-header row. -->
+                  @for (field of fields; track field.id; let first = $first) {
+                    @let columnState = field.state;
+                    <td
+                      [attr.data-column-id]="field.id"
+                      [class]="columnState.cellClassMap"
+                      [class.sub-header-cell]="true"
+                      [natTableBodyCellLayout]="columnState">
+                      @if (first) {
+                        <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                      }
+                    </td>
+                  }
+                }
+              </tr>
+            }
+            @if (plan?.components) {
+            <tr
+              [attr.data-row-id]="row.id"
+              [attr.data-selected]="rowSelectedAttribute(row)"
+              [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+              #rich="natStaticBody" [natStaticBody]="factory.get()" [record]="rich.bind(row, rowIndex)" [plan]="plan"
+              class="data-row"
+              data-testid="nat-table-row"
+              (click)="onRowClick($event, row)">
             </tr>
+            } @else {
+            <tr
+              [attr.data-row-id]="body.bind(factory.get(), row, rowIndex, plan)"
+              [attr.data-selected]="rowSelectedAttribute(row)"
+              [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+              class="data-row"
+              data-testid="nat-table-row"
+              (click)="onRowClick($event, row)">
+              <ng-container #body="natStaticRow" natStaticRow />
+            </tr>
+            }
           }
         }
         @case ('loading') {

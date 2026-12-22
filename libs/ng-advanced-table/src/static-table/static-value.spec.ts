@@ -1,0 +1,150 @@
+import { Component, computed, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+
+import type { ColumnDef, Row } from '../common/table-features.type';
+import { queryAll } from '../test-helpers/table-dom.helper';
+import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTable } from './static-table';
+import { NatStaticValue } from './static-value.directive';
+
+type Product = { id: string; amount: number; [field: string]: string | number };
+
+const counts = { created: 0, destroyed: 0, checks: 0, calculations: 0 };
+const format = (amount: number): string => (amount / 100).toFixed(2);
+
+@Component({
+  selector: 'test-amount',
+  template: '<span data-testid="amount">{{ render() }}</span>'
+})
+class Amount {
+  public readonly value = input.required<number>();
+  private readonly formatted = computed(() => {
+    counts.calculations++;
+
+    return format(this.value());
+  });
+
+  public constructor() {
+    counts.created++;
+  }
+
+  public render(): string {
+    counts.checks++;
+
+    return this.formatted();
+  }
+
+  public ngOnDestroy(): void {
+    counts.destroyed++;
+  }
+}
+
+const makeFields = (size: number): string[] => ['amount', ...Array.from({ length: size - 2 }, (_, i) => `field${i}`)];
+
+@Component({
+  selector: 'test-value-host',
+  imports: [NatTable, TestTableSurface],
+  template: `
+    <nat-table-surface columnSizingMode="fixed">
+      <nat-table [columns]="columns()" [data]="rows()" accessibleName="Products" immutableRows />
+    </nat-table-surface>
+  `
+})
+class ValueHost {
+  public readonly renderer = viewChild.required<NatTable<Product>>(NatTable);
+  public readonly rows = signal<Product[]>([]);
+  public readonly columns = signal<ColumnDef<Product>[]>([]);
+}
+
+describe('FEATURE: value-only components in a static table', () => {
+  let fixture: ComponentFixture<ValueHost>;
+  let host: ValueHost;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(ValueHost);
+    host = fixture.componentInstance;
+    Object.assign(counts, { created: 0, destroyed: 0, checks: 0, calculations: 0 });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  describe.each([
+    { rows: 200, columns: 10, components: 2 },
+    { rows: 100, columns: 8, components: 7 }
+  ])('GIVEN: $rows rows of $columns fields with $components component cells each', ({ rows, columns, components }) => {
+    describe('WHEN: the table receives successive immutable data updates', () => {
+      it('THEN: it writes and checks only changed values and disposes each instance once', { timeout: 20_000 }, async () => {
+        const fields = makeFields(columns);
+        const bound = fields.slice(0, components);
+        const total = rows * components;
+        const writes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
+
+        host.columns.set(['id', ...fields].map((accessorKey) => ({
+          accessorKey, header: accessorKey, size: 132,
+          meta: { rowHeader: accessorKey === 'id', staticValueComponent: bound.includes(accessorKey) ? Amount : undefined }
+        })));
+        host.rows.set(Array.from({ length: rows }, (_, i) => ({
+          ...Object.fromEntries(fields.map((key, j) => [key, i * columns + j])),
+          id: String(i), amount: i * columns
+        })));
+        await fixture.whenStable();
+
+        const displayed = (): string[] => queryAll(fixture, '[data-testid="amount"]').map((node) => node.textContent);
+        const expected = (): string[] => host.rows().flatMap((record) => bound.map((key) => format(Number(record[key]))));
+
+        expect(displayed()).toStrictEqual(expected());
+        expect(counts.created).toBe(total);
+        expect(counts.calculations).toBe(total);
+
+        const built = vi.fn();
+        const sample = host.renderer().table.getRowModel().rows[0];
+        const reads = vi.spyOn(Object.getPrototypeOf(sample) as Row<Product>, 'getValue');
+
+        host.renderer().table._cellInstanceInitFns.push(built);
+
+        const update = async (records: Product[], changed: number, replacements = changed): Promise<void> => {
+          counts.checks = 0;
+          counts.calculations = 0;
+          writes.mockClear();
+          reads.mockClear();
+          host.rows.set(records);
+          await fixture.whenStable();
+
+          expect(counts).toStrictEqual({ created: total, destroyed: 0, checks: changed, calculations: changed });
+          expect(writes).toHaveBeenCalledTimes(changed);
+          expect(reads).toHaveBeenCalledTimes(replacements * columns);
+          expect(built).not.toHaveBeenCalled();
+          expect(displayed()).toStrictEqual(expected());
+        };
+
+        const edit = (record: Product): Product => ({ ...record, amount: record.amount + 1 });
+        const one = (): Promise<void> => update(host.rows().with(0, edit(host.rows()[0])), 1);
+
+        for (let i = 0; i < 9; i++) await one();
+
+        await update([...host.rows()], 0);
+        await update(host.rows().map((record) => ({ ...record })), 0, rows);
+        await update(host.rows().map((record, i) => i % 10 === 0 ? edit(record) : record), rows / 10);
+        await update(host.rows().map(edit), rows);
+        await update(host.rows().toReversed(), 0);
+        await one();
+
+        const previous = host.rows();
+
+        host.rows.set([]);
+        await fixture.whenStable();
+        expect(displayed()).toStrictEqual([]);
+        expect(counts.destroyed).toBe(total);
+
+        host.rows.set(previous);
+        await fixture.whenStable();
+        expect(displayed()).toStrictEqual(expected());
+        expect(counts.created).toBe(total * 2);
+        fixture.destroy();
+        expect(counts.destroyed).toBe(counts.created);
+      });
+    });
+  });
+});

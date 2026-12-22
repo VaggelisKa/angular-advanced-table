@@ -1,7 +1,8 @@
-import { untracked } from '@angular/core';
+import { reflectComponentType, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
+import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
@@ -35,3 +36,14 @@ export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: strin
 
 export const readField = <TData extends RowData>(row: Row<TData>, id: string, immutable: boolean): unknown =>
   immutable ? untracked(() => row.getValue(id)) : row.getValue(id);
+
+export const staticValueComponent = <TData extends RowData>({columnDef, table}: Column<TData>): NatTableValueComponent | undefined => {
+  const component = columnDef.meta?.staticValueComponent;
+  if (!component || table.options.defaultColumn?.cell !== undefined || columnDef.cell !== table.getDefaultColumnDef().cell) return undefined;
+
+  if (!reflectComponentType(component)?.inputs.some(({propName, templateName, isSignal}) => isSignal && propName === 'value' && templateName === 'value')) {
+    throw new Error('NatTable staticValueComponent requires an unaliased value signal input.');
+  }
+
+  return component;
+};

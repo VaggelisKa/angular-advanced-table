@@ -24,7 +24,7 @@ export type { NatTableColumnId, NatTableColumnValue } from './cell-template-infe
 
 export type { NatListItemTemplateContext } from './list-item-template.type';
 
-export type { NatTableCellTone, NatTableColumnMeta, NatTableColumnMoveDirection } from './column-meta.type';
+export type { NatTableCellTone, NatTableColumnMeta, NatTableColumnMoveDirection, NatTableValueComponent } from './column-meta.type';
 
 export type { NatTableColumnReorderResult } from './column-render.type';
 

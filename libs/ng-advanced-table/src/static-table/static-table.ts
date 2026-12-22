@@ -43,9 +43,9 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { isPlainField, readField, readStaticCell } from './static-cell.util';
+import { isPlainField, readField, readStaticCell, staticValueComponent } from './static-cell.util';
 import { NatStaticRowFocus } from './static-row-focus.directive';
-import { NatStaticBody, NatStaticCells, NatStaticRow } from './static-row.directive';
+import { NatStaticBody, NatStaticCells, NatStaticRow, NatStaticTemplate } from './static-row.directive';
 import { NatStaticValue } from './static-value.directive';
 
 /**
@@ -72,6 +72,7 @@ import { NatStaticValue } from './static-value.directive';
     FlexRender,
     NatStaticBody,
     NatStaticCells,
+    NatStaticTemplate,
     NatStaticRow,
     NatStaticRowFocus,
     NatStaticValue,
@@ -304,10 +305,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         state.cellHeight === null &&
         column.columnDef.meta?.cellMaxLines === undefined;
 
-      const component =
-        !template && column.columnDef.cell === column.table.getDefaultColumnDef().cell
-          ? column.columnDef.meta?.staticValueComponent
-          : undefined;
+      const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
       const plain = direct && !component;
 
@@ -323,7 +321,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       const fields = this.bodyColumns();
 
-      return fields.every((field) => field.direct) ? { fields, locale: this.localeId() } : null;
+      return fields.every((field) => field.direct) ? { fields, locale: this.localeId(), components: fields.some((field) => !!field.component) } : null;
     },
     {
       equal: (a, b) => {
