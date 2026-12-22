@@ -1,4 +1,4 @@
-# Browser support floor: Safari 16.5+ (see AGENTS.md "Browser Compatibility").
+# Browser support floor: Safari 16.5+ (see AGENTS.md).
 # Pins the build's compile targets to what we support, so authored CSS nesting
 # and other modern features are compiled to flat, Safari 16.5-safe CSS. Without
 # this the toolchain targets only the newest browsers and would ship native

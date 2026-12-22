@@ -30,7 +30,7 @@ export default [
     // Entry-point layering for the consolidated `ng-advanced-table` package.
     // Each subpath (`.`, `/components`, `/render-metrics`, `/virtualization`, `/locale`)
     // is its own Nx project; this guards which subpath may import which. Confirmed
-    // against the real Nx graph (#185), matching the documented policy in AGENTS.md:
+    // against the real Nx graph (#185):
     // core must NOT import the companions (components/render-metrics/virtualization);
     // the companions may compose core; locale is the leaf (imported by all, imports none).
     // `type:public-api` is the build-only wrapper project; the bare
