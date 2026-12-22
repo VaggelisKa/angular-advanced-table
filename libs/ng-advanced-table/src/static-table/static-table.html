@@ -76,7 +76,8 @@
           @let groups = subHeaderGroups();
           @let fields = bodyColumns();
           @let plan = rowPlan();
-          @for (row of bodyRows(); track row.id; let rowIndex = $index) {
+          @for (source of bodyRows(); track source.id; let rowIndex = $index) {
+            @let row = body.bind(source, plan);
             @let subHeader = groups.get(row.id);
             @if (subHeader) {
               <ng-template #subHeaderInnerContent>
@@ -120,7 +121,7 @@
               class="data-row"
               data-testid="nat-table-row"
               (click)="onRowClick($event, row)">
-              <ng-template #body="natStaticRow" [natStaticRow]="row.original" [plan]="plan">
+              <ng-template #body="natStaticRow" natStaticRow>
                 @for (field of fields; track field.id) {
                   @let columnState = field.state;
                   @let content = readCell(row, field.id, field.plain);
