@@ -125,7 +125,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     NatTableCellControlManager
   ],
   templateUrl: './table.html',
-  styleUrl: './table.css'
+  styleUrls: ['./table.css', './grid-group-divider.css']
 })
 export class NatGrid<TData extends RowData = RowData> implements NatTableUiController<TData> {
   // ─── Inputs ───
