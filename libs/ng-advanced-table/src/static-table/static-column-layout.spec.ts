@@ -86,6 +86,44 @@ describe('FEATURE: Static table column layout', () => {
     });
   });
 
+  describe('GIVEN: a grouped header and mixed column constraints', () => {
+    describe('WHEN: the table moves from fixed to intrinsic sizing', () => {
+      it('THEN: spanning headers, independent bounds, height and clamp overrides survive', async () => {
+        host.columns.set([
+          {
+            id: 'group',
+            header: 'Group',
+            columns: [
+              ...fields(1),
+              { accessorKey: 'c1', size: 130, minSize: 85, maxSize: 160, meta: { headerSize: 110 } },
+              { accessorKey: 'c2', size: 116, meta: { cellHeight: '3rem', cellMaxLines: 3 } },
+              { accessorKey: 'c3', size: 90, meta: { cellMaxLines: Infinity } }
+            ]
+          }
+        ]);
+        await fixture.whenStable();
+
+        expect(byId('nat-table-header-group').getAttribute('colspan')).toBe('4');
+        expect(byId('nat-table-header-group').getAttribute('scope')).toBe('colgroup');
+        expect(byId('nat-table-header-c1').style.width).toBe('110px');
+        expect(cell('c0').style.width).toBe('');
+        expect(cell('c1').style.minWidth).toBe('85px');
+        expect(cell('c1').style.maxWidth).toBe('160px');
+        expect(cell('c2').style.height).toBe('3rem');
+        expect(cell('c2').style.getPropertyValue('--nat-table-cell-max-lines')).toBe('3');
+        expect(cell('c3').classList.contains('is-cell-clamped')).toBe(false);
+
+        host.mode.set('fill');
+        await fixture.whenStable();
+
+        expect(cell('c0').style.width).toBe('100px');
+        expect(cell('c1').style.minWidth).toBe('85px');
+        expect(cell('c2').style.height).toBe('3rem');
+        expect(cell('c3').classList.contains('is-cell-clamped')).toBe(false);
+      });
+    });
+  });
+
   describe('GIVEN: two pins at each logical edge', () => {
     beforeEach(async () => {
       host.state.set({ columnPinning: { start: ['c1', 'c0'], end: ['c5', 'c4'] } });
@@ -109,6 +147,29 @@ describe('FEATURE: Static table column layout', () => {
         expect(cell('c0').style.insetInlineStart).toBe('184px');
         expect(byId('nat-table-header-c0').style.insetInlineStart).toBe('184px');
         expect(cell('c5').style.insetInlineEnd).toBe('104px');
+      });
+    });
+
+    describe('WHEN: a plain center column resizes', () => {
+      it('THEN: the new width is written once to the column and never to its body cells', async () => {
+        const before = states();
+        const body = cell('c3');
+        const mutations: MutationRecord[] = [];
+
+        const writes = new MutationObserver((batch) => mutations.push(...batch));
+
+        writes.observe(byId('nat-table-static'), { attributes: true, attributeFilter: ['style'], subtree: true });
+        host.state.update((state) => ({ ...state, columnSizing: { c3: 177 } }));
+        await fixture.whenStable();
+        writes.disconnect();
+
+        expect(Object.keys(before).filter((id) => before[id] !== states()[id])).toStrictEqual(['c3']);
+        expect(cell('c3')).toBe(body);
+        expect(byId('nat-table-col-c3').style.width).toBe('177px');
+        const targets = mutations.map((entry) => (entry.target as HTMLElement).dataset['testid']);
+
+        expect(targets.filter((id) => id === 'nat-table-col-c3')).toHaveLength(1);
+        expect(targets.filter((id) => id?.startsWith('nat-table-cell-'))).toHaveLength(0);
       });
     });
 
