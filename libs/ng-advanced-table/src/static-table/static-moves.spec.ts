@@ -66,6 +66,11 @@ describe('FEATURE: Moving static table rows', () => {
   const cells = (): HTMLElement[] => queryAll(fixture, '[data-testid^="nat-table-cell-"]');
   const editors = (): HTMLInputElement[] => queryAll(fixture, '[data-testid="rank-editor"]');
 
+  const rules = (): CSSStyleRule[] =>
+    Array.from(document.styleSheets).flatMap((sheet) =>
+      Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+    );
+
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(MoveHost);
@@ -184,6 +189,15 @@ describe('FEATURE: Moving static table rows', () => {
         const [, editor] = editors();
 
         editor.focus();
+        const escape = rules().find((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible');
+
+        assert.isDefined(escape);
+        // Check the subjects of the focus rule independently of jsdom's focus-visible heuristics.
+        const eligible = escape.selectorText.replaceAll(':has(:focus-visible)', '');
+        const [header, field] = cells();
+
+        expect(header.matches(eligible)).toBe(false);
+        expect(field.matches(eligible)).toBe(true);
         editor.value = 'draft';
         editor.setSelectionRange(1, 4);
 
@@ -208,7 +222,6 @@ describe('FEATURE: Moving static table rows', () => {
 
         const [outside] = queryAll(fixture, '[data-testid="outside"]');
         const [editor] = editors();
-
         const [body] = queryAll(fixture, '[data-testid="nat-table-static-body"]');
 
         expect(getComputedStyle(body).overflowAnchor).toBe('none');
@@ -246,11 +259,11 @@ describe('FEATURE: Moving static table rows', () => {
         host.group.set('rank');
         await fixture.whenStable();
 
-        const styles = Array.from(document.styleSheets).flatMap((sheet) =>
-          Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
-        );
-        const divider = styles.find((rule) => rule.cssText.includes('--nat-table-group-last-row-border-width'));
+        const last = rules().find((rule) => rule.cssText.includes('--nat-table-last-row-border-width'));
+        const divider = rules().find((rule) => rule.cssText.includes('--nat-table-group-last-row-border-width'));
 
+        assert.isDefined(last);
+        expect(last.selectorText).not.toContain(':last-child');
         assert.isDefined(divider);
         expect(divider.selectorText).not.toMatch(/:has\(\s*\+/);
         const marked = (): string[] =>
@@ -279,8 +292,14 @@ describe('FEATURE: Moving static table rows', () => {
           expect(marked()).toStrictEqual(['b', '1']);
 
           host.group.set(undefined);
+          host.items.set([c, b]);
           await fixture.whenStable();
           expect(marked()).toStrictEqual([]);
+          expect(
+            cells()
+              .filter((cell) => cell.matches(last.selectorText))
+              .map((cell) => cell.textContent)
+          ).toStrictEqual(['b', '1']);
         }
       });
     });
