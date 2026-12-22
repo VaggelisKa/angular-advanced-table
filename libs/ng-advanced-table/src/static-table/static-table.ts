@@ -43,7 +43,7 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { isPlainField, readField, readStaticCell, staticValueComponent } from './static-cell.util';
+import { isPlainField, readField, readStaticCell, staticValueComponent, usesColgroupOnly } from './static-cell.util';
 import { NatStaticRowFocus } from './static-row-focus.directive';
 import { NatStaticBody, NatStaticCells, NatStaticRow, NatStaticTemplate } from './static-row.directive';
 import { NatStaticValue } from './static-value.directive';
@@ -94,7 +94,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   /** Row data rendered by the table. */
   public readonly data = input.required<readonly TData[]>();
   /**
-   * Skip unchanged plain rows. Opt in only when every visible value is
+   * Skip unchanged plain and value-only rows. Opt in only when every visible value is
    * immutable for the lifetime of its record. Replace changed records and
    * the data array, retaining the original references for unchanged rows.
    */
@@ -284,6 +284,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
+  // Hiding the last value column must not replace the row or a focused sibling.
+  protected readonly hasValueComponents = computed(() =>
+    this.state.allLeafColumns().some((column) => !!column.columnDef.meta?.staticValueComponent)
+  );
+
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
     const states = this.columnRenderStates();
@@ -294,22 +299,21 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const template = templates.get(id);
       const state = states[id];
 
-      // The fixed colgroup already sets these widths. Keep the directive for
-      // independent bounds, sticky insets, heights and explicit line clamps.
-      const colgroupOnly =
-        fixed &&
-        !state.pinnedLeft &&
-        !state.pinnedRight &&
-        state.width === state.minWidth &&
-        state.width === state.maxWidth &&
-        state.cellHeight === null &&
-        column.columnDef.meta?.cellMaxLines === undefined;
-
+      const colgroupOnly = fixed && usesColgroupOnly(state, column.columnDef.meta);
       const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
-      const plain = direct && !component;
 
-      return { id, testId: `nat-table-cell-${id}`, template, component, direct, plain, state, colgroupOnly, tone: column.columnDef.meta?.cellTone };
+      return {
+        id,
+        testId: `nat-table-cell-${id}`,
+        template,
+        component,
+        direct,
+        plain: direct && !component,
+        state,
+        colgroupOnly,
+        tone: column.columnDef.meta?.cellTone
+      };
     });
   });
 
@@ -321,7 +325,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       const fields = this.bodyColumns();
 
-      return fields.every((field) => field.direct) ? { fields, locale: this.localeId(), components: fields.some((field) => !!field.component) } : null;
+      return fields.every((field) => field.direct) ? { fields, locale: this.localeId() } : null;
     },
     {
       equal: (a, b) => {

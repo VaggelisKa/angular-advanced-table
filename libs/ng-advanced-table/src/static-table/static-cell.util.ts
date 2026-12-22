@@ -3,6 +3,7 @@ import { reflectComponentType, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableValueComponent } from '../common/column-meta.type';
+import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
@@ -15,6 +16,11 @@ export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Co
   table.options.defaultColumn?.cell === undefined &&
   columnDef.cell === table.getDefaultColumnDef().cell;
 
+// A row component must not subscribe to the entire model through getValue.
+// The record and column plan already invalidate immutable direct accessors.
+export const readField = <TData extends RowData>(row: Row<TData>, id: string, immutable: boolean): unknown =>
+  immutable ? untracked(() => row.getValue(id)) : row.getValue(id);
+
 type StaticCellContent<TData extends RowData> = string | number | boolean | bigint | CellContext<TData>;
 
 /**
@@ -22,7 +28,12 @@ type StaticCellContent<TData extends RowData> = string | number | boolean | bigi
  * records. Only ask TanStack for cells when a renderer needs the canonical
  * cell identity or the default treatment of nullish and non-primitive values.
  */
-export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: string, plain: boolean, immutable: boolean): StaticCellContent<TData> => {
+export const readStaticCell = <TData extends RowData>(
+  row: Row<TData>,
+  id: string,
+  plain: boolean,
+  immutable: boolean
+): StaticCellContent<TData> => {
   if (plain) {
     const value = readField(row, id, immutable);
 
@@ -34,16 +45,32 @@ export const readStaticCell = <TData extends RowData>(row: Row<TData>, id: strin
   return row.getAllCellsByColumnId()[id].getContext();
 };
 
-export const readField = <TData extends RowData>(row: Row<TData>, id: string, immutable: boolean): unknown =>
-  immutable ? untracked(() => row.getValue(id)) : row.getValue(id);
-
-export const staticValueComponent = <TData extends RowData>({columnDef, table}: Column<TData>): NatTableValueComponent | undefined => {
+export const staticValueComponent = <TData extends RowData>({
+  columnDef,
+  table
+}: Column<TData>): NatTableValueComponent | undefined => {
   const component = columnDef.meta?.staticValueComponent;
-  if (!component || table.options.defaultColumn?.cell !== undefined || columnDef.cell !== table.getDefaultColumnDef().cell) return undefined;
 
-  if (!reflectComponentType(component)?.inputs.some(({propName, templateName, isSignal}) => isSignal && propName === 'value' && templateName === 'value')) {
+  if (!component || table.options.defaultColumn?.cell !== undefined || columnDef.cell !== table.getDefaultColumnDef().cell)
+    return undefined;
+
+  if (
+    !reflectComponentType(component)?.inputs.some(
+      ({ propName, templateName, isSignal }) => isSignal && propName === 'value' && templateName === 'value'
+    )
+  ) {
     throw new Error('NatTable staticValueComponent requires an unaliased value signal input.');
   }
 
   return component;
 };
+
+// A fixed colgroup already sets these widths. Keep the directive for
+// independent bounds, sticky insets, heights and explicit line clamps.
+export const usesColgroupOnly = (state: TableColumnRenderState, meta?: { readonly cellMaxLines?: number }): boolean =>
+  !state.pinnedLeft &&
+  !state.pinnedRight &&
+  state.width === state.minWidth &&
+  state.width === state.maxWidth &&
+  state.cellHeight === null &&
+  meta?.cellMaxLines === undefined;

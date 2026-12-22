@@ -2,12 +2,12 @@
 // `cell-template.spec.mjs` with the Angular compiler (strictTemplates). The line
 // after each `expect-error TSxxxx` comment must fail with that code; every other
 // line must compile. Never imported or built.
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 import { createColumnHelper } from '@tanstack/angular-table';
 
 import { NatGrid, NatTable, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
-import type { ColumnDef, NatTableCellRef, NatTableFeatures } from 'ng-advanced-table';
+import type { ColumnDef, NatTableCellRef, NatTableFeatures, NatTableValueComponent } from 'ng-advanced-table';
 
 type Service = {
   readonly id: string;
@@ -25,9 +25,34 @@ class TextValue {
   public readonly text = input.required<string>();
 }
 
+@Component({ selector: 'fixture-throughput', template: '{{ value() }}' })
+class Throughput {
+  public readonly value = input.required<number>();
+}
+
+@Component({ selector: 'fixture-readout', template: '{{ value() }}' })
+class Readout {
+  public readonly value = computed(() => 42);
+}
+
+const throughput: NatTableValueComponent<number> = Throughput;
+export const valid: ColumnDef<Service, number> = { accessorKey: 'throughput', meta: { staticValueComponent: throughput } };
+export const invalid: ColumnDef<Service, string> = {
+  accessorKey: 'name',
+  // @ts-expect-error A value cell needs a compatible signal input.
+
+  meta: { staticValueComponent: Throughput }
+};
+export const invalidInputs: ColumnDef<Service>[] = [
+  // @ts-expect-error A value cell needs a compatible signal input.
+  { accessorKey: 'throughput', meta: { staticValueComponent: Readout } },
+  // @ts-expect-error A value cell needs a compatible signal input.
+  { accessorKey: 'name', meta: { staticValueComponent: TextValue } }
+];
+
 const columns = natTableColumns<Service>()([
   { accessorKey: 'name', header: 'Service' },
-  { accessorKey: 'throughput', header: 'Throughput' },
+  { accessorKey: 'throughput', header: 'Throughput', meta: { staticValueComponent: Throughput } },
   { id: 'doubled', accessorFn: (service): number => service.throughput * 2, header: 'Doubled' }
 ]);
 

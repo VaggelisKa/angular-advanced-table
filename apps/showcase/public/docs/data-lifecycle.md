@@ -102,7 +102,38 @@ updatePrice(id: string, price: number): void {
 }
 ```
 
-Leave this option off if you change objects in place or if a getter can return a new value for the same object. It is off by default. Skipping applies when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+Leave this option off if you change objects in place or if a getter can return a new value for the same object. It is off by default. Rows can skip checks when all visible columns use direct `accessorKey` bindings with plain text or value components. Projected templates, full cell renderers, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+
+### Components that only need the cell value
+
+Use `meta.staticValueComponent` when a component displays a single accessor value. For example, an inventory table can display the quantity left in each warehouse.
+
+```ts
+import { Component, input } from '@angular/core';
+import type { ColumnDef, NatTableValueComponent } from 'ng-advanced-table';
+
+type Stock = { id: string; warehouse: string; remaining: number };
+
+@Component({
+  selector: 'app-stock-level',
+  template: '<strong>{{ value() }}</strong> left'
+})
+class StockLevel {
+  readonly value = input.required<number>();
+}
+
+const level: NatTableValueComponent<Stock['remaining']> = StockLevel;
+const columns: ColumnDef<Stock>[] = [
+  { accessorKey: 'warehouse', header: 'Warehouse', meta: { rowHeader: true } },
+  { accessorKey: 'remaining', header: 'Remaining', meta: { staticValueComponent: level } }
+];
+```
+
+The component needs an unaliased `value` signal input. The table passes the raw accessor result, including any nulls. The field-specific type above checks the input before the mixed column array widens its values to `unknown`.
+
+`NatTable` updates the input when its value changes. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
+
+This option only affects the static table. Use `cell` with `flexRenderComponent` for additional inputs, output handlers or a custom injector. An explicit `cell` renderer takes precedence over the value component, and a projected `natTableCell` template overrides both.
 
 ## Background refresh
 

@@ -1,4 +1,4 @@
-import { Component, computed, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -27,16 +27,15 @@ class Amount {
 
   public constructor() {
     counts.created++;
+    inject(DestroyRef).onDestroy(() => {
+      counts.destroyed++;
+    });
   }
 
   public render(): string {
     counts.checks++;
 
     return this.formatted();
-  }
-
-  public ngOnDestroy(): void {
-    counts.destroyed++;
   }
 }
 
@@ -81,14 +80,21 @@ describe('FEATURE: value-only components in a static table', () => {
         const total = rows * components;
         const writes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
 
-        host.columns.set(['id', ...fields].map((accessorKey) => ({
-          accessorKey, header: accessorKey, size: 132,
-          meta: { rowHeader: accessorKey === 'id', staticValueComponent: bound.includes(accessorKey) ? Amount : undefined }
-        })));
-        host.rows.set(Array.from({ length: rows }, (_, i) => ({
-          ...Object.fromEntries(fields.map((key, j) => [key, i * columns + j])),
-          id: String(i), amount: i * columns
-        })));
+        host.columns.set(
+          ['id', ...fields].map((accessorKey) => ({
+            accessorKey,
+            header: accessorKey,
+            size: 132,
+            meta: { rowHeader: accessorKey === 'id', staticValueComponent: bound.includes(accessorKey) ? Amount : undefined }
+          }))
+        );
+        host.rows.set(
+          Array.from({ length: rows }, (_, i) => ({
+            ...Object.fromEntries(fields.map((key, j) => [key, i * columns + j])),
+            id: String(i),
+            amount: i * columns
+          }))
+        );
         await fixture.whenStable();
 
         const displayed = (): string[] => queryAll(fixture, '[data-testid="amount"]').map((node) => node.textContent);
@@ -102,7 +108,9 @@ describe('FEATURE: value-only components in a static table', () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const reads = vi.spyOn(Object.getPrototypeOf(sample) as Row<Product>, 'getValue');
 
-        host.renderer().table._cellInstanceInitFns.push(built);
+        const { _cellInstanceInitFns: initializers } = host.renderer().table;
+
+        initializers.push(built);
 
         const update = async (records: Product[], changed: number, replacements = changed): Promise<void> => {
           counts.checks = 0;
@@ -120,13 +128,20 @@ describe('FEATURE: value-only components in a static table', () => {
         };
 
         const edit = (record: Product): Product => ({ ...record, amount: record.amount + 1 });
-        const one = (): Promise<void> => update(host.rows().with(0, edit(host.rows()[0])), 1);
+        const one = async (): Promise<void> => update(host.rows().with(0, edit(host.rows()[0])), 1);
 
         for (let i = 0; i < 9; i++) await one();
 
         await update([...host.rows()], 0);
-        await update(host.rows().map((record) => ({ ...record })), 0, rows);
-        await update(host.rows().map((record, i) => i % 10 === 0 ? edit(record) : record), rows / 10);
+        await update(
+          host.rows().map((record) => ({ ...record })),
+          0,
+          rows
+        );
+        await update(
+          host.rows().map((record, i) => (i % 10 === 0 ? edit(record) : record)),
+          rows / 10
+        );
         await update(host.rows().map(edit), rows);
         await update(host.rows().toReversed(), 0);
         await one();

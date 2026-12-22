@@ -1,6 +1,6 @@
 import type { CellData, RowData, TableFeatures } from '@tanstack/angular-table';
 
-import type { CellContext } from 'ng-advanced-table';
+import type { CellContext, NatTableValueComponent } from 'ng-advanced-table';
 import type { NatTableAccessibilityHeaderActionLabels } from 'ng-advanced-table/locale';
 
 import type { NatTableSortIndicatorContent } from './header-actions.type';
@@ -43,6 +43,8 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly align?: 'start' | 'end';
   /** Marks the body cell for this column as the row header announced by screen readers. */
   readonly rowHeader?: boolean;
+  /** Static table only. Bind the accessor to a component's unaliased `value` signal input. */
+  readonly staticValueComponent?: NatTableValueComponent<TValue>;
   /** Per-column override for the reorder surface enabler (drag, keyboard, Move buttons). When unset, falls back to the surface `enableReordering`: surface on → reorderable unless set to `false`; surface off → not reorderable unless set to `true`. Setting `false` only blocks grabbing this column; a neighbor reordered past it can still displace it. */
   readonly reorderable?: boolean;
   /** Set to `false` to exclude the column's body cells from row activation (see core `NatTableColumnMeta`). */
