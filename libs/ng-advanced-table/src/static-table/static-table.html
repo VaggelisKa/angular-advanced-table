@@ -77,8 +77,7 @@
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
-          @for (source of bodyRows(); track source.id; let rowIndex = $index) {
-            @let row = body.bind(source, plan);
+          @for (row of bodyRows(); track row.id; let rowIndex = $index) {
             @let subHeader = groups.get(row.id);
             @if (subHeader) {
               <ng-template #subHeaderInnerContent>
@@ -116,7 +115,7 @@
               </tr>
             }
             <tr
-              [attr.data-row-id]="row.id"
+              [attr.data-row-id]="body.bind(row, plan)"
               [attr.data-selected]="rowSelectedAttribute(row)"
               class="data-row"
               data-testid="nat-table-row"
