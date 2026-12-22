@@ -233,54 +233,52 @@ describe('FEATURE: Plain NatTable fields', () => {
   });
 
   describe('GIVEN: grouped rows with selection and a projected cell', () => {
-    for (const direction of ['ltr', 'rtl'] as const) {
-      describe(`WHEN: sorting, pinning and filtering change in ${direction}`, () => {
-        it('THEN: cells follow visible order and selection follows the record', async () => {
-          host.direction.set(direction);
-          host.items.set([
-            { id: 'a', amount: 2, category: 'B' },
-            { id: 'b', amount: 1, category: 'A' },
-            { id: 'c', amount: 3, category: 'A' }
-          ]);
-          host.group.set('category');
-          host.projected.set('category');
-          host.state.set({
-            rowSelection: { c: true },
-            sorting: [{ id: 'amount', desc: true }],
-            columnOrder: ['amount', 'id', 'category'],
-            columnPinning: { start: ['category', 'amount'], end: ['id'] }
-          });
-          await fixture.whenStable();
-
-          const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
-          const firstRow = queryRequired(fixture, '[data-testid="nat-table-row"]');
-
-          expect(table.dir).toBe(direction);
-          expect(table.getAttribute('aria-label')).toBe('Stock');
-          expect(text('id')).toStrictEqual(['c', 'b', 'a']);
-          expect(text('category')).toStrictEqual(['c_category/0/A', 'b_category/1/A', 'a_category/2/B']);
-          expect(firstRow.dataset['selected']).toBe('true');
-          expect(firstRow.firstElementChild).toBe(cells('category')[0]);
-          expect(firstRow.lastElementChild).toBe(cells('id')[0]);
-          expect(cells('category')[0].style.insetInlineStart).toBe('0px');
-          expect(cells('id')[0].style.insetInlineEnd).toBe('0px');
-          expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(2);
-
-          host.state.update((state) => ({
-            ...state,
-            columnFilters: [{ id: 'category', value: 'A' }],
-            columnPinning: { start: [], end: [] },
-            columnVisibility: { category: false }
-          }));
-          await fixture.whenStable();
-
-          expect(text('id')).toStrictEqual(['c', 'b']);
-          expect(text('amount')).toStrictEqual(['3', '1']);
-          expect(firstRow.firstElementChild).toBe(cells('amount')[0]);
-          expect(cells('category')).toHaveLength(0);
-          expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(1);
+    describe.each(['ltr', 'rtl'] as const)('WHEN: sorting, pinning and filtering change in %s', (direction) => {
+      it('THEN: cells follow visible order and selection follows the record', async () => {
+        host.direction.set(direction);
+        host.items.set([
+          { id: 'a', amount: 2, category: 'B' },
+          { id: 'b', amount: 1, category: 'A' },
+          { id: 'c', amount: 3, category: 'A' }
+        ]);
+        host.group.set('category');
+        host.projected.set('category');
+        host.state.set({
+          rowSelection: { c: true },
+          sorting: [{ id: 'amount', desc: true }],
+          columnOrder: ['amount', 'id', 'category'],
+          columnPinning: { start: ['category', 'amount'], end: ['id'] }
         });
+        await fixture.whenStable();
+
+        const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+        const firstRow = queryRequired(fixture, '[data-testid="nat-table-row"]');
+
+        expect(table.dir).toBe(direction);
+        expect(table.getAttribute('aria-label')).toBe('Stock');
+        expect(text('id')).toStrictEqual(['c', 'b', 'a']);
+        expect(text('category')).toStrictEqual(['c_category/0/A', 'b_category/1/A', 'a_category/2/B']);
+        expect(firstRow.dataset['selected']).toBe('true');
+        expect(firstRow.firstElementChild).toBe(cells('category')[0]);
+        expect(firstRow.lastElementChild).toBe(cells('id')[0]);
+        expect(cells('category')[0].style.insetInlineStart).toBe('0px');
+        expect(cells('id')[0].style.insetInlineEnd).toBe('0px');
+        expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(2);
+
+        host.state.update((state) => ({
+          ...state,
+          columnFilters: [{ id: 'category', value: 'A' }],
+          columnPinning: { start: [], end: [] },
+          columnVisibility: { category: false }
+        }));
+        await fixture.whenStable();
+
+        expect(text('id')).toStrictEqual(['c', 'b']);
+        expect(text('amount')).toStrictEqual(['3', '1']);
+        expect(firstRow.firstElementChild).toBe(cells('amount')[0]);
+        expect(cells('category')).toHaveLength(0);
+        expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]')).toHaveLength(1);
       });
-    }
+    });
   });
 });

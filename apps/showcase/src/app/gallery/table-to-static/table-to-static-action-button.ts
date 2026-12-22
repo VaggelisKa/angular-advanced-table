@@ -9,7 +9,12 @@ import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-table-to-static-action-button',
   template: `
-    <button [attr.aria-label]="'View order ' + orderId()" class="sc-action-button" type="button" (click)="viewOrder.emit(orderId())">
+    <button
+      [attr.aria-label]="'View order ' + orderId()"
+      class="sc-action-button"
+      data-testid="view-order"
+      type="button"
+      (click)="viewOrder.emit(orderId())">
       View
     </button>
   `,
