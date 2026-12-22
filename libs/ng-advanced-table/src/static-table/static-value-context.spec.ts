@@ -45,6 +45,15 @@ class Aliased {
 const count: ColumnDef<Stock> = { accessorKey: 'count', header: 'Count', sortFn: 'basic', meta: { staticValueComponent: Counter } };
 const units: ColumnDef<Stock> = { accessorKey: 'units', header: 'Units', meta: { staticValueComponent: Units, rowHeader: true } };
 
+const withOutput = (column: ColumnDef<Stock>, receive: (row: Stock, value: number) => void): ColumnDef<Stock> => ({
+  ...column,
+  cell: (ctx): FlexRenderComponent<Counter> =>
+    flexRenderComponent(Counter, {
+      inputs: { value: ctx.getValue<number>() },
+      outputs: { changed: (value): void => receive(ctx.row.original, value) }
+    })
+});
+
 @Component({
   selector: 'test-component-host',
   imports: [NatTable, TestTableSurface, NatTableCellTemplate],
@@ -90,6 +99,51 @@ describe('FEATURE: static value components and live cell contexts', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(Host);
     host = fixture.componentInstance;
+  });
+
+  describe.each([true, false])('GIVEN: fixed text with immutableRows set to %s', (immutable) => {
+    describe('WHEN: a full renderer and a projected editor take turns beside one another', () => {
+      it('THEN: it preserves the active editor and sends outputs to the current record before restoring plain text', async () => {
+        const plain: ColumnDef<Stock>[] = [
+          { accessorKey: 'count', header: 'Count' },
+          { accessorKey: 'units', header: 'Units' }
+        ];
+        const received = vi.fn();
+
+        host.immutable.set(immutable);
+        host.columns.set(plain);
+        await fixture.whenStable();
+        const [row] = nodes('nat-table-row');
+
+        host.columns.set([withOutput(plain[0], received), plain[1]]);
+        await fixture.whenStable();
+        const [button] = nodes('counter');
+
+        host.editing.set(true);
+        await fixture.whenStable();
+        const [editor] = nodes('editor') as HTMLInputElement[];
+        const replacement = { ...host.rows()[0], count: 40 };
+
+        editor.focus();
+        editor.value = 'draft';
+        host.rows.update((records) => [records[1], replacement]);
+        await fixture.whenStable();
+        expect(nodes('counter')[1]).toBe(button);
+        button.click();
+        expect(received.mock.calls[0][0]).toBe(replacement);
+        host.columns.set(plain);
+        await fixture.whenStable();
+        expect(button.isConnected).toBe(false);
+        expect(document.activeElement).toBe(editor);
+        expect(editor.value).toBe('draft');
+
+        host.editing.set(false);
+        await fixture.whenStable();
+        expect(nodes('nat-table-row')[1]).toBe(row);
+        expect(text('nat-table-cell-count')).toStrictEqual(['20', '40']);
+        expect(nodes('nat-table-cell-units')[1].classList.contains('is-plain')).toBe(true);
+      });
+    });
   });
 
   describe('GIVEN: a keyed table with two component columns', () => {
@@ -247,21 +301,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
       it('THEN: it keeps output callbacks current when a record is replaced', async () => {
         const received = vi.fn();
 
-        host.columns.set([
-          {
-            ...count,
-            cell: (ctx): FlexRenderComponent<Counter> =>
-              flexRenderComponent(Counter, {
-                inputs: { value: ctx.getValue<number>() },
-                outputs: {
-                  changed: (value): void => {
-                    received(ctx.row.original, value);
-                  }
-                }
-              })
-          },
-          units
-        ]);
+        host.columns.set([withOutput(count, received), units]);
         await fixture.whenStable();
         const replacement = { ...host.rows()[0], units: 9 };
 
