@@ -312,7 +312,17 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       const fields = this.bodyColumns();
 
-      return fields.every((field) => field.plain) ? { fields, locale: this.localeId() } : null;
+      if (!fields.every((field) => field.plain)) return null;
+
+      // Fixed text with leading row headers can render directly from the
+      // compared values. Mixed layouts keep the general cell template.
+      const firstData = fields.findIndex((field) => !field.state.rowHeader);
+      const split = firstData < 0 ? fields.length : firstData;
+      const fixed = fields.every((field, i) => field.colgroupOnly && (i < split || !field.state.rowHeader))
+        ? { headers: fields.slice(0, split), data: fields.slice(split) }
+        : null;
+
+      return { fields, locale: this.localeId(), fixed };
     },
     {
       equal: (a, b) => {
