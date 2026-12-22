@@ -8,7 +8,6 @@
   }
 
   <table
-    #nativeTable
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
     [attr.aria-label]="tableAriaLabel()"
@@ -17,7 +16,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
-    data-testid="nat-table-static-table">
+    data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
         {{

@@ -36,6 +36,7 @@ import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
@@ -45,7 +46,6 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { observeTableOverflow } from './static-table-overflow';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -300,7 +300,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   // ─── DOM-coupled state ───
 
-  private readonly tableRef = viewChild.required<ElementRef<HTMLTableElement>>('nativeTable');
   private readonly tableRegionRef = viewChild<ElementRef<HTMLElement>>('tableRegion');
 
   // ─── Template-bound util aliases ───
@@ -345,13 +344,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     afterRenderEffect({
       read: (onCleanup) => {
         const region = this.tableScrollContainer();
+        const table = region?.querySelector('table');
 
-        if (!region || typeof ResizeObserver === 'undefined') return;
+        if (!region || !table || typeof ResizeObserver === 'undefined') return;
 
         const labelledBy = this.tableAriaLabelledBy();
         const label = this.tableAriaLabel() ?? (labelledBy ? null : this.tableSummary().trim());
 
-        onCleanup(observeTableOverflow(region, this.tableRef().nativeElement, renderer, { label, labelledBy }));
+        onCleanup(observeTableOverflow(region, table, renderer, { label, labelledBy }));
       }
     });
 
