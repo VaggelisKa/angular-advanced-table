@@ -29,7 +29,7 @@
       @let layoutWidths = resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [attr.data-testid]="`nat-table-col-${column.id}`" [natTablePxWidth]="layoutWidths[column.id]" />
+          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
@@ -101,12 +101,11 @@
                   <!-- `cells` layout mirrors NatGrid: one td per visible column so
                        pinned zones run unbroken through the sub-header row. -->
                   @for (field of fields; track field.id; let first = $first) {
-                    @let columnState = field.state;
                     <td
                       [attr.data-column-id]="field.id"
-                      [class]="columnState.cellClassMap"
+                      [class]="field.state.cellClassMap"
                       [class.sub-header-cell]="true"
-                      [natTableBodyCellLayout]="columnState">
+                      [natTableBodyCellLayout]="field.state">
                       @if (first) {
                         <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                       }
@@ -123,18 +122,17 @@
               (click)="onRowClick($event, row)">
               <ng-template #body="natStaticRow" natStaticRow>
                 @for (field of fields; track field.id) {
-                  @let columnState = field.state;
                   @let content = readCell(row, field.id, field.plain);
                   @if (typeof content === 'object') {
                     @let cellTone = getCellTone(content.column, body.liveContext(content));
-                    @if (columnState.rowHeader) {
+                    @if (field.state.rowHeader) {
                       <th
                         [attr.data-column-id]="field.id"
-                        [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                        [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                         [attr.data-testid]="field.testId"
                         [attr.data-tone]="cellTone"
-                        [class]="columnState.cellClassMap"
-                        [natTableBodyCellLayout]="columnState"
+                        [class]="field.state.cellClassMap"
+                        [natTableBodyCellLayout]="field.state"
                         scope="row">
                         <span class="data-cell-content">
                           @if (field.template; as cellTemplate) {
@@ -154,11 +152,11 @@
                     } @else {
                       <td
                         [attr.data-column-id]="field.id"
-                        [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                        [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                         [attr.data-testid]="field.testId"
                         [attr.data-tone]="cellTone"
-                        [class]="columnState.cellClassMap"
-                        [natTableBodyCellLayout]="columnState">
+                        [class]="field.state.cellClassMap"
+                        [natTableBodyCellLayout]="field.state">
                         <span class="data-cell-content">
                           @if (field.template; as cellTemplate) {
                             <ng-container
@@ -175,11 +173,11 @@
                         </span>
                       </td>
                     }
-                  } @else if (field.colgroupOnly && !columnState.rowHeader) {
+                  } @else if (field.colgroupOnly && !field.state.rowHeader) {
                     <td
                       [attr.class]="field.classes"
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId">
                       <span class="data-cell-content">{{ content }}</span>
                     </td>
@@ -187,28 +185,28 @@
                     <th
                       [attr.class]="field.classes"
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
                       scope="row">
                       <span class="data-cell-content">{{ content }}</span>
                     </th>
-                  } @else if (columnState.rowHeader) {
+                  } @else if (field.state.rowHeader) {
                     <th
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
-                      [class]="columnState.cellClassMap"
-                      [natTableBodyCellLayout]="columnState"
+                      [class]="field.state.cellClassMap"
+                      [natTableBodyCellLayout]="field.state"
                       scope="row">
                       <span class="data-cell-content">{{ content }}</span>
                     </th>
                   } @else {
                     <td
                       [attr.data-column-id]="field.id"
-                      [attr.data-nat-row-activation]="columnState.rowActivationAttribute"
+                      [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                       [attr.data-testid]="field.testId"
-                      [class]="columnState.cellClassMap"
-                      [natTableBodyCellLayout]="columnState">
+                      [class]="field.state.cellClassMap"
+                      [natTableBodyCellLayout]="field.state">
                       <span class="data-cell-content">{{ content }}</span>
                     </td>
                   }
