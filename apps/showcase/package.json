@@ -94,6 +94,9 @@
             ],
             "outputHashing": "all"
           },
+          "e2e": {
+            "browser": "apps/showcase/src/main.e2e.ts"
+          },
           "development": {
             "optimization": false,
             "extractLicenses": false,
@@ -164,7 +167,7 @@
             "buildTarget": "showcase:build:production"
           },
           "development": {
-            "buildTarget": "showcase:build:development"
+            "buildTarget": "showcase:build:development,e2e"
           }
         },
         "readyWhen": {

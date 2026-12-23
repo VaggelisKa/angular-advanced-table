@@ -1,0 +1,85 @@
+import { provideZonelessChangeDetection, signal } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { StaticRowHost } from '../test-helpers/static-row-host.helper';
+import { queryRequired } from '../test-helpers/table-dom.helper';
+
+describe('FEATURE: Static row layout', () => {
+  let fixture: ComponentFixture<StaticRowHost>;
+  let host: StaticRowHost;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(StaticRowHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  describe('GIVEN: a static table with immutable records', () => {
+    describe('WHEN: rendering plain cells', () => {
+      it('THEN: it loads the shared layout and static dividers without grid interaction styles', () => {
+        const styles = Array.from(document.styleSheets)
+          .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+          .join('\n');
+
+        expect(styles).toContain('--nat-table-pinned-edge-shadow-size');
+        expect(styles).toContain('--nat-table-group-last-row-border-width');
+        expect(styles).not.toContain('--nat-table-z-index-resize-handle');
+        expect(styles).not.toContain('--nat-table-z-index-drag-preview');
+        expect(styles).not.toContain('--nat-table-z-index-focus-cell');
+        expect(styles).not.toContain('--sys-nat-table-virtual-row-height');
+        expect(styles).not.toContain('--nat-table-header-background-hover');
+      });
+    });
+
+    describe('WHEN: a column gains or loses a minimum without changing the record or column array', () => {
+      it('THEN: it switches skipped cells between bounded and plain layout', async () => {
+        const bounded = signal(true);
+        const firstPrice = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-cell-price"]');
+
+        host.columns.set([
+          {
+            accessorKey: 'price',
+            size: 132,
+            get minSize(): number | undefined {
+              return bounded() ? 90 : undefined;
+            }
+          }
+        ]);
+        await fixture.whenStable();
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(firstPrice().style.minWidth).toBe('90px');
+
+        bounded.set(false);
+        await fixture.whenStable();
+        expect(firstPrice().hasAttribute('style')).toBe(false);
+
+        bounded.set(true);
+        await fixture.whenStable();
+        expect(firstPrice().style.minWidth).toBe('90px');
+      });
+    });
+
+    describe('WHEN: a skipped row gains and loses a pinned column', () => {
+      it('THEN: it switches the row header between plain clipping and sticky layout without replacing the record', async () => {
+        const header = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-cell-id"]');
+
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(true);
+
+        host.state.set({ columnPinning: { start: ['id'], end: [] } });
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(false);
+        expect(header().style.insetInlineStart).toBe('0px');
+
+        host.state.set({ columnPinning: { start: [], end: [] } });
+        await fixture.whenStable();
+        expect(header().classList.contains('is-plain')).toBe(true);
+        expect(header().style.insetInlineStart).toBe('');
+      });
+    });
+  });
+});
