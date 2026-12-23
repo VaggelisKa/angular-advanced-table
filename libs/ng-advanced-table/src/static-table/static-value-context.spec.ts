@@ -1,4 +1,4 @@
-import { Component, input, provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -7,14 +7,9 @@ import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { Cell, ColumnDef } from '../common/table-features.type';
 import type { Stock } from '../test-helpers/static-value-host.helper';
-import { Counter, Units, ValueContextHost, count, units } from '../test-helpers/static-value-host.helper';
+import { Aliased, Counter, Units, ValueContextHost, count, units } from '../test-helpers/static-value-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { staticValueComponent } from './static-cell.util';
-
-@Component({ selector: 'test-alias[renamed]', template: '{{ value() }}' })
-class Aliased {
-  public readonly value = input.required<number>({ alias: 'renamed' });
-}
 
 const withOutput = (column: ColumnDef<Stock>, receive: (row: Stock, value: number) => void): ColumnDef<Stock> => ({
   ...column,
