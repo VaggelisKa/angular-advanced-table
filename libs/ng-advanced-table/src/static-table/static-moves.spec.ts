@@ -189,6 +189,8 @@ describe('FEATURE: Moving static table rows', () => {
         const [, editor] = editors();
 
         editor.focus();
+        const restoreFocus = vi.spyOn(editor, 'focus');
+
         // Match every focus rule without relying on jsdom's focus-visible heuristics.
         const eligible = rules()
           .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
@@ -198,6 +200,7 @@ describe('FEATURE: Moving static table rows', () => {
 
         expect(header.matches(eligible)).toBe(false);
         expect(field.matches(eligible)).toBe(true);
+        expect(eligible).toContain('.data-cell-content');
         editor.value = 'draft';
         editor.setSelectionRange(1, 4);
 
@@ -213,6 +216,43 @@ describe('FEATURE: Moving static table rows', () => {
           expect(document.activeElement === editor).toBe(true);
           expect([editor.selectionStart, editor.selectionEnd]).toStrictEqual([1, 4]);
         }
+
+        expect(restoreFocus).toHaveBeenCalled();
+        expect(restoreFocus.mock.calls.every(([options]) => options?.preventScroll === true)).toBe(true);
+      });
+
+      it('THEN: it restores a scroll offset lost on detach before returning focus to the editor', async () => {
+        host.edit.set(true);
+        host.immutable.set(immutable);
+        await fixture.whenStable();
+
+        const [region] = queryAll(fixture, '[data-testid="nat-table-static-region"]');
+        const [, editor] = editors();
+        const scrollTo = vi.fn();
+
+        // Simulate WebKit losing the old offsets between the row move and the next render.
+        const top = vi.spyOn(region, 'scrollTop', 'get').mockReturnValue(0);
+        const left = vi.spyOn(region, 'scrollLeft', 'get').mockReturnValue(0);
+
+        Object.defineProperty(region, 'scrollTo', { value: scrollTo });
+        editor.focus();
+        const restoreFocus = vi.spyOn(editor, 'focus');
+
+        for (let i = 0; i < 2; i++) {
+          top.mockReturnValueOnce(52);
+          left.mockReturnValueOnce(18);
+          host.items.update(([a, b, c]) => [{ ...b }, { ...a }, { ...c }]);
+          await fixture.whenStable();
+        }
+
+        expect(scrollTo).toHaveBeenCalledWith({ left: 18, top: 52, behavior: 'instant' });
+        expect(scrollTo).toHaveBeenCalledBefore(restoreFocus);
+        expect(document.activeElement === editor).toBe(true);
+
+        scrollTo.mockClear();
+        host.items.update(([a, b, c]) => [b, a, c]);
+        await fixture.whenStable();
+        expect(scrollTo).not.toHaveBeenCalled();
       });
 
       it('THEN: it leaves focus alone after blur, external focus or removal of the active row', async () => {

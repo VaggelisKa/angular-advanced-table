@@ -15,14 +15,32 @@ export class NatStaticRowFocus implements OnChanges {
 
     if (!active || !this.body.contains(active) || !(active instanceof HTMLElement)) return;
 
+    const scroll = this.scrollPositions();
+
     afterNextRender(
       () => {
         // Leave removed controls and deliberate focus changes alone.
         if (document.activeElement === document.body && this.body.contains(active)) {
-          active.focus();
+          // WebKit can reset a scrolling ancestor as the editor is detached.
+          // Read the new layout before focus, even if every offset was zero.
+          const moved = scroll.filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left);
+
+          for (const { element, top, left } of moved) element.scrollTo({ top, left, behavior: 'instant' });
+
+          active.focus({ preventScroll: true });
         }
       },
       { injector: this.injector }
     );
+  }
+
+  private scrollPositions(): { element: HTMLElement; top: number; left: number }[] {
+    const positions = [];
+
+    for (let element = this.body.parentElement; element; element = element.parentElement) {
+      positions.push({ element, top: element.scrollTop, left: element.scrollLeft });
+    }
+
+    return positions;
   }
 }
