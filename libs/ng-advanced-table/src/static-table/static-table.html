@@ -70,14 +70,15 @@
         </tr>
       }
     </thead>
-    <tbody [natStaticRowFocus]="bodyRows()" data-testid="nat-table-static-body">
-      @switch (bodyState()) {
+    @let renderedState = bodyState();
+    @let rows = renderedState === 'rows' ? bodyRows() : [];
+    <tbody [natStaticRowFocus]="rows" data-testid="nat-table-static-body">
+      @switch (renderedState) {
         @case ('rows') {
           @let groups = subHeaderGroups();
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
-          @let rows = bodyRows();
           @for (row of rows; track row.id; let rowIndex = $index) {
             @let subHeader = groups.get(row.id);
             @if (subHeader) {

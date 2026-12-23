@@ -64,7 +64,7 @@ class StaticTableHost {
   public readonly columns = signal<ColumnDef<Row, unknown>[]>(columns);
   public readonly groupedColumns: ColumnDef<Row, unknown>[] = [{ id: 'details', header: 'Details', columns }];
   public readonly useGroupedColumns = signal(false);
-  public readonly getRowId = getRowIdValue;
+  public readonly getRowId = vi.fn(getRowIdValue);
   public readonly caption = signal<string | undefined>(undefined);
   public readonly dataStatus = signal<NatTableDataStatus>('success');
   public readonly enableRowSelection = signal(false);
@@ -267,6 +267,23 @@ describe('FEATURE: NatTable', () => {
         await fixture.whenStable();
 
         expect(queryTable(fixture).querySelector('.loading-state')?.textContent).toContain('Custom loading copy');
+      });
+
+      it('THEN: it waits for recovery before reading the IDs of replacement rows hidden by an error', async () => {
+        const host = fixture.componentInstance;
+
+        host.dataStatus.set('error');
+        await fixture.whenStable();
+        host.getRowId.mockClear();
+        host.rows.set(buildRows(500));
+        await fixture.whenStable();
+
+        expect(host.getRowId).not.toHaveBeenCalled();
+
+        host.dataStatus.set('success');
+        await fixture.whenStable();
+        expect(host.getRowId).toHaveBeenCalledTimes(500);
+        expect(queryTable(fixture).querySelectorAll('[data-testid="nat-table-row"]')).toHaveLength(500);
       });
 
       it('THEN: it renders the consumer error template in the error state row', async () => {
