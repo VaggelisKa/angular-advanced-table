@@ -15,12 +15,17 @@ export class NatStaticRowFocus implements OnChanges {
 
     if (!active || !this.body.contains(active) || !(active instanceof HTMLElement)) return;
 
+    // A live range leaves the editor only if its subtree is detached.
+    // An editor can also blur itself during an ordinary data refresh.
+    const marker = document.createRange();
     const scroll = this.scrollPositions();
+
+    marker.setStart(active, 0);
 
     afterNextRender(
       () => {
         // Leave removed controls and deliberate focus changes alone.
-        if (document.activeElement === document.body && this.body.contains(active)) {
+        if (marker.startContainer !== active && document.activeElement === document.body && this.body.contains(active)) {
           // WebKit can reset a scrolling ancestor as the editor is detached.
           // Read the new layout before focus, even if every offset was zero.
           const moved = scroll.filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left);
