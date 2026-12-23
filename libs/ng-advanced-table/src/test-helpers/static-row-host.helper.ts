@@ -32,10 +32,10 @@ export const products = (count: number): Product[] =>
       <nat-table
         [columns]="columns()"
         [data]="rows()"
+        [enableRowSelection]="selectable()"
         [immutableRows]="immutable()"
         [subHeaderColumn]="group()"
         accessibleName="Prices"
-        enableRowSelection
         (rowActivate)="activated = $event.rowData">
         @if (editor()) {
           <ng-template let-index="rowIndex" let-value natTableCell="price">
@@ -53,6 +53,7 @@ export class StaticRowHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly locale = signal('en');
   public readonly group = signal<string | undefined>(undefined);
+  public readonly selectable = signal(true);
   public readonly immutable = signal(true);
   public readonly editor = signal(false);
   public activated?: Product;

@@ -399,11 +399,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
   protected readonly getCellTone = getCellTone<TData>;
 
-  /** `data-selected` for styling; `aria-selected` is invalid on a plain table row. */
-  protected rowSelectedAttribute(row: TanstackRow<TData>): string | null {
-    return this.enableRowSelection() ? String(row.getIsSelected()) : null;
-  }
-
   // ─── Constructor ───
 
   public constructor() {

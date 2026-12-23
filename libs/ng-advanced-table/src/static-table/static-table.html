@@ -74,6 +74,8 @@
       @switch (bodyState()) {
         @case ('rows') {
           @let groups = subHeaderGroups();
+          @let hasGroups = groups.size > 0;
+          @let selectionEnabled = enableRowSelection();
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
@@ -218,14 +220,14 @@
           @let bindings = factory.componentRows === useComponents ? plan : null;
           @if (factory.componentRows) {
             @for (row of rows; track row.id) {
-              @if (groups.get(row.id); as subHeader) {
+              @if (hasGroups && groups.get(row.id); as subHeader) {
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
               }
               <tr
                 #rich="natStaticBody"
                 [attr.data-row-id]="row.id"
-                [attr.data-selected]="rowSelectedAttribute(row)"
-                [class.before-group]="groups.size > 0 && !$last && groups.has(rows[$index + 1].id)"
+                [attr.data-selected]="selectionEnabled ? row.getIsSelected() : null"
+                [class.before-group]="hasGroups && !$last && groups.has(rows[$index + 1].id)"
                 [class.is-last]="$last"
                 [natStaticBody]="factory.cells"
                 [plan]="bindings"
@@ -236,13 +238,13 @@
             }
           } @else {
             @for (row of rows; track row.id; let rowIndex = $index) {
-              @if (groups.get(row.id); as subHeader) {
+              @if (hasGroups && groups.get(row.id); as subHeader) {
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
               }
               <tr
                 [attr.data-row-id]="body.bind(row, bindings, rowIndex, factory.cells)"
-                [attr.data-selected]="rowSelectedAttribute(row)"
-                [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
+                [attr.data-selected]="selectionEnabled ? row.getIsSelected() : null"
+                [class.before-group]="hasGroups && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
                 class="data-row"
                 data-testid="nat-table-row"
