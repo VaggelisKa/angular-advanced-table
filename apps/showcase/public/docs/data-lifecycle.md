@@ -133,7 +133,9 @@ const columns: ColumnDef<Stock>[] = [
 
 The component needs an unaliased `value` signal input. The table passes the raw accessor result, including any nulls. The field-specific type above checks the input before the mixed column array widens its values to `unknown`.
 
-`NatTable` updates the input when its value changes. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
+`NatTable` updates the input when its value changes. For in-place record edits, leave `immutableRows` off and publish a new array so the table reads the values again. When a cell value is itself an object, replace that object to trigger an input change.
+
+With direct accessor keys, the table can skip checking a row's cell bindings when all its visible values are unchanged primitives. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
 
 For the fastest edits, configure value components before showing the rows. If you add the first or remove the last value component later, the table keeps neighboring controls and checks every row until you restore the original configuration or clear and repopulate the table.
 

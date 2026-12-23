@@ -187,40 +187,44 @@ describe('FEATURE: static value components and live cell contexts', () => {
       });
     });
 
-    describe('WHEN: a child signal, locale, sorting and component type change', () => {
-      it('THEN: it updates live dependencies and replaces only the changed type', async () => {
-        await fixture.whenStable();
-        const button = nodes('counter')[0];
-        const unit = nodes('units')[0];
+    describe.each([true, false])(
+      'WHEN: a child signal, locale, sorting and component type change with immutableRows set to %s',
+      (immutable) => {
+        it('THEN: it updates live dependencies and replaces only the changed type', async () => {
+          host.immutable.set(immutable);
+          await fixture.whenStable();
+          const button = nodes('counter')[0];
+          const unit = nodes('units')[0];
 
-        host.rows.update((rows) => [...rows]);
-        await fixture.whenStable();
-        button.click();
-        await fixture.whenStable();
-        expect(host.activated).toBeUndefined();
-        expect(text('counter')).toStrictEqual(['en/11', 'en/20']);
+          host.rows.update((rows) => [...rows]);
+          await fixture.whenStable();
+          button.click();
+          await fixture.whenStable();
+          expect(host.activated).toBeUndefined();
+          expect(text('counter')).toStrictEqual(['en/11', 'en/20']);
 
-        host.locale.set('en-US');
-        host.state.set({ sorting: [{ id: 'count', desc: true }] });
-        await fixture.whenStable();
-        expect(text('counter')).toStrictEqual(['en-US/20', 'en-US/11']);
-        expect(nodes('counter')[1]).toBe(button);
-        expect(nodes('units')[1]).toBe(unit);
+          host.locale.set('en-US');
+          host.state.set({ sorting: [{ id: 'count', desc: true }] });
+          await fixture.whenStable();
+          expect(text('counter')).toStrictEqual(['en-US/20', 'en-US/11']);
+          expect(nodes('counter')[1]).toBe(button);
+          expect(nodes('units')[1]).toBe(unit);
 
-        const replacement = { ...host.rows()[0], count: 30 };
+          const replacement = { ...host.rows()[0], count: 30 };
 
-        host.rows.update((rows) => rows.with(0, replacement));
-        await fixture.whenStable();
-        expect(text('counter')).toStrictEqual(['en-US/31', 'en-US/20']);
-        nodes('nat-table-cell-count')[0].click();
-        expect(host.activated).toBe(replacement);
-        host.columns.set([{ ...count, meta: { staticValueComponent: Units } }, units]);
-        await fixture.whenStable();
-        expect(button.isConnected).toBe(false);
-        expect(nodes('units')[1]).toBe(unit);
-        expect(text('units')).toStrictEqual(['30', '2', '20', '3']);
-      });
-    });
+          host.rows.update((rows) => rows.with(0, replacement));
+          await fixture.whenStable();
+          expect(text('counter')).toStrictEqual(['en-US/31', 'en-US/20']);
+          nodes('nat-table-cell-count')[0].click();
+          expect(host.activated).toBe(replacement);
+          host.columns.set([{ ...count, meta: { staticValueComponent: Units } }, units]);
+          await fixture.whenStable();
+          expect(button.isConnected).toBe(false);
+          expect(nodes('units')[1]).toBe(unit);
+          expect(text('units')).toStrictEqual(['30', '2', '20', '3']);
+        });
+      }
+    );
 
     describe('WHEN: an editor overrides a value cell and the rows move', () => {
       it('THEN: it updates positions while preserving the focused draft and neighboring components', async () => {

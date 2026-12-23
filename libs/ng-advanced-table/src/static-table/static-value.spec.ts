@@ -89,6 +89,49 @@ describe('FEATURE: value-only components in a static table', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('GIVEN: a table with direct accessors', () => {
+    describe('WHEN: a mutable getter and its column position change', () => {
+      it('THEN: it reads the getter once per published record and invalidates the compared values on reordering', async () => {
+        const source = signal(10);
+        const read = vi.fn(() => source());
+        const amount = { accessorKey: 'amount', header: 'Amount', meta: { staticValueComponent: Amount } };
+        const detail = { accessorKey: 'detail', header: 'Detail' };
+
+        host.immutable.set(false);
+        host.columns.set([amount, detail]);
+        host.rows.set([
+          {
+            id: 'a',
+            get amount(): number {
+              return read();
+            },
+            detail: 'unchanged'
+          }
+        ]);
+        await fixture.whenStable();
+        const [node] = queryAll(fixture, '[data-testid="amount"]');
+
+        expect(node.textContent).toBe('0.10');
+        expect(read).toHaveBeenCalledTimes(1);
+        source.set(40);
+        host.rows.update((records) => [...records]);
+        await fixture.whenStable();
+        expect(node.textContent).toBe('0.40');
+        expect(read).toHaveBeenCalledTimes(2);
+        host.columns.set([detail, amount]);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="amount"]')[0]).toBe(node);
+        expect(node.textContent).toBe('0.40');
+        host.immutable.set(true);
+        await fixture.whenStable();
+        source.set(60);
+        host.immutable.set(false);
+        host.rows.update((records) => [...records]);
+        await fixture.whenStable();
+        expect(node.textContent).toBe('0.60');
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-detail"]')[0].textContent).toBe('unchanged');
+      });
+    });
+
     describe('WHEN: mutable components receive equal copies and in-place edits', () => {
       it('THEN: it invalidates only the changed row while keeping the current record and sibling state', async () => {
         host.immutable.set(false);
@@ -179,7 +222,11 @@ describe('FEATURE: value-only components in a static table', () => {
           { accessorKey: 'amount', header: 'Amount', meta: { staticValueComponent: Amount } },
           { accessorKey: 'detail', header: 'Detail' }
         ]);
-        host.rows.set([{ id: 'a', amount: 10, detail: { toString: (): string => label } }]);
+        const plain = { id: 'a', amount: 10, detail: 'plain' };
+
+        host.rows.set([plain]);
+        await fixture.whenStable();
+        host.rows.set([{ ...plain, detail: { toString: (): string => label } }]);
         await fixture.whenStable();
         const detail = (): string => queryAll(fixture, '[data-testid="nat-table-cell-detail"]')[0].textContent.trim();
 
@@ -188,6 +235,9 @@ describe('FEATURE: value-only components in a static table', () => {
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         expect(detail()).toBe('second');
+        host.rows.set([plain]);
+        await fixture.whenStable();
+        expect(detail()).toBe('plain');
         expect(counts).toStrictEqual({ created: 1, destroyed: 0, writes: 1, checks: 1, calculations: 1 });
       });
     });
