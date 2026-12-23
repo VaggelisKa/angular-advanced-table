@@ -6,7 +6,7 @@ import { Component, input } from '@angular/core';
 
 import { createColumnHelper } from '@tanstack/angular-table';
 
-import { NatGrid, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
+import { NatGrid, NatTable, NatTableCellTemplate, natTableColumns } from 'ng-advanced-table';
 import type { ColumnDef, NatTableCellRef, NatTableFeatures } from 'ng-advanced-table';
 
 type Service = {
@@ -41,8 +41,14 @@ const annotatedColumns: ColumnDef<Service>[] = [{ accessorKey: 'throughput', hea
 
 @Component({
   selector: 'fixture-cell-template-host',
-  imports: [NatGrid, NatTableCellTemplate, NumberCell, TextValue],
+  imports: [NatGrid, NatTable, NatTableCellTemplate, NumberCell, TextValue],
   template: `
+    <nat-table [columns]="columns" [data]="rows" accessibleName="Static services" immutableRows>
+      <ng-template [natTableCellOf]="columns" let-cell="cell" let-row="row" natTableCell="throughput">
+        <fixture-number-cell [cell]="cell" />
+        <fixture-text [text]="row.original.name" />
+      </ng-template>
+    </nat-table>
     <nat-grid [columns]="columns" [data]="rows" accessibleName="Services">
       <ng-template [natTableCellOf]="columns" let-cell="cell" let-row="row" natTableCell="throughput">
         <fixture-number-cell [cell]="cell" />

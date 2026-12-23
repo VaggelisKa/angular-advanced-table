@@ -17,6 +17,9 @@ test.describe('FEATURE: Static table accessibility', () => {
 
         await test.step('THEN: keyboard focus highlights the row containing the status badge', async () => {
           await expect(page.getByTestId('sort-customer')).toHaveAttribute('aria-pressed', 'true');
+          await expect(page.locator('[data-testid="nat-table-row"]:first-child').getByTestId('nat-table-cell-customer')).toHaveText(
+            'Beacon Tech'
+          );
           await expect(row.getByTestId('nat-table-cell-id')).toHaveCSS('inset-inline-start', '0px');
           await row.getByTestId('view-order').press('Enter');
           await expect(row.getByTestId('view-order')).toBeFocused();

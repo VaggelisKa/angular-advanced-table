@@ -84,6 +84,30 @@ Focusable controls inside state templates are managed by the table. Use normal b
 
 State template content is placed in a centered flex column that fills the visible table width, so projected rich content (illustrations, custom elements, block or flex layouts) lays out with a resolvable width. Reserve vertical space with `--nat-table-state-min-height` (defaults to `--nat-table-min-height`, else `0`) so the state row does not collapse when the table has no data.
 
+## Updating immutable rows in a static table
+
+If one price changes at a time, `NatTable` can skip the cells of unchanged rows. Import `NatTable` from `ng-advanced-table` and set `immutableRows` on the static renderer. Give each row a stable `id` or supply `getRowId` so edits and moves keep the same row node.
+
+```html
+<nat-table-surface>
+  <nat-table [columns]="columns" [data]="rows()" accessibleName="Open positions" immutableRows />
+</nat-table-surface>
+```
+
+Return a new array and replace only the changed record. Reusing an ID keeps the row in the table, but a new object always gets checked, even if its values are equal.
+
+```ts
+updatePrice(id: string, price: number): void {
+  this.rows.update((rows) => rows.map((row) => (row.id === id ? { ...row, price } : row)));
+}
+```
+
+`immutableRows` is off by default. When you supply a new array, the table reads fields again. For fixed columns showing plain text, it can reuse the rendered cells after checking that the values still match.
+
+Leave it off if you edit objects in place. For example, after `row.price++`, passing `[...rows]` keeps the same row object. With `immutableRows` enabled, the table can keep showing the previous price. The same risk applies to getters that read external state, even on a frozen object.
+
+With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+
 ## Background refresh
 
 When refreshing existing data, keep the rows visible and set `dataStatus="loading"`.

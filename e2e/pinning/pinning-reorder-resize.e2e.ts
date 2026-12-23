@@ -115,8 +115,9 @@ const configureBuilder = async (page: Page): Promise<Locator> => {
 
   await grid.getByTestId('nat-table-header-actions-menu-category').click();
   await page.getByTestId('nat-table-header-pin-left-category').click();
-  // Menu dismissal restores focus asynchronously; finish it before sending
-  // a keyboard shortcut to another header.
+  // Pinning the second column leaves DOM order unchanged. Wait for its offset
+  // before checking restored focus, which the menu also sets during dismissal.
+  await expect(grid.getByTestId('nat-table-header-category')).toHaveCSS('inset-inline-start', /^[1-9]\d*(?:\.\d+)?px$/);
   await expect(grid.getByTestId('nat-table-header-actions-menu-category')).toBeFocused();
   await expect.poll(async () => documentColumnOrder(grid)).toEqual(DEFAULT_BUILDER_COLUMN_ORDER);
 
