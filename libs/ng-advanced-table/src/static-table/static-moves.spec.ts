@@ -189,11 +189,11 @@ describe('FEATURE: Moving static table rows', () => {
         const [, editor] = editors();
 
         editor.focus();
-        const escape = rules().find((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible');
-
-        assert.isDefined(escape);
-        // Check the subjects of the focus rule independently of jsdom's focus-visible heuristics.
-        const eligible = escape.selectorText.replaceAll(':has(:focus-visible)', '');
+        // Match every focus rule without relying on jsdom's focus-visible heuristics.
+        const eligible = rules()
+          .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
+          .map((rule) => rule.selectorText.replaceAll(':has(:focus-visible)', ''))
+          .join(', ');
         const [header, field] = cells();
 
         expect(header.matches(eligible)).toBe(false);

@@ -152,6 +152,13 @@
   white-space: normal;
 }
 
+/* Keep focus rings visible inside clipped headers. Each renderer applies
+   the same escape to the body cells that can hold controls. */
+.header-cell.is-width-constrained:has(:focus-visible),
+.header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary {
+  overflow: visible;
+}
+
 .data-cell {
   padding-inline: var(
     --nat-table-space-data-cell-x,
