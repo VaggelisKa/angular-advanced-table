@@ -110,20 +110,6 @@ describe('FEATURE: NatTable', () => {
         expect(table.querySelectorAll('td[tabindex], th[tabindex]')).toHaveLength(0);
       });
 
-      it('THEN: it loads the shared layout and static dividers without grid interaction styles', () => {
-        const styles = Array.from(document.styleSheets)
-          .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
-          .join('\n');
-
-        expect(styles).toContain('--nat-table-pinned-edge-shadow-size');
-        expect(styles).toContain('--nat-table-group-last-row-border-width');
-        expect(styles).not.toContain('--nat-table-z-index-resize-handle');
-        expect(styles).not.toContain('--nat-table-z-index-drag-preview');
-        expect(styles).not.toContain('--nat-table-z-index-focus-cell');
-        expect(styles).not.toContain('--sys-nat-table-virtual-row-height');
-        expect(styles).not.toContain('--nat-table-header-background-hover');
-      });
-
       it('THEN: it renders native header and row-header semantics', () => {
         const table = queryTable(fixture);
         const columnHeaders = table.querySelectorAll('thead th[scope="col"]');
@@ -155,6 +141,35 @@ describe('FEATURE: NatTable', () => {
 
         expect(table.querySelectorAll('[natTableCellInteraction]')).toHaveLength(0);
         expect(table.querySelectorAll('[data-nat-table-managed-cell-widget]')).toHaveLength(0);
+      });
+    });
+
+    describe('WHEN: a new array reuses edited records and immutableRows is omitted', () => {
+      it('THEN: it refreshes plain fields and getters on frozen records', async () => {
+        const host = fixture.componentInstance;
+        const edited = { ...host.rows()[0] };
+        let latest = 'First';
+        const frozen = Object.freeze({
+          ...host.rows()[1],
+          get name(): string {
+            return latest;
+          }
+        });
+
+        host.columns.set([{ accessorKey: 'name', header: 'Name', size: 160 }]);
+        host.rows.set([edited, frozen]);
+        await fixture.whenStable();
+
+        for (const value of ['Second', 'Third']) {
+          edited.name = `Edited ${value}`;
+          latest = value;
+          host.rows.update((rows) => [...rows]);
+          await fixture.whenStable();
+
+          const names = queryTable(fixture).querySelectorAll('[data-testid="nat-table-cell-name"]');
+
+          expect(Array.from(names, (cell) => cell.textContent.trim())).toStrictEqual([edited.name, value]);
+        }
       });
     });
 

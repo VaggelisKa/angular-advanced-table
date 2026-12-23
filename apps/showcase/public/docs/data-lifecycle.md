@@ -102,7 +102,9 @@ updatePrice(id: string, price: number): void {
 }
 ```
 
-Leave this option off if you change objects in place or if a getter can return a new value for the same object. By default, the table reads fields again when you supply a new array. For fixed columns showing plain text, it can reuse the rendered cells after checking that the values still match.
+`immutableRows` is off by default. When you supply a new array, the table reads fields again. For fixed columns showing plain text, it can reuse the rendered cells after checking that the values still match.
+
+Leave it off if you edit objects in place. For example, after `row.price++`, passing `[...rows]` keeps the same row object. With `immutableRows` enabled, the table can keep showing the previous price. The same risk applies to getters that read external state, even on a frozen object.
 
 With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
 
