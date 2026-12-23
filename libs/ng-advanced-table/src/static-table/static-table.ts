@@ -78,9 +78,7 @@ import { NatStaticRow } from './static-row.directive';
   ],
   providers: [NatTableState, NatTableA11yService],
   templateUrl: './static-table.html',
-  // Shares the table skeleton's stylesheet: the static renderer produces the
-  // same class structure (header cells, data rows, state rows, pinned zones).
-  styleUrls: ['../table/table.css', './static-table.css']
+  styleUrls: ['../ui/table-base.css', './static-table.css']
 })
 export class NatTable<TData extends RowData = RowData> implements NatTableUiController<TData> {
   // ─── Inputs ───

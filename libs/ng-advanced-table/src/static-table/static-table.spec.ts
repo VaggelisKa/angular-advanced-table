@@ -110,6 +110,20 @@ describe('FEATURE: NatTable', () => {
         expect(table.querySelectorAll('td[tabindex], th[tabindex]')).toHaveLength(0);
       });
 
+      it('THEN: it loads the shared layout and static dividers without grid interaction styles', () => {
+        const styles = Array.from(document.styleSheets)
+          .flatMap((sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+          .join('\n');
+
+        expect(styles).toContain('--nat-table-pinned-edge-shadow-size');
+        expect(styles).toContain('--nat-table-group-last-row-border-width');
+        expect(styles).not.toContain('--nat-table-z-index-resize-handle');
+        expect(styles).not.toContain('--nat-table-z-index-drag-preview');
+        expect(styles).not.toContain('--nat-table-z-index-focus-cell');
+        expect(styles).not.toContain('--sys-nat-table-virtual-row-height');
+        expect(styles).not.toContain('--nat-table-header-background-hover');
+      });
+
       it('THEN: it renders native header and row-header semantics', () => {
         const table = queryTable(fixture);
         const columnHeaders = table.querySelectorAll('thead th[scope="col"]');
