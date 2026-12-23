@@ -107,7 +107,7 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
     });
   }
 
-  test.describe('GIVEN: a table with changing dimensions', () => {
+  test.describe('GIVEN: a table whose scrolling can change', () => {
     test.describe('WHEN: rows and container width change independently', () => {
       test('THEN: it enters the tab order only while at least one axis overflows', async ({ page }) => {
         await test.step('THEN: the wide layout skips a short table', async () => {
@@ -137,6 +137,53 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
           await page.getByTestId('small').click();
           await expectTableSkipped(page);
         });
+      });
+    });
+
+    test.describe('WHEN: only the overflow tokens change', () => {
+      test('THEN: it updates the tab order without resizing or losing focus', async ({ page }) => {
+        await page.addStyleTag({ content: '[data-testid="nat-table-static-region"] { scrollbar-width: none; }' });
+        const region = await tabIntoTable(page);
+        const surface = page.getByTestId('surface');
+        const size = (): Promise<number[]> => region.evaluate((el) => [el.clientWidth, el.clientHeight]);
+        const initial = await size();
+
+        await test.step('THEN: a surface class disables scrolling and keeps current focus', async () => {
+          await surface.evaluate((el) => el.classList.add('no-scroll'));
+          await expect(region).toHaveCSS('overflow-x', 'hidden');
+          await expect(region).toHaveAttribute('tabindex', '-1');
+          await expect(region).not.toHaveAttribute('role');
+          await expect(region).not.toHaveAttribute('aria-label');
+          await expect(region).toBeFocused();
+          expect(await size()).toEqual(initial);
+        });
+
+        await test.step('THEN: removing the class restores the named tab stop before blur', async () => {
+          await surface.evaluate((el) => el.classList.remove('no-scroll'));
+          await expect(region).toHaveAttribute('tabindex', '0');
+          await expect(region).toHaveAccessibleName('Orders');
+          await expect(region).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(page.getByTestId('before')).toBeFocused();
+        });
+
+        for (const owner of ['host', regionId]) {
+          await test.step(`THEN: changing the axes on ${owner} skips the wrapper only while both are clipped`, async () => {
+            const target = page.getByTestId(owner);
+
+            await target.evaluate((el) => {
+              el.style.setProperty('--nat-table-region-overflow-x', 'clip');
+              el.style.setProperty('--nat-table-region-overflow-y', 'clip');
+            });
+            await expectTableSkipped(page);
+            expect(await size()).toEqual(initial);
+            await target.evaluate((el) => el.style.setProperty('--nat-table-region-overflow-y', 'auto'));
+            await expect(region).toHaveAttribute('tabindex', '0');
+            await expect(region).toHaveAccessibleName('Orders');
+            await expect(page.getByTestId('after')).toBeFocused();
+            await target.evaluate((el) => el.style.setProperty('--nat-table-region-overflow-x', 'auto'));
+          });
+        }
       });
     });
 

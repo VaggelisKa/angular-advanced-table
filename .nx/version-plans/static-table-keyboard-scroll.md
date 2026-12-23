@@ -2,4 +2,4 @@
 ng-advanced-table: patch
 ---
 
-Allow keyboard users to focus and scroll overflowing `nat-table` regions. Keep focus stable when a resize makes the table fit and skip wrappers that cannot scroll.
+Allow keyboard users to focus and scroll overflowing `nat-table` regions. Keep focus stable and update the tab order when resizing or changing overflow styles enables or disables scrolling.

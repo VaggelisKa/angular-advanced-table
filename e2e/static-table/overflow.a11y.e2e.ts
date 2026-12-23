@@ -43,6 +43,25 @@ test.describe('FEATURE: Native table scroll region accessibility', () => {
       });
     });
 
+    test.describe('WHEN: a surface class changes the overflow tokens', () => {
+      test('THEN: it passes axe as scrolling switches off and back on', async ({ page }) => {
+        const surface = page.getByTestId('surface');
+        const wrapper = page.getByTestId('nat-table-static-region');
+
+        await test.step('THEN: the hidden overflow state passes axe', async () => {
+          await surface.evaluate((el) => el.classList.add('no-scroll'));
+          await expect(wrapper).not.toHaveAttribute('tabindex');
+          await expectNoAxeViolations(page, region);
+        });
+
+        await test.step('THEN: the restored scroll region passes axe', async () => {
+          await surface.evaluate((el) => el.classList.remove('no-scroll'));
+          await expect(wrapper).toHaveAccessibleName('Orders');
+          await expectNoAxeViolations(page, region);
+        });
+      });
+    });
+
     test.describe('WHEN: a caption and controls appear', () => {
       test('THEN: it has no WCAG A/AA violations with a button and input inside', async ({ page }) => {
         await page.getByTestId('controls').click();

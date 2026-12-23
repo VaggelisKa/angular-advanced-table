@@ -14,8 +14,13 @@ import { NatTableSurface } from 'ng-advanced-table/components';
       <button data-testid="large" type="button" (click)="rows.set(all)">100 rows</button>
       <button data-testid="controls" type="button" (click)="controls.set(true)">Show controls</button>
       <input aria-label="Before table" data-testid="before" />
-      <nat-table-surface columnSizingMode="fixed">
-        <nat-table [caption]="controls() ? 'Παραγγελίες' : undefined" [columns]="columns" [data]="rows()" accessibleName="Orders">
+      <nat-table-surface columnSizingMode="fixed" data-testid="surface">
+        <nat-table
+          [caption]="controls() ? 'Παραγγελίες' : undefined"
+          [columns]="columns"
+          [data]="rows()"
+          accessibleName="Orders"
+          data-testid="host">
           @if (controls()) {
             <ng-template let-index="rowIndex" let-value natTableCell="field0">
               @if (index === 0) {
@@ -36,6 +41,11 @@ import { NatTableSurface } from 'ng-advanced-table/components';
     main {
       --nat-table-max-height: 360px;
       max-width: 1200px;
+    }
+
+    .no-scroll {
+      --nat-table-region-overflow-x: hidden;
+      --nat-table-region-overflow-y: hidden;
     }
   `
 })

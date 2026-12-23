@@ -151,6 +151,37 @@ describe('FEATURE: Native table overflow measurement', () => {
       });
     });
 
+    describe('WHEN: styles change without a resize', () => {
+      it('THEN: it batches wrapper changes, ignores descendants and cancels pending work on teardown', async () => {
+        const { region, table, fixture } = await mountTable();
+        const width = vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);
+
+        notify(region);
+        table.classList.add('updated');
+        table.style.width = '600px';
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(2);
+        region.style.overflowX = 'hidden';
+        region.style.overflowY = 'hidden';
+        region.classList.add('updated');
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(3);
+        expect(observe).toHaveBeenLastCalledWith(region);
+        expect(width).toHaveBeenCalledTimes(1);
+        notify(region);
+        expect(region.hasAttribute('role')).toBe(false);
+        expect(width).toHaveBeenCalledTimes(2);
+
+        region.classList.remove('updated');
+        fixture.destroy();
+        region.style.overflowX = 'auto';
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(3);
+        expect(unobserve).toHaveBeenCalledTimes(3);
+        expect(disconnect).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('WHEN: overflow returns before the user leaves a focused wrapper', () => {
       it('THEN: it cancels pending blur cleanup and keeps the restored tab stop', async () => {
         const { region } = await mountTable();

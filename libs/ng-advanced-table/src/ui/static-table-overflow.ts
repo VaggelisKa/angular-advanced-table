@@ -61,7 +61,26 @@ function writeName(renderer: Renderer2, region: HTMLElement, name: RegionName | 
   }
 }
 
-function watchSize(region: HTMLElement, table: HTMLTableElement, measure: Measure): () => void {
+function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): MutationObserver {
+  // Changing an inherited overflow token need not resize either box. Reset
+  // just this target so the next layout delivers a fresh measurement through
+  // the shared read/write batch, without forcing layout inside a microtask.
+  const styles = new MutationObserver(() => {
+    sizes.unobserve(region);
+    sizes.observe(region);
+  });
+  const boundary = region.closest('nat-table-surface') ?? region.parentElement;
+
+  // Watch the inheritance path only. Row and cell churn is irrelevant.
+  for (let node: HTMLElement | null = region; node; node = node.parentElement) {
+    styles.observe(node, { attributeFilter: ['class', 'style'] });
+    if (node === boundary) break;
+  }
+
+  return styles;
+}
+
+function watchOverflow(region: HTMLElement, table: HTMLTableElement, measure: Measure): () => void {
   observer ??= new ResizeObserver((entries) => {
     // A single delivery can contain both the table and its scrollport.
     const pending = new Set(entries.map((entry) => measurements.get(entry.target)));
@@ -75,8 +94,10 @@ function watchSize(region: HTMLElement, table: HTMLTableElement, measure: Measur
   measurements.set(table, measure);
   observer.observe(region);
   observer.observe(table);
+  const styles = watchOverflowStyles(region, observer);
 
   return () => {
+    styles.disconnect();
     measurements.delete(region);
     measurements.delete(table);
     observer?.unobserve(region);
@@ -111,7 +132,7 @@ export function observeTableOverflow(container: Signal<HTMLElement | null>, read
       if (!region || !table || typeof ResizeObserver === 'undefined') return;
 
       let stopBlur: (() => void) | undefined;
-      const stopWatching = watchSize(region, table, () => {
+      const stopWatching = watchOverflow(region, table, () => {
         const next = hasScrollableOverflow(region);
 
         if (next === (active === region)) return undefined;
