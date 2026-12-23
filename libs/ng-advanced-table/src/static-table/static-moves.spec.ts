@@ -1,62 +1,9 @@
-import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import type { ColumnDef, Row } from '../common/table-features.type';
-import type { NatTableUserState } from '../common/table-state.type';
+import { MoveHost, columns } from '../test-helpers/static-moves-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
-import { TestTableSurface } from '../test-helpers/table-hosts.helper';
-import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTable } from './static-table';
-
-type Item = { id: string; rank: number; [field: string]: string | number };
-
-const columns = (count: number): ColumnDef<Item>[] =>
-  ['id', 'rank', ...Array.from({ length: count - 2 }, (_, index) => `v${index}`)].map((accessorKey) => ({
-    accessorKey,
-    header: accessorKey,
-    size: 120,
-    meta: { rowHeader: accessorKey === 'id' }
-  }));
-
-@Component({
-  selector: 'test-static-moves',
-  imports: [NatTable, TestTableSurface, NatTableCellTemplate],
-  template: `
-    <nat-table-surface [state]="state()" columnSizingMode="fixed">
-      <nat-table
-        [columns]="fields()"
-        [data]="items()"
-        [immutableRows]="immutable()"
-        [subHeaderColumn]="group()"
-        [subHeaderLayout]="layout()"
-        accessibleName="Items"
-        enableRowSelection>
-        @if (edit()) {
-          <ng-template let-position="rowIndex" let-value natTableCell="rank">
-            <input [attr.aria-label]="position" [value]="value" data-testid="rank-editor" />
-          </ng-template>
-        }
-      </nat-table>
-    </nat-table-surface>
-    <button data-testid="outside" type="button">Continue</button>
-  `
-})
-class MoveHost {
-  public readonly renderer = viewChild.required<NatTable<Item>>(NatTable);
-  public readonly state = signal<Partial<NatTableUserState>>({});
-  public readonly fields = signal(columns(2));
-  public readonly items = signal<Item[]>([
-    { id: 'a', rank: 1 },
-    { id: 'b', rank: 1 },
-    { id: 'c', rank: 2 }
-  ]);
-
-  public readonly layout = signal<'cells' | 'colspan'>('colspan');
-  public readonly group = signal<string | undefined>(undefined);
-  public readonly edit = signal(false);
-  public readonly immutable = signal(false);
-}
 
 describe('FEATURE: Moving static table rows', () => {
   let fixture: ComponentFixture<MoveHost>;
@@ -105,7 +52,7 @@ describe('FEATURE: Moving static table rows', () => {
           const originalRows = rows();
           const originalCells = cells();
           const sample = host.renderer().table.getRowModel().rows[0];
-          const read = vi.spyOn(Object.getPrototypeOf(sample) as Row<Item>, 'getValue');
+          const read = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
 
           host.items.update((items) => items.toReversed());
           await fixture.whenStable();
@@ -151,7 +98,7 @@ describe('FEATURE: Moving static table rows', () => {
         await fixture.whenStable();
 
         const sample = host.renderer().table.getRowModel().rows[0];
-        const read = vi.spyOn(Object.getPrototypeOf(sample) as Row<Item>, 'getValue');
+        const read = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
 
         for (let i = 0; i < 12; i++) {
           const [first, second] = rows();
@@ -178,6 +125,27 @@ describe('FEATURE: Moving static table rows', () => {
   });
 
   describe('GIVEN: a focused editor and a selected record', () => {
+    describe.each([false, true])('WHEN: an editor locks in place during a refresh with immutableRows=%s', (immutable) => {
+      it('THEN: it respects the editor’s deliberate blur', async () => {
+        host.edit.set(true);
+        host.immutable.set(immutable);
+        await fixture.whenStable();
+
+        const [editor] = editors();
+
+        editor.focus();
+        const focus = vi.spyOn(editor, 'focus');
+
+        host.items.update(([a, b, c]) => [{ ...a, rank: -1 }, b, c]);
+        await fixture.whenStable();
+
+        expect(editors()[0]).toBe(editor);
+        expect(editor.readOnly).toBe(true);
+        expect(focus).not.toHaveBeenCalled();
+        expect(document.activeElement === document.body).toBe(true);
+      });
+    });
+
     describe.each([false, true])('WHEN: equal copies swap places under tied sorting with immutableRows=%s', (immutable) => {
       it('THEN: it moves the original editor with focus, selection, draft and updated position', async () => {
         host.edit.set(true);
@@ -189,15 +157,18 @@ describe('FEATURE: Moving static table rows', () => {
         const [, editor] = editors();
 
         editor.focus();
-        const escape = rules().find((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible');
+        const restoreFocus = vi.spyOn(editor, 'focus');
 
-        assert.isDefined(escape);
-        // Check the subjects of the focus rule independently of jsdom's focus-visible heuristics.
-        const eligible = escape.selectorText.replaceAll(':has(:focus-visible)', '');
+        // Match every focus rule without relying on jsdom's focus-visible heuristics.
+        const eligible = rules()
+          .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
+          .map((rule) => rule.selectorText.replaceAll(':has(:focus-visible)', ''))
+          .join(', ');
         const [header, field] = cells();
 
         expect(header.matches(eligible)).toBe(false);
         expect(field.matches(eligible)).toBe(true);
+        expect(eligible).toContain('.data-cell-content');
         editor.value = 'draft';
         editor.setSelectionRange(1, 4);
 
@@ -213,6 +184,43 @@ describe('FEATURE: Moving static table rows', () => {
           expect(document.activeElement === editor).toBe(true);
           expect([editor.selectionStart, editor.selectionEnd]).toStrictEqual([1, 4]);
         }
+
+        expect(restoreFocus).toHaveBeenCalled();
+        expect(restoreFocus.mock.calls.every(([options]) => options?.preventScroll === true)).toBe(true);
+      });
+
+      it('THEN: it restores a scroll offset lost on detach before returning focus to the editor', async () => {
+        host.edit.set(true);
+        host.immutable.set(immutable);
+        await fixture.whenStable();
+
+        const [region] = queryAll(fixture, '[data-testid="nat-table-static-region"]');
+        const [, editor] = editors();
+        const scrollTo = vi.fn();
+
+        // Simulate WebKit losing the old offsets between the row move and the next render.
+        const top = vi.spyOn(region, 'scrollTop', 'get').mockReturnValue(0);
+        const left = vi.spyOn(region, 'scrollLeft', 'get').mockReturnValue(0);
+
+        Object.defineProperty(region, 'scrollTo', { value: scrollTo });
+        editor.focus();
+        const restoreFocus = vi.spyOn(editor, 'focus');
+
+        for (let i = 0; i < 2; i++) {
+          top.mockReturnValueOnce(52);
+          left.mockReturnValueOnce(18);
+          host.items.update(([a, b, c]) => [{ ...b }, { ...a }, { ...c }]);
+          await fixture.whenStable();
+        }
+
+        expect(scrollTo).toHaveBeenCalledWith({ left: 18, top: 52, behavior: 'instant' });
+        expect(scrollTo).toHaveBeenCalledBefore(restoreFocus);
+        expect(document.activeElement === editor).toBe(true);
+
+        scrollTo.mockClear();
+        host.items.update(([a, b, c]) => [b, a, c]);
+        await fixture.whenStable();
+        expect(scrollTo).not.toHaveBeenCalled();
       });
 
       it('THEN: it leaves focus alone after blur, external focus or removal of the active row', async () => {

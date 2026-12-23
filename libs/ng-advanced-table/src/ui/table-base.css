@@ -40,6 +40,12 @@
   border-radius: var(--nat-table-radius-region, var(--sys-nat-table-radius-region, 0));
 }
 
+.table-region[tabindex]:focus-visible {
+  outline: var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px)) solid
+    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, currentColor));
+  outline-offset: -2px;
+}
+
 .table-region:has(:focus-visible) {
   border-color: var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
 }
@@ -88,11 +94,6 @@
 }
 
 .header-cell {
-  /* Containing block for the absolutely-positioned resize handle so it anchors to
-     this cell's right edge. Without it (no sticky header, not pinned) the handle's
-     containing block becomes .table-region and every handle collapses onto the
-     table's right edge — appearing to sit on the last column. The sticky-header and
-     pinned rules override this to position: sticky, itself a valid containing block. */
   position: relative;
   padding-inline: var(
     --nat-table-space-header-cell-x,
@@ -116,21 +117,6 @@
         var(--nat-table-color-border, var(--sys-nat-table-color-border, rgb(128 128 128 / 30%)))
       )
     );
-}
-
-/* Hover tint for headers of sortable columns. Painted as an image layer over
-   the cell's own background colour, so it composes with the plain, sticky, and
-   pinned header backgrounds instead of replacing each of them; a translucent
-   value tints, an opaque one replaces. Off (`transparent`) by default. The
-   `.data-table` prefix lifts specificity above the pinned-header rules, whose
-   `background` shorthand would otherwise reset the layer. */
-@media (hover: hover) and (pointer: fine) {
-  .data-table .header-cell.is-sortable:hover {
-    background-image: linear-gradient(
-      var(--nat-table-header-background-hover, var(--sys-nat-table-header-background-hover, transparent)),
-      var(--nat-table-header-background-hover, var(--sys-nat-table-header-background-hover, transparent))
-    );
-  }
 }
 
 .header-cell-content {
@@ -166,6 +152,13 @@
   white-space: normal;
 }
 
+/* Keep focus rings visible inside clipped headers. Each renderer applies
+   the same escape to the body cells that can hold controls. */
+.header-cell.is-width-constrained:has(:focus-visible),
+.header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary {
+  overflow: visible;
+}
+
 .data-cell {
   padding-inline: var(
     --nat-table-space-data-cell-x,
@@ -183,168 +176,12 @@
   line-clamp: var(--nat-table-cell-max-lines, var(--sys-nat-table-cell-max-lines, 2));
 }
 
-.column-resize-handle {
-  position: absolute;
-  inset-inline-end: 0;
-  top: 0;
-  bottom: 0;
-  z-index: var(--nat-table-z-index-resize-handle, var(--sys-nat-table-z-index-resize-handle, 8));
-  inline-size: var(--nat-table-resize-handle-hit, var(--sys-nat-table-resize-handle-hit, 24px));
-  touch-action: none;
-  cursor: col-resize;
-  user-select: none;
-}
-
-.column-resize-handle::after {
-  position: absolute;
-  inset-inline-end: calc(50% - 1px);
-  top: 18%;
-  bottom: 18%;
-  inline-size: 2px;
-  content: '';
-  background: var(
-    --nat-table-resize-handle-color,
-    var(--sys-nat-table-resize-handle-color, color-mix(in srgb, currentColor 24%, transparent))
-  );
-  border-radius: 1px;
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.header-cell:hover .column-resize-handle:not(.is-resizing)::after,
-.column-resize-handle:not(.is-resizing):hover::after,
-.column-resize-handle:not(.is-resizing):active::after {
-  opacity: 1;
-}
-
-/*
- * During an active drag the full-height guide line takes over (.column-resize-guide).
- * Hide the handle's header-only stub so it doesn't double up beside the guide.
- */
-.column-resize-handle.is-resizing::after {
-  opacity: 0;
-}
-
-/*
- * Drag guide: a full-table-height accent line marking where the column edge will
- * land. The sticky `<th>` clips the handle's own line to header height, so this
- * sits on .table-region instead and follows the pointer via translateX(delta).
- */
-.column-resize-guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: var(--nat-table-z-index-resize-guide, var(--sys-nat-table-z-index-resize-guide, 9));
-  inline-size: 2px;
-  margin-inline-start: -1px;
-  pointer-events: none;
-  background: var(
-    --nat-table-resize-handle-active-color,
-    var(
-      --sys-nat-table-resize-handle-active-color,
-      var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight))
-    )
-  );
-}
-
-.header-cell.is-reorderable {
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-}
-
-.header-cell.is-reorderable:active {
-  cursor: grabbing;
-}
-
-/*
- * While a column resize drag is active, keep the resize cursor across the whole
- * region — otherwise the cursor reverts to default the moment the pointer leaves
- * the header and drops into the body.
- */
-.table-region.is-resizing,
-.table-region.is-resizing * {
-  cursor: col-resize;
-}
-
-.table-region.is-resizing {
-  user-select: none;
-}
-
-.header-cell.cdk-drag-preview {
-  z-index: var(--nat-table-z-index-drag-preview, var(--sys-nat-table-z-index-drag-preview, 12));
-  display: table-cell;
-  color: var(--nat-table-header-color, var(--sys-nat-table-header-color, inherit));
-  background: var(
-    --nat-table-header-background,
-    var(--sys-nat-table-header-background, var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas)))
-  );
-  border-bottom-color: var(--nat-table-header-border-color, var(--sys-nat-table-header-border-color, rgb(128 128 128 / 30%)));
-  box-shadow: var(
-    --nat-table-drag-preview-shadow,
-    var(--sys-nat-table-drag-preview-shadow, 0 14px 30px rgb(15 23 42 / 16%), 0 0 0 1px rgb(128 128 128 / 30%))
-  );
-  opacity: 0.98;
-}
-
-.header-cell.is-pinned-left.cdk-drag-preview,
-.header-cell.is-pinned-right.cdk-drag-preview {
-  background: var(
-    --nat-table-pinned-background,
-    var(
-      --sys-nat-table-pinned-background,
-      var(
-        --nat-table-header-background,
-        var(
-          --sys-nat-table-header-background,
-          var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas))
-        )
-      )
-    )
-  );
-}
-
-.header-cell.cdk-drag-placeholder {
-  opacity: 0.4;
-}
-
-.cdk-drop-list-dragging .header-cell.is-reorderable:not(.cdk-drag-placeholder) {
-  transition: transform 180ms ease;
-}
-
-.header-cell.cdk-drag-animating {
-  transition: transform 180ms ease;
-}
-
 /* `height` on a table row is a floor, not a cap: content taller than the value
    still grows the row, so the token is a minimum row height. Table rows ignore
    `min-height`, which is why the longhand is `height`. */
 .data-row {
   height: var(--nat-table-row-min-height, var(--sys-nat-table-row-min-height, auto));
   background: var(--nat-table-row-background, var(--sys-nat-table-row-background, transparent));
-}
-
-.data-table.is-virtualized :is(.data-row, .data-cell, .sub-header-row, .sub-header-cell) {
-  height: var(--sys-nat-table-virtual-row-height);
-}
-
-.data-table.is-virtualized :is(.data-cell-content, .sub-header-content) {
-  max-height: var(--sys-nat-table-virtual-row-height);
-}
-
-/* Windowed rows reuse their views: a row node leaving the top is moved to the
-   bottom with new content. Chromium's scroll anchoring would pick such a node
-   as the anchor and shift scrollTop to follow it, undoing programmatic scrolls,
-   so the body opts out of anchor selection. Safari has no scroll anchoring. */
-.data-table.is-virtualized > tbody {
-  overflow-anchor: none;
-}
-
-:is(.virtual-spacer-row, .virtual-spacer-cell) {
-  padding: 0;
-  line-height: 0;
-  pointer-events: none;
-  border: 0;
 }
 
 .data-row:has(:focus-visible) {
@@ -660,64 +497,14 @@
   }
 }
 
-/* Reduced motion: drop the state enter animation and every transition (drag
-   reorder shifts, the drop settle, resize-handle fade, row hover fade) so
-   changes apply instantly. CDK drag-drop reads the computed transition
-   duration, so a zero duration settles drops immediately. */
 @media (prefers-reduced-motion: reduce) {
   .table-state {
     animation: none;
   }
 
-  .column-resize-handle::after,
-  .cdk-drop-list-dragging .header-cell.is-reorderable:not(.cdk-drag-placeholder),
-  .header-cell.cdk-drag-animating,
   .data-cell {
     transition: none;
   }
-}
-
-[ngGridCell]:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px))
-    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
-}
-
-[ngGridCell]:focus-visible:is(.is-pinned-left, .is-pinned-right) {
-  z-index: var(--nat-table-z-index-focus-cell, var(--sys-nat-table-z-index-focus-cell, 7));
-}
-
-/*
- * Forced-colors mode (Windows High Contrast) forces `box-shadow` to `none`.
- * The focus ring above is a box-shadow paired with `outline: none`, so without
- * this rule a focused cell carries no visible focus indicator at all in that
- * mode — a WCAG 2.4.7 (Focus Visible) failure.
- *
- * `outline` survives forced colors. The system colour keyword is deliberate:
- * custom properties are not force-adjusted, so routing this through the
- * `--nat-table-focus-ring-color` token could paint a themed ring that is
- * invisible against the forced background. Negative offset keeps the ring
- * inset, matching the box-shadow it stands in for, so it cannot overlap
- * neighbouring cells.
- *
- * Safari does not implement `forced-colors`; it ignores this block, which
- * leaves the box-shadow ring in place there.
- */
-@media (forced-colors: active) {
-  [ngGridCell]:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-}
-
-/*
- * Regular body cells are statically positioned. Keep relative positioning
- * scoped to them so their inset ring paints predictably while their automatic
- * z-order stays below sticky pinned cells. Sticky headers and pinned cells
- * retain their `position: sticky` context when focused.
- */
-[ngGridCell]:focus-visible:not(.is-pinned-left, .is-pinned-right, .header-cell) {
-  position: relative;
 }
 
 .sr-only {

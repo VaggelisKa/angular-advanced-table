@@ -70,8 +70,10 @@
         </tr>
       }
     </thead>
-    <tbody [natStaticRowFocus]="bodyRows()" data-testid="nat-table-static-body">
-      @switch (bodyState()) {
+    @let renderedState = bodyState();
+    @let rows = renderedState === 'rows' ? bodyRows() : [];
+    <tbody [natStaticRowFocus]="rows" data-testid="nat-table-static-body">
+      @switch (renderedState) {
         @case ('rows') {
           @let groups = subHeaderGroups();
           @let hasGroups = groups.size > 0;
@@ -79,7 +81,6 @@
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
-          @let rows = bodyRows();
           @let useComponents = hasValueComponents();
           <ng-template #factory="natStaticTemplate" [natStaticTemplate]="useComponents">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">

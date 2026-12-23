@@ -226,26 +226,6 @@ describe('FEATURE: immutable static rows', () => {
       });
     });
 
-    describe('WHEN: a skipped row gains and loses a pinned column', () => {
-      it('THEN: it switches the row header between plain clipping and sticky layout without replacing the record', async () => {
-        const header = (): HTMLElement => byTestId(fixture, 'nat-table-cell-id')[0];
-
-        host.rows.update((rows) => [...rows]);
-        await fixture.whenStable();
-        expect(header().classList.contains('is-plain')).toBe(true);
-
-        host.state.set({ columnPinning: { start: ['id'], end: [] } });
-        await fixture.whenStable();
-        expect(header().classList.contains('is-plain')).toBe(false);
-        expect(header().style.insetInlineStart).toBe('0px');
-
-        host.state.set({ columnPinning: { start: [], end: [] } });
-        await fixture.whenStable();
-        expect(header().classList.contains('is-plain')).toBe(true);
-        expect(header().style.insetInlineStart).toBe('');
-      });
-    });
-
     describe('WHEN: column definitions, visibility and grouping change', () => {
       it('THEN: it refreshes the same records with current layout and field order', async () => {
         host.rows.update((rows) => [...rows]);

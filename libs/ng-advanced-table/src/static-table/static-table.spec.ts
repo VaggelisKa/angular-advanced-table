@@ -64,7 +64,7 @@ class StaticTableHost {
   public readonly columns = signal<ColumnDef<Row, unknown>[]>(columns);
   public readonly groupedColumns: ColumnDef<Row, unknown>[] = [{ id: 'details', header: 'Details', columns }];
   public readonly useGroupedColumns = signal(false);
-  public readonly getRowId = getRowIdValue;
+  public readonly getRowId = vi.fn(getRowIdValue);
   public readonly caption = signal<string | undefined>(undefined);
   public readonly dataStatus = signal<NatTableDataStatus>('success');
   public readonly enableRowSelection = signal(false);
@@ -141,6 +141,35 @@ describe('FEATURE: NatTable', () => {
 
         expect(table.querySelectorAll('[natTableCellInteraction]')).toHaveLength(0);
         expect(table.querySelectorAll('[data-nat-table-managed-cell-widget]')).toHaveLength(0);
+      });
+    });
+
+    describe('WHEN: a new array reuses edited records and immutableRows is omitted', () => {
+      it('THEN: it refreshes plain fields and getters on frozen records', async () => {
+        const host = fixture.componentInstance;
+        const edited = { ...host.rows()[0] };
+        let latest = 'First';
+        const frozen = Object.freeze({
+          ...host.rows()[1],
+          get name(): string {
+            return latest;
+          }
+        });
+
+        host.columns.set([{ accessorKey: 'name', header: 'Name', size: 160 }]);
+        host.rows.set([edited, frozen]);
+        await fixture.whenStable();
+
+        for (const value of ['Second', 'Third']) {
+          edited.name = `Edited ${value}`;
+          latest = value;
+          host.rows.update((rows) => [...rows]);
+          await fixture.whenStable();
+
+          const names = queryTable(fixture).querySelectorAll('[data-testid="nat-table-cell-name"]');
+
+          expect(Array.from(names, (cell) => cell.textContent.trim())).toStrictEqual([edited.name, value]);
+        }
       });
     });
 
@@ -267,6 +296,23 @@ describe('FEATURE: NatTable', () => {
         await fixture.whenStable();
 
         expect(queryTable(fixture).querySelector('.loading-state')?.textContent).toContain('Custom loading copy');
+      });
+
+      it('THEN: it waits for recovery before reading the IDs of replacement rows hidden by an error', async () => {
+        const host = fixture.componentInstance;
+
+        host.dataStatus.set('error');
+        await fixture.whenStable();
+        host.getRowId.mockClear();
+        host.rows.set(buildRows(500));
+        await fixture.whenStable();
+
+        expect(host.getRowId).not.toHaveBeenCalled();
+
+        host.dataStatus.set('success');
+        await fixture.whenStable();
+        expect(host.getRowId).toHaveBeenCalledTimes(500);
+        expect(queryTable(fixture).querySelectorAll('[data-testid="nat-table-row"]')).toHaveLength(500);
       });
 
       it('THEN: it renders the consumer error template in the error state row', async () => {
