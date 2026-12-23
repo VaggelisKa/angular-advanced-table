@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
-import type { PlainValue } from './static-cell.type';
+import type { PlainValue, RowPlan } from './static-cell.type';
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
 export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Column<TData>): boolean =>
@@ -26,6 +26,36 @@ type StaticCellContent<TData extends RowData> = PlainValue | CellContext<TData>;
 
 export const isPlainValue = (value: unknown): value is PlainValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint';
+
+// The cached slots only hold primitive values. An equal prefix needs no
+// type checks. After the first difference, only read and validate the rest.
+export const comparePlainValues = <TData extends RowData>(
+  row: Row<TData>,
+  fields: RowPlan['fields'],
+  slots: { values: PlainValue[] | null }
+): boolean => {
+  const previous = slots.values;
+
+  slots.values = null;
+
+  const values = previous ?? new Array<PlainValue>(fields.length);
+  let same = previous !== null;
+
+  for (let i = 0; i < fields.length; i++) {
+    const value = row.getValue(fields[i].id);
+
+    if (same && Object.is(value, values[i])) continue;
+
+    if (!isPlainValue(value)) return false;
+
+    same = false;
+    values[i] = value;
+  }
+
+  slots.values = values;
+
+  return same;
+};
 
 /**
  * Share accessor reads with sorting and filtering, including getter-backed

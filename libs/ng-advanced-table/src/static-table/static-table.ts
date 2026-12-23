@@ -333,13 +333,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       // compared values. Mixed layouts keep the general cell template.
       const firstData = fields.findIndex((field) => !field.state.rowHeader);
       const split = firstData < 0 ? fields.length : firstData;
+      const components = this.hasValueComponents();
       const fixed =
-        !this.hasValueComponents() &&
+        !components &&
         fields.every((field, i) => field.colgroupOnly && !field.state.rowActivationAttribute && (i < split || !field.state.rowHeader))
           ? { headers: fields.slice(0, split), data: fields.slice(split) }
           : null;
 
-      return immutable || fixed ? { fields, locale: this.localeId(), fixed, immutable } : null;
+      return immutable || components || fixed ? { fields, locale: this.localeId(), fixed, immutable } : null;
     },
     {
       equal: (a, b) => {

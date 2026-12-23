@@ -4,14 +4,8 @@ import { Directive, TemplateRef, ViewContainerRef, inject, untracked } from '@an
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { PlainValue } from './static-cell.type';
-import { isPlainValue } from './static-cell.util';
-
-type RowPlan = {
-  readonly fields: readonly { readonly id: string }[];
-  readonly fixed: object | null;
-  readonly immutable: boolean;
-};
+import type { PlainValue, RowPlan } from './static-cell.type';
+import { comparePlainValues } from './static-cell.util';
 
 /**
  * One embedded view per keyed row. Keep its cells in the table's style scope
@@ -77,33 +71,10 @@ export class NatStaticRow {
     }
   }
 
-  // The cached slots only hold primitive values. An equal prefix needs no
-  // type checks. After the first difference, only read and validate the rest.
   private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
-    const previous = plan === this.previousPlan ? this.values : null;
+    if (plan !== this.previousPlan) this.values = null;
 
-    this.values = null;
-
-    if (!plan?.fixed) return false;
-
-    const fields = plan.fields;
-    const values = previous ?? new Array<PlainValue>(fields.length);
-    let same = previous !== null;
-
-    for (let i = 0; i < fields.length; i++) {
-      const value = row.getValue(fields[i].id);
-
-      if (same && Object.is(value, values[i])) continue;
-
-      if (!isPlainValue(value)) return false;
-
-      same = false;
-      values[i] = value;
-    }
-
-    this.values = values;
-
-    return same;
+    return !!plan?.fixed && comparePlainValues(row, plan.fields, this);
   }
 
   /** Even a plain accessor can yield a value that needs a live renderer. */

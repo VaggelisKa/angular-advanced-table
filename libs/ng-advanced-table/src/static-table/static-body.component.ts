@@ -5,6 +5,8 @@ import { Component, Directive, TemplateRef, ViewContainerRef, inject, input } fr
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import type { PlainValue, RowPlan } from './static-cell.type';
+import { comparePlainValues } from './static-cell.util';
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -61,14 +63,27 @@ export class NatStaticBody {
   public readonly context: { $implicit?: Row; rowIndex: number; body: NatStaticBody } = { rowIndex: 0, body: this };
 
   private live = false;
+  private mutable?: { plan: RowPlan; values: PlainValue[] | null; version: number };
 
   /** Refresh on any context change for callbacks and non-primitive plain fields. */
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: object | null): TData | object {
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
     this.context.$implicit = row as Row;
     this.context.rowIndex = index;
     const live = this.live;
 
     this.live = false;
+
+    // A republished mutable row needs fresh accessor reads even if the
+    // record is identical. Leave child signals attached between changes.
+    if (plan?.immutable === false) {
+      if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
+
+      if (!comparePlainValues(row, plan.fields, this.mutable)) this.mutable.version++;
+
+      return this.mutable.version;
+    }
+
+    if (this.mutable) this.mutable = undefined;
 
     return plan && !live ? row.original : { row };
   }
