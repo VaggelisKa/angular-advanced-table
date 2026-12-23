@@ -1,4 +1,14 @@
-import { Component, DestroyRef, computed, inject, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  getDebugNode,
+  inject,
+  input,
+  provideZonelessChangeDetection,
+  signal,
+  viewChild
+} from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -54,11 +64,12 @@ const makeFields = (size: number): string[] => ['amount', ...Array.from({ length
   imports: [NatTable, TestTableSurface],
   template: `
     <nat-table-surface columnSizingMode="fixed">
-      <nat-table [columns]="columns()" [data]="rows()" accessibleName="Products" immutableRows />
+      <nat-table [columns]="columns()" [data]="rows()" [immutableRows]="immutable()" accessibleName="Products" />
     </nat-table-surface>
   `
 })
 class ValueHost {
+  public readonly immutable = signal(true);
   public readonly renderer = viewChild.required<NatTable<Product>>(NatTable);
   public readonly rows = signal<Product[]>([]);
   public readonly columns = signal<ColumnDef<Product>[]>([]);
@@ -78,6 +89,43 @@ describe('FEATURE: value-only components in a static table', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('GIVEN: a table with direct accessors', () => {
+    describe('WHEN: mutable components receive equal copies and in-place edits', () => {
+      it('THEN: it invalidates only the changed row while keeping the current record and sibling state', async () => {
+        host.immutable.set(false);
+        host.columns.set([
+          { accessorKey: 'amount', header: 'Amount', meta: { staticValueComponent: Amount } },
+          { accessorKey: 'detail', header: 'Detail' }
+        ]);
+        const first = { id: 'a', amount: 10, detail: 'old' };
+        const other = { id: 'b', amount: 20, detail: 'unchanged' };
+
+        host.rows.set([first, other]);
+        await fixture.whenStable();
+        const [a, b] = queryAll(fixture, '[data-testid="nat-table-row"]');
+        const record = (node: HTMLElement): unknown => getDebugNode(node)?.injector.get(NatStaticBody).record();
+        const initial = record(a);
+        const unchanged = record(b);
+        const replacement = { ...first };
+
+        expect(initial).toBeDefined();
+        host.rows.set([replacement, other]);
+        await fixture.whenStable();
+        expect(record(a)).toBe(initial);
+        expect(host.renderer().table.getRow('a').original).toBe(replacement);
+        replacement.amount = 40;
+        host.rows.set([other, replacement]);
+        await fixture.whenStable();
+        expect(record(a)).not.toBe(initial);
+        expect(record(b)).toBe(unchanged);
+        expect(queryAll(fixture, '[data-testid="amount"]').map((node) => node.textContent)).toStrictEqual(['0.20', '0.40']);
+        replacement.detail = 'new';
+        host.rows.set([other, replacement]);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-detail"]')[1].textContent).toBe('new');
+        expect(counts).toStrictEqual({ created: 2, destroyed: 0, writes: 3, checks: 3, calculations: 3 });
+      });
+    });
+
     describe('WHEN: a plain table gains its first value column and later remounts', () => {
       it('THEN: it updates the mounted rows live and skips unchanged reads again after repopulating', async () => {
         const plain = { accessorKey: 'amount', header: 'Amount' };
@@ -122,10 +170,11 @@ describe('FEATURE: value-only components in a static table', () => {
       });
     });
 
-    describe('WHEN: a non-primitive field needs formatting beside a component', () => {
+    describe.each([true, false])('WHEN: a field needs non-primitive formatting with immutableRows set to %s', (immutable) => {
       it('THEN: it keeps the formatter live without rewriting the unchanged input', async () => {
         let label = 'first';
 
+        host.immutable.set(immutable);
         host.columns.set([
           { accessorKey: 'amount', header: 'Amount', meta: { staticValueComponent: Amount } },
           { accessorKey: 'detail', header: 'Detail' }
