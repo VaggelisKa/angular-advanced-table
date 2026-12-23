@@ -34,6 +34,7 @@ describe('FEATURE: Plain NatTable fields', () => {
       it('THEN: it updates only changed text without building cell lists, contexts or body outlets', { timeout: 20_000 }, async () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
+        const reads = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
         const lists = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCells');
         const contexts = vi.spyOn(Object.getPrototypeOf(cell) as typeof cell, 'getContext');
         const keys = Array.from({ length: 9 }, (_, i) => `extra${i}`);
@@ -63,9 +64,11 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         rows.forEach((row) => observer.observe(row, { subtree: true, childList: true, characterData: true }));
         const update = async (items: Item[], changes: number): Promise<void> => {
+          reads.mockClear();
           writes.length = 0;
           host.items.set(items);
           await fixture.whenStable();
+          expect(reads).toHaveBeenCalledTimes(items.length * host.columns().length);
           expect(writes).toHaveLength(changes);
           expect(writes.every((mutation) => mutation.type === 'characterData')).toBe(true);
           expect(text('amount')).toStrictEqual(items.map((item) => String(item.amount)));
@@ -78,10 +81,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         const patch = single.map((item, i) => (i % 10 === 0 ? { ...item, amount: i + 1 } : item));
 
         await update(patch, 50);
-        const clones = patch.map((item) => ({ ...item }));
-
-        await update(clones, 0);
-        const replaced = clones.map((item, i) => ({ ...item, amount: i + 2 }));
+        await update(structuredClone(patch), 0);
+        const replaced = patch.map((item, i) => ({ ...item, amount: i + 2 }));
 
         await update(replaced, 500);
         await update(replaced.toReversed(), 0);
@@ -92,12 +93,10 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(moved.every((row, i) => row === rows[rows.length - 1 - i])).toBe(true);
         expect(lists).not.toHaveBeenCalled();
         expect(contexts).not.toHaveBeenCalled();
-        const surface = host.surface();
-
-        expect(surface.controller()).toBe(host.renderer());
+        expect(host.surface().controller()).toBe(host.renderer());
         host.mounted.set(false);
         await fixture.whenStable();
-        expect(surface.controller()).toBeNull();
+        expect(host.surface().controller()).toBeNull();
         expect(rows.every((row) => !row.isConnected)).toBe(true);
       });
     });
