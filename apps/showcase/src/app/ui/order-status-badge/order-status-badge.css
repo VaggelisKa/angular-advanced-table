@@ -23,7 +23,7 @@
 }
 
 :host([data-status='Ready']) {
-  color: var(--sc-positive);
+  color: color-mix(in srgb, var(--sc-positive) 85%, var(--sc-text));
 }
 
 :host([data-status='Review']) {

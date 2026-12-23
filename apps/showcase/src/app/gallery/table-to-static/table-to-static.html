@@ -24,6 +24,7 @@
         <button
           [attr.aria-pressed]="isSorted('customer', false)"
           [class.is-active]="isSorted('customer', false)"
+          data-testid="sort-customer"
           type="button"
           (click)="sortBy('customer', false)">
           Customer A–Z

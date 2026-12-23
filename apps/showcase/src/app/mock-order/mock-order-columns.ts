@@ -35,8 +35,7 @@ export const mockOrderColumns: ColumnDef<MockOrderRow, unknown>[] = withNatTable
     minSize: 160,
     meta: {
       label: 'Customer'
-    },
-    cell: (info) => info.getValue<string>()
+    }
   },
   {
     accessorKey: 'owner',
