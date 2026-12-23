@@ -61,6 +61,16 @@ function writeName(renderer: Renderer2, region: HTMLElement, name: RegionName | 
   }
 }
 
+function themeParent(element: Element): Element | null {
+  const parent = element.assignedSlot ?? element.parentElement;
+
+  if (parent) return parent;
+
+  const root = element.getRootNode();
+
+  return root instanceof ShadowRoot ? root.host : null;
+}
+
 function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): MutationObserver {
   // Changing an inherited overflow token need not resize either box. Reset
   // just this target so the next layout delivers a fresh measurement through
@@ -69,13 +79,13 @@ function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): Mutati
     sizes.unobserve(region);
     sizes.observe(region);
   });
-  const boundary = region.closest('nat-table-surface') ?? region.parentElement;
 
-  // Watch the inheritance path only. Row and cell churn is irrelevant.
-  for (let node: HTMLElement | null = region; node; node = node.parentElement) {
-    styles.observe(node, { attributeFilter: ['class', 'style'] });
+  // Tokens can come from a wrapper outside the surface or the document root.
+  // Subscribe only on the inheritance path, never on a subtree or its cells.
+  const options = { attributeFilter: ['class', 'style', 'data-theme'] };
 
-    if (node === boundary) break;
+  for (let node: Element | null = region; node; node = themeParent(node)) {
+    styles.observe(node, options);
   }
 
   return styles;

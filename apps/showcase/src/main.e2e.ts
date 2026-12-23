@@ -7,9 +7,10 @@ import { NatTableSurface } from 'ng-advanced-table/components';
 
 @Component({
   selector: 'app-root',
+  host: { 'data-testid': 'app' },
   imports: [NatTable, NatTableCellTemplate, NatTableSurface],
   template: `
-    <main>
+    <main data-testid="container">
       <button data-testid="small" type="button" (click)="rows.set(all.slice(0, 1))">One row</button>
       <button data-testid="large" type="button" (click)="rows.set(all)">100 rows</button>
       <button data-testid="controls" type="button" (click)="controls.set(true)">Show controls</button>
@@ -64,6 +65,7 @@ class StaticTableFixture {
 
 // Only the Playwright server builds this entry point.
 if (location.search === '?fixture=static-table') {
+  document.documentElement.setAttribute('data-testid', 'document-root');
   void bootstrapApplication(StaticTableFixture);
 } else {
   void import('./main');

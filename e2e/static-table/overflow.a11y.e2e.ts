@@ -62,6 +62,30 @@ test.describe('FEATURE: Native table scroll region accessibility', () => {
       });
     });
 
+    test.describe('WHEN: the document theme changes above the table surface', () => {
+      test('THEN: it passes axe as the inherited overflow changes without a resize', async ({ page }) => {
+        const root = page.getByTestId('document-root');
+        const wrapper = page.getByTestId('nat-table-static-region');
+
+        await page.addStyleTag({
+          content: '[data-theme="fixed"] { --nat-table-region-overflow-x: clip; --nat-table-region-overflow-y: clip; }'
+        });
+
+        await test.step('THEN: the clipped table passes axe', async () => {
+          await root.evaluate((el) => el.setAttribute('data-theme', 'fixed'));
+          await expect(wrapper).not.toHaveAttribute('role');
+          await expect(wrapper).not.toHaveAttribute('tabindex');
+          await expectNoAxeViolations(page, region);
+        });
+
+        await test.step('THEN: restoring the document theme restores the accessible scroll region', async () => {
+          await root.evaluate((el) => el.removeAttribute('data-theme'));
+          await expect(wrapper).toHaveAccessibleName('Orders');
+          await expectNoAxeViolations(page, region);
+        });
+      });
+    });
+
     test.describe('WHEN: a caption and controls appear', () => {
       test('THEN: it has no WCAG A/AA violations with a button and input inside', async ({ page }) => {
         await page.getByTestId('controls').click();

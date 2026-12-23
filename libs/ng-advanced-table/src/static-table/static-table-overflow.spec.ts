@@ -10,6 +10,7 @@ import { NatTable } from './static-table';
 
 @Component({
   selector: 'test-overflow-host',
+  host: { 'data-testid': 'outer-theme' },
   imports: [NatTable, TestTableSurface],
   template: `
     <nat-table-surface>
@@ -154,6 +155,40 @@ describe('FEATURE: Native table overflow measurement', () => {
     });
 
     describe('WHEN: styles change without a resize', () => {
+      it('THEN: it batches inherited theme changes and releases the ancestor on teardown', async () => {
+        const { region, table, fixture } = await mountTable();
+        const outer = region.closest<HTMLElement>('[data-testid="outer-theme"]');
+
+        if (!outer) throw new Error('Expected the outer theme host.');
+
+        const width = vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);
+
+        notify(region, table);
+        outer.setAttribute('aria-label', 'Unrelated');
+        table.setAttribute('data-theme', 'fixed');
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(2);
+        outer.setAttribute('data-theme', 'fixed');
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(3);
+        expect(observe).toHaveBeenLastCalledWith(region);
+        expect(width).toHaveBeenCalledTimes(1);
+        notify(region, table);
+        expect(width).toHaveBeenCalledTimes(2);
+        outer.style.setProperty('--nat-table-region-overflow-x', 'clip');
+        outer.classList.add('fixed');
+        outer.removeAttribute('data-theme');
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(4);
+        expect(width).toHaveBeenCalledTimes(2);
+        fixture.destroy();
+        outer.setAttribute('data-theme', 'fixed');
+        await Promise.resolve();
+        expect(observe).toHaveBeenCalledTimes(4);
+        expect(unobserve).toHaveBeenCalledTimes(4);
+        expect(disconnect).toHaveBeenCalledTimes(1);
+      });
+
       it('THEN: it batches wrapper changes, ignores descendants and cancels pending work on teardown', async () => {
         const { region, table, fixture } = await mountTable();
         const width = vi.spyOn(region, 'scrollWidth', 'get').mockReturnValue(600);

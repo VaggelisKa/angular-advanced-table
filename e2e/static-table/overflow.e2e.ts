@@ -172,7 +172,40 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
           await expect(page.getByTestId('before')).toBeFocused();
         });
 
-        for (const owner of ['host', regionId]) {
+        await test.step('THEN: an inherited document theme can disable and restore the focused region', async () => {
+          const root = page.getByTestId('document-root');
+
+          await page.addStyleTag({
+            content: '[data-theme="fixed"] { --nat-table-region-overflow-x: clip; --nat-table-region-overflow-y: clip; }'
+          });
+          await tabIntoTable(page);
+          await root.evaluate((el) => el.setAttribute('data-theme', 'fixed'));
+          await expect(region).toHaveCSS('overflow-x', 'clip');
+          await expect(region).toHaveAttribute('tabindex', '-1');
+          await expect(region).not.toHaveAttribute('role');
+          await expect(region).not.toHaveAttribute('aria-label');
+          await expect(region).toBeFocused();
+          expect(await size()).toEqual(initial);
+          await root.evaluate((el) => el.removeAttribute('data-theme'));
+          await expect(region).toHaveAttribute('tabindex', '0');
+          await expect(region).toHaveAccessibleName('Orders');
+          await expect(region).toBeFocused();
+          await page.keyboard.press('Shift+Tab');
+          await expect(page.getByTestId('before')).toBeFocused();
+        });
+
+        await test.step('THEN: a class on the outer wrapper changes keyboard access without resizing', async () => {
+          const wrapper = page.getByTestId('container');
+
+          await wrapper.evaluate((el) => el.classList.add('no-scroll'));
+          await expectTableSkipped(page);
+          expect(await size()).toEqual(initial);
+          await wrapper.evaluate((el) => el.classList.remove('no-scroll'));
+          await expect(region).toHaveAttribute('tabindex', '0');
+          await expect(region).toHaveAccessibleName('Orders');
+        });
+
+        for (const owner of ['app', 'host', regionId]) {
           await test.step(`THEN: changing the axes on ${owner} skips the wrapper only while both are clipped`, async () => {
             const target = page.getByTestId(owner);
 
