@@ -15,7 +15,8 @@
     [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null">
+    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
         {{

@@ -34,6 +34,7 @@ import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
@@ -335,6 +336,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     effect(() => this.state.enableSubHeaders.set(this.enableSubHeaders()));
 
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
+
+    observeTableOverflow(this.tableScrollContainer, () => {
+      const labelledBy = this.tableAriaLabelledBy();
+      const label = this.tableAriaLabel() ?? (labelledBy ? null : this.tableSummary().trim());
+
+      return { label, labelledBy };
+    });
 
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
