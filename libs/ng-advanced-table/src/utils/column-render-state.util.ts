@@ -1,11 +1,10 @@
 import type { RowData } from '@tanstack/angular-table';
 
-import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { ColumnRenderStateContext, TableColumnRenderState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
-import { normalizeCellMaxLines, readColumnEntry } from './column-def.util';
-import { normalizeColumnLabel, resolveColumnLabel } from './column-label.util';
-import { buildColumnWidths, buildHeaderWidths, normalizeMetaDimension } from './column-render-width.util';
+import { readColumnEntry } from './column-def.util';
+import { matchesRenderMeta, readRenderMeta } from './column-render-meta.util';
+import { buildColumnWidths } from './column-render-width.util';
 
 /** Resizable column sort entry (the `desc` flag is all the aria mapping needs). */
 type ColumnSortEntry = { readonly desc: boolean };
@@ -97,56 +96,6 @@ const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): 
     flags.constrainedWidth && 'is-width-constrained'
   ]);
 
-/** `'false'` when the column opts its body cells out of row activation, otherwise `null`. */
-const resolveRowActivationAttribute = <TData extends RowData>(meta: Column<TData, unknown>['columnDef']['meta']): 'false' | null =>
-  meta?.rowActivation === false ? 'false' : null;
-
-const createColumnRenderState = <TData extends RowData>(
-  column: Column<TData, unknown>,
-  context: ColumnRenderStateContext<TData>,
-  edges: ColumnPinnedEdges,
-  ariaSort: TableColumnRenderState['ariaSort']
-): TableColumnRenderState => {
-  const { state, userColumnSizing, widths } = context;
-  const sizing = userColumnSizing[column.id];
-  const resizedWidth = readColumnEntry(state.columnSizing, column.id);
-  const meta = column.columnDef.meta;
-  const { width, minWidth, maxWidth } = buildColumnWidths(column, sizing, resizedWidth, widths);
-  const resizedDimension = resizedWidth !== undefined ? width : null;
-  const { headerWidth, headerMinWidth, headerMaxWidth } = buildHeaderWidths(meta, resizedDimension);
-  const cellMaxLines = normalizeCellMaxLines(meta?.cellMaxLines ?? DEFAULT_CELL_MAX_LINES);
-
-  const flags: ColumnRenderFlags = {
-    alignEnd: meta?.align === 'end',
-    isRowHeader: !!meta?.rowHeader,
-    cellClamped: cellMaxLines !== null,
-    constrainedWidth: width !== null || maxWidth !== null,
-    headerConstrainedWidth: headerWidth !== null || headerMaxWidth !== null
-  };
-
-  return {
-    label: resolveColumnLabel(column),
-    hiddenHeaderLabel: normalizeColumnLabel(meta?.hiddenHeaderLabel),
-    alignEnd: flags.alignEnd,
-    ...edges,
-    width,
-    minWidth,
-    maxWidth,
-    constrainedWidth: flags.constrainedWidth,
-    headerWidth,
-    headerMinWidth,
-    headerMaxWidth,
-    headerConstrainedWidth: flags.headerConstrainedWidth,
-    cellHeight: normalizeMetaDimension(meta?.cellHeight),
-    cellMaxLines,
-    ariaSort,
-    rowHeader: flags.isRowHeader,
-    rowActivationAttribute: resolveRowActivationAttribute(meta),
-    headerClassMap: buildHeaderClassMap(edges, flags),
-    cellClassMap: buildCellClassMap(edges, flags)
-  };
-};
-
 const matchesPositionAndSort = (
   previous: TableColumnRenderState,
   edges: ColumnPinnedEdges,
@@ -164,12 +113,40 @@ export const buildColumnRenderState = <TData extends RowData>(
   context: ColumnRenderStateContext<TData>,
   sameSizeAndDefinition?: TableColumnRenderState
 ): TableColumnRenderState => {
+  const { state, userColumnSizing, widths } = context;
+  const resizedWidth = readColumnEntry(state.columnSizing, column.id);
+  const { width, minWidth, maxWidth } =
+    sameSizeAndDefinition ?? buildColumnWidths(column, userColumnSizing[column.id], resizedWidth, widths);
   const edges = buildPinnedEdges(column, context);
   const ariaSort = resolveAriaSort(findPrimarySortEntry(context, column.id));
+  const meta = readRenderMeta(column, resizedWidth !== undefined ? width : null);
 
-  if (sameSizeAndDefinition && matchesPositionAndSort(sameSizeAndDefinition, edges, ariaSort)) {
+  if (
+    sameSizeAndDefinition &&
+    matchesPositionAndSort(sameSizeAndDefinition, edges, ariaSort) &&
+    matchesRenderMeta(sameSizeAndDefinition, meta)
+  ) {
     return sameSizeAndDefinition;
   }
 
-  return createColumnRenderState(column, context, edges, ariaSort);
+  const flags: ColumnRenderFlags = {
+    alignEnd: meta.alignEnd,
+    isRowHeader: meta.rowHeader,
+    cellClamped: meta.cellMaxLines !== null,
+    constrainedWidth: width !== null || maxWidth !== null,
+    headerConstrainedWidth: meta.headerWidth !== null || meta.headerMaxWidth !== null
+  };
+
+  return {
+    ...meta,
+    ...edges,
+    width,
+    minWidth,
+    maxWidth,
+    constrainedWidth: flags.constrainedWidth,
+    headerConstrainedWidth: flags.headerConstrainedWidth,
+    ariaSort,
+    headerClassMap: buildHeaderClassMap(edges, flags),
+    cellClassMap: buildCellClassMap(edges, flags)
+  };
 };

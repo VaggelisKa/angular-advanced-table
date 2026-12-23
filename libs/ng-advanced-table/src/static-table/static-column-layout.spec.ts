@@ -33,11 +33,12 @@ const records = (height: number, width: number): Row[] =>
   imports: [NatTable, TestTableSurface],
   template: `
     <nat-table-surface [columnSizingMode]="mode()" [direction]="direction()" [state]="state()">
-      <nat-table [columns]="columns()" [data]="rows" accessibleName="Layout" />
+      <nat-table [columns]="columns()" [data]="rows" accessibleName="Layout" (rowActivate)="activate()" />
     </nat-table-surface>
   `
 })
 class LayoutHost {
+  public readonly activate = vi.fn();
   public readonly direction = signal<'ltr' | 'rtl'>('ltr');
   public readonly mode = signal<'fill' | 'fixed'>('fixed');
   public readonly columns = signal(fields(6));
@@ -81,6 +82,62 @@ describe('FEATURE: Static table column layout', () => {
         expect(cells.every((element) => !element.hasAttribute('style'))).toBe(true);
         expect(cells.every((element, index) => element.textContent === `${Math.floor(index / width)}-${index % width}`)).toBe(true);
         expect(cells.filter((element) => element.getAttribute('scope') === 'row')).toHaveLength(height);
+      });
+    });
+  });
+
+  describe('GIVEN: a stable column definition with signal-backed metadata', () => {
+    describe('WHEN: the label, activation and dimensions change independently', () => {
+      it('THEN: it refreshes the affected column and respects the current activation setting', async () => {
+        const label = signal('Amount');
+        const enabled = signal(true);
+        const size = signal(120);
+
+        host.columns.set([
+          ...fields(1),
+          {
+            accessorKey: 'c1',
+            header: 'Field 1',
+            size: 120,
+            meta: {
+              get hiddenHeaderLabel(): string {
+                return label();
+              },
+              get rowActivation(): boolean {
+                return enabled();
+              },
+              get headerSize(): number {
+                return size();
+              }
+            }
+          }
+        ]);
+        await fixture.whenStable();
+        const unchanged = states()['c0'];
+        const header = byId('nat-table-header-c1');
+
+        expect(header.textContent).toBe('Amount');
+        label.set('Price');
+        await fixture.whenStable();
+        expect(header.textContent).toBe('Price');
+        label.set('Cost');
+        await fixture.whenStable();
+        expect(header.textContent).toBe('Cost');
+
+        enabled.set(false);
+        await fixture.whenStable();
+        cell('c1').click();
+        expect(host.activate).not.toHaveBeenCalled();
+
+        enabled.set(true);
+        await fixture.whenStable();
+        cell('c1').click();
+        expect(host.activate).toHaveBeenCalledTimes(1);
+
+        size.set(185);
+        await fixture.whenStable();
+        expect(header.style.width).toBe('185px');
+        expect(states()['c0']).toBe(unchanged);
       });
     });
   });
