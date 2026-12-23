@@ -40,6 +40,12 @@
   border-radius: var(--nat-table-radius-region, var(--sys-nat-table-radius-region, 0));
 }
 
+.table-region[tabindex]:focus-visible {
+  outline: var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px)) solid
+    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, currentColor));
+  outline-offset: -2px;
+}
+
 .table-region:has(:focus-visible) {
   border-color: var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
 }
