@@ -83,6 +83,10 @@ import { NatTableLocaleWarningState } from './table-locale-warning.service';
 import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import { NatTableService } from './table.service';
 
+type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext<TData>, 'widths' | 'state'> & {
+  readonly columns: readonly Column<TData, unknown>[];
+};
+
 // ─── Constants ───
 
 let nextTableId = 0;
@@ -686,33 +690,46 @@ export class NatTableState<TData extends RowData = RowData> {
 
   // ─── Column render state ───
 
-  public readonly columnRenderStates = computed<Record<string, TableColumnRenderState>>(() => {
-    const visibleColumns = this.visibleColumns();
-    const widths = this.resolvedColumnWidths();
-    const state = this.mergedState();
-    const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
-    const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
-    const rightVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById);
-    const context: ColumnRenderStateContext<TData> = {
-      widths,
-      state,
-      userColumnSizing: this.userColumnSizing(),
-      primarySortColumnId: state.sorting.at(0)?.id ?? null,
-      leftVisibleColumns,
-      rightVisibleColumns,
-      leftPinnedIds: new Set(leftVisibleColumns.map((column) => column.id)),
-      rightPinnedIds: new Set(rightVisibleColumns.map((column) => column.id)),
-      leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
-      rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), widths)
-    };
-    const result: Record<string, TableColumnRenderState> = {};
+  // TanStack rebuilds the column tree when definitions change. Reordering
+  // leaves the tree intact, so we can reuse it without retaining a second index.
+  public readonly columnRenderStates = linkedSignal<ColumnRenderInputs<TData>, Record<string, TableColumnRenderState>>({
+    source: () => ({
+      columns: this.table.getAllColumns(),
+      widths: this.resolvedColumnWidths(),
+      state: this.mergedState()
+    }),
+    computation: ({ columns, widths, state }, previous) => {
+      const visibleColumns = this.visibleColumns();
+      const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
+      const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
+      const rightVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById);
+      const context: ColumnRenderStateContext<TData> = {
+        widths,
+        state,
+        userColumnSizing: this.userColumnSizing(),
+        primarySortColumnId: state.sorting.at(0)?.id ?? null,
+        leftVisibleColumns,
+        rightVisibleColumns,
+        leftPinnedIds: new Set(leftVisibleColumns.map((column) => column.id)),
+        rightPinnedIds: new Set(rightVisibleColumns.map((column) => column.id)),
+        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
+        rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), widths)
+      };
+      const result: Record<string, TableColumnRenderState> = {};
 
-    for (const column of visibleColumns) {
-      result[column.id] = buildColumnRenderState(column, context);
+      for (const column of visibleColumns) {
+        const { id } = column;
+        const reuse =
+          previous?.source.columns === columns &&
+          previous.source.state.columnSizing[id] === state.columnSizing[id] &&
+          previous.source.widths[id] === widths[id];
+
+        result[id] = buildColumnRenderState(column, context, reuse ? previous.value[id] : undefined);
+      }
+
+      return result;
     }
-
-    return result;
-  });
+  }).asReadonly();
 
   // ─── Render cycle tracking ───
 
