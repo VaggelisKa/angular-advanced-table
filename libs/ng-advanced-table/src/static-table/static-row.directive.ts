@@ -36,7 +36,7 @@ export class NatStaticRow {
     }
 
     const immutable = plan?.immutable === true;
-    const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord);
+    const unchanged = immutable && this.canReuse(plan, row.original);
     const skip = unchanged || this.compareValues(row, plan);
 
     this.updateView(row as Row, index, cells, skip);
@@ -44,6 +44,12 @@ export class NatStaticRow {
     this.previousRecord = immutable ? row.original : undefined;
 
     return row.id;
+  }
+
+  private canReuse(plan: RowPlan, record: unknown): boolean {
+    // A throwing getter can discard the fixed text slots while the previous
+    // record still matches. Rebuild those slots before skipping a check.
+    return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
