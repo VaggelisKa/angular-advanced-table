@@ -35,15 +35,12 @@ async function mountTable(): Promise<{ fixture: ComponentFixture<OverflowHost>; 
 
   if (!region || !table) throw new Error('Expected the native table and its scroll region.');
 
-  // jsdom does not resolve the overflow shorthand through theme variables.
-  region.style.overflowX = 'auto';
-  region.style.overflowY = 'auto';
-
   return { fixture, region, table };
 }
 
 describe('FEATURE: Native table overflow measurement', () => {
   describe('GIVEN: a shared resize observer', () => {
+    const defaults = document.createElement('style');
     const observe = vi.fn();
     const unobserve = vi.fn();
     const disconnect = vi.fn();
@@ -65,12 +62,17 @@ describe('FEATURE: Native table overflow measurement', () => {
     );
 
     beforeEach(() => {
+      // jsdom cannot resolve the overflow shorthand through theme variables.
+      // Supply the longhands before mount so setup causes no style mutations.
+      defaults.textContent = '[data-testid="nat-table-static-region"] { overflow-x: auto; overflow-y: auto; }';
+      document.head.append(defaults);
       vi.clearAllMocks();
       vi.stubGlobal('ResizeObserver', observer);
       TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     });
 
     afterEach(() => {
+      defaults.remove();
       vi.unstubAllGlobals();
     });
 

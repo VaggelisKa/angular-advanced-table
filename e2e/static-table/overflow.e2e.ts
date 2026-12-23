@@ -142,10 +142,15 @@ test.describe('FEATURE: Keyboard scrolling in a native table', () => {
 
     test.describe('WHEN: only the overflow tokens change', () => {
       test('THEN: it updates the tab order without resizing or losing focus', async ({ page }) => {
-        await page.addStyleTag({ content: '[data-testid="nat-table-static-region"] { scrollbar-width: none; }' });
-        const region = await tabIntoTable(page);
         const surface = page.getByTestId('surface');
-        const size = (): Promise<number[]> => region.evaluate((el) => [el.clientWidth, el.clientHeight]);
+
+        // WebKit keeps existing scrollbar gutters until scrolling is enabled again.
+        await surface.evaluate((el) => el.classList.add('no-scroll'));
+        await expect(page.getByTestId(regionId)).not.toHaveAttribute('tabindex');
+        await page.addStyleTag({ content: '[data-testid="nat-table-static-region"] { scrollbar-width: none; }' });
+        await surface.evaluate((el) => el.classList.remove('no-scroll'));
+        const region = await tabIntoTable(page);
+        const size = async (): Promise<number[]> => region.evaluate((el) => [el.clientWidth, el.clientHeight]);
         const initial = await size();
 
         await test.step('THEN: a surface class disables scrolling and keeps current focus', async () => {

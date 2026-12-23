@@ -74,6 +74,7 @@ function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): Mutati
   // Watch the inheritance path only. Row and cell churn is irrelevant.
   for (let node: HTMLElement | null = region; node; node = node.parentElement) {
     styles.observe(node, { attributeFilter: ['class', 'style'] });
+
     if (node === boundary) break;
   }
 
