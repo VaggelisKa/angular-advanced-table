@@ -244,9 +244,9 @@ describe('FEATURE: value-only components in a static table', () => {
   });
 
   describe.each([
-    { rows: 200, columns: 10, components: 2 },
-    { rows: 100, columns: 8, components: 7 }
-  ])('GIVEN: $rows rows of $columns fields with $components component cells each', ({ rows, columns, components }) => {
+    { rows: 200, columns: 10, components: 2, lastWrites: 0 },
+    { rows: 100, columns: 8, components: 7, lastWrites: 1 }
+  ])('GIVEN: $rows rows of $columns fields with $components component cells each', ({ rows, columns, components, lastWrites }) => {
     describe('WHEN: the table receives successive immutable data updates', () => {
       it('THEN: it writes and checks only changed values and disposes each instance once', { timeout: 20_000 }, async () => {
         const fields = makeFields(columns);
@@ -306,7 +306,12 @@ describe('FEATURE: value-only components in a static table', () => {
         const one = async (): Promise<void> => update(host.rows().with(0, edit(host.rows()[0])), 1);
 
         for (let i = 0; i < 9; i++) await one();
+        const last = fields[fields.length - 1];
 
+        await update(host.rows().with(0, { ...host.rows()[0], [last]: -1 }), lastWrites, 1);
+        const [cell] = queryAll(fixture, `[data-testid="nat-table-cell-${last}"]`);
+
+        expect(cell.textContent.trim()).toBe(lastWrites ? format(-1) : '-1');
         await update([...host.rows()], 0);
         await update(
           host.rows().map((record) => ({ ...record })),
