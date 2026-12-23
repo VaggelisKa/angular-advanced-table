@@ -17,6 +17,30 @@
   }
 }
 
+/* Only renderer outlets and sub-headers can contain focusable body content.
+   Plain fields never need a descendant focus check when rows move. */
+.rendered-cell.is-width-constrained:has(:focus-visible),
+.sub-header-cell.is-width-constrained:has(:focus-visible),
+.rendered-cell:has(:focus-visible) .data-cell-content {
+  overflow: visible;
+}
+
+/* The final rendered row's bottom edge. Off by default so the region border
+   (or the consumer's own container edge) closes the table; opt in with the
+   last-row tokens when a divider is wanted below the final row. */
+tbody .data-row.is-last .data-cell {
+  /* Longhands, not the `border-bottom` shorthand: only the width and color
+     change here, so the divider's style stays with the base cell rule. */
+  border-bottom-color: var(
+    --nat-table-last-row-border-color,
+    var(
+      --sys-nat-table-last-row-border-color,
+      var(--nat-table-cell-border-color, var(--sys-nat-table-cell-border-color, rgb(128 128 128 / 24%)))
+    )
+  );
+  border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0));
+}
+
 /* Keep the grid divider's specificity without making row moves invalidate
    sibling selectors, even for tables with no groups. */
 tbody .data-row.before-group .data-cell {
@@ -24,4 +48,10 @@ tbody .data-row.before-group .data-cell {
     --nat-table-group-last-row-border-width,
     var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
   );
+}
+
+/* WebKit can shift the viewport by a row on every reversal, even with no
+   focused control. Keep the moving body out of scroll anchor selection. */
+tbody {
+  overflow-anchor: none;
 }

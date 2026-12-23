@@ -45,6 +45,7 @@ import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { isPlainField, readStaticCell } from './static-cell.util';
+import { NatStaticRowFocus } from './static-row-focus.directive';
 import { NatStaticRow } from './static-row.directive';
 
 /**
@@ -70,6 +71,7 @@ import { NatStaticRow } from './static-row.directive';
   imports: [
     FlexRender,
     NatStaticRow,
+    NatStaticRowFocus,
     NatTableBodyCellLayout,
     NatTableCellTemplateInjector,
     NatTableHeaderCellLayout,

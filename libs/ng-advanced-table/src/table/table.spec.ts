@@ -314,15 +314,15 @@ describe('FEATURE: NatGrid', () => {
         const tableStyles = Array.from(document.styleSheets).flatMap((styleSheet) =>
           Array.from(styleSheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
         );
-        const focusEscapeRule = tableStyles.find(
-          (rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible'
-        );
+        const focusSelectors = tableStyles
+          .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
+          .map((rule) => rule.selectorText)
+          .join(', ');
 
-        expect(focusEscapeRule).toBeDefined();
-        expect(focusEscapeRule?.selectorText).toContain('.header-cell.is-width-constrained');
-        expect(focusEscapeRule?.selectorText).toContain('.data-cell.is-width-constrained');
-        expect(focusEscapeRule?.selectorText).toContain('.header-cell-primary');
-        expect(focusEscapeRule?.selectorText).toContain('.data-cell-content');
+        expect(focusSelectors).toContain('.header-cell.is-width-constrained');
+        expect(focusSelectors).toContain('.data-cell.is-width-constrained');
+        expect(focusSelectors).toContain('.header-cell-primary');
+        expect(focusSelectors).toContain('.data-cell-content');
       });
 
       it('THEN: it keeps unpinned focus below opaque pinned state surfaces', () => {
