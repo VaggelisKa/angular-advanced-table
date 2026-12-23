@@ -97,8 +97,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
 
         await fixture.whenStable();
         expect(text('nat-table-cell-count')).toStrictEqual(['60', '20']);
-        // Only a body that started with the text loop can return to it without remounting.
-        expect(getComputedStyle(row).isolation === 'isolate').toBe(!enabled);
+        expect(getComputedStyle(row).isolation).not.toBe('isolate');
       });
     });
   });

@@ -240,11 +240,10 @@
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
               }
               <tr
-                [attr.data-row-id]="row.id"
+                [attr.data-row-id]="body.bind(row, bindings, rowIndex, factory.cells)"
                 [attr.data-selected]="rowSelectedAttribute(row)"
                 [class.before-group]="groups.size > 0 && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
-                [class.is-plain-row]="body.bind(row, bindings, rowIndex, factory.cells)"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">

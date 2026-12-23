@@ -25,15 +25,14 @@ export class NatStaticRow {
 
   /**
    * Bind the current live row before Angular visits its embedded cells.
-   * Return whether this render contains only fixed text cells.
    * Passing the plan directly avoids two input signals per mounted row.
    */
-  public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, index: number, cells: TemplateRef<unknown>): boolean {
+  public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, index: number, cells: TemplateRef<unknown>): string {
     if (this.context) {
       this.context.$implicit = row as Row;
       this.context.rowIndex = index;
 
-      if (!plan && !this.previousPlan) return false;
+      if (!plan && !this.previousPlan) return row.id;
     }
 
     const immutable = plan?.immutable === true;
@@ -44,7 +43,7 @@ export class NatStaticRow {
     this.previousPlan = plan;
     this.previousRecord = immutable ? row.original : undefined;
 
-    return this.values !== null;
+    return row.id;
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.

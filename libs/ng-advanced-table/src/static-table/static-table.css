@@ -17,13 +17,6 @@
   }
 }
 
-/* A stacking context lets the browser reuse the paint of unchanged rows.
-   Only isolate fixed text rows so pinned cells and controls can still
-   paint above their neighbors. */
-.is-plain-row {
-  isolation: isolate;
-}
-
 /* Only renderer outlets and sub-headers can contain focusable body content.
    Plain fields never need a descendant focus check when rows move. */
 .header-cell.is-width-constrained:has(:focus-visible),

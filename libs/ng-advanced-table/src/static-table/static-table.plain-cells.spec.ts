@@ -118,7 +118,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         const isolated = (): boolean[] =>
           queryAll(fixture, '[data-testid="nat-table-row"]').map((row) => getComputedStyle(row).isolation === 'isolate');
 
-        expect(isolated()).toStrictEqual([true, false]);
+        expect(isolated()).toStrictEqual([false, false]);
         expect(plain.classList.contains('is-plain')).toBe(true);
         expect(plain.style.width).toBe('');
         expect(plain.textContent.trim()).toBe(longText.trim());
@@ -141,7 +141,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         host.state.set({ columnPinning: { start: [], end: [] } });
         await fixture.whenStable();
-        expect(isolated()).toStrictEqual([true, false]);
+        expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(true);
 
         host.sizing.set('fill');
