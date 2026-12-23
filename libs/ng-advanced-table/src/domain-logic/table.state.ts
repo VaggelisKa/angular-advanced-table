@@ -83,7 +83,7 @@ import { NatTableLocaleWarningState } from './table-locale-warning.service';
 import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import { NatTableService } from './table.service';
 
-type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext<TData>, 'widths' | 'state'> & {
+type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext<TData>, 'widths' | 'userColumnSizing' | 'state'> & {
   readonly columns: readonly Column<TData, unknown>[];
 };
 
@@ -690,15 +690,16 @@ export class NatTableState<TData extends RowData = RowData> {
 
   // ─── Column render state ───
 
-  // TanStack rebuilds the column tree when definitions change. Reordering
-  // leaves the tree intact, so we can reuse it without retaining a second index.
+  // A getter can add or remove a size constraint without rebuilding the
+  // column tree or changing the width. That also changes plain cell layout.
   public readonly columnRenderStates = linkedSignal<ColumnRenderInputs<TData>, Record<string, TableColumnRenderState>>({
     source: () => ({
       columns: this.table.getAllColumns(),
       widths: this.resolvedColumnWidths(),
+      userColumnSizing: this.userColumnSizing(),
       state: this.mergedState()
     }),
-    computation: ({ columns, widths, state }, previous) => {
+    computation: ({ columns, widths, userColumnSizing, state }, previous) => {
       const visibleColumns = this.visibleColumns();
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
       const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
@@ -706,7 +707,7 @@ export class NatTableState<TData extends RowData = RowData> {
       const context: ColumnRenderStateContext<TData> = {
         widths,
         state,
-        userColumnSizing: this.userColumnSizing(),
+        userColumnSizing,
         primarySortColumnId: state.sorting.at(0)?.id ?? null,
         leftVisibleColumns,
         rightVisibleColumns,
@@ -721,6 +722,7 @@ export class NatTableState<TData extends RowData = RowData> {
         const { id } = column;
         const reuse =
           previous?.source.columns === columns &&
+          previous.source.userColumnSizing === userColumnSizing &&
           previous.source.state.columnSizing[id] === state.columnSizing[id] &&
           previous.source.widths[id] === widths[id];
 

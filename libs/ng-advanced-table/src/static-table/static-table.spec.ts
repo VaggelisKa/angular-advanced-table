@@ -144,6 +144,35 @@ describe('FEATURE: NatTable', () => {
       });
     });
 
+    describe('WHEN: a new array reuses edited records and immutableRows is omitted', () => {
+      it('THEN: it refreshes plain fields and getters on frozen records', async () => {
+        const host = fixture.componentInstance;
+        const edited = { ...host.rows()[0] };
+        let latest = 'First';
+        const frozen = Object.freeze({
+          ...host.rows()[1],
+          get name(): string {
+            return latest;
+          }
+        });
+
+        host.columns.set([{ accessorKey: 'name', header: 'Name', size: 160 }]);
+        host.rows.set([edited, frozen]);
+        await fixture.whenStable();
+
+        for (const value of ['Second', 'Third']) {
+          edited.name = `Edited ${value}`;
+          latest = value;
+          host.rows.update((rows) => [...rows]);
+          await fixture.whenStable();
+
+          const names = queryTable(fixture).querySelectorAll('[data-testid="nat-table-cell-name"]');
+
+          expect(Array.from(names, (cell) => cell.textContent.trim())).toStrictEqual([edited.name, value]);
+        }
+      });
+    });
+
     describe('WHEN: sorting state is applied through the surface', () => {
       it('THEN: it reorders rows and exposes aria-sort on the header', async () => {
         fixture.componentInstance.state.set({ sorting: [{ id: 'name', desc: true }] });
