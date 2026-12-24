@@ -14,21 +14,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
+# Every job starts at once, so a run takes as long as its slowest job.
 jobs:
-  # Warm the node_modules cache once; every downstream job restores it.
-  install:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-
-  # Gate: formatting fails fast before any heavier job starts.
   format:
-    needs: install
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -42,7 +30,6 @@ jobs:
 
   # Static + unit + build, on affected projects.
   checks:
-    needs: format
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -52,15 +39,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
-      # Persist the Nx local cache so the release job's `verify` reuses these
-      # build/test results instead of rebuilding on its fresh runner. The
-      # restore-keys fallback also warms `checks` itself run-to-run.
-      - name: Cache Nx results
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .nx/cache
-          key: nx-cache-${{ github.run_id }}
-          restore-keys: nx-cache-
+      # Do not persist the Nx cache between jobs or runs: the build targets do not
+      # declare all of the library's entry points as inputs, so a restored cache
+      # can return a build of older source.
       - name: Lint, stylelint, test, build (affected)
         run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
       - name: Test MCP endpoint security boundaries
@@ -72,11 +53,15 @@ jobs:
       - name: Type-check natTableCell template bindings
         run: pnpm run test:template-types
 
-  # Atomized Playwright e2e, in parallel with checks.
+  # Playwright e2e, split across two runners. Uses the Chrome that ships with the
+  # runner image; `playwright install chrome` would only reinstall it.
   e2e:
-    needs: format
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
@@ -84,17 +69,13 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
-      - name: Install Playwright Chrome
-        run: pnpm exec playwright install --with-deps chrome
-      - name: Atomized e2e (affected)
-        # NX_SKIP_ATOMIZER_VALIDATION opts the e2e-ci tasks out of the Nx Cloud
-        # requirement (they run serially on this single runner). The showcase is
-        # pre-served once and the per-spec tasks reuse it via
-        # reuseExistingServer: letting each task start serve-e2e itself trips
-        # Nx's recursive-task guard, and it also avoids one server boot per spec.
-        # Drop the pre-serve + flag once Nx Cloud / DTE agents are wired up.
+      - name: E2e (affected)
+        # The showcase is pre-served once and Playwright reuses it via
+        # reuseExistingServer: letting the e2e task start serve-e2e itself trips
+        # Nx's recursive-task guard. The specs run against that dev server, so
+        # the production builds the target depends on are skipped.
         env:
-          NX_SKIP_ATOMIZER_VALIDATION: 'true'
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         shell: bash
         run: |
           pnpm exec nx run showcase:serve-e2e --port 4201 &
@@ -110,27 +91,23 @@ jobs:
             kill "$serve_pid" 2>/dev/null || true
             exit 1
           fi
-          pnpm exec nx affected -t e2e-ci --base="$NX_BASE" --head="$NX_HEAD"
+          pnpm exec nx affected -t e2e --exclude-task-dependencies --base="$NX_BASE" --head="$NX_HEAD" --shard="$SHARD"
       # On failure keep the trace (on-first-retry) + html + blob reports.
-      # Confirmed via the resolved CI config + `nx show project e2e`: atomized
-      # e2e-ci writes all three under
+      # Playwright writes all three under
       # dist/.playwright/e2e/{test-output,playwright-report,blob-report}.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: dist/.playwright
           if-no-files-found: ignore
           retention-days: 7
 
   # Release gate: version plan on package-affecting PRs, then build + pack +
   # release dry-run. Does NOT re-run unit tests (the `checks` job already ran
-  # them) and does NOT publish — publishing lives in release.yml. Runs only once
-  # checks AND e2e are green, so a failing PR doesn't burn minutes building a
-  # package that won't ship anyway.
+  # them) and does NOT publish — publishing lives in release.yml.
   release-gate:
-    needs: [checks, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -140,14 +117,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
-      # Reuse the Nx cache saved by `checks` this run, so the build tasks hit
-      # cache (showcase + the package) instead of rebuilding on a fresh runner.
-      - name: Restore Nx cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .nx/cache
-          key: nx-cache-${{ github.run_id }}
-          restore-keys: nx-cache-
       - name: Detect package-affecting changes
         id: package_changes
         if: github.event_name == 'pull_request'
