@@ -80,6 +80,9 @@
       "type:public-api",
       "scope:public"
     ],
+    "implicitDependencies": [
+      "ng-advanced-table-*"
+    ],
     "targets": {
       "build": {
         "executor": "@angular/build:ng-packagr",
