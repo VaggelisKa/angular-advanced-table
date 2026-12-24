@@ -106,7 +106,42 @@ updatePrice(id: string, price: number): void {
 
 Leave it off if you edit objects in place. For example, after `row.price++`, passing `[...rows]` keeps the same row object. With `immutableRows` enabled, the table can keep showing the previous price. The same risk applies to getters that read external state, even on a frozen object.
 
-With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields through direct `accessorKey` bindings. Custom renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields or value components through direct `accessorKey` bindings. Full cell renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+
+### Components that only need the cell value
+
+Use `meta.staticValueComponent` when a component displays a single accessor value. For example, an inventory table can display the quantity left in each warehouse.
+
+```ts
+import { Component, input } from '@angular/core';
+import type { ColumnDef, NatTableValueComponent } from 'ng-advanced-table';
+
+type Stock = { id: string; warehouse: string; remaining: number };
+
+@Component({
+  selector: 'app-stock-level',
+  template: '<strong>{{ value() }}</strong> left'
+})
+class StockLevel {
+  readonly value = input.required<number>();
+}
+
+const level: NatTableValueComponent<Stock['remaining']> = StockLevel;
+const columns: ColumnDef<Stock>[] = [
+  { accessorKey: 'warehouse', header: 'Warehouse', meta: { rowHeader: true } },
+  { accessorKey: 'remaining', header: 'Remaining', meta: { staticValueComponent: level } }
+];
+```
+
+The component needs an unaliased `value` signal input. The table passes the raw accessor result, including any nulls. The field-specific type above checks the input before the mixed column array widens its values to `unknown`.
+
+`NatTable` updates the input when its value changes. For in-place record edits, leave `immutableRows` off and publish a new array so the table reads the values again. When a cell value is itself an object, replace that object to trigger an input change.
+
+With direct accessor keys, the table can skip checking a row's cell bindings when all its visible values are unchanged primitives. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
+
+For the fastest edits, configure value components before showing the rows. If you add the first or remove the last value component later, the table keeps neighboring controls and checks every row until you restore the original configuration or clear and repopulate the table.
+
+This option only affects the static table. Use `cell` with `flexRenderComponent` for additional inputs, output handlers or a custom injector. An explicit `cell` renderer takes precedence over the value component, and a projected `natTableCell` template overrides both.
 
 ## Background refresh
 

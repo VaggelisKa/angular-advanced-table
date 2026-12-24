@@ -12,7 +12,7 @@ import type {
   Updater
 } from '@tanstack/angular-table';
 
-import type { CellContext, Column, Row, Table, VisibilityState } from 'ng-advanced-table';
+import type { CellContext, Column, NatTableValueComponent, Row, Table, VisibilityState } from 'ng-advanced-table';
 
 /**
  * Internal source of truth for normalized table state shared by the published
@@ -72,6 +72,8 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly hiddenHeaderLabel?: string;
   readonly align?: 'start' | 'end';
   readonly rowHeader?: boolean;
+  /** Static table only. Bind the accessor to a component's unaliased `value` input. Explicit cell renderers and templates take precedence. */
+  readonly staticValueComponent?: NatTableValueComponent<TValue>;
   readonly reorderable?: boolean;
   readonly rowActivation?: boolean;
   readonly cellTone?: (context: CellContext<TData, TValue>) => NatTableCellTone | null;

@@ -1,7 +1,19 @@
+import type { InputSignal, Signal, Type } from '@angular/core';
+
 import type { CellData, RowData, TableFeatures } from '@tanstack/angular-table';
 
 import type { NatTableColumnReorderResult } from './column-render.type';
 import type { CellContext, Column, Row } from './table-features.type';
+
+/**
+ * Component for a static accessor column. When a heterogeneous column array
+ * erases TValue, keep Angular's input brands but allow any input value type.
+ */
+export type NatTableValueComponent<TValue = unknown> = Type<{
+  readonly value: unknown extends TValue
+    ? Signal<unknown> & Omit<InputSignal<unknown>, keyof Signal<unknown>>
+    : InputSignal<TValue> | InputSignal<TValue | undefined>;
+}>;
 
 /** Semantic tone that can be applied to a rendered body cell. */
 export type NatTableCellTone = 'positive' | 'negative' | 'neutral' | 'warning';
@@ -42,6 +54,8 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly align?: 'start' | 'end';
   /** Marks the body cell for this column as the row header announced by screen readers. */
   readonly rowHeader?: boolean;
+  /** Static table only. Bind the accessor to a component's unaliased `value` input. Explicit cell renderers and templates take precedence. */
+  readonly staticValueComponent?: NatTableValueComponent<TValue>;
   /** Per-column override for the reorder surface enabler (drag, keyboard, Move buttons). When unset, falls back to the surface `enableReordering`: surface on → reorderable unless set to `false`; surface off → not reorderable unless set to `true`. Setting `false` only blocks grabbing this column; a neighbor reordered past it can still displace it. */
   readonly reorderable?: boolean;
   /**
