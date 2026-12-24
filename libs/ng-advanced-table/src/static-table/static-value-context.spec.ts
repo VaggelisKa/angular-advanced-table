@@ -1,4 +1,4 @@
-import { Component, input, provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -7,14 +7,9 @@ import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { Cell, ColumnDef } from '../common/table-features.type';
 import type { Stock } from '../test-helpers/static-value-host.helper';
-import { Counter, Units, ValueContextHost, count, units } from '../test-helpers/static-value-host.helper';
+import { Aliased, Counter, Units, ValueContextHost, count, units } from '../test-helpers/static-value-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { staticValueComponent } from './static-cell.util';
-
-@Component({ selector: 'test-alias[renamed]', template: '{{ value() }}' })
-class Aliased {
-  public readonly value = input.required<number>({ alias: 'renamed' });
-}
 
 const withOutput = (column: ColumnDef<Stock>, receive: (row: Stock, value: number) => void): ColumnDef<Stock> => ({
   ...column,
@@ -69,6 +64,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
             draft: current.value,
             range: [current.selectionStart, current.selectionEnd]
           }).toStrictEqual({ row: true, editor: true, focused: true, draft: 'draft', range: [1, 4] });
+          expect(getComputedStyle(row).isolation).not.toBe('isolate');
           expect(nodes('counter')).toHaveLength(active ? 2 : 0);
         }
 
@@ -86,6 +82,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
         await fixture.whenStable();
         expect(nodes('counter')[0]).toBe(button);
         expect(button.textContent).toBe('en/41');
+        expect(getComputedStyle(row).isolation).not.toBe('isolate');
 
         configure(false);
         await fixture.whenStable();
@@ -100,6 +97,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
 
         await fixture.whenStable();
         expect(text('nat-table-cell-count')).toStrictEqual(['60', '20']);
+        expect(getComputedStyle(row).isolation).not.toBe('isolate');
       });
     });
   });
@@ -170,6 +168,7 @@ describe('FEATURE: static value components and live cell contexts', () => {
 
           expect(nodes('counter')[index]).toBe(button);
           expect(document.activeElement).toBe(button);
+          expect(getComputedStyle(nodes('nat-table-row')[index]).isolation).not.toBe('isolate');
           expect(nodes('nat-table-row').map((row) => row.classList.contains('is-last'))).toStrictEqual([false, true]);
           expect(nodes('nat-table-cell-count')[index].classList.contains('rendered-cell')).toBe(true);
           expect(nodes('nat-table-cell-count')[index].classList.contains('is-plain')).toBe(false);

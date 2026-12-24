@@ -30,6 +30,11 @@ export class Units {
   public readonly value = input<number>();
 }
 
+@Component({ selector: 'test-alias[renamed]', template: '{{ value() }}' })
+export class Aliased {
+  public readonly value = input.required<number>({ alias: 'renamed' });
+}
+
 export const count: ColumnDef<Stock> = {
   accessorKey: 'count',
   header: 'Count',

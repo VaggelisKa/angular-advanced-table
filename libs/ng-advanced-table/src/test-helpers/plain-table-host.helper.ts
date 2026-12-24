@@ -2,6 +2,7 @@ import { Component, signal, viewChild } from '@angular/core';
 
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
+import { NatTableService } from '../domain-logic/table.service';
 import { NatTable } from '../static-table/static-table';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { TestTableSurface } from './table-hosts.helper';
@@ -23,34 +24,38 @@ export const categoryColumn: ColumnDef<Item> = {
   imports: [NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface [columnSizingMode]="sizing()" [direction]="direction()" [state]="state()">
-      <nat-table
-        [caption]="caption()"
-        [columns]="columns()"
-        [data]="items()"
-        [subHeaderColumn]="group()"
-        accessibleName="Stock"
-        enableRowSelection
-        subHeaderLayout="cells">
-        @switch (projected()) {
-          @case ('id') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="id">{{ cell.id }}/{{ i }}/{{ value }}</ng-template>
+      @if (mounted()) {
+        <nat-table
+          [caption]="caption()"
+          [columns]="columns()"
+          [data]="items()"
+          [subHeaderColumn]="group()"
+          accessibleName="Stock"
+          enableRowSelection
+          subHeaderLayout="cells">
+          @switch (projected()) {
+            @case ('id') {
+              <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="id">{{ cell.id }}/{{ i }}/{{ value }}</ng-template>
+            }
+            @case ('amount') {
+              <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="amount"
+                >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
+              >
+            }
+            @case ('category') {
+              <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="category"
+                >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
+              >
+            }
           }
-          @case ('amount') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="amount"
-              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
-            >
-          }
-          @case ('category') {
-            <ng-template let-cell="cell" let-i="rowIndex" let-value natTableCell="category"
-              >{{ cell.id }}/{{ i }}/{{ value }}</ng-template
-            >
-          }
-        }
-      </nat-table>
+        </nat-table>
+      }
     </nat-table-surface>
   `
 })
 export class PlainTableHost {
+  public readonly mounted = signal(true);
+  public readonly surface = viewChild.required(TestTableSurface, { read: NatTableService });
   public readonly renderer = viewChild.required<NatTable<Item>>(NatTable);
   public readonly items = signal<Item[]>([{ id: 'one', amount: 0, category: 'A' }]);
   public readonly columns = signal<ColumnDef<Item>[]>([idColumn, amountColumn, categoryColumn]);

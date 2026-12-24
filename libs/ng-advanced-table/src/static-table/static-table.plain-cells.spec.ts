@@ -28,12 +28,13 @@ describe('FEATURE: Plain NatTable fields', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('GIVEN: a table of exact primitive fields', () => {
-    describe('WHEN: 500 rows of 12 visible fields render and one record changes', () => {
+    describe('WHEN: 500 rows of 12 visible fields render, change, move and unmount', () => {
       // Creating and walking 6,000 cells in jsdom took 6.7 s on CI. Only the
       // DOM and model work counts below are performance assertions.
-      it('THEN: it renders 6,000 cells without row cell lists, contexts or body FlexRender outlets', { timeout: 20_000 }, async () => {
+      it('THEN: it updates only changed text without building cell lists, contexts or body outlets', { timeout: 20_000 }, async () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
+        const reads = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
         const lists = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCells');
         const contexts = vi.spyOn(Object.getPrototypeOf(cell) as typeof cell, 'getContext');
         const keys = Array.from({ length: 9 }, (_, i) => `extra${i}`);
@@ -58,12 +59,45 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(12);
         expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(0);
 
-        host.items.update((items) => items.map((item, index) => (index === 499 ? { ...item, amount: -1 } : item)));
-        await fixture.whenStable();
+        const writes: MutationRecord[] = [];
+        const observer = new MutationObserver((batch) => writes.push(...batch));
 
+        rows.forEach((row) => observer.observe(row, { subtree: true, childList: true, characterData: true }));
+        const update = async (items: Item[], changes: number): Promise<void> => {
+          reads.mockClear();
+          writes.length = 0;
+          host.items.set(items);
+          await fixture.whenStable();
+          expect(reads).toHaveBeenCalledTimes(items.length * host.columns().length);
+          expect(writes).toHaveLength(changes);
+          expect(writes.every((mutation) => mutation.type === 'characterData')).toBe(true);
+          expect(text('amount')).toStrictEqual(items.map((item) => String(item.amount)));
+        };
+
+        const single = host.items().with(499, { ...host.items()[499], amount: -1 });
+
+        await update(single, 1);
         expect(text('amount')[499]).toBe('-1');
+        const patch = single.map((item, i) => (i % 10 === 0 ? { ...item, amount: i + 1 } : item));
+
+        await update(patch, 50);
+        await update(structuredClone(patch), 0);
+        const replaced = patch.map((item, i) => ({ ...item, amount: i + 2 }));
+
+        await update(replaced, 500);
+        await update(replaced.toReversed(), 0);
+        observer.disconnect();
+        const moved = queryAll(fixture, '[data-testid="nat-table-row"]');
+
+        expect(moved).toHaveLength(rows.length);
+        expect(moved.every((row, i) => row === rows[rows.length - 1 - i])).toBe(true);
         expect(lists).not.toHaveBeenCalled();
         expect(contexts).not.toHaveBeenCalled();
+        expect(host.surface().controller()).toBe(host.renderer());
+        host.mounted.set(false);
+        await fixture.whenStable();
+        expect(host.surface().controller()).toBeNull();
+        expect(rows.every((row) => !row.isConnected)).toBe(true);
       });
     });
 
@@ -80,7 +114,10 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         const [plain, object] = cells('amount');
+        const isolated = (): boolean[] =>
+          queryAll(fixture, '[data-testid="nat-table-row"]').map((row) => getComputedStyle(row).isolation === 'isolate');
 
+        expect(isolated()).toStrictEqual([false, false]);
         expect(plain.classList.contains('is-plain')).toBe(true);
         expect(plain.style.width).toBe('');
         expect(plain.textContent.trim()).toBe(longText.trim());
@@ -90,21 +127,25 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         host.projected.set('amount');
         await fixture.whenStable();
+        expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
         expect(cells('amount')[0].style.width).toBe('96px');
 
         host.projected.set(undefined);
         host.state.set({ columnPinning: { start: ['amount'], end: [] } });
         await fixture.whenStable();
+        expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].style.insetInlineStart).toBe('0px');
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
 
         host.state.set({ columnPinning: { start: [], end: [] } });
         await fixture.whenStable();
+        expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(true);
 
         host.sizing.set('fill');
         await fixture.whenStable();
+        expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
         expect(cells('amount')[0].style.width).toBe('96px');
       });

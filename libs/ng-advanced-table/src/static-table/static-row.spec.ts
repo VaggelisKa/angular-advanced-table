@@ -42,10 +42,10 @@ describe('FEATURE: immutable static rows', () => {
 
         initializers.push(built);
 
-        // Fixed text needs anchors only for the row view, if/else and two loops.
-        // One conditional per cell would exceed this bound on every row.
+        // The row directive already chooses the text template. Allow its anchor
+        // and the two native cell loops, without another conditional per row.
         expect(mounted).toHaveLength(500);
-        expect(mounted.every((row) => row.childNodes.length <= fields.length + 5)).toBe(true);
+        expect(mounted.every((row) => row.childNodes.length <= fields.length + 3)).toBe(true);
 
         const update = async (rows: Product[], changed: Product[]): Promise<void> => {
           read.mockClear();
@@ -219,6 +219,8 @@ describe('FEATURE: immutable static rows', () => {
 
           expect(byTestId(fixture, 'nat-table-row')[0]).toBe(first);
           expect(byTestId(fixture, 'nat-table-cell-field9')[0].textContent.trim()).toBe(String(value ?? ''));
+          expect(getComputedStyle(first).isolation).not.toBe('isolate');
+          expect(getComputedStyle(first).overflow).not.toMatch(/hidden|clip/);
           expect(getter).toHaveBeenCalledTimes(1);
         }
       });
