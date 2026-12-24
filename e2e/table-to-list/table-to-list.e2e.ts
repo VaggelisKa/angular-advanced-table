@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { waitForHydration } from '../support/hydration';
 
 const listItems = '[data-testid="nat-list-item"]';
 
@@ -55,6 +56,7 @@ test.describe('FEATURE: Table to list', () => {
     test.describe('WHEN: item checkboxes and the mode controls are used', () => {
       test('THEN: it drives the shared selection state', async ({ page }) => {
         await page.goto('/examples/table-to-list/row-selection');
+        await waitForHydration(page);
 
         const checkboxes = page.locator(`${listItems} input[type="checkbox"]`);
         const selectedCount = page.getByTestId('selected-count');
@@ -101,6 +103,7 @@ test.describe('FEATURE: Table to list', () => {
     test.describe('WHEN: each lifecycle scenario is selected', () => {
       test('THEN: it renders the matching state item', async ({ page }) => {
         await page.goto('/examples/table-to-list/data-states');
+        await waitForHydration(page);
 
         const list = page.getByTestId('nat-list');
 
@@ -135,6 +138,7 @@ test.describe('FEATURE: Table to list', () => {
     test.describe('WHEN: the pagination companion advances the page', () => {
       test('THEN: it pages the list through the shared engine', async ({ page }) => {
         await page.goto('/examples/table-to-list/pagination');
+        await waitForHydration(page);
 
         const items = page.locator(listItems);
         const nextPageButton = page.getByRole('button', { name: 'Next page' });
