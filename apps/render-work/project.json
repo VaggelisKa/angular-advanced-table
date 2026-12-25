@@ -1,0 +1,32 @@
+{
+  "name": "render-work",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "prefix": "app",
+  "sourceRoot": "apps/render-work/src",
+  "tags": ["type:app", "scope:render-work"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/render-work",
+        "browser": "apps/render-work/src/main.ts",
+        "index": "apps/render-work/src/index.html",
+        "tsConfig": "apps/render-work/tsconfig.app.json",
+        "outputHashing": "none"
+      }
+    },
+    "render-work": {
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/tools/check-render-work.mjs",
+        "{workspaceRoot}/tools/render-work-baseline.json"
+      ],
+      "command": "node tools/check-render-work.mjs"
+    }
+  }
+}

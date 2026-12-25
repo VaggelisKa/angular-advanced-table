@@ -15,5 +15,5 @@ Only rules that lint, tests, the build, or the surrounding code will not teach y
 
 ## Checks
 
-- Fix the code when a check fails. Do not disable a lint rule, raise a size budget, or lower a coverage threshold to pass; if one has to move, give the reason in the PR body.
+- Fix the code when a check fails. Do not disable a lint rule, raise a size budget, record more work in `tools/render-work-baseline.json`, or lower a coverage threshold to pass; if one has to move, give the reason in the PR body.
 - Locate elements in tests by `data-testid`, adding one if needed, even where older specs use CSS classes.
