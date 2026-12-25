@@ -88,5 +88,41 @@ describe('FEATURE: NatGrid data changes', () => {
         expect(selectedNames()).toStrictEqual(['Beta']);
       });
     });
+
+    describe('WHEN: a client-paginated grid gets new records while the second page is open', () => {
+      it('THEN: it stays on that page and renders the current records of it', async () => {
+        const { fixture } = await createTableHostFixture({
+          enablePagination: true,
+          initialState: { pagination: { pageIndex: 1, pageSize: 2 } }
+        });
+
+        expect(renderedRows(fixture)).toStrictEqual(['Gamma 3000', 'Delta 4000']);
+
+        await setRows(
+          fixture,
+          buildRows(6).map((row) => ({ ...row, throughput: row.throughput + 1 }))
+        );
+
+        expect(renderedRows(fixture)).toStrictEqual(['Gamma 3001', 'Delta 4001']);
+      });
+    });
+
+    describe('WHEN: a row is activated after its record was replaced', () => {
+      it('THEN: the event carries the current record and row', async () => {
+        const { fixture, host } = await createTableHostFixture({ initialState: {} });
+        const [alpha, ...others] = host.rows();
+        const edited = { ...alpha, name: 'Alpha 2' };
+
+        await setRows(fixture, [edited, ...others]);
+        queryRequired(fixture, '[data-testid="nat-table-row"]').click();
+
+        expect(host.rowActivateEvents).toHaveLength(1);
+
+        const [{ row, rowData }] = host.rowActivateEvents;
+
+        expect(rowData).toBe(edited);
+        expect([row.id, row.index, row.getValue('name')]).toStrictEqual([alpha.id, 0, 'Alpha 2']);
+      });
+    });
   });
 });
