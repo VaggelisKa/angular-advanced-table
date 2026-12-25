@@ -6,7 +6,7 @@ import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NatList } from '../list/list';
 import { NatGrid } from '../table/table';
-import { queryRequired } from '../test-helpers/table-dom.helper';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 
 type Item = { id: string; rank: number };
@@ -44,8 +44,11 @@ describe('FEATURE: Focus on moved grid cells', () => {
   let fixture: ComponentFixture<MovedFocusHost>;
   let host: MovedFocusHost;
 
+  // Rows render in item order unless a test sorts them.
   const rowCell = (id: string): HTMLElement =>
-    queryRequired(fixture, `[data-row-id="${id}"] [data-testid="${host.list() ? 'nat-list-item-cell' : 'nat-table-cell-rank'}"]`);
+    queryAll(fixture, `[data-testid="${host.list() ? 'nat-list-item-cell' : 'nat-table-cell-rank'}"]`)[
+      host.items().findIndex((item) => item.id === id)
+    ];
 
   const reverseRows = async (): Promise<void> => {
     host.items.update((items) => items.toReversed());
@@ -82,6 +85,20 @@ describe('FEATURE: Focus on moved grid cells', () => {
       });
     });
 
+    describe('WHEN: sorting moves its row', () => {
+      it('THEN: focus stays on the cell', async () => {
+        const cell = rowCell('a');
+        const cells = queryAll(fixture, `[data-testid="${cell.dataset['testid'] ?? ''}"]`);
+
+        cell.focus();
+        host.state.set({ sorting: [{ id: 'rank', desc: true }] });
+        await fixture.whenStable();
+
+        expect(queryAll(fixture, `[data-testid="${cell.dataset['testid'] ?? ''}"]`)).toStrictEqual(cells.toReversed());
+        expect(document.activeElement).toBe(cell);
+      });
+    });
+
     describe('WHEN: rows move after focus left the cell', () => {
       it('THEN: it does not take focus back', async () => {
         const outside = queryRequired(fixture, '[data-testid="outside"]');
@@ -115,6 +132,19 @@ describe('FEATURE: Focus on moved grid cells', () => {
           expect(queryRequired(fixture, `[data-testid="${testId}"]`)).toBe(cell);
           expect(document.activeElement).toBe(cell);
         }
+      });
+    });
+
+    describe('WHEN: its column is pinned', () => {
+      it('THEN: focus stays on the same cell', async () => {
+        const cell = rowCell('b');
+
+        cell.focus();
+        host.state.set({ columnPinning: { start: ['rank'], end: [] } });
+        await fixture.whenStable();
+
+        expect(cell.previousElementSibling).toBeNull();
+        expect(document.activeElement).toBe(cell);
       });
     });
   });

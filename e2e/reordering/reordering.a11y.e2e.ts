@@ -34,13 +34,24 @@ test.describe('FEATURE: Column reordering accessibility', () => {
           // Order should now be: Category, Name, Status, Value
           await expect.poll(async () => visibleColumnIds(page)).toEqual(['category', 'name', 'status', 'value']);
         });
+      });
+    });
 
-        await test.step('THEN: focus follows Name, so the shortcut can move it again', async () => {
-          await expect(nameHeader).toBeFocused();
-          await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
-          await expect.poll(async () => visibleColumnIds(page)).toEqual(['category', 'status', 'name', 'value']);
-          await expect(nameHeader).toBeFocused();
-        });
+    test.describe('WHEN: a column header is moved left twice with Mod+Shift+ArrowLeft', () => {
+      test('THEN: focus follows the header, so the shortcut works again', async ({ page }) => {
+        const statusHeader = page.getByRole('grid', { name: 'Reordering demo table' }).getByRole('button', { name: 'Sort by Status' });
+
+        await statusHeader.focus();
+
+        // Moving left detaches the focused header. Moving right moves its neighbor instead.
+        for (const order of [
+          ['name', 'status', 'category', 'value'],
+          ['status', 'name', 'category', 'value']
+        ]) {
+          await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+          await expect.poll(async () => visibleColumnIds(page)).toEqual(order);
+          await expect(statusHeader).toBeFocused();
+        }
       });
     });
 

@@ -21,7 +21,7 @@ export class NatMovedFocus implements OnChanges {
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
-    // A live range leaves the editor only if its subtree is detached.
+    // A live range leaves the element only if its subtree is detached.
     // An editor can also blur itself during an ordinary data refresh.
     const marker = document.createRange();
     const scroll = this.scrollPositions();
@@ -32,7 +32,7 @@ export class NatMovedFocus implements OnChanges {
       () => {
         // Leave removed controls and deliberate focus changes alone.
         if (marker.startContainer !== active && document.activeElement === document.body && this.host.contains(active)) {
-          // WebKit can reset a scrolling ancestor as the editor is detached.
+          // WebKit can reset a scrolling ancestor as the element is detached.
           // Read the new layout before focus, even if every offset was zero.
           const moved = scroll.filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left);
 
