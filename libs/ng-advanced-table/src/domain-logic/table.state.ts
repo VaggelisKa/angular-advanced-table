@@ -112,7 +112,7 @@ export class NatTableState<TData extends RowData = RowData> {
   // `optional` covers renderers that provide no registry (NatList).
   private readonly rowRenderStrategies = inject(NatTableRowRenderStrategyRegistry, { optional: true, self: true });
   private readonly rowRenderStrategy = computed(() => this.rowRenderStrategies?.strategy() ?? null);
-  private readonly hasRowRenderStrategy = computed(() => this.rowRenderStrategy() !== null);
+  public readonly hasRowRenderStrategy = computed(() => this.rowRenderStrategy() !== null);
 
   /**
    * Remote row count declared by the row-render strategy, or `null` when the
