@@ -55,8 +55,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(table.getAttribute('aria-labelledby')).toBe(table.caption?.id);
         expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
         expect(text('amount')[499]).toBe('499');
-        // One FlexRender directive per header, none in the body.
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(12);
+        // Text headers and plain cells need no FlexRender directive.
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(0);
         expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(0);
 
         const writes: MutationRecord[] = [];
@@ -159,7 +159,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         expect(text('amount')).toStrictEqual(['0', 'false', '', '12', 'formatted', '', '']);
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(6);
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(3);
       });
     });
 
@@ -262,7 +262,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         expect(cells('amount')[0].dataset['tone']).toBe('warning');
         expect(text('amount')).toStrictEqual(['Missing']);
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(4);
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(1);
       });
     });
 
@@ -285,7 +285,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(text('alias')).toStrictEqual(['A']);
         expect(text('formatted')).toStrictEqual(['formatted']);
         expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(5);
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(7);
+        // Two custom cells, and two headers that use the default header function.
+        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(4);
       });
     });
 
