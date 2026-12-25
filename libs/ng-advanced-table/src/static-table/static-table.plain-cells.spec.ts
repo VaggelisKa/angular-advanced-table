@@ -10,6 +10,7 @@ import type { Item } from '../test-helpers/plain-table-host.helper';
 import { PlainTableHost, amountColumn, categoryColumn, idColumn } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { NatTableBodyCellLayout } from '../ui/table-layout.directive';
+import { NatStaticContent } from './static-content.directive';
 
 describe('FEATURE: Plain NatTable fields', () => {
   let fixture: ComponentFixture<PlainTableHost>;
@@ -17,6 +18,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   const cells = (id: string): HTMLElement[] => queryAll(fixture, `[data-testid="nat-table-cell-${id}"]`);
   const text = (id: string): string[] => cells(id).map((cell) => cell.textContent.trim());
+  const count = (type: Parameters<typeof By.directive>[0]): number => fixture.debugElement.queryAllNodes(By.directive(type)).length;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
@@ -56,8 +58,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
         expect(text('amount')[499]).toBe('499');
         // Text headers and plain cells need no FlexRender directive.
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(0);
-        expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(0);
+        expect(count(FlexRenderDirective)).toBe(0);
+        expect(count(NatTableBodyCellLayout)).toBe(0);
 
         const writes: MutationRecord[] = [];
         const observer = new MutationObserver((batch) => writes.push(...batch));
@@ -159,7 +161,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         expect(text('amount')).toStrictEqual(['0', 'false', '', '12', 'formatted', '', '']);
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(3);
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([0, 3]);
       });
     });
 
@@ -233,7 +235,7 @@ describe('FEATURE: Plain NatTable fields', () => {
     });
 
     describe('WHEN: a pinned renderer reads its cell through the row API', () => {
-      it('THEN: it requests only the custom context and preserves cell identity', async () => {
+      it('THEN: it preserves cell identity without building any other context', async () => {
         const sample = host.renderer().table.getRowModel().rows[0].getAllCells()[0];
         const contexts = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getContext');
         const custom: ColumnDef<Item> = {
@@ -246,10 +248,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         expect(text('amount')).toStrictEqual(['start']);
-        const canonical = host.renderer().table.getRowModel().rows[0].getAllCellsByColumnId()['amount'];
-
-        expect(contexts).toHaveBeenCalled();
-        expect(contexts.mock.contexts.every((cell) => cell === canonical)).toBe(true);
+        expect(contexts).not.toHaveBeenCalled();
       });
     });
 
@@ -262,12 +261,12 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         expect(cells('amount')[0].dataset['tone']).toBe('warning');
         expect(text('amount')).toStrictEqual(['Missing']);
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(1);
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([0, 1]);
       });
     });
 
     describe('WHEN: fixed columns have independent size or line constraints', () => {
-      it('THEN: it applies each constraint and keeps aliased or custom content on the original renderer', async () => {
+      it('THEN: it applies each constraint and keeps aliased or custom content on the full renderer', async () => {
         host.sizing.set('fixed');
         host.columns.set([
           { ...idColumn, size: 96, minSize: 64 },
@@ -284,9 +283,9 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(cells('category')[0].style.height).toBe('40px');
         expect(text('alias')).toStrictEqual(['A']);
         expect(text('formatted')).toStrictEqual(['formatted']);
-        expect(fixture.debugElement.queryAllNodes(By.directive(NatTableBodyCellLayout))).toHaveLength(5);
+        expect(count(NatTableBodyCellLayout)).toBe(5);
         // Two custom cells, and two headers that use the default header function.
-        expect(fixture.debugElement.queryAllNodes(By.directive(FlexRenderDirective))).toHaveLength(4);
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([2, 2]);
       });
     });
 
