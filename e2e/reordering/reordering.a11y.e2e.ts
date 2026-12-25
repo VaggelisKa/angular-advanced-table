@@ -34,6 +34,13 @@ test.describe('FEATURE: Column reordering accessibility', () => {
           // Order should now be: Category, Name, Status, Value
           await expect.poll(async () => visibleColumnIds(page)).toEqual(['category', 'name', 'status', 'value']);
         });
+
+        await test.step('THEN: focus follows Name, so the shortcut can move it again', async () => {
+          await expect(nameHeader).toBeFocused();
+          await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
+          await expect.poll(async () => visibleColumnIds(page)).toEqual(['category', 'status', 'name', 'value']);
+          await expect(nameHeader).toBeFocused();
+        });
       });
     });
 

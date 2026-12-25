@@ -1,0 +1,121 @@
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+
+import type { ColumnDef } from '../common/table-features.type';
+import type { NatTableUserState } from '../common/table-state.type';
+import { NatList } from '../list/list';
+import { NatGrid } from '../table/table';
+import { queryRequired } from '../test-helpers/table-dom.helper';
+import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+
+type Item = { id: string; rank: number };
+
+@Component({
+  selector: 'test-moved-focus',
+  imports: [NatGrid, NatList, TestTableSurface],
+  template: `
+    <nat-table-surface [state]="state()">
+      @if (list()) {
+        <nat-list [columns]="columns" [data]="items()" accessibleName="Items" enableItemNavigation />
+      } @else {
+        <nat-grid [columns]="columns" [data]="items()" accessibleName="Items" />
+      }
+    </nat-table-surface>
+    <button data-testid="outside" type="button">Continue</button>
+  `
+})
+class MovedFocusHost {
+  public readonly list = signal(false);
+  public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly items = signal<Item[]>([
+    { id: 'a', rank: 1 },
+    { id: 'b', rank: 2 },
+    { id: 'c', rank: 3 }
+  ]);
+
+  public readonly columns: ColumnDef<Item>[] = [
+    { accessorKey: 'id', header: 'Id' },
+    { accessorKey: 'rank', header: 'Rank' }
+  ];
+}
+
+describe('FEATURE: Focus on moved grid cells', () => {
+  let fixture: ComponentFixture<MovedFocusHost>;
+  let host: MovedFocusHost;
+
+  const rowCell = (id: string): HTMLElement =>
+    queryRequired(fixture, `[data-row-id="${id}"] [data-testid="${host.list() ? 'nat-list-item-cell' : 'nat-table-cell-rank'}"]`);
+
+  const reverseRows = async (): Promise<void> => {
+    host.items.update((items) => items.toReversed());
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(MovedFocusHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  describe.each([
+    { renderer: 'NatGrid', list: false },
+    { renderer: 'NatList', list: true }
+  ])('GIVEN: a focused cell in $renderer', ({ list }) => {
+    beforeEach(async () => {
+      host.list.set(list);
+      await fixture.whenStable();
+    });
+
+    describe('WHEN: its row moves', () => {
+      it.each(['a', 'c'])('THEN: focus stays on the cell of row %s through repeated moves', async (id) => {
+        const cell = rowCell(id);
+
+        cell.focus();
+
+        for (let i = 0; i < 3; i++) {
+          await reverseRows();
+          expect(rowCell(id)).toBe(cell);
+          expect(document.activeElement).toBe(cell);
+        }
+      });
+    });
+
+    describe('WHEN: rows move after focus left the cell', () => {
+      it('THEN: it does not take focus back', async () => {
+        const outside = queryRequired(fixture, '[data-testid="outside"]');
+
+        rowCell('a').focus();
+        rowCell('a').blur();
+        await reverseRows();
+        expect(document.activeElement).toBe(document.body);
+
+        rowCell('a').focus();
+        outside.focus();
+        await reverseRows();
+        expect(document.activeElement).toBe(outside);
+      });
+    });
+  });
+
+  describe('GIVEN: a focused cell in a reorderable NatGrid column', () => {
+    describe.each(['nat-table-header-id', 'nat-table-cell-id'])('WHEN: the column of %s moves', (testId) => {
+      it('THEN: focus stays on the same cell', async () => {
+        const cell = queryRequired(fixture, `[data-testid="${testId}"]`);
+
+        cell.focus();
+
+        for (const columnOrder of [
+          ['rank', 'id'],
+          ['id', 'rank']
+        ]) {
+          host.state.set({ columnOrder });
+          await fixture.whenStable();
+          expect(queryRequired(fixture, `[data-testid="${testId}"]`)).toBe(cell);
+          expect(document.activeElement).toBe(cell);
+        }
+      });
+    });
+  });
+});

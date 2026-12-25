@@ -72,7 +72,7 @@
     </thead>
     @let renderedState = bodyState();
     @let rows = renderedState === 'rows' ? bodyRows() : [];
-    <tbody [natStaticRowFocus]="rows" data-testid="nat-table-static-body">
+    <tbody [natMovedFocus]="rows" data-testid="nat-table-static-body">
       @switch (renderedState) {
         @case ('rows') {
           @let groups = subHeaderGroups();
