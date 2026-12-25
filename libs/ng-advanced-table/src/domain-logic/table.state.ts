@@ -1111,6 +1111,9 @@ export class NatTableState<TData extends RowData = RowData> {
       [K in keyof NatTableUserState]: Updater<NatTableUserState[K]>;
     }>
   ): void {
+    // The one tracked read: the seed replaces a write made before it, so an effect that wrote
+    // too early runs once more after the seed. The flag flips only once, so this cannot loop.
+    this.hasSeededInitialState();
     // Untracked: a write made from an effect must not make that effect depend on the state it writes. It would
     // run again on its own commit, before the host view can bind an accepted value, and never settle.
     untracked(() => {

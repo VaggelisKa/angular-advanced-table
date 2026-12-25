@@ -17,7 +17,7 @@ const PROPOSAL_LIMIT = 10;
   imports: [NatGrid, NatTablePagination, NatTableSurface],
   template: `
     <nat-table-surface [query]="query()" (queryChange)="onQueryChange($event)">
-      <nat-table-pagination />
+      <nat-table-pagination [pageSizeOptions]="pageSizeOptions()" />
       <nat-grid [columns]="columns" [data]="rows" accessibleName="Operations table" />
     </nat-table-surface>
   `
@@ -25,6 +25,7 @@ const PROPOSAL_LIMIT = 10;
 class BoundPageSizeHost {
   protected readonly rows = buildRows(50);
   protected readonly columns = baseColumns;
+  public readonly pageSizeOptions = signal<readonly number[]>([10, 25, 50]);
   public readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 1, pageSize: 10 } });
   public readonly proposals: (NatTableQueryState['pagination'] | undefined)[] = [];
   public accept = true;
@@ -101,6 +102,35 @@ describe('FEATURE: NatTablePagination page size', () => {
 
         expect(host.proposals).toStrictEqual([]);
         expect(pageSizeSelect().value).toBe('25');
+      });
+    });
+  });
+
+  describe('GIVEN: a table that mounts with a page size that is not one of the options', () => {
+    const mountWith = async (query: Partial<NatTableQueryState>): Promise<void> => {
+      fixture.destroy();
+      fixture = TestBed.createComponent(BoundPageSizeHost);
+      host = fixture.componentInstance;
+      host.pageSizeOptions.set([12, 24]);
+      host.query.set(query);
+      await fixture.whenStable();
+    };
+
+    describe('WHEN: the default page size applies', () => {
+      it('THEN: it starts with the first option and reports it', async () => {
+        await mountWith({});
+
+        expect(pageSizeSelect().value).toBe('12');
+        expect(host.query().pagination).toStrictEqual({ pageIndex: 0, pageSize: 12 });
+      });
+    });
+
+    describe('WHEN: the bound query sets the page size', () => {
+      it('THEN: it starts with the first option and reports it', async () => {
+        await mountWith({ pagination: { pageIndex: 2, pageSize: 20 } });
+
+        expect(pageSizeSelect().value).toBe('12');
+        expect(host.query().pagination).toStrictEqual({ pageIndex: 0, pageSize: 12 });
       });
     });
   });
