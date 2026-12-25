@@ -2,6 +2,7 @@ import type { RowData, SortingState } from '@tanstack/angular-table';
 import { createSortedRowModel, tableMemo } from '@tanstack/angular-table';
 
 import type { ColumnDefBase, NatTableFeatures, Row, RowModel, SortingFn, Table } from '../common/table-features.type';
+import { withLazyRowsById } from './lazy-rows-by-id.util';
 import { resolveKeyedSortingFn } from './sort-key.util';
 import { lazyByIndex, readValues } from './sort-values.util';
 
@@ -160,7 +161,7 @@ const sortFlatRows = <TData extends RowData>(
 
   const sortedRows = order.map((index) => rows[index]);
 
-  return { rows: sortedRows, flatRows: sortedRows, rowsById: rowModel.rowsById };
+  return withLazyRowsById({ rows: sortedRows, flatRows: sortedRows }, () => rowModel.rowsById);
 };
 
 /**

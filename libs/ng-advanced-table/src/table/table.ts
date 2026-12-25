@@ -51,6 +51,7 @@ import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
 import { isPlainField } from '../static-table/static-cell.util';
+import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableRowRenderEmitter } from '../ui/row-render-emitter.directive';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
@@ -111,6 +112,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     FlexRender,
     NatGridRowCells,
     NatGridRowHeader,
+    NatMovedFocus,
     NatTableRowRenderEmitter,
     NatTableCellInteraction,
     NatTableHeaderCellLayout,

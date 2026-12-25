@@ -24,6 +24,7 @@
     [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
+    [natMovedFocus]="[bodyRows(), visibleColumns()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     colWrap="nowrap"
     ngGrid

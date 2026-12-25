@@ -127,6 +127,7 @@
       [attr.aria-label]="listAriaLabel()"
       [attr.dir]="resolvedDirection()"
       [id]="tableElementId()"
+      [natMovedFocus]="[bodyRows(), visibleColumns()]"
       class="nat-list"
       colWrap="nowrap"
       data-testid="nat-list"
