@@ -149,6 +149,7 @@
         @case ('rows') {
           @let groups = subHeaderGroups();
           @let subHeaderOffsets = subHeaderRowOffsets();
+          @let fields = bodyFields();
           @for (renderedRow of bodyPlan.rows; track bodyRowTrackId(renderedRow)) {
             @let dataRowIndex = headerRowCount() + renderedRow.logicalIndex + (subHeaderOffsets.at(renderedRow.logicalIndex) ?? 0) + 1;
             @if (renderedRow.beforeSize > 0) {
@@ -197,7 +198,6 @@
               </tr>
             } @else {
               @let row = renderedRow.row;
-              @let visibleCells = row.getVisibleCells();
               @let subHeader = groups.get(row.id);
               @if (subHeader) {
                 <ng-template #subHeaderInnerContent>
@@ -227,13 +227,12 @@
                          natTableBodyCellLayout, so the pinned zones run unbroken
                          through the sub-header row. The group label renders once,
                          inside the first cell; the rest stay empty. -->
-                    @for (cell of visibleCells; track cell.column.id; let first = $first) {
-                      @let columnState = columnStates[cell.column.id];
+                    @for (field of fields; track field.id; let first = $first) {
                       <td
-                        [attr.data-column-id]="cell.column.id"
-                        [class]="columnState?.cellClassMap"
+                        [attr.data-column-id]="field.id"
+                        [class]="field.state.cellClassMap"
                         [class.sub-header-cell]="true"
-                        [natTableBodyCellLayout]="columnState"
+                        [natTableBodyCellLayout]="field.state"
                         natTableCellInteraction
                         ngGridCell>
                         @if (first) {
@@ -259,63 +258,70 @@
                 (click)="onRowClick($event, row)"
                 (keydown)="onRowKeydown($event, row)"
                 (natTableRowRendered)="onRowRendered($event)">
-                @for (cell of visibleCells; track cell.column.id) {
-                  @let columnState = columnStates[cell.column.id]; @let cellContext = cell.getContext();
-                  @let cellTone = getCellTone(cell.column, cellContext);
-                  @if (columnState?.rowHeader) {
-                    <th
-                      [attr.data-column-id]="cell.column.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
-                      [attr.data-testid]="`nat-table-cell-${cell.column.id}`"
-                      [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
-                      [natTableBodyCellLayout]="columnState"
-                      natTableCellInteraction
-                      ngGridCell
-                      role="rowheader"
-                      scope="row">
-                      <span class="data-cell-content">
-                        @if (cellTemplates().get(cell.column.id); as cellTemplate) {
+                <ng-template #rowHeader [natGridRowHeader]="row" let-cell>
+                  @let field = cell.field;
+                  @let context = cell.context;
+                  <th
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [attr.data-tone]="context && getCellTone(context.column, context)"
+                    [class]="field.state.cellClassMap"
+                    [natTableBodyCellLayout]="field.state"
+                    natTableCellInteraction
+                    ngGridCell
+                    role="rowheader"
+                    scope="row">
+                    <!-- No space before the @if: it would show in front of a renderer's content. -->
+                    <!-- prettier-ignore -->
+                    <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
+                        @if (field.template; as cellTemplate) {
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="cell.column.columnDef.cell; props: cellContext; let rendered">
+                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }
-                      </span>
-                    </th>
-                  } @else {
-                    <td
-                      [attr.data-column-id]="cell.column.id"
-                      [attr.data-nat-row-activation]="columnState?.rowActivationAttribute ?? null"
-                      [attr.data-testid]="`nat-table-cell-${cell.column.id}`"
-                      [attr.data-tone]="cellTone"
-                      [class]="columnState?.cellClassMap"
-                      [natTableBodyCellLayout]="columnState"
-                      natTableCellInteraction
-                      ngGridCell>
-                      <span class="data-cell-content">
-                        @if (cellTemplates().get(cell.column.id); as cellTemplate) {
+                      }
+                    </span>
+                  </th>
+                </ng-template>
+                <ng-template [fields]="fields" [natGridRowCells]="row" [rowHeader]="rowHeader" let-cell>
+                  @let field = cell.field;
+                  @let context = cell.context;
+                  <td
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [attr.data-tone]="context && getCellTone(context.column, context)"
+                    [class]="field.state.cellClassMap"
+                    [natTableBodyCellLayout]="field.state"
+                    natTableCellInteraction
+                    ngGridCell>
+                    <!-- No space before the @if: it would show in front of a renderer's content. -->
+                    <!-- prettier-ignore -->
+                    <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
+                        @if (field.template; as cellTemplate) {
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="cell.column.columnDef.cell; props: cellContext; let rendered">
+                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }
-                      </span>
-                    </td>
-                  }
-                }
+                      }
+                    </span>
+                  </td>
+                </ng-template>
               </tr>
             }
           }

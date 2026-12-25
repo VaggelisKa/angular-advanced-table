@@ -14,6 +14,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   viewChild
 } from '@angular/core';
@@ -49,6 +50,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
+import { isPlainField } from '../static-table/static-cell.util';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableRowRenderEmitter } from '../ui/row-render-emitter.directive';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
@@ -74,6 +76,8 @@ import {
   scrollCellIntoUnobscuredView
 } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import type { NatGridField } from './grid-row-cells.directive';
+import { NatGridRowCells, NatGridRowHeader, reuseGridFields } from './grid-row-cells.directive';
 
 /**
  * Track expression for the body plan: the reusable view slot key when the
@@ -106,6 +110,8 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     CdkDropList,
     CdkDrag,
     FlexRender,
+    NatGridRowCells,
+    NatGridRowHeader,
     NatMovedFocus,
     NatTableRowRenderEmitter,
     NatTableCellInteraction,
@@ -323,6 +329,22 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly cellTemplates = computed(() =>
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
+
+  /** Body columns, shared by every row. Unchanged columns keep their object, so their cells need no check. */
+  protected readonly bodyFields = linkedSignal<readonly NatGridField<TData>[], readonly NatGridField<TData>[]>({
+    source: () => {
+      const templates = this.cellTemplates();
+      const states = this.columnRenderStates();
+
+      return this.visibleColumns().map((column) => {
+        const { id } = column;
+        const template = templates.get(id);
+
+        return { id, testId: `nat-table-cell-${id}`, state: states[id], template, plain: !template && isPlainField(column) };
+      });
+    },
+    computation: (fields, previous) => reuseGridFields(fields, previous?.value ?? [])
+  }).asReadonly();
 
   /**
    * Template ids to check against the columns. Reads the column definitions so
