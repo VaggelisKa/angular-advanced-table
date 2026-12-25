@@ -3,6 +3,7 @@ import { createSortedRowModel, tableMemo } from '@tanstack/angular-table';
 
 import type { ColumnDefBase, NatTableFeatures, Row, RowModel, SortingFn, Table } from '../common/table-features.type';
 import { withLazyRowsById } from './lazy-rows-by-id.util';
+import type { KeyedSortingFn } from './sort-key.util';
 import { resolveKeyedSortingFn } from './sort-key.util';
 import { lazyByIndex, readValues } from './sort-values.util';
 
@@ -22,7 +23,7 @@ type ResolvedSortEntry<TData extends RowData> = {
   readonly value: (index: number) => unknown;
   readonly key: ((index: number) => unknown) | null;
   readonly keys: ArrayLike<unknown> | null;
-  readonly compareKeys: ((a: unknown, b: unknown) => number) | null;
+  readonly compareKeys: KeyedSortingFn<TData>['compare'] | null;
   readonly sortingFn: SortingFn<TData>;
 };
 
@@ -32,7 +33,7 @@ type ValueAccess = Pick<ResolvedSortEntry<RowData>, 'value' | 'key' | 'keys'>;
 const resolveValueAccess = <TData extends RowData>(
   rows: readonly Row<TData>[],
   id: string,
-  keyed: ReturnType<typeof resolveKeyedSortingFn>,
+  keyed: KeyedSortingFn<TData> | null,
   eager: boolean
 ): ValueAccess => {
   if (keyed && eager) {
@@ -112,10 +113,12 @@ const compareValues = <TData extends RowData>(
   b: number
 ): number => {
   if (entry.keys && entry.compareKeys) {
-    return entry.compareKeys(entry.keys[a], entry.keys[b]);
+    return entry.compareKeys(entry.keys[a], entry.keys[b], rows[a], rows[b], entry.id);
   }
 
-  return entry.key && entry.compareKeys ? entry.compareKeys(entry.key(a), entry.key(b)) : entry.sortingFn(rows[a], rows[b], entry.id);
+  return entry.key && entry.compareKeys
+    ? entry.compareKeys(entry.key(a), entry.key(b), rows[a], rows[b], entry.id)
+    : entry.sortingFn(rows[a], rows[b], entry.id);
 };
 
 const compareEntry = <TData extends RowData>(
@@ -172,7 +175,7 @@ const sortFlatRows = <TData extends RowData>(
  * - rows are not cloned (TanStack spreads every row object on each sort,
  *   doubling row memory and dominating sort time on large datasets);
  * - built-in sorting functions compare keys derived once per row instead of
- *   re-reading values (and re-splitting alphanumeric strings) per comparison.
+ *   re-reading and normalizing values per comparison.
  *
  * Consumer sorting functions run unchanged against the row objects. Row
  * models with sub-rows fall back to TanStack's implementation.

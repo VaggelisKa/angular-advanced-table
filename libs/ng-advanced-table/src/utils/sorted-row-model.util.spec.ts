@@ -25,7 +25,22 @@ const createRandom = (seed: number): (() => number) => {
   };
 };
 
-const NAMES = ['alpha', 'Alpha', 'beta', 'Beta 2', 'beta 10', 'gamma', 'item 9', 'item 10', 'Item 010', 'x-1', '', '42'];
+const NAMES = [
+  'alpha',
+  'Alpha',
+  'beta',
+  'Beta 2',
+  'beta 10',
+  'gamma',
+  'item 9',
+  'item 10',
+  'Item 010',
+  'x-1',
+  '',
+  '42',
+  '9007199254740993',
+  '9007199254740992'
+];
 
 const buildRows = (count: number, seed: number, withMissing = true): SortRow[] => {
   const random = createRandom(seed);
@@ -37,7 +52,9 @@ const buildRows = (count: number, seed: number, withMissing = true): SortRow[] =
     code: maybe(0.15, () => `${pick(['A', 'b', 'C'])}${Math.floor(random() * 30)}-${pick(['x', 'Y', '7'])}`),
     name: pick(NAMES),
     amount: maybe(0.1, () => pick([Math.round(random() * 100), Number.NaN, Infinity, -5, 0, 7])),
-    createdAt: maybe(0.1, () => new Date(2026, 0, 1 + Math.floor(random() * 20))),
+    createdAt: maybe(0.1, () =>
+      withMissing && random() < 0.1 ? new Date(Number.NaN) : new Date(2026, 0, 1 + Math.floor(random() * 20))
+    ),
     group: pick(['north', 'south', 'east'])
   }));
 };
