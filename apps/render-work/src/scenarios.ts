@@ -16,15 +16,19 @@ type Step = (current: TableInputs) => TableInputs;
 
 export type Scenario = {
   readonly renderer: 'grid' | 'table' | 'virtual-grid';
+  /** `fixed` when left out. The library itself defaults to `fill`. */
+  readonly columnSizingMode?: 'fill' | 'fixed';
   readonly immutableRows?: boolean;
   readonly rowCount: number;
   readonly columns: readonly ColumnDef<Item, unknown>[];
+  /** Renders every fourth field with a `natTableCell` template. */
+  readonly cellTemplates?: boolean;
   /** Run in this order, after the table opens and before it closes. */
   readonly steps: Readonly<Record<string, Step>>;
 };
 
 @Component({ selector: 'app-amount', template: '<b>{{ value() }}</b>' })
-class Amount {
+export class Amount {
   public readonly value = input.required<unknown>();
 }
 
@@ -33,11 +37,15 @@ const buildItem = (index: number, columnCount: number): Item => ({
   id: `row-${index}`
 });
 
-const buildColumns = (count: number, amount: Partial<ColumnDef<Item, unknown>> = {}): ColumnDef<Item, unknown>[] =>
+const buildColumns = (
+  count: number,
+  amount: Partial<ColumnDef<Item, unknown>> = {},
+  sizing: Partial<ColumnDef<Item, unknown>> = { size: 120 }
+): ColumnDef<Item, unknown>[] =>
   ['id', ...Array.from({ length: count - 1 }, (_, index) => `field${index}`)].map((key) => ({
     accessorKey: key,
     header: key,
-    size: 120,
+    ...sizing,
     meta: { rowHeader: key === 'id' },
     // Every fourth field uses the custom cell.
     ...(/^field[048]$/.test(key) ? amount : {})
@@ -109,6 +117,20 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     columns: buildColumns(12),
     steps: DATA_STEPS
   },
+  'NatTable, default widths': {
+    renderer: 'table',
+    columnSizingMode: 'fill',
+    rowCount: 100,
+    columns: buildColumns(12, {}, {}),
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
+  },
+  'NatTable, default widths, formatted text': {
+    renderer: 'table',
+    columnSizingMode: 'fill',
+    rowCount: 100,
+    columns: buildColumns(12, { cell: ({ getValue }) => `${String(getValue())} kr.` }, {}),
+    steps: DATA_STEPS
+  },
   'NatTable, value components': {
     renderer: 'table',
     rowCount: 100,
@@ -119,6 +141,14 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'table',
     rowCount: 100,
     columns: buildColumns(12, { cell: ({ getValue }) => flexRenderComponent(Amount, { inputs: { value: getValue() } }) }),
+    steps: DATA_STEPS
+  },
+  'NatTable, default widths, cell templates': {
+    renderer: 'table',
+    columnSizingMode: 'fill',
+    rowCount: 100,
+    columns: buildColumns(12, {}, {}),
+    cellTemplates: true,
     steps: DATA_STEPS
   },
   'NatGrid, text cells': {
