@@ -42,6 +42,11 @@ jobs:
       - uses: ./.github/actions/nx-cache
       - name: Lint, stylelint, test, build (affected)
         run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
+      # Guards the speed of NatTable and NatGrid. It counts work per table change
+      # instead of timing it, so a slow runner gives the same result.
+      - name: Check the render work of both tables (affected)
+        timeout-minutes: 5
+        run: pnpm exec nx affected -t render-work --base="$NX_BASE" --head="$NX_HEAD"
       - name: Test MCP endpoint security boundaries
         run: pnpm run test:mcp
       - name: Test the nightly version tools

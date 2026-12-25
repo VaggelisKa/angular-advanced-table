@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../out-tsc/apps/render-work",
+    "types": []
+  },
+  "include": ["src/**/*.ts"]
+}
