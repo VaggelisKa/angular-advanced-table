@@ -86,6 +86,15 @@ export class StaticContents {
   }
 }
 
+/**
+ * A row's effect runs ahead of its template, which still has to remove or rebind
+ * the cells of replaced and hidden columns. Do not call their callbacks again.
+ */
+const outdated = Symbol('outdated');
+
+const isShown = (column: Column<RowData>): boolean =>
+  untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
+
 type BoundCell = { row: Row; readonly column: Column<RowData>; readonly contents: StaticContents };
 
 /**
@@ -117,6 +126,9 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
     this.bound = { row: row as unknown as Row, column: column as unknown as Column<RowData>, contents };
     this.source = undefined;
+
+    // A replaced callback starts with new content, like in `flexRender`.
+    if (bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell) this.clear();
 
     // The row's effect may have run already, and an error elsewhere can end this
     // pass, so render now. The effect then follows the new callback's signals.
@@ -162,16 +174,22 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       throw error;
     }
 
+    if (content === outdated) return;
+
     if (rendered?.context === context && Object.is(rendered.content, content)) return;
 
     this.rendered = { context, content };
     untracked(() => {
       if (this.view?.update(content, context)) return;
 
-      this.view = null;
-      this.container.clear();
+      this.clear();
       this.view = createStaticContentView(this, content, context);
     });
+  }
+
+  private clear(): void {
+    this.view = null;
+    this.container.clear();
   }
 
   private createSource({ row, column }: BoundCell): { context: StaticCellContext; read: () => unknown } {
@@ -180,7 +198,11 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
     return {
       context,
-      read: computed(() => (typeof cell === 'function' ? runInInjectionContext(this.injector, () => cell(context) as unknown) : cell))
+      read: computed(() => {
+        if (typeof cell !== 'function') return cell;
+
+        return isShown(column) ? runInInjectionContext(this.injector, () => cell(context) as unknown) : outdated;
+      })
     };
   }
 }

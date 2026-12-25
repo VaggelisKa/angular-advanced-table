@@ -258,6 +258,46 @@ describe.each([
       });
     });
 
+    describe('WHEN: columns leave in the same pass as a signal that their callbacks read', () => {
+      it('THEN: it does not call the callbacks of removed, replaced or hidden columns again', async () => {
+        const unit = signal('h');
+        const read = vi.fn(({ cell }: CellContext<Task>) => cell.id + unit());
+        const gone = custom({ id: 'gone' }, read);
+
+        await show(idColumn, gone, custom(doneColumn, read));
+        read.mockClear();
+        unit.set('d');
+        await show(
+          idColumn,
+          custom(doneColumn, () => 'new')
+        );
+        expect(read).not.toHaveBeenCalled();
+        expect(cells('done')).toStrictEqual(['new', 'new']);
+
+        await show(idColumn, gone);
+        read.mockClear();
+        unit.set('w');
+        host.state.set({ columnVisibility: { gone: false } });
+        await fixture.whenStable();
+        expect(read).not.toHaveBeenCalled();
+        host.state.set({ columnVisibility: {} });
+        await fixture.whenStable();
+        expect(cells('gone')).toStrictEqual(['a_gonew', 'b_gonew']);
+      });
+    });
+
+    describe('WHEN: a callback is replaced by one that renders the same component', () => {
+      it('THEN: it starts with a new component, as its options can differ', async () => {
+        await show(custom(ownerColumn, owner));
+        const [button] = nodes('owner');
+
+        button.click();
+        await show(custom(ownerColumn, (context) => owner(context)));
+        expect(button.isConnected).toBe(false);
+        expect(text('owner')).toStrictEqual(['Ann/0', 'Bob/0']);
+      });
+    });
+
     describe('WHEN: the first custom column joins a plain table', () => {
       it('THEN: it renders and follows signals, also after the custom column leaves again', async () => {
         const suffix = signal('!');
