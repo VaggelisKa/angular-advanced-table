@@ -106,7 +106,7 @@ updatePrice(id: string, price: number): void {
 
 Leave it off if you edit objects in place. For example, after `row.price++`, passing `[...rows]` keeps the same row object. With `immutableRows` enabled, the table can keep showing the previous price. The same risk applies to getters that read external state, even on a frozen object.
 
-With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields or value components through direct `accessorKey` bindings. Full cell renderers, projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields or value components through direct `accessorKey` bindings. `cell` callbacks still run for every published row, so they can show fields that you changed in place, and the plain cells beside them are read again too. Projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
 
 ### Components that only need the cell value
 
@@ -139,7 +139,7 @@ The component needs an unaliased `value` signal input. The table passes the raw 
 
 With direct accessor keys, the table can skip checking a row's cell bindings when all its visible values are unchanged primitives. With `immutableRows`, it can also skip reading unchanged records. Keep row and column IDs stable to preserve local component state during sorting. Signals read by the component still update independently.
 
-For the fastest edits, configure value components before showing the rows. If you add the first or remove the last value component later, the table keeps neighboring controls and checks every row until you restore the original configuration or clear and repopulate the table.
+For the fastest edits, configure value components and `cell` callbacks before showing the rows. If you add the first or remove the last one later, the table keeps neighboring controls and checks every row until you restore the original configuration or clear and repopulate the table.
 
 This option only affects the static table. Use `cell` with `flexRenderComponent` for additional inputs, output handlers or a custom injector. An explicit `cell` renderer takes precedence over the value component, and a projected `natTableCell` template overrides both.
 
