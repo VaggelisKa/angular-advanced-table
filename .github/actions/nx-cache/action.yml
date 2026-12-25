@@ -1,0 +1,27 @@
+name: Restore Nx results
+description: Reuses this job's Nx results from earlier runs, and saves the new ones when the job passes.
+
+runs:
+  using: composite
+  steps:
+    # Nx keeps its cache in the home directory and names the database that
+    # indexes it after the machine, so neither carries over to a new runner by
+    # default. Fixed locations and a fixed database name make them portable.
+    - name: Make the Nx cache portable
+      shell: bash
+      run: |
+        echo "NX_CACHE_DIRECTORY=.nx/cache" >> "$GITHUB_ENV"
+        echo "NX_WORKSPACE_DATA_DIRECTORY=.nx/workspace-data" >> "$GITHUB_ENV"
+        echo "NX_DB_NAME=ci" >> "$GITHUB_ENV"
+        echo "NX_MAX_CACHE_SIZE=200MB" >> "$GITHUB_ENV"
+
+    # The files and the database only work as a pair, so they share one entry.
+    # Jobs run in parallel, so each one keeps its own.
+    - name: Cache Nx results
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: |
+          .nx/cache
+          .nx/workspace-data/ci-*
+        key: nx-results-${{ github.job }}-${{ github.run_id }}
+        restore-keys: nx-results-${{ github.job }}-
