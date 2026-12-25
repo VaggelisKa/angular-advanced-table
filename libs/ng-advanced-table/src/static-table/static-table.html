@@ -7,6 +7,8 @@
     <p [id]="tableDescriptionId()" class="sr-only">{{ resolvedDescription() }}</p>
   }
 
+  @let renderedState = bodyState();
+  @let rows = renderedState === 'rows' ? bodyRows() : [];
   <table
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
@@ -15,6 +17,7 @@
     [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
+    [natMovedFocus]="[rows, visibleColumns()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
@@ -72,9 +75,7 @@
         </tr>
       }
     </thead>
-    @let renderedState = bodyState();
-    @let rows = renderedState === 'rows' ? bodyRows() : [];
-    <tbody [natMovedFocus]="rows" data-testid="nat-table-static-body">
+    <tbody data-testid="nat-table-static-body">
       @switch (renderedState) {
         @case ('rows') {
           @let groups = subHeaderGroups();

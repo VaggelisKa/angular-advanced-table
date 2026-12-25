@@ -240,6 +240,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly stickyHeader = this.state.stickyHeader;
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
+  protected readonly isVirtualized = this.state.hasRowRenderStrategy;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
   protected readonly columnRenderStates = this.state.columnRenderStates;
@@ -452,11 +453,11 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
    * unobscured span. Runs after the browser's own focus scroll, which only
    * brings the cell inside the region box, not out from under pinned columns.
    */
-  protected onRegionFocusIn(event: FocusEvent): void {
+  protected onRegionFocusIn(event: FocusEvent, keepsScroll: boolean): void {
     const region = this.tableRegionRef()?.nativeElement;
     const cell = event.target instanceof Element ? event.target.closest<HTMLElement>('td, th') : null;
 
-    if (!region || !cell || cell.closest('table')?.parentElement !== region) {
+    if (keepsScroll || !region || !cell || cell.closest('table')?.parentElement !== region) {
       return;
     }
 

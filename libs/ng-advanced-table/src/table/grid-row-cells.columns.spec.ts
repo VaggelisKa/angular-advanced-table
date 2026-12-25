@@ -1,5 +1,6 @@
 import { GridRows } from '../test-helpers/grid-row-host.helper';
 import { fields } from '../test-helpers/static-row-host.helper';
+import { getHeaderColumnIds } from '../test-helpers/table-dom.helper';
 
 describe('FEATURE: grid row cells when columns change', () => {
   let host: GridRows['host'];
@@ -8,9 +9,13 @@ describe('FEATURE: grid row cells when columns change', () => {
   let texts: GridRows['texts'];
   let checkedBy: GridRows['checkedBy'];
   let replaceColumn: GridRows['replaceColumn'];
+  let headerIds: () => string[];
 
   beforeEach(async () => {
-    ({ host, rows, cells, texts, checkedBy, replaceColumn } = await GridRows.render());
+    const grid = await GridRows.render();
+
+    ({ host, rows, cells, texts, checkedBy, replaceColumn } = grid);
+    headerIds = (): string[] => getHeaderColumnIds(grid.fixture);
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -89,28 +94,30 @@ describe('FEATURE: grid row cells when columns change', () => {
       });
     });
 
-    describe('WHEN: a column pinned to both sides is resized', () => {
-      it('THEN: it keeps both cells of that column', async () => {
-        const columnPinning = { start: ['field3'], end: ['field3'] };
-
-        await checkedBy(() => host.state.set({ columnPinning }));
-        const before = cells('field3');
-
-        await checkedBy(() => host.state.set({ columnPinning, columnSizing: { field3: 210 } }));
-
-        expect(before).toHaveLength(8);
-        expect(cells('field3')).toStrictEqual(before);
-        expect(before.map((cell) => cell.style.width)).toStrictEqual(Array.from({ length: 8 }, () => '210px'));
-      });
-    });
-
     describe('WHEN: a column is pinned to both sides and then unpinned', () => {
-      it('THEN: it removes the extra cell', async () => {
+      it('THEN: it draws the column once, at the start, and keeps its cells and focus', async () => {
+        const error = vi.spyOn(console, 'error');
+        const warn = vi.spyOn(console, 'warn');
+        const before = cells('field3');
+        const pinned = ['field3', ...fields.filter((id) => id !== 'field3')];
+
+        before[1].focus();
         await checkedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: ['field3'] } }));
+
+        expect(headerIds()).toStrictEqual(pinned);
+        expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => pinned));
+        expect(cells('field3')).toStrictEqual(before);
+        expect(before[1].classList).toContain('is-pinned-left');
+        expect(before[1].classList).not.toContain('is-pinned-right');
+
         await checkedBy(() => host.state.set({ columnPinning: { start: [], end: [] } }));
 
+        expect(headerIds()).toStrictEqual(fields);
         expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => fields));
-        expect(columnNumbers(rows()[0])).toStrictEqual(fields.map((_, index) => String(index + 1)));
+        expect(document.activeElement).toBe(before[1]);
+        // Angular reports a duplicate track key on the console.
+        expect(error).not.toHaveBeenCalled();
+        expect(warn).not.toHaveBeenCalled();
       });
     });
 

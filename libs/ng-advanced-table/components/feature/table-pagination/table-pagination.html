@@ -8,6 +8,7 @@
           [attr.aria-label]="resolvedPageSizeAriaLabel()"
           [value]="selectedPageSize()"
           class="page-size-select"
+          data-testid="nat-table-pagination-page-size"
           (change)="setPageSize(+$any($event.target).value)">
           @for (option of resolvedPageSizeOptions(); track option.pageSize) {
             <option [attr.aria-label]="option.ariaLabel" [value]="option.pageSize">{{ option.text }}</option>
