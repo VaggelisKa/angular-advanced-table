@@ -5,7 +5,6 @@ import {
   columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
-  createFilteredRowModel,
   createPaginatedRowModel,
   filterFns,
   globalFilteringFeature,
@@ -17,6 +16,8 @@ import {
 } from '@tanstack/angular-table';
 
 import type { NatTableFeatures } from '../common/table-features.type';
+import { natGetCoreRowModel } from '../utils/core-row-model.util';
+import { natGetFilteredRowModel } from '../utils/filtered-row-model.util';
 import { natGetSortedRowModel } from '../utils/sorted-row-model.util';
 
 /**
@@ -35,7 +36,8 @@ export const NAT_TABLE_FEATURES: NatTableFeatures = tableFeatures({
   columnSizingFeature,
   columnResizingFeature,
   rowSelectionFeature,
-  filteredRowModel: createFilteredRowModel(),
+  coreRowModel: natGetCoreRowModel(),
+  filteredRowModel: natGetFilteredRowModel(),
   sortedRowModel: natGetSortedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
   filterFns,
