@@ -4,114 +4,89 @@ import { constructRow, createCoreRowModel, makeObjectMap, tableMemo } from '@tan
 import type { Row, RowModel, Table } from '../common/table-features.type';
 import { withLazyRowsById } from './lazy-rows-by-id.util';
 
-type ObjectMap = Record<string, unknown>;
 type RowFactory<TData extends RowData> = (id: string, index: number, original: TData) => Row<TData>;
+type LazyRow<TData extends RowData> = Pick<Row<TData>, 'depth' | 'id' | 'index' | 'original' | 'parentId' | 'subRows'>;
 
-/** Every own field TanStack's `constructRow` sets with the library's feature set. */
-const KNOWN_ROW_FIELDS: ReadonlySet<string> = new Set([
-  '_displayIndexCache',
-  '_uniqueValuesCache',
-  '_valuesCache',
-  'columnFilters',
-  'columnFiltersMeta',
-  'depth',
-  'id',
-  'index',
-  'original',
-  'parentId',
-  'subRows'
-]);
+/** Fields every row sets itself; TanStack's remaining fields are read from a sample row. */
+const OWN_FIELDS: ReadonlySet<string> = new Set(['depth', 'id', 'index', 'original', 'parentId', 'subRows']);
 
-const aliasGetter = (prototype: object, name: string, alias: string): void => {
-  Object.defineProperty(prototype, alias, Object.getOwnPropertyDescriptor(prototype, name) ?? {});
+/** An empty lookup that inherits nothing from `Object.prototype`, as TanStack makes for its row caches. */
+const isEmptyDictionary = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null && !('toString' in value) && Reflect.ownKeys(value).length === 0;
+
+/** Creates the dictionary the first time a row reads it, instead of once per row up front. */
+const defineLazyDictionary = (rowPrototype: object, field: string, dictionaryPrototype: object | null): void => {
+  const slot = `lazy:${field}`;
+
+  Object.defineProperty(rowPrototype, field, {
+    get(this: Record<string, object | undefined>): object {
+      return (this[slot] ??= Object.create(dictionaryPrototype) as object);
+    },
+    set(this: Record<string, object | undefined>, value: object) {
+      this[slot] = value;
+    }
+  });
 };
 
 /**
- * A row class for one table whose instances behave like `constructRow` rows,
- * but create their four per-row dictionaries on first use. A row that is
- * never rendered, sorted, or filtered then costs one small object instead of
- * five, which is most of the time and memory of a data change on a large
- * dataset.
+ * Builds rows that behave like TanStack's `constructRow` rows, but create
+ * their value and filter caches on first use. Those caches are most of the
+ * time and memory of a data change on a large dataset, where few rows are
+ * ever read.
+ *
+ * TanStack 9.x releases differ in which caches a row has, so they are taken
+ * from a sample row. Null when a field is neither an empty dictionary nor a
+ * primitive that is the same for two different rows; the caller then uses
+ * TanStack's own rows.
  */
-const createLazyRowFactory = <TData extends RowData>(rowPrototype: object): RowFactory<TData> => {
-  class LazyRow {
-    public readonly depth = 0;
-    public readonly parentId = undefined;
-    public readonly subRows: Row<TData>[] = [];
-    private lazyUniqueValues: ObjectMap | null = null;
-    private lazyValues: ObjectMap | null = null;
-    private lazyFilters: ObjectMap | null = null;
-    private lazyFiltersMeta: ObjectMap | null = null;
-
-    public constructor(
-      public readonly id: string,
-      public readonly index: number,
-      public readonly original: TData
-    ) {}
-
-    public get uniqueValuesCache(): ObjectMap {
-      return (this.lazyUniqueValues ??= makeObjectMap());
-    }
-
-    public get valuesCache(): ObjectMap {
-      return (this.lazyValues ??= makeObjectMap());
-    }
-
-    public get columnFilters(): ObjectMap {
-      return (this.lazyFilters ??= makeObjectMap());
-    }
-
-    public set columnFilters(value: ObjectMap) {
-      this.lazyFilters = value;
-    }
-
-    public get columnFiltersMeta(): ObjectMap {
-      return (this.lazyFiltersMeta ??= makeObjectMap());
-    }
-
-    public set columnFiltersMeta(value: ObjectMap) {
-      this.lazyFiltersMeta = value;
-    }
-  }
-
-  const prototype = LazyRow.prototype;
-
-  // TanStack reads its own caches under these names and never replaces them.
-  aliasGetter(prototype, 'valuesCache', '_valuesCache');
-  aliasGetter(prototype, 'uniqueValuesCache', '_uniqueValuesCache');
-  // The display index is written only when a consumer asks for one.
-  Object.defineProperty(prototype, '_displayIndexCache', { value: -1, writable: true });
-  // Row methods stay TanStack's own, shared through the table's row prototype.
-  Object.setPrototypeOf(prototype, rowPrototype);
-
-  return (id, index, original) => new LazyRow(id, index, original) as unknown as Row<TData>;
-};
-
-/**
- * Null when TanStack's rows carry a field this file does not know, so a later
- * TanStack version falls back to its own rows instead of losing the field.
- */
-const resolveLazyRowFactory = <TData extends RowData>(table: Table<TData>): RowFactory<TData> | null => {
+const createLazyRowFactory = <TData extends RowData>(table: Table<TData>): RowFactory<TData> | null => {
   const record: object = {};
-  const sample = constructRow(table, '', record as TData, 0, 0);
-  const fields = Object.keys(sample);
+  const sample = constructRow(table, 'a', record as TData, 0, 0);
+  const otherSample = constructRow(table, 'b', record as TData, 1, 0) as unknown as Record<string, unknown>;
+  // Row methods stay TanStack's own, shared through the table's row prototype.
+  const rowPrototype = Object.create(Object.getPrototypeOf(sample) as object) as object;
 
-  if (fields.length !== KNOWN_ROW_FIELDS.size || !fields.every((field) => KNOWN_ROW_FIELDS.has(field))) {
-    return null;
+  for (const [field, value] of Object.entries(sample) as [string, unknown][]) {
+    if (OWN_FIELDS.has(field)) {
+      continue;
+    }
+
+    if (isEmptyDictionary(value)) {
+      defineLazyDictionary(rowPrototype, field, Object.getPrototypeOf(value) as object | null);
+    } else if (Object(value) !== value && Object.is(value, otherSample[field])) {
+      Object.defineProperty(rowPrototype, field, { value, writable: true });
+    } else {
+      return null;
+    }
   }
 
-  return createLazyRowFactory<TData>(Object.getPrototypeOf(sample) as object);
+  // A constructor function, because a class cannot be given an existing prototype.
+  function lazyRowConstructor(this: LazyRow<TData>, id: string, index: number, original: TData): void {
+    this.id = id;
+    this.index = index;
+    this.original = original;
+    this.depth = 0;
+    this.parentId = undefined;
+    this.subRows = [];
+  }
+
+  lazyRowConstructor.prototype = rowPrototype;
+
+  const lazyRowClass = lazyRowConstructor as unknown as new (id: string, index: number, original: TData) => Row<TData>;
+
+  return (id, index, original) => new lazyRowClass(id, index, original);
 };
 
 const buildFlatRowModel = <TData extends RowData>(table: Table<TData>, createRow: RowFactory<TData>): RowModel<TData> => {
   // `table.options` is a signal read, so read it once instead of per row.
-  const { data, getRowId } = table.options;
+  const { options } = table;
+  const { data } = options;
   const rows = new Array<Row<TData>>(data.length);
 
   for (let index = 0; index < data.length; index += 1) {
     const original = data[index];
 
-    rows[index] = createRow(getRowId?.(original, index) ?? String(index), index, original);
+    rows[index] = createRow(options.getRowId?.(original, index) ?? String(index), index, original);
   }
 
   return withLazyRowsById({ rows, flatRows: rows }, () => {
@@ -134,7 +109,7 @@ const buildFlatRowModel = <TData extends RowData>(table: Table<TData>, createRow
 export const natGetCoreRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
   (table) => {
-    let createRow: RowFactory<TData> | null | undefined;
+    let createRow: RowFactory<TData> | null = null;
 
     return tableMemo({
       feature: 'coreRowModelsFeature',
@@ -143,7 +118,7 @@ export const natGetCoreRowModel =
       fnName: 'table.getCoreRowModel',
       memoDeps: () => [table.options.data],
       fn: () => {
-        createRow ??= resolveLazyRowFactory(table);
+        createRow ??= createLazyRowFactory(table);
 
         if (!createRow || table.options.getSubRows) {
           return createCoreRowModel()(table as never)() as unknown as RowModel<TData>;
@@ -151,7 +126,7 @@ export const natGetCoreRowModel =
 
         return buildFlatRowModel(table, createRow);
       }
-      // No auto-reset hooks: the library sets `autoResetPageIndex: false` and
-      // registers neither expansion nor cell selection.
+      // No auto-reset hooks: the library turns off the page-index reset, leaves
+      // the sorting reset off, and registers neither expansion nor cell selection.
     });
   };

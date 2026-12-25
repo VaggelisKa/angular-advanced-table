@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import type { RowData, TableOptions } from '@tanstack/angular-table';
+import type { TableOptions } from '@tanstack/angular-table';
 import {
   createCoreRowModel,
   createFilteredRowModel,
@@ -20,8 +20,6 @@ import { NAT_TABLE_FEATURES } from './table-features.const';
 type Item = { id: string; name: string; amount: number; readonly tags: readonly string[] };
 type ItemOptions = Partial<Omit<TableOptions<NatTableFeatures, Item>, 'data' | 'features'>>;
 type DataChange = readonly [change: string, apply: (items: Item[]) => Item[]];
-
-const LAZY_FIELDS = ['_valuesCache', '_uniqueValuesCache', 'columnFilters', 'columnFiltersMeta'];
 
 /** The library's feature set with TanStack's own row models, the reference for the custom ones. */
 const TANSTACK_FEATURES = tableFeatures({
@@ -229,7 +227,7 @@ describe('FEATURE: row models for large datasets', () => {
 
   describe('GIVEN: a table with the library feature set', () => {
     describe('WHEN: the data changes', () => {
-      it('THEN: each row is a new object that has allocated none of its dictionaries', () => {
+      it('THEN: each row is a new object that has created no caches yet', () => {
         const data = signal(buildItems(3));
         const table = createTable(data, NAT_TABLE_FEATURES);
         const before = table.getRowModel().rows;
@@ -237,14 +235,28 @@ describe('FEATURE: row models for large datasets', () => {
         data.set([...data()]);
         TestBed.tick();
 
-        const after = table.getRowModel().rows;
+        // Fails when a TanStack release gives rows a field that turns the fast
+        // path off; `core-row-model.util.ts` then has to learn that field.
+        for (const [index, row] of table.getRowModel().rows.entries()) {
+          const ownObjects = Object.values(row).filter((value) => typeof value === 'object' && value !== null);
 
-        // Also fails when a TanStack update adds a row field, which turns the
-        // fast path off: `core-row-model.util.ts` then has to learn that field.
-        for (const [index, row] of after.entries()) {
           expect(row).not.toBe(before[index]);
-          expect(Object.keys(row).filter((field) => LAZY_FIELDS.includes(field))).toStrictEqual([]);
+          expect(ownObjects).toStrictEqual([row.original, row.subRows]);
         }
+      });
+    });
+
+    describe('WHEN: rows are sorted without client pagination', () => {
+      it('THEN: it builds the id lookup only when it is read', () => {
+        const state = { sorting: [{ id: 'name', desc: true }] };
+        const table = createTable(signal(buildItems(4)), NAT_TABLE_FEATURES, { state, manualPagination: true });
+        const lookup = vi.spyOn(table.getCoreRowModel(), 'rowsById', 'get');
+        const { rows } = table.getRowModel();
+
+        expect(rows).toHaveLength(4);
+        expect(lookup).not.toHaveBeenCalled();
+        expect(table.getRow('item-2')).toBe(rows.find((row) => row.id === 'item-2'));
+        expect(lookup).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -262,19 +274,26 @@ describe('FEATURE: row models for large datasets', () => {
     });
   });
 
-  describe('GIVEN: a feature set whose rows have other fields than the library rows', () => {
-    describe('WHEN: the core row model is read', () => {
+  describe('GIVEN: a TanStack release whose rows carry a field that differs per row', () => {
+    describe.each([
+      ['an object with content', (row: Row<Item>): unknown => ({ mark: { rowId: row.id } })],
+      ['a primitive made from the row', (row: Row<Item>): unknown => ({ mark: `mark-${row.id}` })]
+    ])('WHEN: the field is %s', (_, createFields) => {
       it('THEN: it keeps the rows TanStack constructs', () => {
-        const createFeatures = <TData extends RowData>(
-          coreRowModel?: ReturnType<typeof natGetCoreRowModel<TData>>
-        ): NatTableFeatures =>
-          tableFeatures({ rowSortingFeature, sortFns, ...(coreRowModel && { coreRowModel }) }) as unknown as NatTableFeatures;
-        const [ours, reference] = [createFeatures(natGetCoreRowModel<Item>()), createFeatures()].map((features) =>
-          createTable(signal(buildItems(3)), features).getCoreRowModel()
-        );
+        const markRows = { initRowInstanceData: (row: Row<Item>): unknown => Object.assign(row, createFields(row)) };
+        const features = tableFeatures({
+          rowSortingFeature,
+          sortFns,
+          markRows,
+          coreRowModel: natGetCoreRowModel<Item>()
+        } as never) as unknown as NatTableFeatures;
+        const { rows } = createTable(signal(buildItems(3)), features).getCoreRowModel();
 
-        expect(ours.rows.map((row) => Object.keys(row))).toStrictEqual(reference.rows.map((row) => Object.keys(row)));
-        expect(ours.rows.map((row) => row.getValue('name'))).toStrictEqual(['alpha', 'beta', 'gamma']);
+        expect(rows.map((row) => row.getValue('name'))).toStrictEqual(['alpha', 'beta', 'gamma']);
+
+        for (const row of rows) {
+          expect(row).toMatchObject(createFields(row) as object);
+        }
       });
     });
   });

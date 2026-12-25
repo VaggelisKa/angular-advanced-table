@@ -38,5 +38,6 @@ export const natGetFilteredRowModel =
         // `natGetSortedRowModel`: a long-lived one would also keep old rows alive.
         return createFilteredRowModel<NatTableFeatures, TData>()(table)();
       }
+      // No page-index reset hook, as in `natGetSortedRowModel`.
     });
   };

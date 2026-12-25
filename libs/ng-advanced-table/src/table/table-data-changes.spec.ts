@@ -11,7 +11,7 @@ import { createTableHostFixture, getInternalStore } from '../test-helpers/table-
 /** Name and throughput of every rendered row, in order. */
 const renderedRows = (fixture: ComponentFixture<TableHost>): string[] =>
   [...queryRequired<HTMLTableSectionElement>(fixture, '[data-testid="nat-table-body"]').rows].map((row) =>
-    ['name', 'throughput'].map((id) => row.querySelector(`[data-column-id="${id}"]`)?.textContent.trim()).join(' ')
+    ['name', 'throughput'].map((id) => row.querySelector(`[data-testid="nat-table-cell-${id}"]`)?.textContent.trim()).join(' ')
   );
 
 const setRows = async (fixture: ComponentFixture<TableHost>, rows: Row[]): Promise<void> => {
