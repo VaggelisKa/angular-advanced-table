@@ -39,8 +39,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
-      # The Nx cache is not persisted between jobs or runs: `affected` already
-      # skips untouched projects, and e2e, not this job, sets the run time.
+      - uses: ./.github/actions/nx-cache
       - name: Lint, stylelint, test, build (affected)
         run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
       - name: Test MCP endpoint security boundaries
