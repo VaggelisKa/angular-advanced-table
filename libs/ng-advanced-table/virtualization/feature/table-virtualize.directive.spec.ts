@@ -530,6 +530,28 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: an error row replaces the body', () => {
+      it('THEN: the region only reserves the full scroll height while data rows are shown', async () => {
+        const fixture = TestBed.createComponent(VirtualTableHost);
+
+        await fixture.whenStable();
+
+        const natTable = queryRequired(fixture, 'nat-grid');
+        const reservedHeight = (): number =>
+          Number.parseFloat(natTable.style.getPropertyValue('--sys-nat-table-virtual-scroll-height'));
+
+        expect(queryRequired(fixture, '[data-testid="nat-table-region"]').classList).toContain('is-virtualized');
+        expect(reservedHeight()).toBeGreaterThanOrEqual(1000 * 40);
+
+        fixture.componentInstance.dataStatus.set('error');
+        await fixture.whenStable();
+
+        expect(reservedHeight()).toBe(0);
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: the scroll region moves to the middle of the dataset', () => {
       it('THEN: it replaces the mounted window without a global application tick', async () => {
         const fixture = TestBed.createComponent(VirtualTableHost);
