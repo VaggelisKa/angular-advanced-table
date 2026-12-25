@@ -7,7 +7,16 @@ import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { ColumnDef } from '../common/table-features.type';
 import type { CellCallback, Task } from '../test-helpers/static-content-host.helper';
-import { ContentHost, Emitter, custom, doneColumn, idColumn, owner, ownerColumn } from '../test-helpers/static-content-host.helper';
+import {
+  ContentHost,
+  Emitter,
+  Owner,
+  custom,
+  doneColumn,
+  idColumn,
+  owner,
+  ownerColumn
+} from '../test-helpers/static-content-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { NatStaticBody } from './static-body.component';
 
@@ -55,6 +64,28 @@ describe('FEATURE: Rows with custom NatTable cells', () => {
         await fixture.whenStable();
         expect(cells('done')).toStrictEqual(['9', '2']);
         expect(cells('owner')).toStrictEqual(['Ada', 'Bob']);
+      });
+    });
+
+    describe('WHEN: a callback returns a component definition that it cached', () => {
+      it('THEN: the component shows a record that changed in place', async () => {
+        const definitions = new Map(host.rows().map((row) => [row.id, flexRenderComponent(Owner, { inputs: { owner: row.owner } })]));
+
+        await show(
+          idColumn,
+          custom(ownerColumn, ({ row }) => definitions.get(row.id))
+        );
+        const [button] = nodes('owner');
+
+        button.click();
+        // The click marks the component, so finish that pass first.
+        await fixture.whenStable();
+        host.rows()[0].owner.name = 'Amy';
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(cells('owner')).toStrictEqual(['Amy/1', 'Bob/0']);
+        expect(button.parentElement?.dataset['owner']).toBe('Amy');
+        expect(nodes('owner')[0]).toBe(button);
       });
     });
 

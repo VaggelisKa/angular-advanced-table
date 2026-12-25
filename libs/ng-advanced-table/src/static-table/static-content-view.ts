@@ -98,16 +98,19 @@ class ComponentView implements StaticContentView {
 
     this.injector.setContext(context);
 
-    if (next !== previous) {
-      this.content = next;
-      this.setOutputs(next);
-
-      // A changed input marks the component. One with equal inputs can still
-      // show mutable state that no input reveals, so check it as well.
-      if (!this.setInputs(next, previous.inputs)) this.check();
-    }
+    // A changed input marks the component. One with equal inputs, or a cached
+    // definition, can still show mutable state that no input reveals.
+    if (next === previous || !this.apply(next, previous)) this.check();
 
     return true;
+  }
+
+  /** Returns whether an input changed. */
+  private apply(next: FlexRenderComponentInstance, previous: FlexRenderComponentInstance): boolean {
+    this.content = next;
+    this.setOutputs(next);
+
+    return this.setInputs(next, previous.inputs);
   }
 
   /**
