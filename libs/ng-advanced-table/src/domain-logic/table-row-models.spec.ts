@@ -260,6 +260,16 @@ describe('FEATURE: row models for large datasets', () => {
       });
     });
 
+    describe('WHEN: a row id changes before the core id lookup is read', () => {
+      it('THEN: the lookup has the new id, because it was not built with the rows', () => {
+        const model = createTable(signal(buildItems(2)), NAT_TABLE_FEATURES).getCoreRowModel();
+
+        Object.assign(model.rows[0], { id: 'renamed' });
+
+        expect(Object.keys(model.rowsById)).toStrictEqual(['renamed', 'item-1']);
+      });
+    });
+
     describe('WHEN: two rows read values', () => {
       it('THEN: neither row sees the values of the other', () => {
         const [first, second] = createTable(signal(buildItems(2)), NAT_TABLE_FEATURES).getRowModel().rows;
@@ -274,7 +284,7 @@ describe('FEATURE: row models for large datasets', () => {
     });
   });
 
-  describe('GIVEN: a TanStack release whose rows carry a field that differs per row', () => {
+  describe('GIVEN: a TanStack release whose rows carry a field the library does not know', () => {
     describe.each([
       ['an object with content', (row: Row<Item>): unknown => ({ mark: { rowId: row.id } })],
       ['a primitive made from the row', (row: Row<Item>): unknown => ({ mark: `mark-${row.id}` })]

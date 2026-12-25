@@ -7,16 +7,26 @@ import { withLazyRowsById } from './lazy-rows-by-id.util';
 type RowFactory<TData extends RowData> = (id: string, index: number, original: TData) => Row<TData>;
 type LazyRow<TData extends RowData> = Pick<Row<TData>, 'depth' | 'id' | 'index' | 'original' | 'parentId' | 'subRows'>;
 
-/** Fields every row sets itself; TanStack's remaining fields are read from a sample row. */
-const OWN_FIELDS: ReadonlySet<string> = new Set(['depth', 'id', 'index', 'original', 'parentId', 'subRows']);
+/** Fields every row sets itself. */
+const OWN_FIELDS: ReadonlySet<PropertyKey> = new Set(['depth', 'id', 'index', 'original', 'parentId', 'subRows']);
+
+/** The other fields TanStack 9.x rows start with, all with the same value in every row. */
+const SHARED_FIELDS: ReadonlySet<PropertyKey> = new Set([
+  '_displayIndexCache',
+  '_filterResults',
+  '_uniqueValuesCache',
+  '_valuesCache',
+  'columnFilters',
+  'columnFiltersMeta'
+]);
 
 /** An empty lookup that inherits nothing from `Object.prototype`, as TanStack makes for its row caches. */
 const isEmptyDictionary = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !('toString' in value) && Reflect.ownKeys(value).length === 0;
 
 /** Creates the dictionary the first time a row reads it, instead of once per row up front. */
-const defineLazyDictionary = (rowPrototype: object, field: string, dictionaryPrototype: object | null): void => {
-  const slot = `lazy:${field}`;
+const defineLazyDictionary = (rowPrototype: object, field: PropertyKey, dictionaryPrototype: object | null): void => {
+  const slot = `lazy:${String(field)}`;
 
   Object.defineProperty(rowPrototype, field, {
     get(this: Record<string, object | undefined>): object {
@@ -34,29 +44,33 @@ const defineLazyDictionary = (rowPrototype: object, field: string, dictionaryPro
  * time and memory of a data change on a large dataset, where few rows are
  * ever read.
  *
- * TanStack 9.x releases differ in which caches a row has, so they are taken
- * from a sample row. Null when a field is neither an empty dictionary nor a
- * primitive that is the same for two different rows; the caller then uses
- * TanStack's own rows.
+ * TanStack 9.x releases differ in which shared fields a row has, so they are
+ * taken from a sample row. Null when the sample has a field this file does not
+ * know; the caller then uses TanStack's own rows.
  */
 const createLazyRowFactory = <TData extends RowData>(table: Table<TData>): RowFactory<TData> | null => {
   const record: object = {};
-  const sample = constructRow(table, 'a', record as TData, 0, 0);
-  const otherSample = constructRow(table, 'b', record as TData, 1, 0) as unknown as Record<string, unknown>;
+  const sample = constructRow(table, '', record as TData, 0, 0);
   // Row methods stay TanStack's own, shared through the table's row prototype.
   const rowPrototype = Object.create(Object.getPrototypeOf(sample) as object) as object;
 
-  for (const [field, value] of Object.entries(sample) as [string, unknown][]) {
+  for (const field of Reflect.ownKeys(sample)) {
     if (OWN_FIELDS.has(field)) {
       continue;
     }
 
+    if (!SHARED_FIELDS.has(field)) {
+      return null;
+    }
+
+    const value: unknown = Reflect.get(sample, field);
+
     if (isEmptyDictionary(value)) {
       defineLazyDictionary(rowPrototype, field, Object.getPrototypeOf(value) as object | null);
-    } else if (Object(value) !== value && Object.is(value, otherSample[field])) {
-      Object.defineProperty(rowPrototype, field, { value, writable: true });
-    } else {
+    } else if (Object(value) === value) {
       return null;
+    } else {
+      Object.defineProperty(rowPrototype, field, { value, writable: true });
     }
   }
 

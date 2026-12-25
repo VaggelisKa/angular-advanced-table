@@ -5,9 +5,9 @@ import type { NatTableFeatures, RowModel, Table } from '../common/table-features
 
 /**
  * TanStack's `createFilteredRowModel()` without its work on unfiltered
- * tables, where it passes every row through but first gives each one two new
- * dictionaries. Fresh rows already start with empty filter results, so only
- * rows that an earlier filter marked need that reset.
+ * tables, where it passes every row through but first resets the filter
+ * results of each one. Fresh rows already start with empty filter results,
+ * so only rows that an earlier filter marked need that reset.
  */
 export const natGetFilteredRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
