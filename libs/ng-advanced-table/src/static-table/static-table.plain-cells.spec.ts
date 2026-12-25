@@ -57,8 +57,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(table.getAttribute('aria-labelledby')).toBe(table.caption?.id);
         expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
         expect(text('amount')[499]).toBe('499');
-        // One FlexRender directive per header, none in the body.
-        expect(count(FlexRenderDirective)).toBe(12);
+        // Text headers and plain cells need no FlexRender directive.
+        expect(count(FlexRenderDirective)).toBe(0);
         expect(count(NatTableBodyCellLayout)).toBe(0);
 
         const writes: MutationRecord[] = [];
@@ -161,7 +161,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         await fixture.whenStable();
 
         expect(text('amount')).toStrictEqual(['0', 'false', '', '12', 'formatted', '', '']);
-        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([3, 3]);
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([0, 3]);
       });
     });
 
@@ -261,7 +261,7 @@ describe('FEATURE: Plain NatTable fields', () => {
 
         expect(cells('amount')[0].dataset['tone']).toBe('warning');
         expect(text('amount')).toStrictEqual(['Missing']);
-        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([3, 1]);
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([0, 1]);
       });
     });
 
@@ -284,7 +284,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(text('alias')).toStrictEqual(['A']);
         expect(text('formatted')).toStrictEqual(['formatted']);
         expect(count(NatTableBodyCellLayout)).toBe(5);
-        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([5, 2]);
+        // Two custom cells, and two headers that use the default header function.
+        expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([2, 2]);
       });
     });
 

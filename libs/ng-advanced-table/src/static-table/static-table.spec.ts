@@ -8,6 +8,7 @@ import type { NatTableUserState } from '../common/table-state.type';
 import type { NatTableDataStatus } from '../common/table-status.type';
 import { buildRows, getRowIdValue } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
+import { queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
@@ -134,6 +135,22 @@ describe('FEATURE: NatTable', () => {
 
         expect(leafHeader?.hasAttribute('colspan')).toBe(false);
         expect(leafHeader?.getAttribute('scope')).toBe('col');
+      });
+
+      it('THEN: a header can change between text, a function and a hidden label', async () => {
+        const show = async (next: Pick<ColumnDef<Row, unknown>, 'header' | 'meta'>): Promise<string> => {
+          fixture.componentInstance.columns.set([columns[0], { accessorKey: 'status', ...next }]);
+          await fixture.whenStable();
+
+          return queryRequired(fixture, '[data-testid="nat-table-header-status"]').textContent.trim();
+        };
+
+        await expect(show({ header: 'State' })).resolves.toBe('State');
+        await expect(show({ header: ({ column }) => `Sort ${column.id}` })).resolves.toBe('Sort status');
+        await expect(show({ header: 'State', meta: { hiddenHeaderLabel: 'Hidden state' } })).resolves.toBe('Hidden state');
+        // The types allow only text and functions, but numbers have always rendered.
+        await expect(show({ header: 404 as unknown as string })).resolves.toBe('404');
+        await expect(show({ header: 'State' })).resolves.toBe('State');
       });
 
       it('THEN: it leaves no cell-interaction anchors for the control manager', () => {
