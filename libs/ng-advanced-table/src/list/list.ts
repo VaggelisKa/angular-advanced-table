@@ -40,6 +40,7 @@ import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatListItemOutlet } from '../ui/list-item-outlet.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatListPointerSurface } from '../ui/list-pointer-surface.directive';
+import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
@@ -90,6 +91,7 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     NatListFieldArea,
     NatListItemOutlet,
     NatListPointerSurface,
+    NatMovedFocus,
     NatTableCellTemplateInjector,
     NatTableCellInteraction,
     NgTemplateOutlet

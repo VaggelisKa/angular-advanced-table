@@ -37,6 +37,24 @@ test.describe('FEATURE: Column reordering accessibility', () => {
       });
     });
 
+    test.describe('WHEN: a column header is moved left twice with Mod+Shift+ArrowLeft', () => {
+      test('THEN: focus follows the header, so the shortcut works again', async ({ page }) => {
+        const statusHeader = page.getByRole('grid', { name: 'Reordering demo table' }).getByRole('button', { name: 'Sort by Status' });
+
+        await statusHeader.focus();
+
+        // Moving left detaches the focused header. Moving right moves its neighbor instead.
+        for (const order of [
+          ['name', 'status', 'category', 'value'],
+          ['status', 'name', 'category', 'value']
+        ]) {
+          await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+          await expect.poll(async () => visibleColumnIds(page)).toEqual(order);
+          await expect(statusHeader).toBeFocused();
+        }
+      });
+    });
+
     test.describe('WHEN: the column reordering example is scanned with axe-core', () => {
       test('THEN: it has no WCAG A/AA violations', async ({ page }) => {
         await expectNoAxeViolations(page, '[data-testid="docs-example-column-reordering-preview-panel"]');
