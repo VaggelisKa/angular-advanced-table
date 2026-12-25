@@ -116,6 +116,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
+      - uses: ./.github/actions/nx-cache
       - name: Detect package-affecting changes
         id: package_changes
         if: github.event_name == 'pull_request'
