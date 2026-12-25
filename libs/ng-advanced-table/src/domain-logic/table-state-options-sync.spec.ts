@@ -68,5 +68,30 @@ describe('FEATURE: TanStack table options sync', () => {
         expect(runs).toBe(1);
       });
     });
+
+    describe('WHEN: an effect commits state', () => {
+      it('THEN: it does not make that effect depend on the table state', async () => {
+        const store = getInternalStore(fixture);
+        let runs = 0;
+
+        TestBed.runInInjectionContext(() =>
+          effect(() => {
+            // An effect that reruns on its own write never settles, so stop it instead of hanging.
+            if (++runs > 5) {
+              throw new Error('The effect does not settle.');
+            }
+
+            store.patchState({ pagination: (current) => ({ ...current, pageIndex: 0 }) });
+          })
+        );
+        await fixture.whenStable();
+        expect(runs).toBe(1);
+
+        store.patchState({ sorting: [{ id: 'name', desc: true }] });
+        await fixture.whenStable();
+
+        expect(runs).toBe(1);
+      });
+    });
   });
 });
