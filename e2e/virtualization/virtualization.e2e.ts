@@ -204,6 +204,30 @@ test.describe('FEATURE: Row virtualization', () => {
       });
     });
 
+    test.describe('WHEN: a layout runs while the rows are missing at the end of the grid', () => {
+      // WebKit does this on its own when rows are swapped; CI only runs Chrome,
+      // so the test forces that layout.
+      test('THEN: the region keeps its scroll position and height', async ({ page }) => {
+        const region = page.getByTestId('virtualization-table').getByTestId('nat-table-region');
+        const body = region.getByTestId('nat-table-body');
+
+        await scrollTo(region, 'end');
+        await expect(body.getByTestId('nat-table-row').and(body.locator('[aria-rowindex="10005"]'))).toHaveCount(1);
+
+        const before = await region.evaluate((element) => [element.scrollTop, element.scrollHeight]);
+
+        await body.evaluate((element) => {
+          element.style.display = 'none';
+        });
+        expect(await region.evaluate((element) => [element.scrollTop, element.scrollHeight])).toEqual(before);
+
+        await body.evaluate((element) => {
+          element.style.display = '';
+        });
+        expect(await region.evaluate((element) => [element.scrollTop, element.scrollHeight])).toEqual(before);
+      });
+    });
+
     test.describe('WHEN: the region scrolls horizontally', () => {
       test('THEN: it keeps the sub-header label pinned to the visible left edge', async ({ page }) => {
         const demo = page.getByTestId('virtualization-demo');

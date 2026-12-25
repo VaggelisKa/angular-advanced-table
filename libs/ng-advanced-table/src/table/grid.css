@@ -163,6 +163,21 @@
   overflow-anchor: none;
 }
 
+/* Holds the scroll height steady while rows are swapped. The region is a size
+   container, so WebKit lays it out once with the old rows gone and the new ones
+   not yet rendered, and would clamp scrollTop to that short table. */
+.table-region.is-virtualized::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  inline-size: 1px;
+  block-size: var(--sys-nat-table-virtual-scroll-height, 0);
+  pointer-events: none;
+  content: '';
+  overflow-anchor: none;
+}
+
 :is(.virtual-spacer-row, .virtual-spacer-cell) {
   padding: 0;
   line-height: 0;
