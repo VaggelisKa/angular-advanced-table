@@ -7,7 +7,7 @@ import { ChangeDetectorRef, Component, Injector, afterNextRender, computed, inje
 import { FlexRender } from '@tanstack/angular-table';
 import type { RowData } from '@tanstack/angular-table';
 
-import { NatTableA11yService } from 'ng-advanced-table';
+import { NatTableA11yService, NatTableReorderService } from 'ng-advanced-table';
 import type { HeaderContext, NatTableColumnMoveDirection } from 'ng-advanced-table';
 import {
   NAT_EN_LOCALE_ID,
@@ -56,6 +56,8 @@ import {
 })
 export class NatTableHeaderActions {
   private readonly a11yService = inject(NatTableA11yService);
+  /** Only `NatGrid` provides it; `NatTable` renders these actions without it. */
+  private readonly reorderService = inject(NatTableReorderService, { optional: true });
   private readonly tableUiIntlConfig = inject(NAT_TABLE_CONTROLS_INTL);
   private readonly localeId = computed(() => this.locale() ?? NAT_EN_LOCALE_ID);
   private readonly tableUiIntl = computed(() => resolveNatTableControlsIntl(this.tableUiIntlConfig, this.localeId()));
@@ -232,6 +234,8 @@ export class NatTableHeaderActions {
 
     if (result) {
       this.a11yService.announceColumnReorder(result.movingColumnId, result.zone, result.nextVisibleZoneOrder);
+      // Focusing the menu button does not scroll when it never lost focus, so ask for it.
+      this.reorderService?.scrollHeaderIntoView(result.movingColumnId);
     }
   }
 
