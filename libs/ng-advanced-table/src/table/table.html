@@ -2,6 +2,7 @@
 <div
   #tableRegion
   [class.is-resizing]="isColumnResizing()"
+  [class.is-virtualized]="isVirtualized()"
   class="table-region"
   data-testid="nat-table-region"
   (focusin)="onRegionFocusIn($event)">

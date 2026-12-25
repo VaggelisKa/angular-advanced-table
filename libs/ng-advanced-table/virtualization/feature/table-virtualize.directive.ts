@@ -4,6 +4,7 @@ import { DestroyRef, Directive, computed, effect, inject, input, isDevMode, outp
 import type { RowData } from '@tanstack/angular-table';
 
 import {
+  NAT_TABLE_BODY_STATE,
   NAT_TABLE_ROW_WINDOW_HOST,
   NatTableRowRenderStrategyRegistry,
   NatTableService,
@@ -43,7 +44,8 @@ type NatTableVirtualRowModelState = Pick<NatTableUserState, 'sorting' | 'globalF
     NatTableVirtualValidationService
   ],
   host: {
-    '[style.--sys-nat-table-virtual-row-height.px]': 'rowHeight()'
+    '[style.--sys-nat-table-virtual-row-height.px]': 'rowHeight()',
+    '[style.--sys-nat-table-virtual-scroll-height.px]': 'scrollHeight()'
   }
 })
 export class NatTableVirtualize<TData extends RowData = RowData> {
@@ -69,6 +71,7 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   private readonly natTableService = inject<NatTableService<TData>>(NatTableService);
   private readonly registry = inject(NatTableRowRenderStrategyRegistry);
   private readonly engine = inject<NatTableVirtualScrollEngine<TData>>(NatTableVirtualScrollEngine);
+  private readonly layout = inject<NatTableVirtualLayoutService<TData>>(NatTableVirtualLayoutService);
   private readonly focus = inject<NatTableVirtualFocusService<TData>>(NatTableVirtualFocusService);
   private readonly validation = inject<NatTableVirtualValidationService<TData>>(NatTableVirtualValidationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -117,6 +120,16 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
    */
   private readonly totalSize = computed(
     () => (this.logicalRowCount() + (this.state.subHeaderRowOffsets().at(-1) ?? 0)) * this.rowHeight()
+  );
+
+  /**
+   * Full scroll height of the region, or `0` while a state row replaces the
+   * body. Measured offsets drift by 1/64px as the region scrolls, and every
+   * change restyles the whole grid, so sub-pixel differences are ignored.
+   */
+  protected readonly scrollHeight = computed(
+    () => (this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.layout.bodyOffset() + this.totalSize() : 0),
+    { equal: (previous, current) => Math.abs(previous - current) < 0.5 }
   );
 
   private readonly controller: NatTableVirtualizerController = {

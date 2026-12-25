@@ -234,6 +234,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly stickyHeader = this.state.stickyHeader;
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
+  protected readonly isVirtualized = this.state.hasRowRenderStrategy;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
   protected readonly columnRenderStates = this.state.columnRenderStates;
