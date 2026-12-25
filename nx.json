@@ -11,9 +11,10 @@
       "!{projectRoot}/stylelint.config.mjs"
     ],
     "sharedGlobals": ["{workspaceRoot}/.browserslistrc", "{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/tsconfig.paths.json"],
-    "libEntryPointTsConfigs": [
-      "{workspaceRoot}/libs/ng-advanced-table/tsconfig.json",
-      "{workspaceRoot}/libs/ng-advanced-table/tsconfig.spec.json"
+    "libEntryPointShared": [
+      "{workspaceRoot}/libs/ng-advanced-table/tsconfig*.json",
+      "{workspaceRoot}/libs/ng-advanced-table/ng-package.json",
+      "{workspaceRoot}/libs/ng-advanced-table/testing/**/*"
     ]
   },
   "plugins": [
@@ -53,9 +54,23 @@
         "watch": false
       }
     },
+    "lint": {
+      "inputs": [
+        "default",
+        "^default",
+        "libEntryPointShared",
+        "{workspaceRoot}/eslint.config.base.mjs",
+        "{workspaceRoot}/libs/ng-advanced-table/eslint.config.mjs"
+      ]
+    },
     "stylelint": {
       "cache": true,
-      "inputs": ["default", "^production"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/stylelint.config.mjs",
+        "{workspaceRoot}/libs/ng-advanced-table/stylelint.config.mjs"
+      ],
       "options": {
         "lintFilePatterns": ["{projectRoot}/**/*.css"]
       }
