@@ -189,7 +189,7 @@ export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteracti
  * that control so it activates with a single Enter (APG "Whether to Focus on
  * a Cell or an Element Inside It"). Returns `true` when it redirected focus.
  */
-export const handleCellInteractionFocusIn = (event: FocusEvent): boolean => {
+export const handleCellInteractionFocusIn = (event: FocusEvent, options?: FocusOptions): boolean => {
   const target = event.target;
 
   if (!(target instanceof HTMLElement) || !target.matches(GRID_CELL_SELECTOR)) return false;
@@ -206,7 +206,7 @@ export const handleCellInteractionFocusIn = (event: FocusEvent): boolean => {
 
   if (!control) return false;
 
-  control.focus();
+  control.focus(options);
 
   return true;
 };
