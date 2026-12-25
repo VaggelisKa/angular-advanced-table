@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
 import { handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
@@ -130,7 +131,8 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     NatTableResizeService,
     NatTableReorderService,
     NatTableHeaderMeasurementService,
-    NatTableCellControlManager
+    NatTableCellControlManager,
+    NatTableMousePress
   ],
   templateUrl: './table.html',
   styleUrls: ['../ui/table-base.css', './grid.css']
@@ -207,6 +209,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly resizeService = inject<NatTableResizeService<TData>>(NatTableResizeService);
   private readonly reorderService = inject<NatTableReorderService<TData>>(NatTableReorderService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly mousePress = inject(NatTableMousePress);
 
   // ─── State-derived template aliases ───
   // These expose state signals to the template with the same names the template expects.
@@ -452,12 +455,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
    * control inside one) that a sticky pinned zone covers, center it in the
    * unobscured span. Runs after the browser's own focus scroll, which only
    * brings the cell inside the region box, not out from under pinned columns.
+   * A mouse press leaves the scroll position alone, see {@link NatTableMousePress}.
    */
   protected onRegionFocusIn(event: FocusEvent, keepsScroll: boolean): void {
     const region = this.tableRegionRef()?.nativeElement;
     const cell = event.target instanceof Element ? event.target.closest<HTMLElement>('td, th') : null;
 
-    if (keepsScroll || !region || !cell || cell.closest('table')?.parentElement !== region) {
+    if (keepsScroll || this.mousePress.isMovingFocus || !region || !cell || cell.closest('table')?.parentElement !== region) {
       return;
     }
 

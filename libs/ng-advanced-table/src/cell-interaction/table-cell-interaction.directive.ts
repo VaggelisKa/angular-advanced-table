@@ -1,6 +1,7 @@
 import { Directive, inject } from '@angular/core';
 
 import { NatTableService } from '../domain-logic/table.service';
+import { NatTableMousePress } from './mouse-press.service';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './utils/cell-interaction.util';
 
 @Directive({
@@ -12,13 +13,13 @@ import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './ut
 })
 export class NatTableCellInteraction {
   private readonly natTableService = inject(NatTableService);
+  private readonly mousePress = inject(NatTableMousePress);
 
   protected onKeydown(event: KeyboardEvent): void {
     handleCellInteractionKeydown(event, this.natTableService.keyboard().cellInteraction);
   }
 
-  // Host (focusin) handler. Bound to the imported helper directly — the cell
-  // delegation rule needs no instance state, so this is a function reference,
-  // not a method (keeps it off `class-methods-use-this`).
-  protected readonly onFocusIn = handleCellInteractionFocusIn;
+  protected onFocusIn(event: FocusEvent): void {
+    handleCellInteractionFocusIn(event, { preventScroll: this.mousePress.isMovingFocus });
+  }
 }

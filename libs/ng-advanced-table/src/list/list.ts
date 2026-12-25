@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
@@ -96,7 +97,7 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     NatTableCellInteraction,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager],
+  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableMousePress],
   templateUrl: './list.html',
   styleUrl: './list.css'
 })
