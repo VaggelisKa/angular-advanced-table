@@ -1,3 +1,19 @@
+## 3.2.0 (2026-12-25)
+
+### 🚀 Features
+
+- `NatTable` can reuse fixed text cells when their values match. Opt in to `immutableRows` to skip reading unchanged plain rows when replacing records. Leave it off for in-place changes or values that depend on external state. Skipped rows pick up changes to column size constraints. Both renderers share the base table styles. Only `NatGrid` loads styles for resizing, reordering, virtual rows and grid cell focus. ([#438](https://github.com/VaggelisKa/angular-advanced-table/pull/438))
+- Bind a component's `value` input directly to a column accessor with `meta.staticValueComponent` on `NatTable`. Rows with unchanged primitive values can skip rendering. Pair it with `immutableRows` to also skip reading unchanged records. Projected templates and custom cell renderers still take precedence. Restore the original cells when an immutable record is republished after a replacement getter throws. ([#440](https://github.com/VaggelisKa/angular-advanced-table/pull/440))
+
+### 🩹 Fixes
+
+- Render plain text and numeric fields in `NatTable` without creating a cell renderer for every value. Fixed tables can size plain cells through their columns and clip long text once. Formatted and projected cells keep their custom rendering. ([#435](https://github.com/VaggelisKa/angular-advanced-table/pull/435))
+- Speed up reordering keyed rows in `NatTable` and keep keyboard focus on controls that move with their row without scrolling the table or page. Respect an editor that blurs itself during an in-place refresh. Prevent viewport drift in WebKit even when no control has focus. Skip row ID lookups for replacement data while the table shows an error. ([#439](https://github.com/VaggelisKa/angular-advanced-table/pull/439))
+- Remove a redundant Angular view from each fixed-layout `NatTable` row that contains only plain text. Read the selection setting once per table update and skip group lookups in ungrouped tables. Preserve the stacking order of neighboring rows so controls can overlap them. ([#441](https://github.com/VaggelisKa/angular-advanced-table/pull/441))
+- Allow keyboard users to focus and scroll overflowing `nat-table` regions. Keep focus stable and update the tab order when resizing or changing inherited theme styles enables or disables scrolling. ([#436](https://github.com/VaggelisKa/angular-advanced-table/pull/436))
+- Rebuild the package whenever any entry point changes. Nx could previously reuse an older build after an edit under `components`, `virtualization` or `render-metrics`. ([#443](https://github.com/VaggelisKa/angular-advanced-table/pull/443))
+- Reuse unchanged `NatTable` column layouts when columns resize, move, hide or switch pinned edges. Keep accessible labels, row activation and layout in sync when column metadata reads signals. ([#437](https://github.com/VaggelisKa/angular-advanced-table/pull/437))
+
 ## 3.1.0 (2026-12-22)
 
 ### 🚀 Features

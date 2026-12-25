@@ -39,9 +39,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
-      # Do not persist the Nx cache between jobs or runs: the build targets do not
-      # declare all of the library's entry points as inputs, so a restored cache
-      # can return a build of older source.
+      - uses: ./.github/actions/nx-cache
       - name: Lint, stylelint, test, build (affected)
         run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
       - name: Test MCP endpoint security boundaries
@@ -117,6 +115,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
+      - uses: ./.github/actions/nx-cache
       - name: Detect package-affecting changes
         id: package_changes
         if: github.event_name == 'pull_request'
