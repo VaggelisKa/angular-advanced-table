@@ -40,8 +40,11 @@
         ],
         "executor": "@angular/build:application",
         "inputs": [
-          "production",
+          "...",
           "{workspaceRoot}/public/**/*",
+          {
+            "dependentTasksOutputFiles": "**/*"
+          },
           {
             "env": "SHOWCASE_SITE_URL"
           }
@@ -135,6 +138,12 @@
       "lint": {
         "dependsOn": [
           "generate-docs"
+        ],
+        "inputs": [
+          "...",
+          {
+            "dependentTasksOutputFiles": "**/*"
+          }
         ]
       },
       "serve": {
@@ -179,6 +188,12 @@
           "generate-docs"
         ],
         "executor": "@angular/build:unit-test",
+        "inputs": [
+          "...",
+          {
+            "dependentTasksOutputFiles": "**/*"
+          }
+        ],
         "options": {
           "tsConfig": "apps/showcase/tsconfig.spec.json",
           "coverage": true,
