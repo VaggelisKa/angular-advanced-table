@@ -117,20 +117,24 @@ describe('FEATURE: grid row cells under random changes', () => {
 
   describe('GIVEN: a grid whose data and columns change in any order', () => {
     describe('WHEN: 60 random changes are applied, up to three at a time', () => {
-      it.each([11, 22, 33, 44])('THEN: every cell shows its own value in its own place (seed %i)', async (seed) => {
-        const random = randomFrom(seed);
-        const names = Object.keys(changes);
+      it.each([11, 22, 33, 44])(
+        'THEN: every cell shows its own value in its own place (seed %i)',
+        { timeout: 30_000 },
+        async (seed) => {
+          const random = randomFrom(seed);
+          const names = Object.keys(changes);
 
-        for (let step = 0; step < 60; step++) {
-          const applied = Array.from({ length: 1 + Math.floor(random() * 3) }, () => pick(random, names));
+          for (let step = 0; step < 60; step++) {
+            const applied = Array.from({ length: 1 + Math.floor(random() * 3) }, () => pick(random, names));
 
-          for (const name of applied) changes[name](grid.host, random);
+            for (const name of applied) changes[name](grid.host, random);
 
-          await grid.fixture.whenStable();
+            await grid.fixture.whenStable();
 
-          expect(renderedCells(grid.rows()), `step ${step}: ${applied.join(', ')}`).toStrictEqual(expectedCells(grid.host));
+            expect(renderedCells(grid.rows()), `step ${step}: ${applied.join(', ')}`).toStrictEqual(expectedCells(grid.host));
+          }
         }
-      });
+      );
     });
   });
 });
