@@ -1111,32 +1111,36 @@ export class NatTableState<TData extends RowData = RowData> {
       [K in keyof NatTableUserState]: Updater<NatTableUserState[K]>;
     }>
   ): void {
-    const currentState = this.mergedState();
-    const nextState: NatTableUserState = {
-      sorting: normalizeSortingState(resolveUpdater(currentState.sorting, updaters.sorting), this.enableMultiSort()),
-      // Resolved against the ungated value so reported state keeps the consumer's filter.
-      globalFilter: resolveUpdater(this.userGlobalFilter(), updaters.globalFilter),
-      columnFilters: resolveUpdater(currentState.columnFilters, updaters.columnFilters),
-      columnVisibility: resolveUpdater(currentState.columnVisibility, updaters.columnVisibility),
-      columnOrder: retainColumnOrder(resolveUpdater(currentState.columnOrder, updaters.columnOrder), this.allLeafColumnIds()),
-      columnPinning: retainColumnPinning(resolveUpdater(currentState.columnPinning, updaters.columnPinning)),
-      columnSizing: this.clampColumnSizing(resolveUpdater(currentState.columnSizing, updaters.columnSizing)),
-      rowSelection: normalizeRowSelection(
-        resolveUpdater(currentState.rowSelection, updaters.rowSelection),
-        this.selectionMode() === 'multiple'
-      ),
-      pagination: resolveUpdater(currentState.pagination, updaters.pagination)
-    };
+    // Untracked: a write made from an effect must not make that effect depend on the state it writes. It would
+    // run again on its own commit, before the host view can bind an accepted value, and never settle.
+    untracked(() => {
+      const currentState = this.mergedState();
+      const nextState: NatTableUserState = {
+        sorting: normalizeSortingState(resolveUpdater(currentState.sorting, updaters.sorting), this.enableMultiSort()),
+        // Resolved against the ungated value so reported state keeps the consumer's filter.
+        globalFilter: resolveUpdater(this.userGlobalFilter(), updaters.globalFilter),
+        columnFilters: resolveUpdater(currentState.columnFilters, updaters.columnFilters),
+        columnVisibility: resolveUpdater(currentState.columnVisibility, updaters.columnVisibility),
+        columnOrder: retainColumnOrder(resolveUpdater(currentState.columnOrder, updaters.columnOrder), this.allLeafColumnIds()),
+        columnPinning: retainColumnPinning(resolveUpdater(currentState.columnPinning, updaters.columnPinning)),
+        columnSizing: this.clampColumnSizing(resolveUpdater(currentState.columnSizing, updaters.columnSizing)),
+        rowSelection: normalizeRowSelection(
+          resolveUpdater(currentState.rowSelection, updaters.rowSelection),
+          this.selectionMode() === 'multiple'
+        ),
+        pagination: resolveUpdater(currentState.pagination, updaters.pagination)
+      };
 
-    // Slices this change did not touch stay as stored, not as this renderer's read-time view
-    // (expanded column order, selection trimmed to its selection mode): another renderer
-    // sharing the service, or a later `[columns]` change, still sees the raw value. The
-    // service also reports only the touched slices as changed.
-    this.natTableService.commitState(nextState, keepUntouchedSlices(nextState, this.userState(), updaters), updaters);
-    // v9 forwards option changes from an effect; without this the next read of
-    // `table.atoms.<slice>` (a companion control, a TanStack handler) still sees
-    // the old state, and controls that correct it write again and can loop.
-    this.flushTableOptions();
+      // Slices this change did not touch stay as stored, not as this renderer's read-time view
+      // (expanded column order, selection trimmed to its selection mode): another renderer
+      // sharing the service, or a later `[columns]` change, still sees the raw value. The
+      // service also reports only the touched slices as changed.
+      this.natTableService.commitState(nextState, keepUntouchedSlices(nextState, this.userState(), updaters), updaters);
+      // v9 forwards option changes from an effect; without this the next read of
+      // `table.atoms.<slice>` (a companion control, a TanStack handler) still sees
+      // the old state, and controls that correct it write again and can loop.
+      this.flushTableOptions();
+    });
   }
 
   // ─── Template state contexts ───

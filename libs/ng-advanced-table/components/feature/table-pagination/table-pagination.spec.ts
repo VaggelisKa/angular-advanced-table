@@ -1,0 +1,107 @@
+import { Component, ErrorHandler, provideZonelessChangeDetection, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type { ComponentFixture } from '@angular/core/testing';
+
+import type { NatTableQueryState } from 'ng-advanced-table';
+import { NatGrid } from 'ng-advanced-table';
+
+import { baseColumns, buildRows } from '../../test-helpers/table-data.helper';
+import { root } from '../../test-helpers/table-dom.helper';
+import { NatTableSurface } from '../table-surface/table-surface';
+import { NatTablePagination } from './table-pagination';
+
+const PROPOSAL_LIMIT = 10;
+
+@Component({
+  selector: 'nat-bound-page-size-host',
+  imports: [NatGrid, NatTablePagination, NatTableSurface],
+  template: `
+    <nat-table-surface [query]="query()" (queryChange)="onQueryChange($event)">
+      <nat-table-pagination />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Operations table" />
+    </nat-table-surface>
+  `
+})
+class BoundPageSizeHost {
+  protected readonly rows = buildRows(50);
+  protected readonly columns = baseColumns;
+  public readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 1, pageSize: 10 } });
+  public readonly proposals: (NatTableQueryState['pagination'] | undefined)[] = [];
+  public accept = true;
+
+  protected onQueryChange(next: Partial<NatTableQueryState>): void {
+    this.proposals.push(next.pagination);
+
+    // A correction that never settles blocks the thread, so no test timeout can end it. The rethrowing
+    // `ErrorHandler` below lets this error out of the output listener and stop the loop.
+    if (this.proposals.length > PROPOSAL_LIMIT) {
+      throw new Error('The page size correction does not settle.');
+    }
+
+    if (this.accept) {
+      this.query.set(next);
+    }
+  }
+}
+
+describe('FEATURE: NatTablePagination page size', () => {
+  let fixture: ComponentFixture<BoundPageSizeHost>;
+  let host: BoundPageSizeHost;
+
+  const pageSizeSelect = (): HTMLSelectElement =>
+    root(fixture).querySelector('[data-testid="nat-table-pagination-page-size"]') as HTMLSelectElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [BoundPageSizeHost],
+      providers: [
+        provideZonelessChangeDetection(),
+        {
+          provide: ErrorHandler,
+          useValue: {
+            handleError: (error: unknown): void => {
+              throw error;
+            }
+          }
+        }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(BoundPageSizeHost);
+    host = fixture.componentInstance;
+    await fixture.whenStable();
+    host.proposals.length = 0;
+  });
+
+  describe('GIVEN: a bound query', () => {
+    describe('WHEN: it sets a page size that is not one of the options', () => {
+      it('THEN: it moves to the first page of the first option once', async () => {
+        host.query.set({ pagination: { pageIndex: 2, pageSize: 20 } });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([{ pageIndex: 0, pageSize: 10 }]);
+        expect(host.query().pagination).toStrictEqual({ pageIndex: 0, pageSize: 10 });
+        expect(pageSizeSelect().value).toBe('10');
+      });
+
+      it('THEN: it proposes the first option once when the consumer keeps its own value', async () => {
+        host.accept = false;
+        host.query.set({ pagination: { pageIndex: 2, pageSize: 20 } });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([{ pageIndex: 0, pageSize: 10 }]);
+        expect(host.query().pagination).toStrictEqual({ pageIndex: 2, pageSize: 20 });
+      });
+    });
+
+    describe('WHEN: it sets a page size that is one of the options', () => {
+      it('THEN: it keeps the bound page', async () => {
+        host.query.set({ pagination: { pageIndex: 1, pageSize: 25 } });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([]);
+        expect(pageSizeSelect().value).toBe('25');
+      });
+    });
+  });
+});
