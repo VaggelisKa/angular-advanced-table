@@ -1,12 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
-import { Component, Directive, TemplateRef, ViewContainerRef, inject, input } from '@angular/core';
+import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
+import { StaticContents } from './static-content.directive';
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -37,7 +38,7 @@ export class NatStaticCells<TData extends RowData> {
   public static ngTemplateContextGuard<TData extends RowData>(
     _directive: NatStaticCells<TData>,
     _context: unknown
-  ): _context is { $implicit: Row<TData>; rowIndex: number; body: { liveContext<T>(context: T): T } } {
+  ): _context is { $implicit: Row<TData>; rowIndex: number; body: { contents: StaticContents; liveContext<T>(context: T): T } } {
     void _directive;
     void _context;
 
@@ -62,7 +63,11 @@ export class NatStaticBody {
   public readonly plan = input.required<object | null>();
   public readonly context: { $implicit?: Row; rowIndex: number; body: NatStaticBody } = { rowIndex: 0, body: this };
 
+  /** Custom cells of this row. A new row reaches them even when its other values match. */
+  public readonly contents = new StaticContents(inject(Injector));
+
   private live = false;
+  private bound?: { row: Row; plan: RowPlan | null };
   private mutable?: { plan: RowPlan; values: PlainValue[] | null; version: number };
 
   /** Refresh on any context change for callbacks and non-primitive plain fields. */
@@ -70,22 +75,41 @@ export class NatStaticBody {
     this.context.$implicit = row as Row;
     this.context.rowIndex = index;
     const live = this.live;
+    const known = this.updateContents(row as Row, plan);
 
     this.live = false;
 
-    // A republished mutable row needs fresh accessor reads even if the
-    // record is identical. Leave child signals attached between changes.
-    if (plan?.immutable === false) {
-      if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
-
-      if (!comparePlainValues(row, plan.fields, this.mutable)) this.mutable.version++;
-
-      return this.mutable.version;
-    }
+    if (plan?.immutable === false) return this.compare(row, plan, known);
 
     if (this.mutable) this.mutable = undefined;
 
     return plan && !live ? row.original : { row };
+  }
+
+  /** Whether this row and plan are already bound. A new plan renders the row and binds its cells there. */
+  private updateContents(row: Row, plan: RowPlan | null): boolean {
+    const { bound } = this;
+
+    if (bound?.row === row && bound.plan === plan) return true;
+
+    if (plan && bound?.plan === plan) this.contents.update(row);
+
+    this.bound = { row, plan };
+
+    return false;
+  }
+
+  /**
+   * A republished mutable row needs fresh accessor reads even if the record is
+   * identical. Leave child signals attached between changes.
+   */
+  private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
+    if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
+
+    // The same row returns the values it cached, unless a getter threw.
+    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable)) this.mutable.version++;
+
+    return this.mutable.version;
   }
 
   public liveContext<T>(context: T): T {

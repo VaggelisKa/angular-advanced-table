@@ -81,12 +81,31 @@
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
-          @let useComponents = hasValueComponents();
+          @let useComponents = hasComponentRows();
           <ng-template #factory="natStaticTemplate" [natStaticTemplate]="useComponents">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
               @for (field of fields; track field.id) {
-                @let content = field.component && !field.tone ? null : readCell(row, field.id, field.plain, useComponents && !!plan);
-                @if (typeof content === 'object') {
+                @let content =
+                  field.custom || (field.component && !field.tone)
+                    ? null
+                    : readCell(row, field.id, field.plain, useComponents && !!plan);
+                @if (field.custom && !field.state.rowHeader) {
+                  <td
+                    [attr.class]="field.renderedClasses"
+                    [attr.data-column-id]="field.id"
+                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                    [attr.data-testid]="field.testId"
+                    [natTableBodyCellLayout]="field.colgroupOnly ? undefined : field.state">
+                    <span class="data-cell-content">
+                      <ng-template
+                        #custom="natStaticContent"
+                        [natStaticContent]="custom.bind(row, field.column, body.contents)"
+                        let-rendered
+                        >{{ rendered }}</ng-template
+                      >
+                    </span>
+                  </td>
+                } @else if (typeof content === 'object') {
                   @let cellTone = content && getCellTone(content.column, body.liveContext(content));
                   @if (field.state.rowHeader) {
                     <th
@@ -108,10 +127,13 @@
                             [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
-                        } @else if (content) {
-                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
-                            {{ rendered }}
-                          </ng-container>
+                        } @else if (content || field.custom) {
+                          <ng-template
+                            #custom="natStaticContent"
+                            [natStaticContent]="custom.bind(row, field.column, body.contents)"
+                            let-rendered
+                            >{{ rendered }}</ng-template
+                          >
                         }
                       </span>
                     </th>
@@ -134,10 +156,13 @@
                             [ngTemplateOutletContext]="getCellTemplateContext(content.cell, rowIndex)"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
-                        } @else if (content) {
-                          <ng-container *flexRender="content.column.columnDef.cell; props: content; let rendered">
-                            {{ rendered }}
-                          </ng-container>
+                        } @else if (content || field.custom) {
+                          <ng-template
+                            #custom="natStaticContent"
+                            [natStaticContent]="custom.bind(row, field.column, body.contents)"
+                            let-rendered
+                            >{{ rendered }}</ng-template
+                          >
                         }
                       </span>
                     </td>
