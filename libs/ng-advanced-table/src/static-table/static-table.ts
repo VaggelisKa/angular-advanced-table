@@ -34,6 +34,7 @@ import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
@@ -55,7 +56,6 @@ import {
   usesColgroupOnly
 } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
-import { NatStaticRowFocus } from './static-row-focus.directive';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticValue } from './static-value.directive';
 
@@ -86,7 +86,7 @@ import { NatStaticValue } from './static-value.directive';
     NatStaticContent,
     NatStaticTemplate,
     NatStaticRow,
-    NatStaticRowFocus,
+    NatMovedFocus,
     NatStaticValue,
     NatTableBodyCellLayout,
     NatTableCellTemplateInjector,
