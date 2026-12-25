@@ -52,7 +52,7 @@ describe('FEATURE: horizontal scroll utilities', () => {
     });
   });
 
-  describe('GIVEN: scrollCellIntoUnobscuredView with a start- and an end-pinned sibling', () => {
+  describe('GIVEN: a row with a start- and an end-pinned sibling', () => {
     const renderRow = (
       direction: 'ltr' | 'rtl'
     ): { container: HTMLElement; cell: HTMLElement; start: HTMLElement; end: HTMLElement } => {
@@ -103,6 +103,34 @@ describe('FEATURE: horizontal scroll utilities', () => {
         scrollCellIntoUnobscuredView(container, cell);
 
         expect(container.scrollLeft).toBe(275);
+      });
+    });
+
+    describe('WHEN: scrollElementHorizontallyIntoView gets a cell under a pinned column', () => {
+      it.each([
+        ['the left', 50, 150, 150],
+        ['the right', 200, 280, 230]
+      ])('THEN: it scrolls the cell just out from under the column on %s', (_, left, right, expected) => {
+        const { container, cell, start, end } = renderRow('ltr');
+
+        mockRect(start, 0, 100);
+        mockRect(end, 250, 300);
+        mockRect(cell, left, right);
+
+        scrollElementHorizontallyIntoView(container, cell);
+
+        expect(container.scrollLeft).toBe(expected);
+      });
+
+      it('THEN: it leaves a pinned cell alone', () => {
+        const { container, start, end } = renderRow('ltr');
+
+        mockRect(start, 0, 100);
+        mockRect(end, 50, 300);
+
+        scrollElementHorizontallyIntoView(container, start);
+
+        expect(container.scrollLeft).toBe(200);
       });
     });
   });

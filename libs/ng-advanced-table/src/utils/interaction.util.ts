@@ -93,22 +93,6 @@ export const renderWithoutTransitions = (elements: Iterable<HTMLElement>, render
   }
 };
 
-/** Scrolls `element` just into view horizontally within `scrollContainer`. */
-export const scrollElementHorizontallyIntoView = (scrollContainer: HTMLElement, element: HTMLElement): void => {
-  const containerRect = scrollContainer.getBoundingClientRect();
-  const elementRect = element.getBoundingClientRect();
-
-  if (elementRect.left < containerRect.left) {
-    scrollContainer.scrollLeft -= containerRect.left - elementRect.left;
-
-    return;
-  }
-
-  if (elementRect.right > containerRect.right) {
-    scrollContainer.scrollLeft += elementRect.right - containerRect.right;
-  }
-};
-
 const PINNED_LEFT_CLASS = 'is-pinned-left';
 const PINNED_RIGHT_CLASS = 'is-pinned-right';
 
@@ -141,6 +125,29 @@ const resolveUnobscuredSpan = (scrollContainer: HTMLElement, cell: HTMLElement):
   }
 
   return { left, right };
+};
+
+/**
+ * Scrolls a header or body cell just into view horizontally, out from under the
+ * sticky pinned zones. A pinned cell only has to clear the region edges.
+ */
+export const scrollElementHorizontallyIntoView = (scrollContainer: HTMLElement, element: HTMLElement): void => {
+  const span = isPinnedCell(element) ? scrollContainer.getBoundingClientRect() : resolveUnobscuredSpan(scrollContainer, element);
+  const elementRect = element.getBoundingClientRect();
+
+  if (span.right <= span.left) {
+    return;
+  }
+
+  if (elementRect.left < span.left) {
+    scrollContainer.scrollLeft -= span.left - elementRect.left;
+
+    return;
+  }
+
+  if (elementRect.right > span.right) {
+    scrollContainer.scrollLeft += elementRect.right - span.right;
+  }
 };
 
 /**

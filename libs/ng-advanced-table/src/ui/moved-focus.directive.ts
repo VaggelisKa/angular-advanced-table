@@ -40,15 +40,24 @@ export class NatMovedFocus implements OnChanges {
 
     marker.setStart(active, 0);
 
+    // Leave removed controls and deliberate focus changes alone.
+    const lostFocus = (): boolean =>
+      marker.startContainer !== active && document.activeElement === document.body && this.host.contains(active);
+
     afterNextRender(
-      () => {
-        // Leave removed controls and deliberate focus changes alone.
-        if (marker.startContainer !== active && document.activeElement === document.body && this.host.contains(active)) {
-          // WebKit can reset a scrolling ancestor as the element is detached.
-          // Read the new layout before focus, even if every offset was zero.
+      {
+        // WebKit can reset a scrolling ancestor as the element is detached. Undo
+        // that before later phases, where a reorder scrolls to the moved header.
+        // Read the new layout before focus, even if every offset was zero.
+        earlyRead: () => {
+          if (!lostFocus()) return;
+
           const moved = scroll.filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left);
 
           for (const { element, top, left } of moved) element.scrollTo({ top, left, behavior: 'instant' });
+        },
+        mixedReadWrite: () => {
+          if (!lostFocus()) return;
 
           this.keepsScroll = !wasPinned;
           active.focus({ preventScroll: true });
