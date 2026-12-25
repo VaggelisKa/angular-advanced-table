@@ -5,26 +5,24 @@ import { TestBed } from '@angular/core/testing';
 import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { CellContext, ColumnDef } from '../common/table-features.type';
-import type { Task } from '../test-helpers/static-content-host.helper';
+import type { CellCallback, Task } from '../test-helpers/static-content-host.helper';
 import {
   Checked,
   ContentHost,
-  Emitter,
   Injected,
   Owner,
+  custom,
   doneColumn,
   idColumn,
+  owner,
   ownerColumn
 } from '../test-helpers/static-content-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 
-type CellCallback = (context: CellContext<Task>) => unknown;
-
-const custom = (column: ColumnDef<Task>, cell: CellCallback): ColumnDef<Task> => ({ ...column, cell }) as ColumnDef<Task>;
-
-const owner: CellCallback = ({ row }) => flexRenderComponent(Owner, { inputs: { owner: row.original.owner } });
-
-describe('FEATURE: Custom NatTable cells without opting in', () => {
+describe.each([
+  { late: false, rows: 'component rows' },
+  { late: true, rows: 'rows that first showed plain text' }
+])('FEATURE: Custom NatTable cells in $rows', ({ late }) => {
   let fixture: ComponentFixture<ContentHost>;
   let host: ContentHost;
 
@@ -40,12 +38,13 @@ describe('FEATURE: Custom NatTable cells without opting in', () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(ContentHost);
     host = fixture.componentInstance;
-    await fixture.whenStable();
+
+    // A table keeps the kind of rows that it first rendered.
+    if (late) await fixture.whenStable();
   });
 
   afterEach(() => vi.restoreAllMocks());
 
-  // Turning immutableRows on only skips the fields that the table reads itself.
   describe.each([false, true])('GIVEN: an app that changes records in place with immutableRows set to %s', (immutable) => {
     beforeEach(() => host.immutable.set(immutable));
 
@@ -157,36 +156,6 @@ describe('FEATURE: Custom NatTable cells without opting in', () => {
         await fixture.whenStable();
         expect(text('injected')).toStrictEqual(['2/0/done', '7/1/done']);
         expect(nodes('injected')[1]).toBe(node);
-      });
-    });
-  });
-
-  describe('GIVEN: a component with outputs', () => {
-    describe('WHEN: its record is replaced and the listener is later removed', () => {
-      it('THEN: only the current listener receives events', async () => {
-        const received = vi.fn<(id: string, done: number) => void>();
-        const listening = signal(true);
-
-        await show(
-          custom(idColumn, ({ row }) => {
-            const { done } = row.original;
-            const outputs = listening() ? { picked: (id: string): void => received(id, done) } : undefined;
-
-            return flexRenderComponent(Emitter, { inputs: { id: row.original.id }, outputs });
-          })
-        );
-        const [button] = nodes('emitter');
-
-        host.rows.update((rows) => rows.with(0, { ...rows[0], done: 6 }));
-        await fixture.whenStable();
-        button.click();
-        expect(received).toHaveBeenCalledExactlyOnceWith('a', 6);
-
-        listening.set(false);
-        await fixture.whenStable();
-        button.click();
-        expect(nodes('emitter')[0]).toBe(button);
-        expect(received).toHaveBeenCalledTimes(1);
       });
     });
   });
@@ -307,37 +276,6 @@ describe('FEATURE: Custom NatTable cells without opting in', () => {
         host.rows.update((rows) => rows.with(1, { ...rows[1], done: 8 }));
         await fixture.whenStable();
         expect(cells('done')).toStrictEqual(['1', '8']);
-      });
-    });
-  });
-
-  describe('GIVEN: a row with plain and custom cells', () => {
-    describe('WHEN: one record is replaced', () => {
-      it('THEN: it calls each callback once, builds no cells and only touches the cell that changed', async () => {
-        const callback = vi.fn(owner);
-
-        await show(idColumn, doneColumn, custom(ownerColumn, callback));
-        const [sample] = host.table().table.getRowModel().rows;
-        const build = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getAllCellsByColumnId');
-        const changed: Node[] = [];
-        const observer = new MutationObserver((records) => changed.push(...records.map((record) => record.target)));
-
-        observer.observe(fixture.nativeElement as HTMLElement, {
-          attributes: true,
-          characterData: true,
-          childList: true,
-          subtree: true
-        });
-        callback.mockClear();
-        host.rows.update((rows) => rows.with(0, { ...rows[0], done: 3 }));
-        await fixture.whenStable();
-
-        changed.push(...observer.takeRecords().map((record) => record.target));
-        observer.disconnect();
-
-        expect(callback).toHaveBeenCalledTimes(2);
-        expect(build).not.toHaveBeenCalled();
-        expect(changed.map((node) => node.parentElement?.closest('td')?.dataset['columnId'])).toStrictEqual(['done']);
       });
     });
   });

@@ -106,7 +106,7 @@ updatePrice(id: string, price: number): void {
 
 Leave it off if you edit objects in place. For example, after `row.price++`, passing `[...rows]` keeps the same row object. With `immutableRows` enabled, the table can keep showing the previous price. The same risk applies to getters that read external state, even on a frozen object.
 
-With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields or value components through direct `accessorKey` bindings. `cell` callbacks still run for every published row, so they can show fields that you changed in place. Projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
+With `immutableRows`, the table can skip those reads for unchanged records when all visible columns display plain fields or value components through direct `accessorKey` bindings. `cell` callbacks still run for every published row, so they can show fields that you changed in place, and the plain cells beside them are read again too. Projected templates, computed accessors and tone callbacks keep normal change detection. Sorting, filtering and export still use the current table data.
 
 ### Components that only need the cell value
 

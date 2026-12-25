@@ -354,7 +354,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       if (!immutable && !components && !fixed) return null;
 
-      return { fields, values: fields.filter((field) => field.direct), locale: this.localeId(), fixed, immutable };
+      const values = fields.filter((field) => field.direct);
+
+      // A custom cell can show a record that changed in place, so keep reading
+      // its plain neighbors too.
+      return { fields, values, locale: this.localeId(), fixed, immutable: immutable && values.length === fields.length };
     },
     {
       equal: (a, b) => {
@@ -365,13 +369,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
           !!a.fixed === !!b.fixed &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
+          // New column definitions also bring new states.
           a.fields.every(
-            ({ state, colgroupOnly, component, column, custom }, i) =>
+            ({ state, colgroupOnly, component, custom }, i) =>
               state === b.fields[i].state &&
               colgroupOnly === b.fields[i].colgroupOnly &&
               component === b.fields[i].component &&
-              custom === b.fields[i].custom &&
-              (!custom || column === b.fields[i].column)
+              custom === b.fields[i].custom
           )
         );
       }

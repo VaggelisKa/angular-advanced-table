@@ -1,7 +1,7 @@
 import type { DoCheck } from '@angular/core';
 import { ChangeDetectionStrategy, Component, input, output, signal, viewChild } from '@angular/core';
 
-import { injectFlexRenderContext, injectTableCellContext } from '@tanstack/angular-table';
+import { flexRenderComponent, injectFlexRenderContext, injectTableCellContext } from '@tanstack/angular-table';
 
 import type { CellContext, ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
@@ -56,6 +56,18 @@ export class Emitter {
   public readonly picked = output<string>();
 }
 
+/** Comes after the table, so an error here ends the pass once the table is done. */
+@Component({ selector: 'test-after', template: '{{ content()() }}' })
+export class After {
+  public readonly content = input.required<() => string>();
+}
+
+export type CellCallback = (context: CellContext<Task>) => unknown;
+
+export const custom = (column: ColumnDef<Task>, cell: CellCallback): ColumnDef<Task> => Object.assign({}, column, { cell });
+
+export const owner: CellCallback = ({ row }) => flexRenderComponent(Owner, { inputs: { owner: row.original.owner } });
+
 export const ownerColumn: ColumnDef<Task> = { accessorKey: 'owner', header: 'Owner' };
 
 export const doneColumn: ColumnDef<Task> = { accessorKey: 'done', header: 'Done', sortFn: 'basic' };
@@ -64,12 +76,13 @@ export const idColumn: ColumnDef<Task> = { accessorKey: 'id', header: 'Id' };
 
 @Component({
   selector: 'test-content-host',
-  imports: [NatTable, TestTableSurface],
+  imports: [After, NatTable, TestTableSurface],
   template: `
     <ng-template #first let-context>first {{ context.row.original.done }}</ng-template>
     <nat-table-surface [state]="state()" columnSizingMode="fixed">
       <nat-table [columns]="columns()" [data]="rows()" [immutableRows]="immutable()" accessibleName="Tasks" enableRowSelection />
     </nat-table-surface>
+    <test-after [content]="after()" />
   `
 })
 export class ContentHost {
@@ -83,4 +96,5 @@ export class ContentHost {
   public readonly columns = signal<ColumnDef<Task>[]>([idColumn, doneColumn]);
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly immutable = signal(false);
+  public readonly after = signal(() => '');
 }

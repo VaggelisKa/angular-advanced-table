@@ -65,7 +65,7 @@ export class StaticContents {
     this.refresh();
   }
 
-  /** Visit the cells again before this change detection pass ends. */
+  /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
   public refresh(): void {
     untracked(() => this.version.update((version) => version + 1));
   }
@@ -91,7 +91,8 @@ type BoundCell = { row: Row; readonly column: Column<RowData>; readonly contents
 /**
  * Renders a column's `cell` like TanStack's `flexRender`, without effects of its
  * own. A new row always calls the callback again and checks its component in
- * place, so rows with otherwise equal values need no template pass.
+ * place. Component rows hand their cells the new row, so when their other values
+ * are equal they need no template pass.
  */
 @Directive({ selector: 'ng-template[natStaticContent]', exportAs: 'natStaticContent' })
 export class NatStaticContent implements OnDestroy, StaticContentHost {
@@ -107,7 +108,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   private source?: { readonly context: StaticCellContext; readonly read: () => unknown };
   private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
   private view: StaticContentView | null = null;
-  private failure: unknown;
+  private failure?: { readonly error: unknown };
 
   public bind<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
     const { bound } = this;
@@ -117,16 +118,12 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.bound = { row: row as unknown as Row, column: column as unknown as Column<RowData>, contents };
     this.source = undefined;
 
-    if (bound) {
-      contents.refresh();
-
-      return;
-    }
-
-    // Render the first content in this pass. The row's effect follows it, also
-    // when this first call throws.
+    // The row's effect may have run already, and an error elsewhere can end this
+    // pass, so render now. The effect then follows the new callback's signals.
     untracked(() => {
-      contents.add(this);
+      if (bound) contents.refresh();
+      else contents.add(this);
+
       this.refresh();
     });
   }
@@ -158,9 +155,9 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       content = read();
     } catch (error) {
       // A neighbor's signal visits this cell too. Report each failure once.
-      if (this.failure === error) return;
+      if (this.failure && Object.is(this.failure.error, error)) return;
 
-      this.failure = error;
+      this.failure = { error };
 
       throw error;
     }
