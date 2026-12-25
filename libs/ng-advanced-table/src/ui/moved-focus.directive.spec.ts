@@ -99,6 +99,19 @@ describe('FEATURE: Focus on moved grid cells', () => {
       });
     });
 
+    describe('WHEN: its row is removed', () => {
+      it('THEN: focus goes to the cell that takes its place', async () => {
+        const next = rowCell('b');
+
+        rowCell('a').focus();
+        host.items.update((items) => items.slice(1));
+        await fixture.whenStable();
+
+        expect(rowCell('b')).toBe(next);
+        await vi.waitFor(() => expect(document.activeElement).toBe(next));
+      });
+    });
+
     describe('WHEN: rows move after focus left the cell', () => {
       it('THEN: it does not take focus back', async () => {
         const outside = queryRequired(fixture, '[data-testid="outside"]');
