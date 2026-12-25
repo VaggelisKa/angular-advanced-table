@@ -1,3 +1,28 @@
+## 3.3.0 (2026-12-25)
+
+### 🚀 Features
+
+- Speed up data changes on large datasets in `NatGrid`, `NatTable`, and `NatList`. A new `data` array still builds a fresh row for every record, so records changed in place are read again, but each row now creates its value and filter caches only when they are used. Without client pagination, the `rowsById` lookup is also built only when it is read. Unfiltered tables no longer reset filter results on every row. ([#447](https://github.com/VaggelisKa/angular-advanced-table/pull/447))
+
+### 🩹 Fixes
+
+- Draw a column once when `columnPinning` lists it in both `start` and `end`. It is pinned to the start, and state changes report it there only. ([#456](https://github.com/VaggelisKa/angular-advanced-table/pull/456))
+
+  Keep the horizontal scroll position of `NatGrid` when a column change moves the focused cell. Pinning or reordering another column could scroll the grid to that cell. Unpinning the focused cell's own column still scrolls to it.
+
+  Scroll a header that is moved with the keyboard, by dragging, or with "Move left" and "Move right" in its menu out from under pinned columns. It could stay partly or fully hidden behind them.
+
+- Speed up data edits and row moves in `NatGrid`. Text cells render without a cell renderer, and an edit checks only the cells whose value or column changed. Cells with a custom renderer or a projected template still update with every data change. ([#446](https://github.com/VaggelisKa/angular-advanced-table/pull/446))
+- Fix a page freeze when a bound `query` sets a page size that is not in the `pageSizeOptions` of `NatTablePagination`. The table now moves to the first page with the first option, as it already did for an uncontrolled page size. An `effect` that calls `patchState` on the controller no longer depends on the state that call reads internally. ([#451](https://github.com/VaggelisKa/angular-advanced-table/pull/451))
+- Keep keyboard focus in `NatTable` when a column is reordered or pinned. A focused input in a cell or button in a header of a moved column no longer loses focus to the page, and the input keeps its text selection. ([#453](https://github.com/VaggelisKa/angular-advanced-table/pull/453))
+- Render custom `cell` callbacks in `NatTable` with less work when the table opens or its data changes. Callbacks still run for every published row, so in-place edits, row and table state and outside signals stay current. Component cells keep their instances, and only cells with new content update the page. Applies by default, without `immutableRows`. ([#449](https://github.com/VaggelisKa/angular-advanced-table/pull/449))
+- Open small tables faster. The default number formatter writes whole numbers below 1,000 without creating an `Intl.NumberFormat` when the locale id is `en`, `da`, `fi`, `nb`, `no` or `sv`, with or without a region. The text is unchanged. `NatTable` renders plain text headers directly. ([#445](https://github.com/VaggelisKa/angular-advanced-table/pull/445))
+- Sort flat rows with the installed TanStack Table version's own comparators, so the order always matches TanStack. From TanStack Table 9.3.6, `NaN` and invalid dates sort after every other value in ascending order, and `NatTable`, `NatGrid` and `NatList` now do the same. ([#454](https://github.com/VaggelisKa/angular-advanced-table/pull/454))
+- Fix jumping to the end of a large virtualized `NatGrid` in WebKit, the engine behind Safari. Ctrl+End, or setting the scroll position directly, could move focus to the last row but leave the grid scrolled near the top. The scroll height now stays the same while rows are swapped, so the scroll position is kept. ([#452](https://github.com/VaggelisKa/angular-advanced-table/pull/452))
+- Build and test against `@angular/aria` and `@angular/cdk` 22.3.5, which open large `NatGrid` tables much faster. A grid of 1,000 rows and 8 columns opened in about 1.5 s instead of 9 s in our benchmark. Upgrade both packages in your app to get this. The published peer ranges are unchanged (`^22.2.0`). ([#448](https://github.com/VaggelisKa/angular-advanced-table/pull/448))
+
+  Keep keyboard focus in `NatGrid`, and in `NatList` with `enableItemNavigation`, when the focused row or column moves. With `@angular/aria` 22.3.5, sorting, reordering or pinning would otherwise drop focus to the page.
+
 ## 3.2.0 (2026-12-25)
 
 ### 🚀 Features
