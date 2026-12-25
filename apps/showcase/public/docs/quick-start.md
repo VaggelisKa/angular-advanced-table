@@ -1,6 +1,6 @@
 ## Install
 
-Start with an **Angular 22** app running **22.2 or newer**. Keep `@angular/aria` and `@angular/cdk` on the same exact version to avoid peer conflicts.
+Start with an **Angular 22** app running **22.2 or newer**. Keep `@angular/aria` and `@angular/cdk` on the same exact version to avoid peer conflicts. Large `NatGrid` tables open much faster with version 22.3.5 or newer of both packages.
 
 ```bash
 pnpm add ng-advanced-table @angular/aria@22 @angular/cdk@22 --save-exact
