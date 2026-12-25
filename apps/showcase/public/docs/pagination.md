@@ -6,7 +6,7 @@ Client pagination slices rows the table already holds. Manual pagination is for 
 
 ## Client pagination
 
-`NatTablePagination` enables the pagination row model and patches the `pagination` state slice. A `pagination` value in `[query]` or `[initialState]` has no effect on rows until a pagination control (`NatTablePagination`, `NatTablePager`, or `NatTablePageSize`) is mounted in the same surface. Provide page-size options that match the density and workflow of the table.
+`NatTablePagination` enables the pagination row model and patches the `pagination` state slice. A `pagination` value in `[query]` or `[initialState]` has no effect on rows until a pagination control (`NatTablePagination`, `NatTablePager`, or `NatTablePageSize`) is mounted in the same surface. Provide page-size options that match the density and workflow of the table. When the current page size is not one of `pageSizeOptions`, `NatTablePagination` moves the table to the first page with the first option.
 
 ```html
 <nat-table-surface [(query)]="query">
