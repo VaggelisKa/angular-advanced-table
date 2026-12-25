@@ -6,7 +6,7 @@ import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NatList } from '../list/list';
 import { NatGrid } from '../table/table';
-import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import { mockClientRect, queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableCellTemplate } from './table-cell-template.directive';
 
@@ -215,6 +215,47 @@ describe('FEATURE: Focus on moved grid cells', () => {
 
         expect(cell.previousElementSibling).toBeNull();
         expect(document.activeElement).toBe(cell);
+      });
+    });
+
+    describe('WHEN: the cell is scrolled out of view and moves because another column is pinned', () => {
+      it('THEN: the cell keeps focus and the grid does not scroll', async () => {
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-id"]');
+
+        cell.focus();
+        mockClientRect(region, { left: 0, width: 400 });
+        mockClientRect(cell, { left: -300, width: 100 });
+        region.scrollLeft = 300;
+
+        const refocused = vi.fn();
+
+        cell.addEventListener('focusin', refocused);
+        host.state.set({ columnPinning: { start: ['rank'], end: [] } });
+        await fixture.whenStable();
+
+        expect(refocused).toHaveBeenCalledOnce();
+        expect(document.activeElement).toBe(cell);
+        expect(region.scrollLeft).toBe(300);
+      });
+    });
+
+    describe('WHEN: its own column is unpinned to a place out of view', () => {
+      it('THEN: the grid scrolls to the cell', async () => {
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+        const cell = rowCell('b');
+
+        host.state.set({ columnPinning: { start: ['rank'], end: [] } });
+        await fixture.whenStable();
+        cell.focus();
+        mockClientRect(region, { left: 0, width: 400 });
+        mockClientRect(cell, { left: 500, width: 100 });
+        host.state.set({ columnPinning: { start: [], end: [] } });
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(cell);
+        // The center of the cell (550) goes to the center of the region (200).
+        expect(region.scrollLeft).toBe(350);
       });
     });
   });

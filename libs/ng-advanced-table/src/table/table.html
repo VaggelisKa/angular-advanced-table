@@ -4,7 +4,7 @@
   [class.is-resizing]="isColumnResizing()"
   class="table-region"
   data-testid="nat-table-region"
-  (focusin)="onRegionFocusIn($event)">
+  (focusin)="onRegionFocusIn($event, movedFocus.keepsScroll)">
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only" data-testid="nat-table-summary">{{ tableSummary() }}</p>
   }
@@ -16,6 +16,7 @@
   }
 
   <table
+    #movedFocus="natMovedFocus"
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
     [attr.aria-label]="tableAriaLabel()"

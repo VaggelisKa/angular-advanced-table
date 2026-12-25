@@ -452,11 +452,11 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
    * unobscured span. Runs after the browser's own focus scroll, which only
    * brings the cell inside the region box, not out from under pinned columns.
    */
-  protected onRegionFocusIn(event: FocusEvent): void {
+  protected onRegionFocusIn(event: FocusEvent, keepsScroll: boolean): void {
     const region = this.tableRegionRef()?.nativeElement;
     const cell = event.target instanceof Element ? event.target.closest<HTMLElement>('td, th') : null;
 
-    if (!region || !cell || cell.closest('table')?.parentElement !== region) {
+    if (keepsScroll || !region || !cell || cell.closest('table')?.parentElement !== region) {
       return;
     }
 

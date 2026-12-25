@@ -79,11 +79,10 @@ describe('FEATURE: Column order utilities', () => {
       expect(normalizeColumnPinning(partialPinning({}), ['a', 'b'])).toStrictEqual({ start: [], end: [] });
     });
 
-    it('THEN: it keeps a shared id in both zones without cross-zone deduplication', () => {
-      // Locks current behavior: left/right are validated independently, no mutual-exclusion check.
-      const pinning: ColumnPinningState = { start: ['a'], end: ['a'] };
+    it('THEN: it keeps an id from both zones in the start zone only', () => {
+      const pinning: ColumnPinningState = { start: ['a'], end: ['b', 'a'] };
 
-      expect(normalizeColumnPinning(pinning, ['a'])).toStrictEqual({ start: ['a'], end: ['a'] });
+      expect(normalizeColumnPinning(pinning, ['a', 'b'])).toStrictEqual({ start: ['a'], end: ['b'] });
     });
   });
 
@@ -112,6 +111,12 @@ describe('FEATURE: Column order utilities', () => {
       const pinning: ColumnPinningState = { start: ['a', 'a'], end: ['b', 'b'] };
 
       expect(retainColumnPinning(pinning)).toStrictEqual({ start: ['a'], end: ['b'] });
+    });
+
+    it('THEN: it keeps an id from both zones in the start zone only', () => {
+      const pinning: ColumnPinningState = { start: ['a', 'ghost'], end: ['ghost', 'b', 'a'] };
+
+      expect(retainColumnPinning(pinning)).toStrictEqual({ start: ['a', 'ghost'], end: ['b'] });
     });
 
     it('THEN: it defaults to empty arrays when left and right are omitted', () => {

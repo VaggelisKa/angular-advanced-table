@@ -49,15 +49,20 @@ export const retainColumnOrder = (columnOrder: readonly string[], allLeafColumnI
 };
 
 /**
- * User-state variant of `normalizeColumnPinning`: zones are deduplicated but unknown
+ * User-state variant of `normalizeColumnPinning`: ids are deduplicated but unknown
  * column ids are retained, so pinning that references columns the current renderer
  * does not have survives a renderer swap. Render-facing state stays on
  * `normalizeColumnPinning`.
+ *
+ * An id in both zones stays in `start` only, the zone that TanStack's
+ * `getIsPinned()` reports for it. Its zone getters would return the column twice.
  */
-export const retainColumnPinning = (columnPinning: Partial<ColumnPinningState>): ColumnPinningState => ({
-  start: uniqueStringValues(columnPinning.start ?? []),
-  end: uniqueStringValues(columnPinning.end ?? [])
-});
+export const retainColumnPinning = (columnPinning: Partial<ColumnPinningState>): ColumnPinningState => {
+  const start = uniqueStringValues(columnPinning.start ?? []);
+  const startIds = new Set(start);
+
+  return { start, end: uniqueStringValues(columnPinning.end ?? []).filter((columnId) => !startIds.has(columnId)) };
+};
 
 export const normalizeColumnPinning = (
   // Partial: consumer state may still omit a zone, which v9 makes required.
@@ -65,12 +70,11 @@ export const normalizeColumnPinning = (
   allLeafColumnIds: readonly string[]
 ): ColumnPinningState => {
   const validColumnIds = new Set(allLeafColumnIds);
-  const startColumnIds = columnPinning.start ?? [];
-  const endColumnIds = columnPinning.end ?? [];
+  const { start, end } = retainColumnPinning(columnPinning);
 
   return {
-    start: uniqueStringValues(startColumnIds.filter((columnId) => validColumnIds.has(columnId))),
-    end: uniqueStringValues(endColumnIds.filter((columnId) => validColumnIds.has(columnId)))
+    start: start.filter((columnId) => validColumnIds.has(columnId)),
+    end: end.filter((columnId) => validColumnIds.has(columnId))
   };
 };
 

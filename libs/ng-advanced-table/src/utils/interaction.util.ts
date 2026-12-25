@@ -112,7 +112,7 @@ export const scrollElementHorizontallyIntoView = (scrollContainer: HTMLElement, 
 const PINNED_LEFT_CLASS = 'is-pinned-left';
 const PINNED_RIGHT_CLASS = 'is-pinned-right';
 
-const isPinnedCell = (cell: Element): boolean =>
+export const isPinnedCell = (cell: Element): boolean =>
   cell.classList.contains(PINNED_LEFT_CLASS) || cell.classList.contains(PINNED_RIGHT_CLASS);
 
 /**
