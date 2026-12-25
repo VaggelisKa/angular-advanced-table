@@ -88,8 +88,9 @@ test.describe('FEATURE: Sorting a column that the grid edge cuts off', () => {
 
         if (!regionBox || !headerBox) throw new Error('The grid is not laid out.');
 
-        expect(headerBox.x).toBeGreaterThanOrEqual(regionBox.x);
-        expect(headerBox.x + headerBox.width).toBeLessThanOrEqual(regionBox.x + regionBox.width);
+        // Column widths are fractional and the browser can round the scroll position, so allow 1px.
+        expect(headerBox.x).toBeGreaterThanOrEqual(regionBox.x - 1);
+        expect(headerBox.x + headerBox.width).toBeLessThanOrEqual(regionBox.x + regionBox.width + 1);
       });
     });
   });
