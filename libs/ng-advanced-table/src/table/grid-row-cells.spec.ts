@@ -108,6 +108,15 @@ describe('FEATURE: grid row cells', () => {
       });
     });
 
+    describe('WHEN: a text value is rendered', () => {
+      it('THEN: it has the same surrounding spaces as the output of a text renderer', async () => {
+        await checkedBy(() => replaceColumn('field0', { cell: (info) => info.getValue<number>() }));
+
+        expect(cells('price')[1].textContent).toBe(' 1 ');
+        expect(cells('field0')[1].textContent).toBe(' 1 ');
+      });
+    });
+
     describe('WHEN: a value stops and starts being text', () => {
       it('THEN: it keeps the focused cell and shows the current value', async () => {
         const [cell] = cells('price');

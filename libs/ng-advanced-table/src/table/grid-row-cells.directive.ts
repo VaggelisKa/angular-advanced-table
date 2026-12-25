@@ -80,11 +80,16 @@ export class NatGridCell<TData extends RowData> {
     this.skipped = skip;
   }
 
-  /** Reads the text for the cell's own view, and only there: the cell counts as rendered from then on. */
-  public renderText(): PlainValue {
-    if (!this.context) this.rendered = this.text;
+  /**
+   * Reads the text for the cell's own view, and only there: the cell counts as
+   * rendered from then on. The spaces match the output of a text renderer.
+   */
+  public renderText(): string {
+    if (this.context) return '';
 
-    return this.text;
+    this.rendered = this.text;
+
+    return ` ${this.text} `;
   }
 }
 
