@@ -55,6 +55,7 @@ export type NatTableFeatures = {
   readonly columnSizingFeature: typeof columnSizingFeature;
   readonly columnResizingFeature: typeof columnResizingFeature;
   readonly rowSelectionFeature: typeof rowSelectionFeature;
+  readonly coreRowModel: NonNullable<TableFeatures['coreRowModel']>;
   readonly filteredRowModel: NonNullable<TableFeatures['filteredRowModel']>;
   readonly sortedRowModel: NonNullable<TableFeatures['sortedRowModel']>;
   readonly paginatedRowModel: NonNullable<TableFeatures['paginatedRowModel']>;
