@@ -89,6 +89,21 @@ describe('FEATURE: grid row cells when columns change', () => {
       });
     });
 
+    describe('WHEN: a column pinned to both sides is resized', () => {
+      it('THEN: it keeps both cells of that column', async () => {
+        const columnPinning = { start: ['field3'], end: ['field3'] };
+
+        await checkedBy(() => host.state.set({ columnPinning }));
+        const before = cells('field3');
+
+        await checkedBy(() => host.state.set({ columnPinning, columnSizing: { field3: 210 } }));
+
+        expect(before).toHaveLength(8);
+        expect(cells('field3')).toStrictEqual(before);
+        expect(before.map((cell) => cell.style.width)).toStrictEqual(Array.from({ length: 8 }, () => '210px'));
+      });
+    });
+
     describe('WHEN: a column is pinned to both sides and then unpinned', () => {
       it('THEN: it removes the extra cell', async () => {
         await checkedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: ['field3'] } }));
