@@ -44,7 +44,7 @@ const changes: Record<string, (host: GridRows['host'], random: Random) => void> 
     host.state.update((state) => ({ ...state, columnVisibility: Object.fromEntries(fields.map((id) => [id, random() < 0.7])) }));
   },
   pin: (host, random) => {
-    // Now and then the same column goes to both sides.
+    // Now and then the same column goes to both sides, and the start wins.
     host.state.update((state) => ({
       ...state,
       columnPinning: { start: shuffle(random, fields).slice(0, 2), end: shuffle(random, fields).slice(0, 2) }
@@ -73,7 +73,7 @@ const expectedColumns = (host: GridRows['host']): string[] => {
   const { start = [], end = [] } = columnPinning ?? {};
   const center = columnOrder.filter((id) => !start.includes(id) && !end.includes(id));
 
-  return [...start, ...center, ...end].filter((id) => columnVisibility?.[id] !== false);
+  return [...start, ...center, ...end.filter((id) => !start.includes(id))].filter((id) => columnVisibility?.[id] !== false);
 };
 
 const expectedText = (host: GridRows['host'], row: Product, id: string): string => {

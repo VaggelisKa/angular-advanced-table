@@ -1,10 +1,7 @@
 /*
- * Pin-aware horizontal reveal, deliberately local rather than a generalization
- * of core's reorder-only `scrollElementHorizontallyIntoView`: how much this
- * feature adds to core is its weakest axis, and cross-window focus recovery is
- * the only caller needing pin-zone geometry today. Accepted gap: non-virtualized
- * tables keep the original, pin-unaware reveal. Promote when a second caller
- * earns it.
+ * Horizontal reveal for cross-window focus recovery, deliberately local rather
+ * than shared with core's `scrollElementHorizontallyIntoView`: how much this
+ * feature adds to core is its weakest axis.
  */
 
 import { queryOwnedNatTableElements } from './table-ownership.util';

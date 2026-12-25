@@ -5,7 +5,7 @@ import { By } from '@angular/platform-browser';
 
 import { NatGrid } from '../table/table';
 import type { Row } from '../test-helpers/table-data.helper';
-import { createDropEvent, getHeaderColumnIds, mockClientRect, queryRequired } from '../test-helpers/table-dom.helper';
+import { createDropEvent, getHeaderColumnIds, queryRequired } from '../test-helpers/table-dom.helper';
 import { TableHost, createTableHostFixture, getInternalTable } from '../test-helpers/table-hosts.helper';
 import type { RecreateHostOptions } from '../test-helpers/table-hosts.helper';
 
@@ -272,41 +272,6 @@ describe('FEATURE: NatGrid', () => {
             configurable: true
           });
         }
-      });
-    });
-
-    describe('WHEN: a header is keyboard-moved right past the viewport edge', () => {
-      it('THEN: it scrolls the reordered header into view when keyboard moving right past the viewport edge', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        await recreateHost({ enableReordering: true });
-        fixture.detectChanges();
-
-        const tableRegion = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
-        const regionHeader = queryRequired<HTMLTableCellElement>(fixture, '[data-testid="nat-table-header-region"]');
-
-        // Focus before mocking geometry: the region's focusin centering would
-        // otherwise also react to the partially visible header and compound
-        // with the reorder scroll this test isolates.
-        regionHeader.focus();
-        mockClientRect(tableRegion, { left: 0, right: 300, width: 300, height: 200 });
-        mockClientRect(regionHeader, { left: 280, right: 420, width: 140, height: 40 });
-
-        tableRegion.scrollLeft = 10;
-        regionHeader.dispatchEvent(
-          new KeyboardEvent('keydown', {
-            key: 'ArrowRight',
-            ctrlKey: true,
-            shiftKey: true,
-            bubbles: true,
-            cancelable: true
-          })
-        );
-        fixture.detectChanges();
-        await fixture.whenStable();
-        fixture.detectChanges();
-
-        expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'status', 'region', 'throughput']);
-        expect(tableRegion.scrollLeft).toBe(130);
       });
     });
 

@@ -153,7 +153,7 @@ export class NatGridRowCells<TData extends RowData> implements DoCheck {
 
   /** Matches the views to the columns. Detaching a view blurs a control in it, so views that keep their place stay put. */
   private arrange(fields: readonly NatGridField<TData>[]): void {
-    // Each cell is used once: a column pinned to both sides has two cells with one id.
+    // Each cell is used once, even if two column definitions share an id.
     const unused = new Set(this.cells);
     const cells = fields.map((field) => {
       for (const cell of unused) {
