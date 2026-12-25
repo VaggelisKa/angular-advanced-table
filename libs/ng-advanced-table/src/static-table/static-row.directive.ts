@@ -1,11 +1,12 @@
 import type { EmbeddedViewRef } from '@angular/core';
-import { Directive, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
+import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
+import { StaticContents } from './static-content.directive';
 
 /**
  * One embedded view per keyed row. Keep its cells in the table's style scope
@@ -16,12 +17,18 @@ import { comparePlainValues } from './static-cell.util';
 export class NatStaticRow {
   private readonly container = inject(ViewContainerRef);
   private readonly text = inject(TemplateRef);
+  private readonly injector = inject(Injector);
   private view?: EmbeddedViewRef<unknown>;
   private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
   public values: PlainValue[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
   private detached = false;
+  private group?: StaticContents;
+
+  public get contents(): StaticContents {
+    return (this.group ??= new StaticContents(this.injector));
+  }
 
   /**
    * Bind the current live row before Angular visits its embedded cells.
@@ -79,7 +86,7 @@ export class NatStaticRow {
   private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
     if (plan !== this.previousPlan) this.values = null;
 
-    return !!plan?.fixed && comparePlainValues(row, plan.fields, this);
+    return !!plan?.fixed && comparePlainValues(row, plan.values, this);
   }
 
   /** Even a plain accessor can yield a value that needs a live renderer. */

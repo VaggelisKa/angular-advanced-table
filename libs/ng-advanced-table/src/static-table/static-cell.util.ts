@@ -7,15 +7,33 @@ import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 
+const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
+  table.options.defaultColumn?.cell === undefined && columnDef.cell === table.getDefaultColumnDef().cell;
+
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
-export const isPlainField = <TData extends RowData>({ id, columnDef, table }: Column<TData>): boolean =>
-  'accessorKey' in columnDef &&
-  columnDef.accessorKey === id &&
-  !id.includes('.') &&
-  !('accessorFn' in columnDef) &&
-  !columnDef.meta?.cellTone &&
-  table.options.defaultColumn?.cell === undefined &&
-  columnDef.cell === table.getDefaultColumnDef().cell;
+export const isPlainField = <TData extends RowData>(column: Column<TData>): boolean => {
+  const { id, columnDef } = column;
+
+  return (
+    'accessorKey' in columnDef &&
+    columnDef.accessorKey === id &&
+    !id.includes('.') &&
+    !('accessorFn' in columnDef) &&
+    !columnDef.meta?.cellTone &&
+    hasDefaultCell(column)
+  );
+};
+
+/**
+ * A cell callback that only its own row, column and signals can change. The
+ * table reads tones itself, so they need a template pass for each row.
+ */
+export const isCallbackField = <TData extends RowData>({ columnDef }: Column<TData>): boolean =>
+  typeof columnDef.cell === 'function' && !columnDef.meta?.cellTone;
+
+/** Whether rows with this column gain from a component boundary around their cells. */
+export const needsComponentRow = <TData extends RowData>(column: Column<TData>): boolean =>
+  !!column.columnDef.meta?.staticValueComponent || (isCallbackField(column) && !hasDefaultCell(column));
 
 // A row component must not subscribe to the entire model through getValue.
 // The record and column plan already invalidate immutable direct accessors.
@@ -31,7 +49,7 @@ export const isPlainValue = (value: unknown): value is PlainValue =>
 // type checks. After the first difference, only read and validate the rest.
 export const comparePlainValues = <TData extends RowData>(
   row: Row<TData>,
-  fields: RowPlan['fields'],
+  fields: RowPlan['values'],
   slots: { values: PlainValue[] | null }
 ): boolean => {
   const previous = slots.values;
@@ -79,14 +97,32 @@ export const readStaticCell = <TData extends RowData>(
   return row.getAllCellsByColumnId()[id].getContext();
 };
 
-export const staticValueComponent = <TData extends RowData>({
-  columnDef,
-  table
-}: Column<TData>): NatTableValueComponent | undefined => {
-  const component = columnDef.meta?.staticValueComponent;
+/**
+ * The context TanStack passes to a cell callback. Building one through the row
+ * creates every cell in it, so leave that until a callback asks for its cell.
+ */
+export const cellContext = <TData extends RowData>(row: Row<TData>, column: Column<TData>): CellContext<TData> => {
+  const { table } = column;
+  const getValue = (): unknown => untracked(() => row.getValue(column.id));
 
-  if (!component || table.options.defaultColumn?.cell !== undefined || columnDef.cell !== table.getDefaultColumnDef().cell)
-    return undefined;
+  const context: CellContext<TData> = {
+    table,
+    column,
+    row,
+    get cell() {
+      return row.getAllCellsByColumnId()[column.id];
+    },
+    getValue: getValue as CellContext<TData>['getValue'],
+    renderValue: (() => getValue() ?? (table.options.renderFallbackValue as unknown)) as CellContext<TData>['renderValue']
+  };
+
+  return context;
+};
+
+export const staticValueComponent = <TData extends RowData>(column: Column<TData>): NatTableValueComponent | undefined => {
+  const component = column.columnDef.meta?.staticValueComponent;
+
+  if (!component || !hasDefaultCell(column)) return undefined;
 
   if (
     !reflectComponentType(component)?.inputs.some(

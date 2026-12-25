@@ -1,6 +1,6 @@
 /* The directive normally supplies the default clamp on each cell.
-   Keep the same limit when the colgroup handles a plain field's width. */
-.data-cell.is-plain {
+   Keep the same limit when the colgroup handles a field's width. */
+.data-cell:is(.is-plain, .is-column-sized) {
   --nat-table-cell-max-lines: 2;
 }
 
