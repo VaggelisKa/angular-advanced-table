@@ -8,18 +8,27 @@ import { NatList } from '../list/list';
 import { NatGrid } from '../table/table';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTableCellTemplate } from './table-cell-template.directive';
 
 type Item = { id: string; rank: number };
 
 @Component({
   selector: 'test-moved-focus',
-  imports: [NatGrid, NatList, TestTableSurface],
+  imports: [NatGrid, NatList, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface [state]="state()">
       @if (list()) {
-        <nat-list [columns]="columns" [data]="items()" accessibleName="Items" enableItemNavigation />
+        <nat-list [columns]="columns()" [data]="items()" accessibleName="Items" enableItemNavigation>
+          <ng-template let-value natTableCell="note"
+            ><input [attr.aria-label]="value" [value]="value" data-testid="note"
+          /></ng-template>
+        </nat-list>
       } @else {
-        <nat-grid [columns]="columns" [data]="items()" accessibleName="Items" />
+        <nat-grid [columns]="columns()" [data]="items()" accessibleName="Items">
+          <ng-template let-value natTableCell="note"
+            ><input [attr.aria-label]="value" [value]="value" data-testid="note"
+          /></ng-template>
+        </nat-grid>
       }
     </nat-table-surface>
     <button data-testid="outside" type="button">Continue</button>
@@ -34,10 +43,10 @@ class MovedFocusHost {
     { id: 'c', rank: 3 }
   ]);
 
-  public readonly columns: ColumnDef<Item>[] = [
+  public readonly columns = signal<ColumnDef<Item>[]>([
     { accessorKey: 'id', header: 'Id' },
     { accessorKey: 'rank', header: 'Rank' }
-  ];
+  ]);
 }
 
 describe('FEATURE: Focus on moved grid cells', () => {
@@ -125,6 +134,54 @@ describe('FEATURE: Focus on moved grid cells', () => {
         outside.focus();
         await reverseRows();
         expect(document.activeElement).toBe(outside);
+      });
+    });
+  });
+
+  describe('GIVEN: a focused input in a cell', () => {
+    const focusNote = async (list: boolean): Promise<HTMLInputElement> => {
+      host.list.set(list);
+      host.columns.update((columns) => [...columns, { id: 'note', header: 'Note', accessorFn: ({ id }): string => `Note ${id}` }]);
+      await fixture.whenStable();
+
+      const input = queryRequired<HTMLInputElement>(fixture, '[data-testid="note"]');
+
+      input.focus();
+      input.setSelectionRange(1, 3);
+
+      return input;
+    };
+
+    const expectKept = (input: HTMLInputElement): void => {
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toStrictEqual([1, 3]);
+    };
+
+    describe.each([
+      { renderer: 'NatGrid', list: false },
+      { renderer: 'NatList', list: true }
+    ])('WHEN: its row moves in $renderer', ({ list }) => {
+      it('THEN: the input keeps focus and its selection', async () => {
+        const input = await focusNote(list);
+
+        for (const position of [2, 0]) {
+          await reverseRows();
+          expect(queryAll(fixture, '[data-testid="note"]')[position]).toBe(input);
+          expectKept(input);
+        }
+      });
+    });
+
+    describe('WHEN: its NatGrid column moves', () => {
+      it('THEN: the input keeps focus and its selection', async () => {
+        const input = await focusNote(false);
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-note"]');
+
+        host.state.set({ columnOrder: ['note', 'id', 'rank'] });
+        await fixture.whenStable();
+
+        expect(cell.previousElementSibling).toBeNull();
+        expectKept(input);
       });
     });
   });
