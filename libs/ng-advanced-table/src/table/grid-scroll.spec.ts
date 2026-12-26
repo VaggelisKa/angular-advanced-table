@@ -3,7 +3,8 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef } from '../common/table-features.type';
-import { queryRequired } from '../test-helpers/table-dom.helper';
+import type { NatTableUserState } from '../common/table-state.type';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatGrid } from './table';
 
@@ -15,12 +16,13 @@ const items = (...ids: string[]): Item[] => ids.map((id, rank) => ({ id, rank })
   selector: 'test-grid-scroll',
   imports: [NatGrid, TestTableSurface],
   template: `
-    <nat-table-surface>
+    <nat-table-surface [state]="state()">
       <nat-grid [columns]="columns()" [data]="items()" accessibleName="Items" />
     </nat-table-surface>
   `
 })
 class GridScrollHost {
+  public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly items = signal(items('a', 'b'));
   public readonly columns = signal<ColumnDef<Item>[]>([
     { id: 'code', accessorKey: 'id', header: 'Code' },
@@ -28,20 +30,21 @@ class GridScrollHost {
   ]);
 }
 
-describe('FEATURE: Scroll position of a grid when its cells are replaced', () => {
+describe('FEATURE: Scroll position of a grid when its rows or columns change', () => {
   let fixture: ComponentFixture<GridScrollHost>;
   let host: GridScrollHost;
   let anchoring: boolean;
-  let reads: number;
 
-  /** Plays WebKit, which moves a scrolled element to the start once the first cell is gone. */
+  /** Plays WebKit, which moves a scrolled element to the start once the first cell moves or goes away. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const cell = queryRequired(fixture, '[data-testid="nat-table-cell-code"]');
+    const row = cell.closest('tr');
+    const kept = (): boolean => cell.isConnected && row?.previousElementSibling === null;
     const scrollTo = vi.fn();
 
     Object.defineProperties(element, {
-      scrollLeft: { configurable: true, get: () => (cell.isConnected ? left : 0) },
-      scrollTop: { configurable: true, get: () => ((reads += 1), cell.isConnected ? top : 0) },
+      scrollLeft: { configurable: true, get: () => (kept() ? left : 0) },
+      scrollTop: { configurable: true, get: () => (kept() ? top : 0) },
       scrollTo: { configurable: true, value: scrollTo }
     });
 
@@ -64,7 +67,6 @@ describe('FEATURE: Scroll position of a grid when its cells are replaced', () =>
     host = fixture.componentInstance;
     document.body.append(fixture.nativeElement as HTMLElement);
     anchoring = false;
-    reads = 0;
     vi.stubGlobal('CSS', { supports: (property: string) => property === 'overflow-anchor' && anchoring });
     await fixture.whenStable();
   });
@@ -95,11 +97,25 @@ describe('FEATURE: Scroll position of a grid when its cells are replaced', () =>
       });
     });
 
-    describe('WHEN: all rows are replaced along with the focused cell', () => {
+    describe('WHEN: sorting moves every row and the region goes to the start', () => {
       it('THEN: it returns to its position', async () => {
         const inner = scrolled(region(), 0, 120);
 
-        queryRequired(fixture, '[data-testid="nat-table-cell-rank"]').focus();
+        host.state.set({ sorting: [{ id: 'rank', desc: true }] });
+        await fixture.whenStable();
+
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-code"]').map((cell) => cell.textContent.trim())).toStrictEqual([
+          'b',
+          'a'
+        ]);
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: all rows are replaced', () => {
+      it('THEN: it returns to its position', async () => {
+        const inner = scrolled(region(), 0, 120);
+
         host.items.set(items('c', 'd'));
         await fixture.whenStable();
 
@@ -107,14 +123,15 @@ describe('FEATURE: Scroll position of a grid when its cells are replaced', () =>
       });
     });
 
-    describe('WHEN: only the data changes and nothing in the grid has focus', () => {
-      it('THEN: it never reads the position, which could force a layout', async () => {
-        scrolled(region(), 0, 120);
-        reads = 0;
+    describe('WHEN: the browser keeps the position during a data update', () => {
+      it('THEN: it does not scroll', async () => {
+        const inner = scrolled(region(), 0, 120);
+
         host.items.set([...items('a', 'b'), { id: 'c', rank: 9 }]);
         await fixture.whenStable();
 
-        expect(reads).toBe(0);
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(3);
+        expect(inner).not.toHaveBeenCalled();
       });
     });
   });

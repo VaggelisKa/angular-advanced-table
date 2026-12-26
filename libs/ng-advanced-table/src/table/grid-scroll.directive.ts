@@ -4,10 +4,9 @@ import { Directive, ElementRef, Injector, afterNextRender, inject, input } from 
 import { recordScrollPositions } from '../utils/scroll-position.util';
 
 /**
- * Keeps the scroll position in Safari before version 27 when an update replaces
- * all columns, or replaces the rows along with the focused cell. WebKit resets
- * it if the region gets new styles in the same update: a focused cell that goes
- * away changes the region's border, and a token can change around the grid.
+ * Keeps the scroll position in Safari before version 27 when rows or columns
+ * change. The region is a size container, so WebKit can lay it out while moved
+ * and new content is still missing, and cuts the offset to that short table.
  *
  * Browsers with scroll anchoring move the offset themselves to keep the visible
  * content in place, so leave it to them.
@@ -17,37 +16,18 @@ import { recordScrollPositions } from '../utils/scroll-position.util';
  */
 @Directive({ selector: '[natGridScroll]' })
 export class NatGridScroll implements OnChanges {
-  /** Ids of the visible columns, or `null` for a windowed body, which reserves its own scroll height. */
-  public readonly natGridScroll = input.required<string | null>();
-  public readonly rows = input.required<readonly unknown[]>({ alias: 'natGridScrollRows' });
+  /** Values that decide the content, or `null` for a windowed body, which reserves its own scroll height. */
+  public readonly natGridScroll = input.required<readonly unknown[] | null>();
 
   private readonly host = inject<ElementRef<Comment>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
   // Runs before the table changes. A server has no `CSS`.
-  public ngOnChanges(changes: SimpleChanges): void {
-    if (this.natGridScroll() === null || Object.values(changes).some(({ firstChange }) => firstChange)) return;
+  public ngOnChanges({ natGridScroll }: SimpleChanges): void {
+    if (natGridScroll.firstChange || this.natGridScroll() === null) return;
 
-    const region = this.host.parentElement;
+    if (typeof CSS === 'undefined' || CSS.supports('overflow-anchor', 'auto')) return;
 
-    if (!region || typeof CSS === 'undefined' || CSS.supports('overflow-anchor', 'auto')) return;
-
-    const newColumns = 'natGridScroll' in changes;
-    // Rows change with every data update, so only read a new layout if the focused cell went away.
-    const active = region.ownerDocument.activeElement;
-    const focused = region.contains(active) ? active : null;
-
-    if (!newColumns && !focused) return;
-
-    const restoreScroll = recordScrollPositions(region);
-
-    afterNextRender(
-      {
-        earlyRead: () => {
-          if (newColumns || !region.contains(focused)) restoreScroll();
-        }
-      },
-      { injector: this.injector }
-    );
+    afterNextRender({ earlyRead: recordScrollPositions(this.host.parentElement) }, { injector: this.injector });
   }
 }
