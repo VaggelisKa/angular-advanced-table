@@ -66,6 +66,12 @@ export class NatTablePagination<TData extends RowData = RowData> {
 
     // Ensure we have a valid page size selected from the available options.
     effect(() => {
+      // Until the table has its starting state it uses the default page size. Correcting
+      // that would make the starting page look like a change.
+      if (!this.natTableService.hasSeededState()) {
+        return;
+      }
+
       const options = this.resolvedPageSizeOptions();
 
       // This effect can run before the table's own sync in the same pass (a
