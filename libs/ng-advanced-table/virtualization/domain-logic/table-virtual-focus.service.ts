@@ -29,6 +29,8 @@ type PendingVirtualFocus = {
 type RetainedCellPosition = {
   readonly logicalIndex: number;
   readonly columnId: string;
+  /** `false` after focus went to nothing, such as an empty spot. Nothing may move focus back then. */
+  readonly isFocused: boolean;
 };
 
 type RetainedSubHeader = {
@@ -204,7 +206,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
     const logicalIndex = Number(row.dataset['rowIndex']);
 
-    return Number.isInteger(logicalIndex) ? { logicalIndex, columnId: cell.dataset['columnId'] ?? '' } : null;
+    return Number.isInteger(logicalIndex) ? { logicalIndex, columnId: cell.dataset['columnId'] ?? '', isFocused: true } : null;
   }
 
   private resolveResetTargetIndex(rowId: string | null): number | null {
@@ -236,7 +238,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const cell = findOwnedNatTableCell(host, event.target);
 
     this.retainedCellPosition.set(
-      Number.isInteger(logicalIndex) && cell ? { logicalIndex, columnId: cell.dataset['columnId'] ?? '' } : null
+      Number.isInteger(logicalIndex) && cell ? { logicalIndex, columnId: cell.dataset['columnId'] ?? '', isFocused: true } : null
     );
   };
 
@@ -257,7 +259,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return;
     }
 
-    const target = event.target;
+    const { target, relatedTarget } = event;
 
     // Chromium dispatches this focusout while a cell being removed is still
     // connected, indistinguishable at event time from the reader leaving the
@@ -273,17 +275,24 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       // DOM, which drops its focus until the recovery effect restores it, and scripts do it
       // too. The reader is still in the table then, and the focused row has to stay mounted.
       const host = this.elementRef.nativeElement;
-      const { activeElement, body } = host.ownerDocument;
 
-      if (host.contains(activeElement)) {
+      if (host.contains(host.ownerDocument.activeElement)) {
+        return;
+      }
+
+      // After focus went to nothing (no `relatedTarget`; while the reader tabs or clicks to
+      // another control, `activeElement` is still the body here), Angular Aria still focuses another cell, and scrolls to it,
+      // if the row or sub-header unmounts now. Safari reports a click on a button this way too.
+      if (relatedTarget === null) {
+        this.retainedCellPosition.update((retained) => retained && { ...retained, isFocused: false });
+        this.retainedSubHeader.update((retained) => retained && { ...retained, target: null });
+
         return;
       }
 
       this.retainedRowId.set(null);
       this.retainedCellPosition.set(null);
-      // After focus went to nothing, Angular Aria still focuses another cell, and scrolls to
-      // it, once the sub-header unmounts. Safari reports a click on a button this way too.
-      this.retainedSubHeader.update((retained) => (retained && activeElement === body ? { ...retained, target: null } : null));
+      this.retainedSubHeader.set(null);
     });
   };
 
@@ -426,7 +435,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private resolveDroppedBodyFocus(): PendingVirtualFocus | null {
     const retainedPosition = this.retainedCellPosition();
 
-    if (retainedPosition === null) {
+    if (!retainedPosition?.isFocused) {
       return null;
     }
 

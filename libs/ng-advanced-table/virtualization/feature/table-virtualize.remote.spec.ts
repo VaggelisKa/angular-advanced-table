@@ -513,6 +513,37 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: the reader clicks an empty spot before the loaded window arrives for a focused placeholder', () => {
+      it('THEN: neither the scroll position nor focus moves to another row', async () => {
+        const fixture = TestBed.createComponent(RemoteVirtualTableHost);
+        const host = fixture.componentInstance;
+
+        await fixture.whenStable();
+
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+
+        await scrollRegion(fixture, region, 5000 * ROW_HEIGHT);
+
+        const placeholderCell = queryRequired(fixture, '[data-testid="nat-table-row-placeholder"] [ngGridCell]');
+
+        placeholderCell.focus();
+        await scrollRegion(fixture, region, 6000 * ROW_HEIGHT);
+        placeholderCell.blur();
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(document.body);
+
+        host.rows.set(buildRowWindow(4950, WINDOW_SIZE));
+        host.offset.set(4950);
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(document.body);
+        expect(region.scrollTop).toBe(6000 * ROW_HEIGHT);
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: a window fill removes the loaded row a cell focus was on', () => {
       it('THEN: it keeps focus on the same logical slot as a placeholder cell', async () => {
         const fixture = TestBed.createComponent(RemoteVirtualTableHost);

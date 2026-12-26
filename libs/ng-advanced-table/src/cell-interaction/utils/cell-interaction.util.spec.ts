@@ -157,6 +157,39 @@ describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
     });
   });
 
+  describe('GIVEN: a combobox button is the only content of a sub-header cell', () => {
+    const buildSubHeaderCell = (): { readonly cell: HTMLElement; readonly control: HTMLElement } => {
+      const cell = buildCell('<button data-testid="combobox" role="combobox" type="button">Region</button>');
+      const row = document.createElement('tr');
+
+      row.className = 'sub-header-row';
+      document.body.appendChild(row).appendChild(cell);
+
+      return { cell, control: cell.querySelector('[data-testid="combobox"]') as HTMLElement };
+    };
+
+    describe('WHEN: focus arrives on the cell', () => {
+      it('THEN: it stays on the cell, where the arrow keys move through the grid', () => {
+        const { cell } = buildSubHeaderCell();
+
+        expect(fireFocusIn(cell, cell)).toBe(false);
+      });
+    });
+
+    describe('WHEN: Escape is pressed on the button', () => {
+      it('THEN: focus returns to the cell', () => {
+        const { cell, control } = buildSubHeaderCell();
+
+        control.focus();
+
+        const { handled } = pressKeydown(cell, control, 'Escape');
+
+        expect(handled).toBe(true);
+        expect(document.activeElement).toBe(cell);
+      });
+    });
+  });
+
   describe('GIVEN: Tab and Shift+Tab walk a cell controls', () => {
     describe('WHEN: Tab is pressed while focus is on the cell itself', () => {
       it('THEN: it does not intercept Tab, letting focus leave the grid', () => {
