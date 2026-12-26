@@ -6,9 +6,13 @@
         [attr.aria-label]="resolvedAriaLabel()"
         [value]="selectedPageSize()"
         class="page-size-select"
+        data-testid="nat-table-page-size"
         (change)="setPageSize(+$any($event.target).value)">
         @for (option of resolvedPageSizeOptions(); track option.pageSize) {
-          <option [attr.aria-label]="option.ariaLabel" [value]="option.pageSize">{{ option.text }}</option>
+          <!-- On load, [value] on the select is set before the options exist, so the option is selected here. -->
+          <option [attr.aria-label]="option.ariaLabel" [selected]="option.pageSize === selectedPageSize()" [value]="option.pageSize">
+            {{ option.text }}
+          </option>
         }
       </select>
     </div>
