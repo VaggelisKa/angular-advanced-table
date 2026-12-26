@@ -48,6 +48,7 @@ import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableHeaderMeasurementService } from '../domain-logic/table-header-measurement.service';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
+import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
@@ -542,28 +543,16 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     // ── Signal-based input bridging ──
     // Sync component inputs → state writable signals via effects (no ngOnChanges).
-    effect(() => this.state.data.set(this.data()));
-    effect(() => this.state.columnDefs.set(this.columns()));
-    effect(() => this.state.dataStatus.set(this.dataStatus()));
-    effect(() => this.state.error.set(this.error()));
-    effect(() => this.state.enableRowSelection.set(this.enableRowSelection()));
-    effect(() => this.state.selectionMode.set(this.selectionMode()));
-    effect(() => this.state.globalFilterFn.set(this.globalFilterFn()));
-    effect(() => this.state.getRowId.set(this.getRowId()));
-    effect(() => this.state.accessibleName.set(this.accessibleName()));
+    connectInputs(this.state, this);
     effect(() => this.state.caption.set(this.caption()));
-    effect(() => this.state.subHeaderColumn.set(this.subHeaderColumn()));
-    effect(() => this.state.subHeaderOrder.set(this.subHeaderOrder()));
-    effect(() => this.state.enableSubHeaders.set(this.enableSubHeaders()));
 
     // ── Wire table region ref to state (read by all services) ──
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
 
-    // ── Lifecycle effects (seed + options sync delegated to state) ──
-    // Seed and options sync come right after the input bridges and before any
+    // ── Lifecycle effects (delegated to state) ──
+    // They come right after the input bridges and before any
     // effect that reads the table, so those reads see the current options.
-    this.state.registerSeedEffect();
-    this.state.registerOptionsSyncEffect();
+    this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
     this.renderCycle.register(this.emitRowRenderEvents, this.bodyRows, this.bodyRenderPlan);
 
