@@ -56,7 +56,7 @@ describe('FEATURE: Compatibility of NatTable for apps that extend or style it', 
         TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(StaticRowHost);
 
-        fixture.componentInstance.columns.set([columns[1], { ...columns[2], cell: ({ row }) => row.index }]);
+        fixture.componentInstance.columns.set([columns[1], { ...columns[2], cell: ({ row }): number => row.index }]);
         fixture.componentInstance.editor.set(true);
         await fixture.whenStable();
 
