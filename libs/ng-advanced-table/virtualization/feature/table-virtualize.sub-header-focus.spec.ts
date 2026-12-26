@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -41,6 +41,7 @@ const buildGroupedRows = (): Row[] => buildRows(100).map((row, index) => ({ ...r
 })
 class SubHeaderFocusHost {
   public readonly rows = signal(buildGroupedRows());
+  public readonly grid = viewChild.required<NatGrid<Row>>(NatGrid);
   protected readonly columns = columns;
   protected readonly getRowId = stableRowId;
 }
@@ -72,6 +73,19 @@ describe('FEATURE: focus in a sub-header of a virtualized grid', () => {
     await fixture.whenStable();
 
     return input;
+  };
+
+  const focusRow = (index: number): HTMLElement => {
+    const row = queryAll(fixture, '[data-testid="nat-table-row"]').find(({ dataset }) => dataset['rowIndex'] === String(index));
+    const cell = row?.querySelector<HTMLElement>('[data-testid^="nat-table-cell-"]');
+
+    if (!cell) {
+      throw new Error(`Expected row ${index} to be mounted.`);
+    }
+
+    cell.focus();
+
+    return cell;
   };
 
   beforeEach(async () => {
@@ -137,14 +151,67 @@ describe('FEATURE: focus in a sub-header of a virtualized grid', () => {
         expect(rowIndexes()).not.toContain(30);
       });
 
+      it('THEN: a click on an empty spot moves neither the grid nor focus back to a cell', async () => {
+        const input = await typeNote();
+
+        await scrollTo(FAR_AWAY);
+        input.blur();
+        await fixture.whenStable();
+        await scrollTo(FAR_AWAY - 400);
+
+        expect(region.scrollTop).toBe(FAR_AWAY - 400);
+        expect(document.activeElement).toBe(document.body);
+        expect(input.value).toBe('Draft');
+        expect(input.isConnected).toBe(true);
+      });
+
       it('THEN: it makes room for a row that gets focus next', async () => {
         const input = await typeNote();
 
-        queryRequired<HTMLElement>(fixture, 'tr[data-row-index="35"] [data-column-id="name"]').focus();
+        focusRow(35);
         await scrollTo(FAR_AWAY);
 
         expect(input.isConnected).toBe(false);
         expect(rowIndexes()[0]).toBe(35);
+      });
+    });
+
+    describe('WHEN: they go to a row, click an empty spot and scroll away', () => {
+      it('THEN: the sub-header leaves the page', async () => {
+        const input = await typeNote();
+
+        focusRow(35).blur();
+        await fixture.whenStable();
+        await scrollTo(FAR_AWAY);
+
+        expect(input.isConnected).toBe(false);
+      });
+    });
+
+    describe('WHEN: a sort gives their group another first row while it is out of view', () => {
+      it('THEN: the grid follows the group, and the input keeps its text and focus', async () => {
+        const input = await typeNote();
+
+        await scrollTo(FAR_AWAY);
+        fixture.componentInstance.grid().patchState({ sorting: [{ id: 'throughput', desc: true }] });
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(input);
+        expect(input.value).toBe('Draft');
+        expect(region.scrollTop).toBe(REGION_3);
+        expect(input.closest('tr')?.nextElementSibling?.getAttribute('data-row-id')).toBe('svc-00040');
+      });
+    });
+
+    describe('WHEN: they go to a column header before new data changes the order', () => {
+      it('THEN: the grid starts at the top again', async () => {
+        await typeNote();
+
+        queryRequired(fixture, '[data-testid="nat-table-header-name"]').focus();
+        fixture.componentInstance.rows.update((rows) => [...rows].reverse());
+        await fixture.whenStable();
+
+        expect(region.scrollTop).toBe(0);
       });
     });
 

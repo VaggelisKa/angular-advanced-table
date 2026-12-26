@@ -11,10 +11,10 @@ import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
 import {
-  findOwnedNatTableAncestor,
   findOwnedNatTableBodyRow,
   findOwnedNatTableCell,
   findOwnedNatTablePlaceholderRow,
+  findOwnedNatTableSubHeaderCell,
   findOwnedNatTableSubHeaderRow
 } from '../utils/table-ownership.util';
 import { resolveNatTableVirtualNavigation } from '../utils/table-virtual-keyboard.util';
@@ -33,8 +33,8 @@ type RetainedCellPosition = {
 
 type RetainedSubHeader = {
   readonly id: symbol;
-  /** The cell, or the control inside it, that has focus. */
-  readonly target: HTMLElement;
+  /** The cell, or the control inside it, that has focus. `null` after focus went to nothing, such as an empty spot. */
+  readonly target: HTMLElement | null;
 };
 
 /** Keeps roving grid focus stable while body rows enter and leave the DOM. */
@@ -180,9 +180,10 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
   /** Row that opens the group of the focused sub-header. The sub-header itself stays mounted, and focus with it. */
   private resolveFocusedSubHeaderIndex(): number | null {
-    const isFocused = this.retainedSubHeader()?.target === this.elementRef.nativeElement.ownerDocument.activeElement;
+    const target = this.retainedSubHeader()?.target;
+    const isFocused = target === this.elementRef.nativeElement.ownerDocument.activeElement;
 
-    return isFocused && this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.focusedLogicalIndex() : null;
+    return target && isFocused && this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.focusedLogicalIndex() : null;
   }
 
   /** The focused placeholder cell, when document focus currently sits inside one. */
@@ -272,14 +273,17 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       // DOM, which drops its focus until the recovery effect restores it, and scripts do it
       // too. The reader is still in the table then, and the focused row has to stay mounted.
       const host = this.elementRef.nativeElement;
+      const { activeElement, body } = host.ownerDocument;
 
-      if (host.contains(host.ownerDocument.activeElement)) {
+      if (host.contains(activeElement)) {
         return;
       }
 
       this.retainedRowId.set(null);
       this.retainedCellPosition.set(null);
-      this.retainedSubHeader.set(null);
+      // After focus went to nothing, Angular Aria still focuses another cell, and scrolls to
+      // it, once the sub-header unmounts. Safari reports a click on a button this way too.
+      this.retainedSubHeader.update((retained) => (retained && activeElement === body ? { ...retained, target: null } : null));
     });
   };
 
@@ -287,10 +291,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly onKeydownCapture = (event: KeyboardEvent): void => {
     const controller = this.controller();
     const target = event.target instanceof HTMLElement ? event.target : null;
-    const subHeaderRow = findOwnedNatTableSubHeaderRow(this.elementRef.nativeElement, target);
-    const cell = subHeaderRow
-      ? findOwnedNatTableAncestor(this.elementRef.nativeElement, target, '[ngGridCell]')
-      : findOwnedNatTableCell(this.elementRef.nativeElement, target);
+    const subHeaderCell = findOwnedNatTableSubHeaderCell(this.elementRef.nativeElement, target);
+    const cell = subHeaderCell ?? findOwnedNatTableCell(this.elementRef.nativeElement, target);
     const isGridFocusTarget = target !== null && cell !== null && (target === cell || this.state.isDelegatedCellControl(cell, target));
 
     if (!controller || !cell || !isGridFocusTarget || event.defaultPrevented) {
@@ -298,7 +300,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     }
 
     // The row below a sub-header is always mounted, so Angular Aria can move there.
-    if (subHeaderRow && event.key === 'ArrowDown') {
+    if (subHeaderCell && event.key === 'ArrowDown') {
       return;
     }
 
@@ -308,7 +310,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     // and placeholder rows both carry the logical `data-row-index`, so arrow
     // and page navigation work identically from an unfetched slot.
     // A sub-header takes the position of the row that opens its group.
-    const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, subHeaderRow?.nextElementSibling ?? cell);
+    const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, subHeaderCell?.closest('tr')?.nextElementSibling ?? cell);
     const rowIndexValue = row?.dataset['rowIndex'];
     const currentRowIndex = rowIndexValue === undefined ? null : Number(rowIndexValue);
     const request = resolveNatTableVirtualNavigation({
