@@ -80,9 +80,9 @@ export class NatStaticRow implements OnDestroy {
   private selectTemplate(plan: RowPlan | null, templates: RowTemplates): TemplateRef<unknown> {
     if (this.values === null || !plan?.fixed) return templates.cells;
 
-    const { styled, wrapped } = plan.fixed;
+    const { styled, limited } = plan.fixed;
 
-    if (!wrapped) return styled ? templates.bareStyled : templates.bare;
+    if (!limited) return styled ? templates.bareStyled : templates.bare;
 
     return styled ? templates.styled : this.text;
   }

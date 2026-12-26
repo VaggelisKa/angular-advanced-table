@@ -143,6 +143,86 @@
       "browserCalls": 0
     }
   },
+  "NatTable, no line limits": {
+    "open": {
+      "calls": 430202,
+      "browserCalls": 5
+    },
+    "edit one row": {
+      "calls": 43643,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 51120,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 42491,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 42481,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 56853,
+      "browserCalls": 0
+    },
+    "select a row": {
+      "calls": 52452,
+      "browserCalls": 0
+    },
+    "resize a column": {
+      "calls": 120761,
+      "browserCalls": 5
+    },
+    "pin a column": {
+      "calls": 515576,
+      "browserCalls": 0
+    },
+    "hide a column": {
+      "calls": 215953,
+      "browserCalls": 5
+    },
+    "sort the rows": {
+      "calls": 211958,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 24870,
+      "browserCalls": 0
+    }
+  },
+  "NatTable, default widths, no line limits": {
+    "open": {
+      "calls": 553273,
+      "browserCalls": 5
+    },
+    "edit one row": {
+      "calls": 45743,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 53803,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 41910,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 41645,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 55987,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 26183,
+      "browserCalls": 0
+    }
+  },
   "NatTable, default widths, formatted text": {
     "open": {
       "calls": 620776,
@@ -424,36 +504,6 @@
     },
     "close": {
       "calls": 29157,
-      "browserCalls": 0
-    }
-  },
-  "NatTable, default widths, no line limits": {
-    "open": {
-      "calls": 553273,
-      "browserCalls": 5
-    },
-    "edit one row": {
-      "calls": 45743,
-      "browserCalls": 0
-    },
-    "edit every tenth row": {
-      "calls": 53803,
-      "browserCalls": 0
-    },
-    "same records in a new array": {
-      "calls": 41910,
-      "browserCalls": 0
-    },
-    "equal copies of every record": {
-      "calls": 41645,
-      "browserCalls": 0
-    },
-    "reverse the rows": {
-      "calls": 55987,
-      "browserCalls": 0
-    },
-    "close": {
-      "calls": 26183,
       "browserCalls": 0
     }
   }

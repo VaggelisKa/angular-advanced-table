@@ -21,6 +21,10 @@ type RenderMeta = Pick<
   | 'rowActivationAttribute'
 >;
 
+/** Lines that a cell shows before it cuts its text, or `null` without a limit. */
+export const readCellMaxLines = (meta?: { readonly cellMaxLines?: number }): number | null =>
+  normalizeCellMaxLines(meta?.cellMaxLines ?? DEFAULT_CELL_MAX_LINES);
+
 // A stable definition can still read signals through metadata getters.
 // Resolve the values before reuse so Angular keeps tracking those signals.
 export const readRenderMeta = <TData extends RowData>(column: Column<TData, unknown>, resizedDimension: string | null): RenderMeta => {
@@ -32,7 +36,7 @@ export const readRenderMeta = <TData extends RowData>(column: Column<TData, unkn
     hiddenHeaderLabel: normalizeColumnLabel(meta?.hiddenHeaderLabel),
     alignEnd: meta?.align === 'end',
     cellHeight: normalizeMetaDimension(meta?.cellHeight),
-    cellMaxLines: normalizeCellMaxLines(meta?.cellMaxLines ?? DEFAULT_CELL_MAX_LINES),
+    cellMaxLines: readCellMaxLines(meta),
     rowHeader: !!meta?.rowHeader,
     rowActivationAttribute: meta?.rowActivation === false ? 'false' : null
   };

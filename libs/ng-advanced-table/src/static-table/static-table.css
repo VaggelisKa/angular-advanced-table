@@ -17,7 +17,8 @@
 }
 
 /* Without a line limit in the table, plain text sits in the cell itself. The
-   cell then does what the wrapper does elsewhere. */
+   cell then does what the wrapper does elsewhere. Unlimited cells that still
+   have the wrapper match too, where this changes nothing. */
 .is-plain:not(.is-cell-clamped) {
   overflow-wrap: break-word;
 }

@@ -25,7 +25,7 @@ export type RowPlan = {
    * Whether every value can render as fixed text, whether any of those cells
    * needs its own styles, and whether they wrap their text for a line limit.
    */
-  readonly fixed: { readonly styled: boolean; readonly wrapped: boolean } | null;
+  readonly fixed: { readonly styled: boolean; readonly limited: boolean } | null;
   readonly immutable: boolean;
 };
 

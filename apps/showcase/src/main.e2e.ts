@@ -13,12 +13,13 @@ import { NatTableSurface } from 'ng-advanced-table/components';
     <main data-testid="container">
       <button data-testid="small" type="button" (click)="rows.set(all.slice(0, 1))">One row</button>
       <button data-testid="large" type="button" (click)="rows.set(all)">100 rows</button>
+      <button data-testid="unlimited" type="button" (click)="columns.set(unlimited)">No line limits</button>
       <button data-testid="controls" type="button" (click)="controls.set(true)">Show controls</button>
       <input aria-label="Before table" data-testid="before" />
       <nat-table-surface columnSizingMode="fixed" data-testid="surface">
         <nat-table
           [caption]="controls() ? 'Παραγγελίες' : undefined"
-          [columns]="columns"
+          [columns]="columns()"
           [data]="rows()"
           accessibleName="Orders"
           data-testid="host">
@@ -55,12 +56,20 @@ class StaticTableFixture {
   protected readonly rows = signal(this.all.slice(0, 50));
   protected readonly controls = signal(false);
   protected readonly edited = signal(false);
-  protected readonly columns: ColumnDef<{ id: number }, unknown>[] = Array.from({ length: 8 }, (_, index) => ({
+  protected readonly limited: ColumnDef<{ id: number }, unknown>[] = Array.from({ length: 8 }, (_, index) => ({
     id: `field${index}`,
     header: `Field ${index}`,
     size: 140,
     accessorFn: (row) => row.id * 8 + index
   }));
+
+  protected readonly unlimited = this.limited.map((column, index) => ({
+    ...column,
+    ...(index === 1 ? { cell: (): string => 'Donaudampfschifffahrtsgesellschaft '.repeat(3) } : {}),
+    meta: { cellMaxLines: Infinity }
+  })) as typeof this.limited;
+
+  protected readonly columns = signal(this.limited);
 }
 
 // Only the Playwright server builds this entry point.

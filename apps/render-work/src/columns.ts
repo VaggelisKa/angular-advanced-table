@@ -9,6 +9,11 @@ export class Amount {
   public readonly value = input.required<unknown>();
 }
 
+export const buildItem = (index: number, columnCount: number): Item => ({
+  ...Object.fromEntries(Array.from({ length: columnCount }, (_, column) => [`field${column}`, index * columnCount + column])),
+  id: `row-${index}`
+});
+
 /** A callback that returns text. */
 export const FORMATTED: Partial<ColumnDef<Item, unknown>> = { cell: ({ getValue }) => `${String(getValue())} kr.` };
 

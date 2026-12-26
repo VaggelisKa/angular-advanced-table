@@ -2,7 +2,7 @@ import type { ColumnDef, NatTableColumnSizingMode, NatTableQueryState, NatTableV
 import { flexRenderComponent } from 'ng-advanced-table';
 
 import type { Item } from './columns';
-import { Amount, FORMATTED, buildColumns } from './columns';
+import { Amount, FORMATTED, buildColumns, buildItem } from './columns';
 
 export type TableInputs = {
   readonly rows: readonly Item[];
@@ -25,11 +25,6 @@ export type Scenario = {
   /** Run in this order, after the table opens and before it closes. */
   readonly steps: Readonly<Record<string, Step>>;
 };
-
-const buildItem = (index: number, columnCount: number): Item => ({
-  ...Object.fromEntries(Array.from({ length: columnCount }, (_, column) => [`field${column}`, index * columnCount + column])),
-  id: `row-${index}`
-});
 
 /** Changes a text cell and a cell that can be custom. */
 const edit = (item: Item): Item => ({ ...item, field0: Number(item['field0']) + 1, field1: Number(item['field1']) + 1 });
@@ -102,6 +97,12 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     columnSizingMode: 'fill',
     rowCount: 100,
     columns: buildColumns(12, {}, { size: false }),
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
+  },
+  'NatTable, no line limits': {
+    renderer: 'table',
+    rowCount: 100,
+    columns: buildColumns(12, {}, { limit: false }),
     steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
   'NatTable, default widths, no line limits': {

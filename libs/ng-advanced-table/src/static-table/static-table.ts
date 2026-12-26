@@ -315,7 +315,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
   // Counts hidden columns too, so that showing one does not replace the text of every row.
-  private readonly wrapsText = computed(() => this.state.allLeafColumns().some((column) => hasLineLimit(column)));
+  private readonly hasLineLimits = computed(() => this.state.allLeafColumns().some((column) => hasLineLimit(column)));
 
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
@@ -366,7 +366,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       if (!fields.every((field) => field.direct || (field.custom && (components || field.text)))) return null;
 
       const parts = components ? null : planFixedText(fields);
-      const fixed = parts && { ...parts, wrapped: this.wrapsText() };
+      const fixed = parts && { ...parts, limited: this.hasLineLimits() };
 
       if (!immutable && !components && !fixed) return null;
 
@@ -392,7 +392,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         return (
           a.immutable === b.immutable &&
           a.fixed?.styled === b.fixed?.styled &&
-          a.fixed?.wrapped === b.fixed?.wrapped &&
+          a.fixed?.limited === b.fixed?.limited &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
           // New column definitions also bring new states.
@@ -419,7 +419,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     return JSON.stringify([
       this.hasComponentRows(),
-      this.wrapsText(),
+      this.hasLineLimits(),
       ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,
