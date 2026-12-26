@@ -7,7 +7,7 @@
 | `ng-advanced-table`                | Renderers (`NatGrid`, `NatTable`, `NatList`), keyboard grid behavior, TanStack integration, state rows, row activation, accessibility announcements |
 | `ng-advanced-table/components`     | Surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive                                |
 | `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                                                          |
-| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatGrid`                                                                           |
+| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization and remote windowing for `NatGrid`, and `natTableFirstRows` for large `NatTable`s                            |
 | `ng-advanced-table/locale`         | Built-in locale dictionaries and provider helpers for core accessibility, controls, and render-metrics copy                                         |
 | Your app                           | Search inputs, domain filters, row menus, bulk actions, fetch and retry flows, dialogs, routing, permissions                                        |
 
