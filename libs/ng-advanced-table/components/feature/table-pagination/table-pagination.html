@@ -11,7 +11,13 @@
           data-testid="nat-table-pagination-page-size"
           (change)="setPageSize(+$any($event.target).value)">
           @for (option of resolvedPageSizeOptions(); track option.pageSize) {
-            <option [attr.aria-label]="option.ariaLabel" [value]="option.pageSize">{{ option.text }}</option>
+            <!-- On load, [value] on the select is set before the options exist, and the server leaves it out. -->
+            <option
+              [attr.aria-label]="option.ariaLabel"
+              [attr.selected]="option.pageSize === selectedPageSize() ? '' : null"
+              [value]="option.pageSize">
+              {{ option.text }}
+            </option>
           }
         </select>
       </div>
