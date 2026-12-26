@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import type { AfterContentChecked, OnInit } from '@angular/core';
+import type { AfterContentChecked, DoCheck, OnInit } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -20,7 +20,7 @@ import { StaticTextWatch } from './static-text-watch';
  * declaration view runs. Detach just this declaration, never the components.
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
-export class NatStaticTemplate implements AfterContentChecked, OnInit {
+export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
@@ -37,11 +37,26 @@ export class NatStaticTemplate implements AfterContentChecked, OnInit {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
-  /** Rows whose text cells need their styles once this pass has created them. */
-  public unstyled: { styleCells(): void }[] = [];
+  /** The row whose text cells need their styles once they exist. The next row or the end of the pass sets them. */
+  public unstyled?: { styleCells(): void };
+  /** An error ended the last pass, so any row can still show what it did before that. */
+  public interrupted = false;
+  private checking = false;
+
+  public ngDoCheck(): void {
+    if (this.checking) {
+      this.interrupted = true;
+      this.unstyled = undefined;
+    }
+
+    this.checking = true;
+  }
 
   public ngAfterContentChecked(): void {
-    for (const row of this.unstyled.splice(0)) row.styleCells();
+    this.unstyled?.styleCells();
+    this.unstyled = undefined;
+    this.interrupted = false;
+    this.checking = false;
   }
 
   /** Tells that a row shows more than fixed text. */

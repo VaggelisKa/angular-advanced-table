@@ -318,6 +318,18 @@ describe('FEATURE: Text rows with styled columns', () => {
       });
     });
 
+    describe('WHEN: a column forces its height with !important', () => {
+      it('THEN: text cells and general cells keep the height and its priority', async () => {
+        host.columns.set([idColumn, { ...amountColumn, meta: { cellHeight: '40px !important' } } as ColumnDef<Item>, categoryColumn]);
+        host.items.update((current) => current.with(0, { ...current[0], amount: { toString: (): string => 'formatted' } }));
+        await fixture.whenStable();
+
+        expect(cells('amount').map(({ style }) => [style.height, style.getPropertyPriority('height')])).toStrictEqual(
+          Array.from({ length: 3 }, () => ['40px', 'important'])
+        );
+      });
+    });
+
     describe('WHEN: a pinned column becomes the row header', () => {
       it('THEN: the new header cells get the pinned styles too', async () => {
         host.state.set({ columnPinning: { start: ['amount'], end: [] } });

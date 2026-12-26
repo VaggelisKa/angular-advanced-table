@@ -18,7 +18,9 @@ type RowTemplates = {
   readonly cells: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
   readonly scroll: NatStaticScroll;
-  readonly unstyled: { styleCells(): void }[];
+  /** The previous row, while its cells still need their styles. */
+  unstyled?: { styleCells(): void };
+  readonly interrupted: boolean;
   /** Call it when a row shows more than fixed text. */
   keepRows(): void;
 };
@@ -65,10 +67,15 @@ export class NatStaticRow {
     }
 
     this.templates = templates;
+    // The cells of the previous row exist by now.
+    templates.unstyled?.styleCells();
+    templates.unstyled = undefined;
+
+    // This row may not have rendered its last plan.
+    if (templates.interrupted) this.previousPlan = null;
 
     const immutable = plan?.immutable === true;
-    // A value that is not text discards the fixed text slots, and an error
-    // elsewhere can end the pass before its cell renders. Do not skip it then.
+    // A value that is not text discards the fixed text slots. Do not skip it then.
     const unchanged =
       immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && (!plan.fixed || this.values !== null);
     const skip = unchanged || this.compareValues(row, plan, templates);
@@ -81,9 +88,9 @@ export class NatStaticRow {
 
     const fixed = this.values && plan?.fixed;
 
-    if (fixed && fixed.fields !== this.styled && (fixed.styled || this.styled)) {
+    if (fixed && (fixed.fields !== this.styled || templates.interrupted) && (fixed.styled || this.styled)) {
       this.fields = fixed.fields;
-      templates.unstyled.push(this);
+      templates.unstyled = this;
     }
 
     this.previousPlan = plan;
@@ -92,7 +99,7 @@ export class NatStaticRow {
     return row.id;
   }
 
-  /** Runs once the cells of this pass exist. */
+  /** Runs once this pass has rendered the cells of this row. */
   public styleCells(): void {
     const { fields } = this;
 

@@ -58,6 +58,9 @@ export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
 export const renderedCellClasses = (state: TableColumnRenderState, columnSized: boolean): string =>
   `${state.cellClassMap} rendered-cell${columnSized && !state.rowHeader ? ' is-column-sized' : ''}`;
 
+/** `setProperty` ignores a value with this suffix, and a column can have it in its `cellHeight`. */
+const IMPORTANT = '!important';
+
 /** What only some columns need on their cells. */
 type StyledField = { readonly style: CellStyle | null; readonly state: Pick<TableColumnRenderState, 'rowActivationAttribute'> };
 
@@ -73,7 +76,12 @@ export const styleCell = (cell: HTMLElement, { style, state }: StyledField, show
   if (style !== shown) {
     for (const name in shown) cell.style.removeProperty(name);
 
-    for (const name in style) cell.style.setProperty(name, style[name]);
+    for (const name in style) {
+      const value = style[name];
+      const isImportant = value.endsWith(IMPORTANT);
+
+      cell.style.setProperty(name, isImportant ? value.slice(0, -IMPORTANT.length) : value, isImportant ? 'important' : '');
+    }
 
     if (shown && !cell.style.length) cell.removeAttribute('style');
   }

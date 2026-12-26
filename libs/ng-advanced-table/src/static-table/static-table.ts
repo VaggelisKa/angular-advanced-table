@@ -332,7 +332,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
       const custom = !template && !component && !direct && isCallbackField(column);
-      const renderedClasses = renderedCellClasses(state, custom && !styled);
+      const renderedClasses = renderedCellClasses(state, custom && !styled && state.cellMaxLines !== null);
 
       return {
         id,
