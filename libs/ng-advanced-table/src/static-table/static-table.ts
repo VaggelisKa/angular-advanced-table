@@ -36,6 +36,7 @@ import type {
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
@@ -523,9 +524,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
-    this.state.registerSubHeaderValidationEffect();
-    this.state.registerLocaleValidationEffect();
+    registerStateWarnings(this.state, this.knownCellTemplateIds);
 
     this.destroyRef.onDestroy(() => {
       this.natTableService.clearController(this);
