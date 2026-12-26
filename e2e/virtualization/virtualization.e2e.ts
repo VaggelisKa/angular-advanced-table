@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { wheelRegion } from '../support/wheel';
 
 const scrollTo = async (region: Locator, position: 'middle' | 'end'): Promise<void> => {
   await region.evaluate((element, target) => {
@@ -217,7 +218,7 @@ test.describe('FEATURE: Row virtualization', () => {
         // Each wheel step is longer than the mounted window, so the clicked row changes place in the DOM.
         for (const step of ['away', 'back', 'away', 'back'] as const) {
           await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
-            await page.mouse.wheel(0, (step === 'away' ? -200 : 200) * 44);
+            await wheelRegion(region, (step === 'away' ? -200 : 200) * 44);
             await expect(mountedRow(step === 'away' ? 300 : 500)).toBeAttached();
             await settleAnimationFrames(region);
             await expect(clickedCell).toBeFocused();

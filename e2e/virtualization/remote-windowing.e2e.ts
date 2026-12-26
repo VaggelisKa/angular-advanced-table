@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { wheelRegion } from '../support/wheel';
 
 const ROW_HEIGHT = 44;
 const REMOTE_TOTAL = 250_000;
@@ -141,7 +142,7 @@ test.describe('FEATURE: Remote windowing', () => {
       // Each wheel step leaves the loaded window, so the clicked row also turns into a placeholder.
       for (const step of ['away', 'back', 'away', 'back'] as const) {
         await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
-          await page.mouse.wheel(0, (step === 'away' ? -300 : 300) * ROW_HEIGHT);
+          await wheelRegion(region, (step === 'away' ? -300 : 300) * ROW_HEIGHT);
           await expect(loadedRow(step === 'away' ? 705 : 1005)).toBeAttached();
           await expect(clickedCell).toBeFocused();
         });
