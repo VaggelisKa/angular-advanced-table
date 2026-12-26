@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { wheelRegion } from '../support/wheel';
 
 const ROW_HEIGHT = 44;
 const REMOTE_TOTAL = 250_000;
@@ -126,6 +127,26 @@ test.describe('FEATURE: Remote windowing', () => {
         await expect(loaded).toHaveText('200');
         await expect.poll(async () => Number(((await offset.textContent()) ?? '0').replace(/,/g, ''))).toBeGreaterThan(200_000);
       });
+    });
+
+    test('THEN: focus stays on a clicked row while the reader scrolls away, back and away again', async ({ page }) => {
+      const region = page.getByTestId('virtualization-remote-table').getByTestId('nat-table-region');
+      const clickedCell = region.locator('tr[data-row-index="1005"] [data-column-id="customer"]');
+      const loadedRow = (index: number): Locator => region.locator(`tr[data-row-id][data-row-index="${index}"]`);
+
+      await scrollToRow(region, 1000);
+      await expect(loadedRow(1005)).toBeAttached();
+      await clickedCell.click();
+      await expect(clickedCell).toBeFocused();
+
+      // Each wheel step leaves the loaded window, so the clicked row also turns into a placeholder.
+      for (const step of ['away', 'back', 'away', 'back'] as const) {
+        await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
+          await wheelRegion(region, (step === 'away' ? -300 : 300) * ROW_HEIGHT);
+          await expect(loadedRow(step === 'away' ? 705 : 1005)).toBeAttached();
+          await expect(clickedCell).toBeFocused();
+        });
+      }
     });
   });
 });

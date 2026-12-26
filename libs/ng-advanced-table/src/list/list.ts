@@ -36,6 +36,7 @@ import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-sta
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
@@ -557,18 +558,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     this.a11yService.registerListEffects();
 
     // ── Signal-based input bridging (same pattern as NatGrid) ──
-    effect(() => this.state.data.set(this.data()));
-    effect(() => this.state.columnDefs.set(this.columns()));
-    effect(() => this.state.dataStatus.set(this.dataStatus()));
-    effect(() => this.state.error.set(this.error()));
-    effect(() => this.state.globalFilterFn.set(this.globalFilterFn()));
-    effect(() => this.state.getRowId.set(this.getRowId()));
-    effect(() => this.state.accessibleName.set(this.accessibleName()));
-    effect(() => this.state.enableRowSelection.set(this.enableRowSelection()));
-    effect(() => this.state.selectionMode.set(this.selectionMode()));
-    effect(() => this.state.subHeaderColumn.set(this.subHeaderColumn()));
-    effect(() => this.state.subHeaderOrder.set(this.subHeaderOrder()));
-    effect(() => this.state.enableSubHeaders.set(this.enableSubHeaders()));
+    connectInputs(this.state, this);
 
     effect(() => this.state.tableRegionRef.set(this.listRegionRef()));
 
@@ -591,9 +581,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       );
     });
 
-    // Seed and options sync come before any effect that reads the table.
-    this.state.registerSeedEffect();
-    this.state.registerOptionsSyncEffect();
+    // They come before any effect that reads the table.
+    this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
 
     this.destroyRef.onDestroy(() => {
