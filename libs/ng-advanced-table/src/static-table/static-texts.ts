@@ -5,7 +5,8 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
-import { callCell, keepText, runOnce, toText } from './static-callback-result';
+import type { Check, KnownTexts } from './static-callback-result';
+import { anyOf, callCell, keepText, readTexts, runOnce, toText } from './static-callback-result';
 import type { PlannedValue, RowPlan } from './static-cell.type';
 import { comparePlainValues, failedValue, isPlainValue, readField } from './static-cell.util';
 import { StaticTextSources, isShown, unavailable } from './static-content-source';
@@ -19,9 +20,6 @@ type TextRow = {
   refreshText(): void;
 };
 
-/** Text from an earlier call, and whether a signal that it read has changed. */
-type KnownTexts = { readonly texts: ReadonlyMap<Column<RowData>, unknown>; readonly changed: () => boolean };
-
 /**
  * Reads the callbacks of a row that shows nothing but text. It starts by just
  * calling them. Once a signal that one of them read has changed, or when one
@@ -31,7 +29,9 @@ export class StaticTexts {
   private sources?: StaticTextSources;
   private bound?: { readonly row: Row; readonly plan: RowPlan };
   /** Whether a signal changed since the callbacks ran, for a row that does not follow each of them. */
-  private changed?: () => boolean;
+  private changed?: Check;
+  /** The check of each column, once the columns that show come from more than one call. */
+  private checks?: ReadonlyMap<Column<RowData>, Check>;
   /** What the row showed before its plan changed. */
   private previous?: KnownTexts;
   private readonly version = signal(0);
@@ -48,8 +48,8 @@ export class StaticTexts {
 
   /** Moving, resizing or hiding a column brings a new plan. Keep the text of the columns that stay. */
   public keep(plan: RowPlan | null): void {
-    const { bound } = this;
-    const known = this.readShown();
+    const { bound, changed, checks, host } = this;
+    const known = bound && changed && host.values ? readTexts(bound.plan, host.values, changed, checks) : undefined;
 
     this.sources?.keep(plan?.texts ?? null);
     this.previous = known;
@@ -58,8 +58,8 @@ export class StaticTexts {
 
     // The row gets general cells, for example beside a new column that shows components.
     if (bound && known) {
-      for (const [column, text] of known.texts) {
-        if (isShown(column)) keepText(bound.row, column, text, known.changed);
+      for (const [column, { text, changed: stale }] of known) {
+        if (isShown(column)) keepText(bound.row, column, text, stale);
       }
     }
 
@@ -79,7 +79,7 @@ export class StaticTexts {
     if (host.values && bound?.row === row && bound.plan === plan) return true;
 
     const known = bound?.row === row ? this.previous : undefined;
-    const current = known && !untracked(known.changed) ? known : undefined;
+    const current = known && !untracked(anyOf([...known.values()].map(({ changed }) => changed))) ? known : undefined;
 
     this.forget();
     this.bound = { row, plan };
@@ -100,20 +100,10 @@ export class StaticTexts {
     if (this.bound && !this.compareSources(this.bound.row, this.bound.plan)) this.host.refreshText();
   }
 
-  private readShown(): KnownTexts | undefined {
-    const { bound, changed } = this;
-    const { values } = this.host;
-
-    if (!bound || !changed || !values) return undefined;
-
-    const texts = bound.plan.values.flatMap(({ column, text }, index) => (text ? [[column, values[index]] as const] : []));
-
-    return { texts: new Map(texts), changed };
-  }
-
   private forget(): void {
     this.bound = undefined;
     this.changed = undefined;
+    this.checks = undefined;
     this.previous = undefined;
     this.watch.delete(this);
   }
@@ -132,7 +122,8 @@ export class StaticTexts {
       // Reading a plain value would subscribe to the whole table.
       if (!text) return readField(row, id, true, this);
 
-      const content = known?.texts.has(column) ? known.texts.get(column) : this.read(row, column, () => callCell(row, column));
+      const shown = known?.get(column);
+      const content = shown ? shown.text : this.read(row, column, () => callCell(row, column));
 
       contents.push(content);
 
@@ -142,7 +133,9 @@ export class StaticTexts {
     const called = runOnce(() => {
       same = runInInjectionContext(injector, () => comparePlainValues(row, plan.values, host, this, read));
     });
-    const changed = known ? (): boolean => known.changed() || called() : called;
+    // Moving columns must not pile up checks, so only the columns that show bring theirs.
+    const checks = known && new Map(plan.values.map(({ column }) => [column, known.get(column)?.changed ?? called]));
+    const changed = checks ? anyOf(checks.values()) : called;
 
     if (!host.values) {
       const columns = plan.values.filter(({ text }) => text);
@@ -153,6 +146,7 @@ export class StaticTexts {
     }
 
     this.changed = changed;
+    this.checks = checks;
     this.watch.add(this, changed);
 
     return same;
