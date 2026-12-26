@@ -161,7 +161,7 @@ These are the most common stable `ng-advanced-table` tokens to override directly
 | `--nat-table-space-empty-state`             | Empty, loading, and error row padding                                                                                               |
 | `--nat-table-state-transition-duration`     | Duration of the empty, loading, and error row enter animation                                                                       |
 | `--nat-table-state-transition-timing`       | Timing function of the state row enter animation                                                                                    |
-| `--nat-table-state-transition-distance`     | Vertical offset the state row enters from                                                                                           |
+| `--nat-table-state-transition-distance`     | Vertical offset the state content enters from; keep it within the row's block padding                                               |
 | `--nat-table-state-transition-opacity-from` | Opacity the state row enters from                                                                                                   |
 | `--nat-table-resize-handle-color`           | Column resize handle line, shown on header hover                                                                                    |
 | `--nat-table-resize-handle-active-color`    | Full-height resize guide while dragging (falls back to `--nat-table-focus-ring-color`)                                              |

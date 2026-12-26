@@ -67,5 +67,31 @@ test.describe('FEATURE: Table states', () => {
         });
       });
     });
+
+    test.describe('WHEN: a state row starts its enter animation', () => {
+      test('THEN: the table does not become scrollable', async ({ page }) => {
+        const transitionCard = page.getByTestId('states-transition');
+        const region = transitionCard.getByTestId('nat-table-region');
+
+        await transitionCard.getByRole('button', { name: 'Error' }).click();
+        await expect(region.getByText('Transition request failed', { exact: true })).toBeVisible();
+
+        // Hold the animation on its first frame, where the offset is largest.
+        const firstFrame = await region.evaluate((element) => {
+          const animations = element
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation instanceof CSSAnimation && animation.animationName.endsWith('nat-table-state-shift'));
+
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+
+          return { animations: animations.length, overflow: element.scrollHeight - element.clientHeight };
+        });
+
+        expect(firstFrame).toStrictEqual({ animations: 1, overflow: 0 });
+      });
+    });
   });
 });
