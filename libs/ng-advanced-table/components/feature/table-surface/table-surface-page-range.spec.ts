@@ -177,6 +177,26 @@ describe('FEATURE: a page past the last one', () => {
   });
 
   describe('GIVEN: a filter that the app sets', () => {
+    describe('WHEN: the matching rows still fill more than one page', () => {
+      it('THEN: it moves to the last page of them and keeps the filter', async () => {
+        const rows = buildRows(40);
+        const columnFilters = [{ id: 'status', value: ['Healthy'] }];
+
+        await mount((component) => {
+          component.rows.set(rows);
+          component.query.set(pageAt(3));
+        });
+
+        host.query.set({ ...pageAt(3), columnFilters });
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([1]);
+        expect(host.query().columnFilters).toStrictEqual(columnFilters);
+        expect(text()).toContain(rows[39].name);
+        expect(text()).toContain('Page 2 of 2');
+      });
+    });
+
     describe('WHEN: no row matches it', () => {
       it('THEN: it moves to the first page', async () => {
         await mount(() => undefined);
