@@ -32,6 +32,7 @@ import type {
 } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
@@ -43,7 +44,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
-import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
+import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
 import {
@@ -94,7 +95,7 @@ import { NatStaticValue } from './static-value.directive';
     NatTablePxWidth,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService],
+  providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
   templateUrl: './static-table.html',
   styleUrls: ['../ui/table-base.css', './static-table.css']
 })
@@ -168,6 +169,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
+  protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
 
   // ─── NatTableUiController contract ───
@@ -395,8 +397,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return [...this.cellTemplates().keys()];
   });
 
-  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
-    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+  /** Returns `null` for a cell whose accessor throws. */
+  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
+    try {
+      return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+    } catch (error) {
+      this.cellErrors.report(cell.row, cell.column.id, error);
+
+      return null;
+    }
   }
 
   protected getSubHeaderContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {
@@ -419,7 +428,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   // ─── Template-bound util aliases ───
 
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
-  protected readonly getCellTone = getCellTone<TData>;
+  protected readonly getCellTone = this.cellErrors.getCellTone<TData>;
 
   // ─── Constructor ───
 
@@ -458,7 +467,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();
 

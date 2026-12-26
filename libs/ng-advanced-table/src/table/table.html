@@ -6,6 +6,7 @@
   class="table-region"
   data-testid="nat-table-region"
   (focusin)="onRegionFocusIn($event, movedFocus.keepsScroll)">
+  <ng-container [natGridScroll]="isVirtualized() ? null : [bodyRows(), visibleColumnIds()]" />
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only" data-testid="nat-table-summary">{{ tableSummary() }}</p>
   }
@@ -278,14 +279,15 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
+                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
-                            [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutlet]="templateContext && cellTemplate"
+                            [ngTemplateOutletContext]="templateContext"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
+                          <ng-container *flexRender="field.renderer; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }
@@ -309,14 +311,15 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
+                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
-                            [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutlet]="templateContext && cellTemplate"
+                            [ngTemplateOutletContext]="templateContext"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
+                          <ng-container *flexRender="field.renderer; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }
