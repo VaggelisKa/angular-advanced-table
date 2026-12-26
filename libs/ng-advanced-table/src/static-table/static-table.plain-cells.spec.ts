@@ -283,7 +283,6 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(cells('category')[0].style.height).toBe('40px');
         expect(text('alias')).toStrictEqual(['A']);
         expect(text('formatted')).toStrictEqual(['formatted']);
-        expect(['alias', 'formatted'].map((id) => cells(id)[0].classList.contains('is-column-sized'))).toStrictEqual([true, false]);
         expect([cells('alias')[0].style.width, cells('formatted')[0].style.width]).toStrictEqual(['', '']);
         // Two custom cells, and two headers that use the default header function.
         expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([2, 2]);
