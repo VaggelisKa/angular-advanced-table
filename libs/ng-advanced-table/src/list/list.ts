@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableClosedPopupExit } from '../cell-interaction/closed-popup-exit.service';
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
@@ -97,7 +98,7 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     NatTableCellInteraction,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableMousePress],
+  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableClosedPopupExit, NatTableMousePress],
   templateUrl: './list.html',
   styleUrl: './list.css'
 })
@@ -500,6 +501,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     // only the composite branch renders `[natTableCellInteraction]` elements, so the
     // manager finds no owned cells until item navigation is enabled.
     inject(NatTableCellControlManager).startCellControlPreparation();
+    // Listens from the moment it is created.
+    inject(NatTableClosedPopupExit);
 
     this.natTableService.setController(this);
 

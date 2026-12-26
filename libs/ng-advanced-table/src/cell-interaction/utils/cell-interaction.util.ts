@@ -103,6 +103,16 @@ const delegatedCellControl = (cell: HTMLElement): HTMLElement | null => {
 export const isNatTableDelegatedCellControl = (cell: HTMLElement, target: HTMLElement): boolean =>
   delegatedCellControl(cell) === target;
 
+/**
+ * Whether `target` is a button whose popup is closed. A menu item that opens a
+ * submenu is not one: the exit key there belongs to the menu around it.
+ */
+export const isNatTableClosedPopupButton = (target: EventTarget | null): target is HTMLElement =>
+  target instanceof HTMLElement &&
+  target.matches('[aria-haspopup][aria-expanded="false"]') &&
+  target.matches(DELEGATED_CONTROL_SELECTOR) &&
+  !target.closest('[role="menu"], [role="menubar"]');
+
 /** Enter on a focused cell steps into the cell's first control. */
 const enterFirstCellControl = (event: KeyboardEvent, cell: HTMLElement, target: HTMLElement): boolean => {
   // Enter on a control keeps its native behavior.
