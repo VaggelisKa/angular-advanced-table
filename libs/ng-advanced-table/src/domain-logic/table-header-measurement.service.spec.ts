@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -122,6 +122,35 @@ describe('FEATURE: NatGrid header measurement', () => {
           [headerCells[0].dataset['columnId'] as string]: 180,
           [headerCells[1].dataset['columnId'] as string]: 120
         });
+      });
+    });
+
+    describe('WHEN: a cell contains a table with the same column id', () => {
+      it('THEN: it neither measures nor observes the header of that table', async () => {
+        const { state, region, headerCells } = await renderTable();
+        const columnId = headerCells[0].dataset['columnId'] as string;
+        const inner = document.createElement('table');
+        const innerHeader = document.createElement('th');
+
+        innerHeader.dataset['columnId'] = columnId;
+        inner.createTHead().insertRow().append(innerHeader);
+        region.querySelector('[data-testid="nat-table-cell-name"]')?.append(inner);
+        stubCellWidth(headerCells[0], 180);
+        stubCellWidth(innerHeader, 20);
+
+        // Another set of columns makes the grid observe its header again.
+        state.table.getColumn('region')?.toggleVisibility(false);
+        await TestBed.inject(ApplicationRef).whenStable();
+        state.table.getColumn('region')?.toggleVisibility(true);
+        await TestBed.inject(ApplicationRef).whenStable();
+
+        const observer = FakeResizeObserver.instances.at(-1);
+
+        observer?.trigger();
+
+        expect(innerHeader.isConnected).toBe(true);
+        expect(state.measuredHeaderWidths()[columnId]).toBe(180);
+        expect(observer?.observed.has(innerHeader)).toBe(false);
       });
     });
 
