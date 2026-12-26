@@ -54,3 +54,12 @@ tbody .data-row.before-group .data-cell {
 tbody {
   overflow-anchor: none;
 }
+
+/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It
+   shows below the table, but comes first in the document, so that it is there
+   before any row leaves. */
+.undrawn-rows {
+  flex: none;
+  order: 1;
+  overflow-anchor: none;
+}
