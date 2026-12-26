@@ -79,7 +79,7 @@ export const idColumn: ColumnDef<Task> = { accessorKey: 'id', header: 'Id' };
   imports: [After, NatTable, TestTableSurface],
   template: `
     <ng-template #first let-context>first {{ context.row.original.done }}</ng-template>
-    <nat-table-surface [state]="state()" columnSizingMode="fixed">
+    <nat-table-surface [columnSizingMode]="sizing()" [state]="state()">
       <nat-table [columns]="columns()" [data]="rows()" [immutableRows]="immutable()" accessibleName="Tasks" enableRowSelection />
     </nat-table-surface>
     <test-after [content]="after()" />
@@ -96,5 +96,6 @@ export class ContentHost {
   public readonly columns = signal<ColumnDef<Task>[]>([idColumn, doneColumn]);
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly immutable = signal(false);
+  public readonly sizing = signal<'fill' | 'fixed'>('fixed');
   public readonly after = signal(() => '');
 }

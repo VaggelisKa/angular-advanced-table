@@ -6,9 +6,9 @@ import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
 
-const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
+export const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
   table.options.defaultColumn?.cell === undefined && columnDef.cell === table.getDefaultColumnDef().cell;
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
@@ -48,10 +48,12 @@ export const isPlainValue = (value: unknown): value is PlainValue =>
 
 // The cached slots only hold primitive values. An equal prefix needs no
 // type checks. After the first difference, only read and validate the rest.
+// `read` can take a field from elsewhere. It gets the value shown so far.
 export const comparePlainValues = <TData extends RowData>(
   row: Row<TData>,
   fields: RowPlan['values'],
-  slots: { values: PlainValue[] | null }
+  slots: { values: PlainValue[] | null },
+  read?: (field: PlannedValue, shown: PlainValue | undefined) => unknown
 ): boolean => {
   const previous = slots.values;
 
@@ -61,7 +63,7 @@ export const comparePlainValues = <TData extends RowData>(
   let same = previous !== null;
 
   for (let i = 0; i < fields.length; i++) {
-    const value = row.getValue(fields[i].id);
+    const value = read ? read(fields[i], values[i]) : row.getValue(fields[i].id);
 
     if (same && Object.is(value, values[i])) continue;
 

@@ -9,9 +9,18 @@ import type { CellContext, Column } from '../common/table-features.type';
 
 export type PlainValue = string | number | boolean | bigint;
 
+export type PlannedValue = {
+  readonly id: string;
+  readonly column: Column<RowData>;
+  /** Whether to show what the callback of the column returns instead of the plain value. */
+  readonly text: boolean;
+};
+
 export type RowPlan = {
   /** Fields the table reads itself. Custom cells read their own row. */
-  readonly values: readonly { readonly id: string }[];
+  readonly values: readonly PlannedValue[];
+  /** Columns that show the text of their callback. */
+  readonly texts: ReadonlySet<Column<RowData>> | null;
   /** Whether every value can render as fixed text, and whether any of those cells needs its own styles. */
   readonly fixed: { readonly styled: boolean } | null;
   readonly immutable: boolean;

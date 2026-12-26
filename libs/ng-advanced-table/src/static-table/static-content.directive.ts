@@ -1,24 +1,15 @@
 import type { Injector, OnDestroy } from '@angular/core';
-import { Directive, TemplateRef, ViewContainerRef, computed, inject, input, runInInjectionContext, untracked } from '@angular/core';
+import { Directive, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import type { StaticCellContext } from './static-cell-injector';
-import { cellContext } from './static-cell.util';
+import { StaticContentSource, unavailable } from './static-content-source';
 import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
 import { ColumnContentView, createStaticContentView } from './static-content-view';
 import type { StaticContents } from './static-contents';
 import type { StaticCell } from './static-row-cell';
-
-/**
- * A row's effect runs ahead of its template, which still has to remove or rebind
- * the cells of replaced and hidden columns. Do not call their callbacks again.
- */
-const outdated = Symbol('outdated');
-
-const isShown = (column: Column<RowData>): boolean =>
-  untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
 
 type BoundCell = { row: Row; readonly column: Column<RowData>; readonly contents: StaticContents };
 
@@ -43,11 +34,10 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
   private bound?: BoundCell;
   // Replaced with each row. That costs less than a context signal per cell.
-  private source?: { readonly context: StaticCellContext; readonly read: () => unknown };
+  private source?: StaticContentSource;
   private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
   private view: StaticContentView | null = null;
   private columnView?: ColumnContentView;
-  private failure?: { readonly error: unknown };
 
   /** Renders the cell's projected template or value component, or else its callback. */
   public bind<TData extends RowData>({ body, context, field, row, value }: StaticCell<TData>): void {
@@ -115,26 +105,16 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     if (!this.bound) return;
 
     if (!this.source) {
-      this.source = this.createSource(this.bound);
-      this.failure = undefined;
+      const { row, column, contents } = this.bound;
+
+      this.source = contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
     }
 
-    const { context, read } = this.source;
+    const { context } = this.source;
     const { rendered } = this;
-    let content: unknown;
+    const content = this.source.read();
 
-    try {
-      content = read();
-    } catch (error) {
-      // A neighbor's signal visits this cell too. Report each failure once.
-      if (this.failure && Object.is(this.failure.error, error)) return;
-
-      this.failure = { error };
-
-      throw error;
-    }
-
-    if (content === outdated) return;
+    if (content === unavailable) return;
 
     if (rendered?.context === context && Object.is(rendered.content, content)) return;
 
@@ -151,19 +131,5 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.view = null;
     this.columnView = undefined;
     this.container.clear();
-  }
-
-  private createSource({ row, column }: BoundCell): { context: StaticCellContext; read: () => unknown } {
-    const context = cellContext(row as unknown as Row<RowData>, column);
-    const { cell } = column.columnDef;
-
-    return {
-      context,
-      read: computed(() => {
-        if (typeof cell !== 'function') return cell;
-
-        return isShown(column) ? runInInjectionContext(this.injector, () => cell(context) as unknown) : outdated;
-      })
-    };
   }
 }

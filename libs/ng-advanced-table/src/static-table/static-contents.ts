@@ -2,6 +2,7 @@ import type { Injector } from '@angular/core';
 import { effect, signal, untracked } from '@angular/core';
 
 import type { Row } from '../common/table-features.type';
+import type { StaticTextSources } from './static-content-source';
 import type { NatStaticContent } from './static-content.directive';
 
 /**
@@ -12,6 +13,9 @@ export class StaticContents {
   private readonly cells = new Set<NatStaticContent>();
   private readonly version = signal(0);
   private watching = false;
+
+  /** What the row already read to find out whether it shows only text. */
+  public sources?: StaticTextSources;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
   public constructor(private readonly injector: Injector) {}

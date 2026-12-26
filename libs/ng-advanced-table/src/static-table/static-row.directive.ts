@@ -1,4 +1,4 @@
-import type { EmbeddedViewRef } from '@angular/core';
+import type { EmbeddedViewRef, OnDestroy } from '@angular/core';
 import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -7,12 +7,15 @@ import type { Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
+import type { StaticTextWatch } from './static-text-watch';
+import { StaticTexts } from './static-texts';
 
 type RowTemplates = {
   /** Renders any cell. */
   readonly cells: TemplateRef<unknown>;
   /** Renders fixed text in columns with their own styles. */
   readonly styledText: TemplateRef<unknown>;
+  readonly watch: StaticTextWatch;
 };
 
 /**
@@ -21,7 +24,7 @@ type RowTemplates = {
  * view that last rendered entirely as primitive text can skip a check.
  */
 @Directive({ selector: 'ng-template[natStaticRow]', exportAs: 'natStaticRow' })
-export class NatStaticRow {
+export class NatStaticRow implements OnDestroy {
   private readonly container = inject(ViewContainerRef);
   private readonly text = inject(TemplateRef);
   private readonly injector = inject(Injector);
@@ -33,6 +36,8 @@ export class NatStaticRow {
   private previousPlan: object | null = null;
   private detached = false;
   private group?: StaticContents;
+  private texts?: StaticTexts;
+  private showCells?: () => void;
 
   public get contents(): StaticContents {
     return (this.group ??= new StaticContents(this.injector));
@@ -52,13 +57,20 @@ export class NatStaticRow {
 
     const immutable = plan?.immutable === true;
     const unchanged = immutable && this.canReuse(plan, row.original);
-    const skip = unchanged || this.compareValues(row, plan);
+    const skip = unchanged || this.compareValues(row, plan, templates);
 
     this.updateView(row as Row, index, this.selectTemplate(plan, templates), skip);
+
+    if (plan?.texts) this.showCells = (): void => this.updateView(row as Row, index, templates.cells, false);
+
     this.previousPlan = plan;
     this.previousRecord = immutable ? row.original : undefined;
 
     return row.id;
+  }
+
+  public ngOnDestroy(): void {
+    this.texts?.keep(null);
   }
 
   private canReuse(plan: RowPlan, record: unknown): boolean {
@@ -95,10 +107,25 @@ export class NatStaticRow {
     }
   }
 
-  private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
-    if (plan !== this.previousPlan) this.values = null;
+  private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, templates: RowTemplates): boolean {
+    if (plan !== this.previousPlan) {
+      this.texts?.keep(plan);
+      this.values = null;
+    }
 
-    return !!plan?.fixed && comparePlainValues(row, plan.values, this);
+    if (!plan?.fixed) return false;
+
+    if (!plan.texts) return comparePlainValues(row, plan.values, this);
+
+    this.texts ??= new StaticTexts(this, this.injector, templates.watch);
+
+    return this.texts.compare(row as Row, plan);
+  }
+
+  /** Show what the callbacks of this row returned after a signal changed, without a pass over the table. */
+  public refreshText(): void {
+    if (this.values) this.view?.detectChanges();
+    else this.showCells?.();
   }
 
   /** Even a plain accessor can yield a value that needs a live renderer. */

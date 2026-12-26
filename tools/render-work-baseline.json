@@ -145,81 +145,81 @@
   },
   "NatTable, default widths, formatted text": {
     "open": {
-      "calls": 831058,
+      "calls": 620776,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 76159,
+      "calls": 58841,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 89756,
+      "calls": 67001,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 74448,
+      "calls": 55105,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 74448,
+      "calls": 54848,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 89693,
+      "calls": 69193,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 40907,
+      "calls": 38467,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 187962,
+      "calls": 173820,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 185814,
+      "calls": 167395,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 219055,
+      "calls": 207826,
       "browserCalls": 0
     },
     "sort the rows": {
-      "calls": 225122,
+      "calls": 209103,
       "browserCalls": 0
     },
     "close": {
-      "calls": 40657,
+      "calls": 25298,
       "browserCalls": 0
     }
   },
   "NatTable, formatted text": {
     "open": {
-      "calls": 833629,
+      "calls": 500784,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 77003,
+      "calls": 56876,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 90575,
+      "calls": 64677,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 75267,
+      "calls": 55688,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 75267,
+      "calls": 55678,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 90539,
+      "calls": 70050,
       "browserCalls": 0
     },
     "close": {
-      "calls": 42968,
+      "calls": 26711,
       "browserCalls": 0
     }
   },

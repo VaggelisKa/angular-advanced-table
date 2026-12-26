@@ -45,7 +45,8 @@ describe('FEATURE: Rows with custom NatTable cells', () => {
   describe.each([false, true])('GIVEN: plain and custom columns with immutableRows set to %s', (immutable) => {
     beforeEach(async () => {
       host.immutable.set(immutable);
-      await show(idColumn, doneColumn, custom(ownerColumn, name));
+      // The component keeps the text callback beside it in component rows.
+      await show(idColumn, doneColumn, custom(ownerColumn, name), custom({ id: 'button' }, owner));
     });
 
     describe('WHEN: a record changes in place and is published again', () => {
