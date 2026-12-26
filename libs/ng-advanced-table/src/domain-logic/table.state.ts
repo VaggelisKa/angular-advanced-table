@@ -1161,32 +1161,56 @@ export class NatTableState<TData extends RowData = RowData> {
     return getRowIdFn ? getRowIdFn(row, index, parent) : resolveDefaultRowId(row, index, parent);
   }
 
-  // ─── Lifecycle effects (seed + options sync) ───
+  // ─── Lifecycle effects ───
 
   /**
-   * Applies the table options in the renderer's own change-detection pass.
-   * Register it after the renderer's input-bridging and seed effects, which
-   * write the state the options are built from, and before any effect that
+   * Seeds the state, applies the table options and keeps the page in range, in
+   * that order. Call it in the injection context, after the renderer's effects
+   * that write the state the options are built from, and before any effect that
    * reads the table, so those reads and the first render see current options.
    */
-  public registerOptionsSyncEffect(): void {
+  public registerLifecycleEffects(): void {
+    effect(() => {
+      // Waits until `initialState` is available.
+      if (!this.hasSeededInitialState()) {
+        this.seedInitialState();
+      }
+    });
+
     effect(() => {
       this.tableOptions();
       this.flushTableOptions();
     });
+
+    // A computed, so a consumer that keeps its own out-of-range page gets one proposal, not one per write.
+    const lastPageIndex = computed(() => this.findLastPageIndex());
+
+    effect(() => {
+      const pageIndex = lastPageIndex();
+
+      if (pageIndex !== null && this.hasSeededInitialState()) {
+        this.updateState({ pagination: (current) => ({ ...current, pageIndex }) });
+      }
+    });
   }
 
   /**
-   * Seeds the surface state once `initialState` is available. Must be called
-   * in the injection context (constructor or field initializer).
+   * The last page when client-side rows no longer reach the current one, for
+   * example after the app deletes rows or filters them itself. Otherwise null.
    */
-  public registerSeedEffect(): void {
-    effect(() => {
-      if (this.hasSeededInitialState()) {
-        return;
-      }
+  private findLastPageIndex(): number | null {
+    // Without data the page is kept, so rows that load late, or reload, open on it.
+    if (
+      !this.enablePagination() ||
+      this.manualPagination() ||
+      this.resolvedDataStatus() !== NAT_TABLE_DATA_STATUS.success ||
+      this.table.getCoreRowModel().rows.length === 0
+    ) {
+      return null;
+    }
 
-      this.seedInitialState();
-    });
+    const lastPageIndex = Math.max(0, this.table.getPageCount() - 1);
+
+    return this.mergedState().pagination.pageIndex > lastPageIndex ? lastPageIndex : null;
   }
 }
