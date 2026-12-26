@@ -844,6 +844,32 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: the reader clicks an empty spot after the focused row scrolled away', () => {
+      it('THEN: neither the scroll position nor focus moves to another row', async () => {
+        const fixture = TestBed.createComponent(VirtualTableHost);
+
+        await fixture.whenStable();
+
+        const firstCell = queryAll(fixture, '[data-testid="nat-table-cell-name"]')[0];
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+
+        firstCell.focus();
+        await scrollRegion(fixture, region, 2000);
+        firstCell.blur();
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(document.body);
+        expect(region.scrollTop).toBe(2000);
+
+        await scrollRegion(fixture, region, 3000);
+
+        expect(document.activeElement).toBe(document.body);
+        expect(region.scrollTop).toBe(3000);
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: data is replaced after scrolling', () => {
       it('THEN: it resets the virtual range and scroll position', async () => {
         const fixture = TestBed.createComponent(VirtualTableHost);

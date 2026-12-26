@@ -32,6 +32,13 @@ const DELEGATED_CONTROL_SELECTOR =
   'input[type="submit"], input[type="reset"], ' +
   '[role="button"], [role="link"], [role="checkbox"], [role="switch"]';
 
+/** Controls that use the arrow keys, Home, or End themselves. */
+const ARROW_CONTROL_SELECTOR =
+  `:is(${ROW_ACTIVATE_INTERACTIVE_SELECTOR}, [role="listbox"], [role="radio"], [role="slider"], [role="spinbutton"])` +
+  `:not(${DELEGATED_CONTROL_SELECTOR})`;
+
+const GRID_NAVIGATION_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+
 const focusAndConsume = (event: KeyboardEvent, control: HTMLElement): true => {
   event.preventDefault();
   event.stopPropagation();
@@ -160,6 +167,25 @@ const tabBetweenCellControls = (
   if (nextIndex < 0 || nextIndex >= controls.length) return false;
 
   return focusAndConsume(event, controls[nextIndex]);
+};
+
+/**
+ * Leaves the arrow keys, Home, and End to an input, select, or similar control in
+ * a sub-header. `@angular/aria` would move focus to another row and cancel the
+ * key, so the caret or the selected option could not move. Escape still returns
+ * to the cell, where the keys navigate the grid.
+ */
+export const keepSubHeaderControlKeys = (event: KeyboardEvent): void => {
+  const { target } = event;
+
+  if (
+    GRID_NAVIGATION_KEYS.has(event.key) &&
+    target instanceof HTMLElement &&
+    target.matches(ARROW_CONTROL_SELECTOR) &&
+    target.closest(GRID_CELL_SELECTOR)?.closest('tr')?.matches('.sub-header-row')
+  ) {
+    event.stopPropagation();
+  }
 };
 
 /**

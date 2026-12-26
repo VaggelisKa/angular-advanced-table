@@ -2,7 +2,7 @@ import { Directive, inject } from '@angular/core';
 
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableMousePress } from './mouse-press.service';
-import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './utils/cell-interaction.util';
+import { handleCellInteractionFocusIn, handleCellInteractionKeydown, keepSubHeaderControlKeys } from './utils/cell-interaction.util';
 
 @Directive({
   selector: '[natTableCellInteraction]',
@@ -16,6 +16,7 @@ export class NatTableCellInteraction {
   private readonly mousePress = inject(NatTableMousePress);
 
   protected onKeydown(event: KeyboardEvent): void {
+    keepSubHeaderControlKeys(event);
     handleCellInteractionKeydown(event, this.natTableService.keyboard().cellInteraction);
   }
 
