@@ -1063,6 +1063,38 @@ describe('FEATURE: NatGrid', () => {
       });
     });
 
+    describe('WHEN: the message on screen is announced again right after another one', () => {
+      it('THEN: it renders the cleared live region before writing the message back', async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        const a11yService = fixture.debugElement.query(By.directive(NatGrid)).injector.get(NatTableA11yService);
+        const liveRegion = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]');
+
+        a11yService.announce('Sorted by name.');
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(liveRegion.textContent).toBe('Sorted by name.');
+
+        const renderedTexts: string[] = [];
+        const observer = new MutationObserver(() => renderedTexts.push(liveRegion.textContent));
+
+        observer.observe(liveRegion, { childList: true, characterData: true, subtree: true });
+
+        // when: another message is replaced before it renders
+        a11yService.announce('Sorted by region.');
+        a11yService.announce('Sorted by name.');
+        await fixture.whenStable();
+        await new Promise<void>((resolve) => setTimeout(resolve, 150));
+        await fixture.whenStable();
+        observer.disconnect();
+
+        // then:
+        expect(renderedTexts).toStrictEqual(['', 'Sorted by name.']);
+      });
+    });
+
     describe('WHEN: the same message is announced again while a repeat is still pausing', () => {
       it('THEN: it keeps the region cleared through a fresh pause before writing the message back', async () => {
         fixture.detectChanges();
