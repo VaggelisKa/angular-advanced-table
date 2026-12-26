@@ -224,6 +224,21 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       });
     });
 
+    describe('WHEN: Safari 27 scrolls a little although nothing moved in the table', () => {
+      it('THEN: it returns to its position', async () => {
+        const inner = scrolled(region(), 0, 120);
+        const shift = (): number => (120 - region().scrollTop) / 12;
+
+        anchoring = true;
+        apple = true;
+        layOut(shift);
+        queryRequired(fixture, 'table').getBoundingClientRect = (): DOMRect => new DOMRect(0, shift() - 10, 100, 80);
+        await replaceColumns();
+
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
     describe('WHEN: Safari 27 moves the offset to keep the visible row in place below a new one', () => {
       it('THEN: it leaves the offset alone', async () => {
         const inner = scrolled(region(), 0, 120);

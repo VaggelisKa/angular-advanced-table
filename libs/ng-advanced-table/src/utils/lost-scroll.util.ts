@@ -3,14 +3,18 @@ import { recordScrollPositions } from './scroll-position.util';
 /** How far the end of a table above the view may move, as what follows the table can change with it. */
 const MOVED_END_PX = 100;
 
+/** How far a row is from the start of its table. Scrolling does not change it. */
+const getDistance = (row: Element): number =>
+  row.getBoundingClientRect().top - (row.closest('table')?.getBoundingClientRect().top ?? 0);
+
 const getRows = (region: HTMLElement): Element[] => Array.from(region.querySelectorAll('tbody tr'));
 
 /**
  * Remembers the first visible row of a table region. The returned function tells
- * whether it is still in place. It may move by its own height, because the
- * browser can hold on to the row next to it. A row that a sort took to another
- * part of the table is not in place, even if the browser scrolled along with it.
- * Rows that were added or removed above it do not count as a sort.
+ * whether it is still in place. When the table above it changed, it may move by
+ * its own height, because the browser can hold on to the row next to it. A row
+ * that a sort took to another part of the table is not in place, even if the
+ * browser scrolled along with it. Rows added or removed above it are no sort.
  *
  * When the user looks at something below the table, the end of the table has to
  * stay in place instead. Without either, the browser decides.
@@ -26,6 +30,7 @@ const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
   if (!row) return () => true;
 
   const before = row.getBoundingClientRect();
+  const distance = getDistance(row);
 
   return () => {
     if (!row.isConnected) return false;
@@ -39,8 +44,9 @@ const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
     if (Math.abs(newIndex - oldIndex) > 1) return false;
 
     const after = row.getBoundingClientRect();
+    const isSameAbove = Math.abs(getDistance(row) - distance) <= 1;
 
-    return Math.abs(after.top - before.top) <= Math.max(before.height, after.height);
+    return Math.abs(after.top - before.top) <= (isSameAbove ? 1 : Math.max(before.height, after.height));
   };
 };
 
