@@ -12,11 +12,10 @@ import type {
 } from '../../common/table-export.type';
 import { NAT_TABLE_EXPORT } from '../../domain-logic/table-export.provider';
 import { injectNatTableUiController } from '../../domain-logic/ui-controller.provider';
+import { disableNativeElement, isNativeDisableableElement } from '../../utils/native-disabled.util';
 import { createNatTableExportData, exportNatTableCsv, resolveNatTableExportColumns } from '../../utils/table-export.util';
 
 const DEFAULT_EXPORT_FILE_NAME = 'table-export';
-
-type NativeDisableableElement = HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const normalizeNatTableExportFileName = (fileName: string | null | undefined): string =>
   fileName?.trim() ? fileName.trim() : DEFAULT_EXPORT_FILE_NAME;
@@ -27,12 +26,6 @@ const preventActivation = (event: Event): void => {
   event.preventDefault();
   event.stopImmediatePropagation();
 };
-
-const isNativeDisableableElement = (element: HTMLElement): element is NativeDisableableElement =>
-  element instanceof HTMLButtonElement ||
-  element instanceof HTMLInputElement ||
-  element instanceof HTMLSelectElement ||
-  element instanceof HTMLTextAreaElement;
 
 const isNativeActivatableElement = (element: HTMLElement): boolean =>
   isNativeDisableableElement(element) || (element instanceof HTMLAnchorElement && !!element.href);
@@ -64,8 +57,6 @@ export class NatTableExport<TData extends RowData = RowData> {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly controller = injectNatTableUiController(this.for, 'natTableExport');
   private readonly exportConfig = inject(NAT_TABLE_EXPORT) as NatTableExportConfig<TData>;
-
-  private previousDisabledAttribute: string | null | undefined;
 
   public async trigger(event?: Event): Promise<void> {
     await this.activate(event);
@@ -112,12 +103,13 @@ export class NatTableExport<TData extends RowData = RowData> {
     const handler = this.exportHandler() ?? this.exportConfig.handler ?? exportNatTableCsv;
 
     this.isExporting.set(true);
-    this.setNativeDisabled(true);
+
+    const restoreDisabled = disableNativeElement(this.element.nativeElement);
 
     try {
       await handler(context);
     } finally {
-      this.setNativeDisabled(false);
+      restoreDisabled();
       this.isExporting.set(false);
     }
   }
@@ -152,38 +144,5 @@ export class NatTableExport<TData extends RowData = RowData> {
     };
 
     return context;
-  }
-
-  private setNativeDisabled(disabled: boolean): void {
-    const element = this.element.nativeElement;
-
-    if (!isNativeDisableableElement(element)) {
-      return;
-    }
-
-    if (disabled) {
-      if (this.previousDisabledAttribute === undefined) {
-        this.previousDisabledAttribute = element.getAttribute('disabled');
-      }
-
-      element.setAttribute('disabled', '');
-      element.disabled = true;
-
-      return;
-    }
-
-    if (this.previousDisabledAttribute === undefined) {
-      return;
-    }
-
-    if (this.previousDisabledAttribute === null) {
-      element.removeAttribute('disabled');
-      element.disabled = false;
-    } else {
-      element.setAttribute('disabled', this.previousDisabledAttribute);
-      element.disabled = true;
-    }
-
-    this.previousDisabledAttribute = undefined;
   }
 }
