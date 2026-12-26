@@ -5,6 +5,10 @@ import type { RowData } from '@tanstack/angular-table';
 import { hasSameWidths } from '../utils/row-state.util';
 import { NatTableState } from './table.state';
 
+/** Only the grid's own header, because a cell can hold another table with the same column ids. */
+const getHeaderCells = (region: HTMLElement): NodeListOf<HTMLTableCellElement> =>
+  region.querySelectorAll<HTMLTableCellElement>(':scope > table > thead > tr > th[data-column-id]');
+
 /**
  * Per-table service that manages header-cell ResizeObserver lifecycle and
  * viewport-width measurement. Writes measured widths back to the store
@@ -52,9 +56,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
     observer.disconnect();
     observer.observe(region);
 
-    const headerCells = region.querySelectorAll<HTMLTableCellElement>('thead th[data-column-id]');
-
-    for (const cell of headerCells) {
+    for (const cell of getHeaderCells(region)) {
       observer.observe(cell);
     }
 
@@ -69,10 +71,9 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
       return;
     }
 
-    const headerCells = region.querySelectorAll<HTMLTableCellElement>('thead th[data-column-id]');
     const next: Record<string, number> = {};
 
-    for (const cell of headerCells) {
+    for (const cell of getHeaderCells(region)) {
       const columnId = cell.dataset['columnId'];
 
       if (!columnId) {
