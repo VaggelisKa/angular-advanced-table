@@ -20,6 +20,7 @@ import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
+import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
 /** Text with styles of its own, or without the wrapper that a line limit needs, or both. */
@@ -41,6 +42,7 @@ export class NatStaticTemplate implements OnInit {
   public styled!: TemplateRef<unknown>;
   public bare!: TemplateRef<unknown>;
   public bareStyled!: TemplateRef<unknown>;
+  public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);

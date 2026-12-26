@@ -8,12 +8,14 @@ import type { SharedTextKind } from './static-body.component';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
+import type { NatStaticScroll } from './static-scroll.directive';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
 /** `cells` renders any cell. The others render a row of fixed text. */
 type RowTemplates = Readonly<Record<'cells' | SharedTextKind, TemplateRef<unknown>>> & {
   readonly watch: StaticTextWatch;
+  readonly scroll: NatStaticScroll;
 };
 
 /**
@@ -35,6 +37,7 @@ export class NatStaticRow implements OnDestroy {
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
+  private scroll?: NatStaticScroll;
   private showCells?: () => void;
 
   public get contents(): StaticContents {
@@ -52,6 +55,8 @@ export class NatStaticRow implements OnDestroy {
 
       if (!plan && !this.previousPlan) return row.id;
     }
+
+    this.scroll = templates.scroll;
 
     const immutable = plan?.immutable === true;
     const unchanged = immutable && this.canReuse(plan, row.original);
@@ -90,6 +95,8 @@ export class NatStaticRow implements OnDestroy {
   // Keep editors and renderers alive until the row switches to fixed text.
   private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
+      if (this.view) this.scroll?.replaceCells();
+
       // Angular updates query signals while inserting a view. Keep that
       // bookkeeping independent of the table's binding computation.
       this.view = untracked(() => {
