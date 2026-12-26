@@ -19,6 +19,7 @@ export class NatStaticTemplate implements OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
+  public styledText!: TemplateRef<unknown>;
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
@@ -47,6 +48,24 @@ export class NatStaticCells<TData extends RowData> {
 
   public constructor() {
     inject(NatStaticTemplate).cells = inject(TemplateRef);
+  }
+}
+
+/** Fixed text in a row where at least one column has its own styles. */
+@Directive({ selector: 'ng-template[natStaticStyledText]' })
+export class NatStaticStyledText {
+  public static ngTemplateContextGuard(
+    _directive: NatStaticStyledText,
+    _context: unknown
+  ): _context is { body: { values: PlainValue[] | null } } {
+    void _directive;
+    void _context;
+
+    return true;
+  }
+
+  public constructor() {
+    inject(NatStaticTemplate).styledText = inject(TemplateRef);
   }
 }
 

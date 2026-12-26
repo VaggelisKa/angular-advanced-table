@@ -28,7 +28,7 @@ export const products = (count: number): Product[] =>
   selector: 'test-static-row-host',
   imports: [NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
-    <nat-table-surface [locale]="locale()" [state]="state()" columnSizingMode="fixed">
+    <nat-table-surface [columnSizingMode]="sizing()" [locale]="locale()" [state]="state()">
       <nat-table
         [columns]="columns()"
         [data]="rows()"
@@ -51,6 +51,7 @@ export class StaticRowHost {
   public readonly rows = signal(products(3));
   public readonly columns = signal(columns);
   public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly sizing = signal<'fill' | 'fixed'>('fixed');
   public readonly locale = signal('en');
   public readonly group = signal<string | undefined>(undefined);
   public readonly selectable = signal(true);

@@ -2,6 +2,7 @@ import { reflectComponentType, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
+import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
@@ -135,12 +136,67 @@ export const staticValueComponent = <TData extends RowData>(column: Column<TData
   return component;
 };
 
-// A fixed colgroup already sets these widths. Keep the directive for
-// independent bounds, sticky insets, heights and explicit line clamps.
-export const usesColgroupOnly = (state: TableColumnRenderState, meta?: { readonly cellMaxLines?: number }): boolean =>
-  !state.pinnedLeft &&
-  !state.pinnedRight &&
-  state.width === state.minWidth &&
-  state.width === state.maxWidth &&
-  state.cellHeight === null &&
-  meta?.cellMaxLines === undefined;
+// A fixed colgroup already sets the column width. Style cells only for
+// independent bounds, sticky insets, heights and explicit line clamps. Without
+// a colgroup, any column can gain a width or an inset, so every cell takes
+// styles. Otherwise pinning or resizing a column would replace its cells.
+export const needsCellStyle = (
+  state: TableColumnRenderState,
+  hasColgroup: boolean,
+  meta?: { readonly cellMaxLines?: number }
+): boolean =>
+  !hasColgroup ||
+  state.pinnedLeft ||
+  state.pinnedRight ||
+  state.width !== state.minWidth ||
+  state.width !== state.maxWidth ||
+  state.cellHeight !== null ||
+  meta?.cellMaxLines !== undefined;
+
+/**
+ * The styles that `NatTableBodyCellLayout` binds, for a cell that only shows
+ * text. Leaves out what is unset, and the default line clamp, which such cells
+ * get from their class. One object serves every cell of the column.
+ */
+export const buildCellStyle = (state: TableColumnRenderState): Readonly<Record<string, string>> => {
+  const { cellMaxLines, cellHeight, left, right, width, minWidth, maxWidth } = state;
+  const styles = {
+    '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
+    height: cellHeight,
+    'inset-inline-start': left === null ? null : `${left}px`,
+    'inset-inline-end': right === null ? null : `${right}px`,
+    width,
+    'min-width': minWidth,
+    'max-width': maxWidth
+  };
+
+  return Object.fromEntries(Object.entries(styles).filter((entry): entry is [string, string] => entry[1] != null));
+};
+
+type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };
+
+/**
+ * Splits text columns around their row headers, so that a row renders each part
+ * without choosing an element per cell. Pinning can move data in front of the
+ * headers. Data between two headers has no such split and returns `null`.
+ */
+export const planFixedText = <Field extends FixedTextField>(
+  fields: readonly Field[]
+): { leading: Field[]; headers: Field[]; data: Field[]; styled: boolean } | null => {
+  const start = Math.max(
+    fields.findIndex(({ state }) => state.rowHeader),
+    0
+  );
+  const size = fields.slice(start).findIndex(({ state }) => !state.rowHeader);
+  const end = size < 0 ? fields.length : start + size;
+
+  if (fields.slice(end).some(({ state }) => state.rowHeader)) return null;
+
+  return {
+    leading: fields.slice(0, start),
+    headers: fields.slice(start, end),
+    data: fields.slice(end),
+    // The template without styles starts with the headers and has no activation attribute.
+    styled: start > 0 || fields.some(({ state, styled }) => styled || state.rowActivationAttribute !== null)
+  };
+};

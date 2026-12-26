@@ -18,6 +18,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[rows, visibleColumns()]"
+    [natStaticScroll]="rowTemplate()"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
@@ -98,7 +99,7 @@
                     [attr.data-column-id]="field.id"
                     [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
                     [attr.data-testid]="field.testId"
-                    [natTableBodyCellLayout]="field.colgroupOnly ? undefined : field.state">
+                    [natTableBodyCellLayout]="field.styled ? field.state : undefined">
                     <span class="data-cell-content">
                       <ng-template
                         #custom="natStaticContent"
@@ -170,7 +171,7 @@
                       </span>
                     </td>
                   }
-                } @else if (field.colgroupOnly && !field.state.rowHeader) {
+                } @else if (!field.styled && !field.state.rowHeader) {
                   <td
                     [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
@@ -178,7 +179,7 @@
                     [attr.data-testid]="field.testId">
                     <span class="data-cell-content">{{ content }}</span>
                   </td>
-                } @else if (field.colgroupOnly) {
+                } @else if (!field.styled) {
                   <th
                     [attr.class]="field.classes"
                     [attr.data-column-id]="field.id"
@@ -207,6 +208,39 @@
                     <span class="data-cell-content">{{ content }}</span>
                   </td>
                 }
+              }
+            </ng-template>
+            <ng-template let-body="body" natStaticStyledText>
+              @for (field of fixed?.leading; track field.id) {
+                <td
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style">
+                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                </td>
+              }
+              @for (field of fixed?.headers; track field.id) {
+                <th
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style"
+                  scope="row">
+                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                </th>
+              }
+              @for (field of fixed?.data; track field.id) {
+                <td
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style">
+                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                </td>
               }
             </ng-template>
           </ng-template>
@@ -271,14 +305,14 @@
                 <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
               }
               <tr
-                [attr.data-row-id]="body.bind(row, bindings, rowIndex, factory.cells)"
+                [attr.data-row-id]="body.bind(row, bindings, rowIndex, factory)"
                 [attr.data-selected]="selectionEnabled ? row.getIsSelected() : null"
                 [class.before-group]="hasGroups && !$last && groups.has(rows[rowIndex + 1].id)"
                 [class.is-last]="$last"
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">
-                <!-- NatStaticRow chooses this template only after validating all fixed text values. -->
+                <!-- NatStaticRow chooses this template only after validating all fixed text values of columns without styles. -->
                 <ng-template #body="natStaticRow" natStaticRow>
                   @for (field of fixed?.headers; track field.id) {
                     <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">

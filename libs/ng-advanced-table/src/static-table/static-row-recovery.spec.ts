@@ -12,7 +12,12 @@ const expectSameCells = (cells: HTMLElement[], previous: HTMLElement[]): void =>
 };
 
 describe('FEATURE: static row recovery after an interrupted field read', () => {
-  describe.each([false, true])('GIVEN: keyed text rows with immutableRows=%s', (immutable) => {
+  describe.each([
+    [false, 'fixed'],
+    [true, 'fixed'],
+    [false, 'fill'],
+    [true, 'fill']
+  ] as const)('GIVEN: keyed text rows with immutableRows=%s and %s widths', (immutable, sizing) => {
     describe('WHEN: a replacement changes the price but its final field throws', () => {
       it('THEN: it restores the original cells and keeps later values and activations current', async () => {
         TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
@@ -24,6 +29,7 @@ describe('FEATURE: static row recovery after an interrupted field read', () => {
         ];
 
         host.immutable.set(immutable);
+        host.sizing.set(sizing);
         host.rows.set([original, neighbor]);
         await fixture.whenStable();
 
