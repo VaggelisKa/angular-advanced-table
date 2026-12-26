@@ -512,7 +512,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // effect that reads the table, so those reads see the current options.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerRenderCycleEffect();
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();

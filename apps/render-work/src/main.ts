@@ -1,10 +1,11 @@
 import { ApplicationRef, Component, inject, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 
-import { NatGrid, NatTable } from 'ng-advanced-table';
+import { NatGrid, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
+import { Amount } from './columns';
 import type { Scenario, TableInputs } from './scenarios';
 import { SCENARIOS, buildRows } from './scenarios';
 
@@ -30,10 +31,13 @@ const nextTask = async (): Promise<void> =>
 /** Renders one table at a time and changes its inputs step by step. */
 @Component({
   selector: 'app-root',
-  imports: [NatGrid, NatTable, NatTableSurface, NatTableVirtualize],
+  imports: [Amount, NatGrid, NatTable, NatTableCellTemplate, NatTableSurface, NatTableVirtualize],
   template: `
     @if (mounted(); as table) {
-      <nat-table-surface [query]="inputs().query ?? {}" [state]="inputs().state ?? {}" columnSizingMode="fixed">
+      <nat-table-surface
+        [columnSizingMode]="table.columnSizingMode ?? 'fixed'"
+        [query]="inputs().query ?? {}"
+        [state]="inputs().state ?? {}">
         @switch (table.renderer) {
           @case ('table') {
             <nat-table
@@ -41,7 +45,13 @@ const nextTask = async (): Promise<void> =>
               [data]="inputs().rows"
               [immutableRows]="table.immutableRows ?? false"
               accessibleName="Rows"
-              enableRowSelection />
+              enableRowSelection>
+              @if (table.cellTemplates) {
+                <ng-template let-value natTableCell="field0"><app-amount [value]="value" /></ng-template>
+                <ng-template let-value natTableCell="field4"><app-amount [value]="value" /></ng-template>
+                <ng-template let-value natTableCell="field8"><app-amount [value]="value" /></ng-template>
+              }
+            </nat-table>
           }
           @case ('grid') {
             <nat-grid [columns]="table.columns" [data]="inputs().rows" accessibleName="Rows" enableRowSelection />
