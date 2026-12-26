@@ -1,9 +1,8 @@
-import { Component, input } from '@angular/core';
-
-import type { ColumnDef, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableColumnSizingMode, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { flexRenderComponent } from 'ng-advanced-table';
 
-export type Item = Readonly<Record<string, number | string>>;
+import type { Item } from './columns';
+import { Amount, FORMATTED, buildColumns } from './columns';
 
 export type TableInputs = {
   readonly rows: readonly Item[];
@@ -17,7 +16,7 @@ type Step = (current: TableInputs) => TableInputs;
 export type Scenario = {
   readonly renderer: 'grid' | 'table' | 'virtual-grid';
   /** `fixed` when left out. The library itself defaults to `fill`. */
-  readonly columnSizingMode?: 'fill' | 'fixed';
+  readonly columnSizingMode?: NatTableColumnSizingMode;
   readonly immutableRows?: boolean;
   readonly rowCount: number;
   readonly columns: readonly ColumnDef<Item, unknown>[];
@@ -27,29 +26,10 @@ export type Scenario = {
   readonly steps: Readonly<Record<string, Step>>;
 };
 
-@Component({ selector: 'app-amount', template: '<b>{{ value() }}</b>' })
-export class Amount {
-  public readonly value = input.required<unknown>();
-}
-
 const buildItem = (index: number, columnCount: number): Item => ({
   ...Object.fromEntries(Array.from({ length: columnCount }, (_, column) => [`field${column}`, index * columnCount + column])),
   id: `row-${index}`
 });
-
-const buildColumns = (
-  count: number,
-  amount: Partial<ColumnDef<Item, unknown>> = {},
-  sizing: Partial<ColumnDef<Item, unknown>> = { size: 120 }
-): ColumnDef<Item, unknown>[] =>
-  ['id', ...Array.from({ length: count - 1 }, (_, index) => `field${index}`)].map((key) => ({
-    accessorKey: key,
-    header: key,
-    ...sizing,
-    meta: { rowHeader: key === 'id' },
-    // Every fourth field uses the custom cell.
-    ...(/^field[048]$/.test(key) ? amount : {})
-  }));
 
 /** Changes a text cell and a cell that can be custom. */
 const edit = (item: Item): Item => ({ ...item, field0: Number(item['field0']) + 1, field1: Number(item['field1']) + 1 });
@@ -121,14 +101,20 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'table',
     columnSizingMode: 'fill',
     rowCount: 100,
-    columns: buildColumns(12, {}, {}),
+    columns: buildColumns(12, {}, { size: false }),
     steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
   'NatTable, default widths, formatted text': {
     renderer: 'table',
     columnSizingMode: 'fill',
     rowCount: 100,
-    columns: buildColumns(12, { cell: ({ getValue }) => `${String(getValue())} kr.` }, {}),
+    columns: buildColumns(12, FORMATTED, { size: false }),
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
+  },
+  'NatTable, formatted text': {
+    renderer: 'table',
+    rowCount: 100,
+    columns: buildColumns(12, FORMATTED),
     steps: DATA_STEPS
   },
   'NatTable, value components': {
@@ -147,7 +133,7 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'table',
     columnSizingMode: 'fill',
     rowCount: 100,
-    columns: buildColumns(12, {}, {}),
+    columns: buildColumns(12, {}, { size: false }),
     cellTemplates: true,
     steps: DATA_STEPS
   },

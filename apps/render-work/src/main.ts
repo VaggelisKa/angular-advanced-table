@@ -5,8 +5,9 @@ import { NatGrid, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
+import { Amount } from './columns';
 import type { Scenario, TableInputs } from './scenarios';
-import { Amount, SCENARIOS, buildRows } from './scenarios';
+import { SCENARIOS, buildRows } from './scenarios';
 
 /** What `tools/check-render-work.mjs` calls in the page. */
 type RenderWork = {

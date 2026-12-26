@@ -168,8 +168,58 @@
       "calls": 92003,
       "browserCalls": 0
     },
+    "select a row": {
+      "calls": 40796,
+      "browserCalls": 0
+    },
+    "resize a column": {
+      "calls": 385361,
+      "browserCalls": 0
+    },
+    "pin a column": {
+      "calls": 386613,
+      "browserCalls": 0
+    },
+    "hide a column": {
+      "calls": 415309,
+      "browserCalls": 0
+    },
+    "sort the rows": {
+      "calls": 406586,
+      "browserCalls": 0
+    },
     "close": {
-      "calls": 87549,
+      "calls": 81651,
+      "browserCalls": 0
+    }
+  },
+  "NatTable, formatted text": {
+    "open": {
+      "calls": 1269146,
+      "browserCalls": 5
+    },
+    "edit one row": {
+      "calls": 77013,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 102061,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 74003,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 74003,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 92875,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 85963,
       "browserCalls": 0
     }
   },
