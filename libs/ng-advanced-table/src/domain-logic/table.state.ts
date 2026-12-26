@@ -504,10 +504,14 @@ export class NatTableState<TData extends RowData = RowData> {
     return buildSubHeaderRowGroups(this.bodyRows(), this.table.getPrePaginatedRowModel().rows, columnId);
   });
 
-  /** The same groups as items of the body, each with an id to track it by. */
-  public readonly subHeaderItems = linkedSignal<ReadonlyMap<string, NatTableSubHeaderGroup<TData>>, NatTableSubHeaderItems<TData>>({
-    source: this.subHeaderGroups,
-    computation: (groups, previous) => identifySubHeaders(groups, previous?.value)
+  /** The same groups as items of the body, each with an id to track it by. Another column starts over. */
+  public readonly subHeaderItems = linkedSignal<
+    { readonly columnId: string | null; readonly groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>> },
+    NatTableSubHeaderItems<TData>
+  >({
+    source: () => ({ columnId: this.resolvedSubHeaderColumnId(), groups: this.subHeaderGroups() }),
+    computation: ({ columnId, groups }, previous) =>
+      identifySubHeaders(groups, previous?.source.columnId === columnId ? previous.value : undefined)
   }).asReadonly();
 
   /** See `NatTableRowWindowHost.subHeaderRowOffsets`; empty when no sub-header renders. */

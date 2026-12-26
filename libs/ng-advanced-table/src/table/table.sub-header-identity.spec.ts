@@ -214,6 +214,23 @@ describe('FEATURE: sub-headers that keep their content', () => {
       });
     });
 
+    describe('WHEN: another column forms the groups', () => {
+      it('THEN: no input moves to a group of the other column, even with the same value or first row', async () => {
+        fixture.componentInstance.rows.set([
+          { ...row('a1', 'Alert', 1), region: 'Healthy' },
+          { ...row('h1', 'Healthy', 1), region: 'eu' }
+        ]);
+        await fixture.whenStable();
+        draft('Alert');
+        draft('Healthy');
+
+        fixture.componentInstance.group.set('region');
+        await fixture.whenStable();
+
+        expect(subHeaders()).toStrictEqual(['eu h1 ', 'Healthy a1 ']);
+      });
+    });
+
     describe('WHEN: grouping is turned off and on again', () => {
       it('THEN: the rows stay and the sub-headers start over', async () => {
         const before = rowElements();
