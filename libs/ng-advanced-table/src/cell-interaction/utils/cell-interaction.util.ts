@@ -12,6 +12,9 @@
  * control, Enter activates it natively, and Escape stays native because the control is
  * the cell's focus stop. Cells with several controls, extra content, or an
  * arrow-consuming control keep the Enter / Tab / Escape model above.
+ *
+ * While an arrow-consuming control has focus, it gets the arrow keys, Home, and End, and
+ * the grid does not move. Escape returns to the cell, where they navigate again.
  */
 
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../../common/interaction.const';
@@ -36,12 +39,18 @@ const DELEGATED_CONTROL_SELECTOR =
 const ARROW_CONTROL_SELECTOR =
   'select, textarea, [contenteditable]:not([contenteditable="false"]), ' +
   'input:not([type="checkbox"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="color"]), ' +
-  '[role="combobox"], [role="listbox"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="radio"], ' +
-  '[role="searchbox"], [role="slider"], [role="spinbutton"], [role="tab"], [role="textbox"]';
+  '[role="combobox"], [role="listbox"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="radio"], ' +
+  '[role="searchbox"], [role="slider"], [role="spinbutton"], [role="tab"], [role="textbox"], [role="treeitem"]';
 
-const SUB_HEADER_SELECTOR = '.sub-header-row, .list-sub-header';
+const ARROW_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const ROW_EDGE_KEYS: ReadonlySet<string> = new Set(['Home', 'End']);
 
-const GRID_NAVIGATION_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+/** Whether the grid of `@angular/aria` moves focus on this key: an arrow key, Home, End, Control+Home, or Control+End. */
+const movesGridFocus = (event: KeyboardEvent): boolean =>
+  !event.altKey &&
+  !event.metaKey &&
+  !event.shiftKey &&
+  (ROW_EDGE_KEYS.has(event.key) || (ARROW_KEYS.has(event.key) && !event.ctrlKey));
 
 const focusAndConsume = (event: KeyboardEvent, control: HTMLElement): true => {
   event.preventDefault();
@@ -93,10 +102,6 @@ const hasContentOutsideControl = (cell: HTMLElement, control: HTMLElement): bool
   return false;
 };
 
-/** Whether `control` keeps the arrow keys, Home, and End to itself, which only controls in a sub-header do. */
-const keepsNavigationKeys = (cell: HTMLElement | null, control: HTMLElement): boolean =>
-  control.matches(ARROW_CONTROL_SELECTOR) && cell?.parentElement?.matches(SUB_HEADER_SELECTOR) === true;
-
 /**
  * The control a cell delegates focus to: its only reachable control, arrow-safe,
  * with no other perceivable content in the cell (text outside the control would be
@@ -109,7 +114,7 @@ const delegatedCellControl = (cell: HTMLElement): HTMLElement | null => {
 
   const [control] = controls;
 
-  if (!control.matches(DELEGATED_CONTROL_SELECTOR) || keepsNavigationKeys(cell, control)) return null;
+  if (!control.matches(DELEGATED_CONTROL_SELECTOR) || control.matches(ARROW_CONTROL_SELECTOR)) return null;
 
   return hasContentOutsideControl(cell, control) ? null : control;
 };
@@ -177,40 +182,12 @@ const tabBetweenCellControls = (
   return focusAndConsume(event, controls[nextIndex]);
 };
 
-/**
- * Leaves the arrow keys, Home, and End to an input, select, or similar control in
- * a sub-header. `@angular/aria` would move focus to another row and cancel the
- * key, so the caret or the selected option could not move. Escape still returns
- * to the cell, where the keys navigate the grid.
- */
-export const keepSubHeaderControlKeys = (event: KeyboardEvent): void => {
-  const { target } = event;
-
-  if (
-    GRID_NAVIGATION_KEYS.has(event.key) &&
-    target instanceof HTMLElement &&
-    keepsNavigationKeys(target.closest<HTMLElement>(GRID_CELL_SELECTOR), target)
-  ) {
-    event.stopPropagation();
-  }
-};
-
-/**
- * Routes a keydown on a grid cell (or a control inside one) through the
- * cell-interaction model. Returns `true` when it handled the event, so the
- * caller skips its own behavior (e.g. row activation).
- */
-export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteraction: NatTableKeyboard['cellInteraction']): boolean => {
-  if (event.defaultPrevented) return false;
-
-  const target = event.target;
-
-  if (!(target instanceof HTMLElement)) return false;
-
-  const cell = target.closest<HTMLElement>(GRID_CELL_SELECTOR);
-
-  if (!cell) return false;
-
+const routeCellKeydown = (
+  event: KeyboardEvent,
+  cell: HTMLElement,
+  target: HTMLElement,
+  cellInteraction: NatTableKeyboard['cellInteraction']
+): boolean => {
   if (cellInteraction.enter(event)) {
     return enterFirstCellControl(event, cell, target);
   }
@@ -224,6 +201,37 @@ export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteracti
   }
 
   return false;
+};
+
+/**
+ * Routes a keydown on a grid cell (or a control inside one) through the
+ * cell-interaction model. Returns `true` when it handled the event, so the
+ * caller skips its own behavior (e.g. row activation).
+ */
+export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteraction: NatTableKeyboard['cellInteraction']): boolean => {
+  const target = event.target;
+
+  if (!(target instanceof HTMLElement)) return false;
+
+  const cell = target.closest<HTMLElement>(GRID_CELL_SELECTOR);
+
+  if (!cell) return false;
+
+  if (!event.defaultPrevented && routeCellKeydown(event, cell, target, cellInteraction)) return true;
+
+  if (!ARROW_KEYS.has(event.key) && !ROW_EDGE_KEYS.has(event.key)) return false;
+
+  // For a control inside a web component, `target` is the web component.
+  const [control] = event.composedPath();
+
+  if (!(control instanceof HTMLElement) || !control.matches(ARROW_CONTROL_SELECTOR)) return false;
+
+  // `@angular/aria` would move to another cell and cancel the key, so the caret or the
+  // selected option could not move. It does so even when the control canceled the key itself.
+  // Other combinations go on to the app, which may use them as shortcuts.
+  if (movesGridFocus(event)) event.stopPropagation();
+
+  return true;
 };
 
 /**

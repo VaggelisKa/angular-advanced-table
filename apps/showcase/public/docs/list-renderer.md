@@ -105,7 +105,7 @@ Two deliberate consequences of the stretched-button design:
 
 ## Item navigation
 
-`enableItemNavigation` (opt-in) switches the list to the same composite grid pattern the table uses. The whole list becomes one tab stop. Up/Down arrow keys move a roving focus between items. The cell-interaction model handles controls inside an item. Enter steps in, Tab/Shift+Tab cycle through them, Escape returns to the item. Items render as `role="row"`/`role="gridcell"` instead of plain list items, and screen readers get item-phrased keyboard instructions from the `listKeyboardInstructions` locale entry, falling back to `keyboardInstructions`.
+`enableItemNavigation` (opt-in) switches the list to the same composite grid pattern the table uses. The whole list becomes one tab stop. Up/Down arrow keys move a roving focus between items. The cell-interaction model handles controls inside an item. Enter steps in, Tab/Shift+Tab cycle through them, Escape returns to the item. An input, select, or similar control keeps the arrow keys while it has focus. Items render as `role="row"`/`role="gridcell"` instead of plain list items, and screen readers get item-phrased keyboard instructions from the `listKeyboardInstructions` locale entry, falling back to `keyboardInstructions`.
 
 ```html
 <nat-table-surface>

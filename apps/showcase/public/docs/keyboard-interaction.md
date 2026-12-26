@@ -12,7 +12,9 @@ When the grid keyboard model is unwanted, for example read-only embeds, print vi
 
 Press Enter on a focused grid cell to move focus into the first interactive control. Tab and Shift+Tab move through controls inside the grid, and Escape returns focus to the cell.
 
-Cells whose entire content is one arrow-safe control can delegate directly to that control. Inputs, selects, comboboxes, and other arrow-consuming controls stay on the Enter-to-interact model. While such a control in a [sub-header](/docs/sub-header-rows) has focus, it keeps the arrow keys, Home, and End for itself until Escape returns focus to the cell.
+Cells whose entire content is one arrow-safe control can delegate directly to that control. Inputs, selects, comboboxes, and other arrow-consuming controls stay on the Enter-to-interact model.
+
+While an input, select, radio button, or other control that uses the arrow keys has focus, it gets the arrow keys, Home, and End, and the grid does not move. Press Escape to return to the cell, where these keys move through the grid again. This is the same in body cells, header cells, and [sub-headers](/docs/sub-header-rows), and in `<nat-list>` with `enableItemNavigation`. The column shortcuts below don't react either while such a control in a header has focus. On a button, link, or checkbox, which don't use the arrow keys, they keep moving through the grid.
 
 Header cells follow the same model. Sort buttons and column menus rendered by `withNatTableHeaderActions(...)` are managed controls instead of extra tab stops. A header whose only control is its sort button delegates focus to it, so a single Enter sorts.
 
