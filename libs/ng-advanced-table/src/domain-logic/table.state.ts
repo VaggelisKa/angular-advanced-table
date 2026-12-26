@@ -145,7 +145,6 @@ export class NatTableState<TData extends RowData = RowData> {
   public readonly accessibleName = signal<string | undefined>(undefined);
   /** Visible table caption. */
   public readonly caption = signal<string | undefined>(undefined);
-  /** Whether to emit row render timing events. */
   /** Leaf column id whose value groups rows under sub-header rows, set from the component's input. */
   public readonly subHeaderColumn = signal<string | undefined>(undefined);
   /** Optional explicit sub-header group value order, set from the component's input. */

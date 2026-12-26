@@ -86,6 +86,39 @@ describe.each(['fill', 'fixed'] as const)('FEATURE: How often callbacks run with
     });
   });
 
+  describe('GIVEN: a column that has both a callback and a projected template', () => {
+    describe('WHEN: the template leaves after a record changed in place', () => {
+      it('THEN: the callback runs for the first time and shows current text', async () => {
+        const callback = vi.fn(hours);
+        const rows = tasks();
+
+        host.templated.set(true);
+        host.rows.set(rows);
+        expect(await calls(() => host.columns.set([idColumn, custom(doneColumn, callback)]), callback)).toStrictEqual([0]);
+        expect(cells('done')[0]).toBe('template 0');
+
+        rows[0].done = 9;
+        expect(await calls(() => host.templated.set(false), callback)).toStrictEqual([ROWS]);
+        expect(cells('done')).toStrictEqual(rows.map(({ done }) => `${done} h`));
+      });
+    });
+  });
+
+  describe('GIVEN: a callback that reads a signal beside one that does not', () => {
+    describe('WHEN: the signal changes twice', () => {
+      it('THEN: only the first change runs the other callback again', async () => {
+        const unit = signal('h');
+        const [first, second] = [vi.fn<CellCallback>(({ row }) => `${row.original.done} ${unit()}`), vi.fn(name)];
+
+        host.columns.set([idColumn, custom(doneColumn, first), custom(ownerColumn, second)]);
+        await fixture.whenStable();
+        expect(await calls(() => unit.set('d'), first, second)).toStrictEqual([ROWS, ROWS]);
+        expect(await calls(() => unit.set('w'), first, second)).toStrictEqual([ROWS, 0]);
+        expect(cells('done').at(-1)).toBe('7 w');
+      });
+    });
+  });
+
   describe.each([
     ['the first row', 0],
     ['a row below the first ones', 6]

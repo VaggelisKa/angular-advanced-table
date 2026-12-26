@@ -6,6 +6,7 @@ import { flexRenderComponent, injectFlexRenderContext, injectTableCellContext } 
 import type { CellContext, ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NatTable } from '../static-table/static-table';
+import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { TestTableSurface } from './table-hosts.helper';
 
 export type Task = { id: string; done: number; owner: { name: string } };
@@ -76,12 +77,16 @@ export const idColumn: ColumnDef<Task> = { accessorKey: 'id', header: 'Id' };
 
 @Component({
   selector: 'test-content-host',
-  imports: [After, NatTable, TestTableSurface],
+  imports: [After, NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
     <ng-template #first let-context>first {{ context.row.original.done }}</ng-template>
     <ng-template #second><span #mark>second</span></ng-template>
     <nat-table-surface [columnSizingMode]="sizing()" [state]="state()">
-      <nat-table [columns]="columns()" [data]="rows()" [immutableRows]="immutable()" accessibleName="Tasks" enableRowSelection />
+      <nat-table [columns]="columns()" [data]="rows()" [immutableRows]="immutable()" accessibleName="Tasks" enableRowSelection>
+        @if (templated()) {
+          <ng-template let-value natTableCell="done">template {{ value }}</ng-template>
+        }
+      </nat-table>
     </nat-table-surface>
     <test-after [content]="after()" />
   `
@@ -100,5 +105,7 @@ export class ContentHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly immutable = signal(false);
   public readonly sizing = signal<'fill' | 'fixed'>('fixed');
+  /** Whether the `done` column shows a projected template instead of its definition. */
+  public readonly templated = signal(false);
   public readonly after = signal(() => '');
 }

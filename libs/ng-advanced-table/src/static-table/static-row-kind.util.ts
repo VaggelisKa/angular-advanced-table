@@ -8,7 +8,8 @@ import { hasDefaultCell, isCallbackField, isPlainField, isPlainValue, needsCompo
 
 export type RowKindSource<TData extends RowData> = {
   readonly columns: readonly Column<TData>[];
-  readonly visible: readonly Column<TData>[];
+  /** Visible columns that show their callback. The others must not call it. */
+  readonly called: readonly Column<TData>[];
   readonly shown: boolean;
 };
 
@@ -27,14 +28,14 @@ export type RowKind<TData extends RowData> = {
 const SAMPLE_SIZE = 5;
 
 /**
- * Whether a callback seems to return text, or `undefined` for a hidden column,
- * whose callback must not run yet. This only picks the faster kind of row to
+ * Whether a callback seems to return text, or `undefined` for a column that
+ * is hidden or shows a projected template, whose callback must not run yet. This only picks the faster kind of row to
  * start with: each row still checks what its own callbacks return, and shows
  * the results from here.
  */
 const isTextCallback = <TData extends RowData>(
   column: Column<TData>,
-  visible: readonly Column<TData>[],
+  called: readonly Column<TData>[],
   rows: readonly Row<TData>[],
   injector: Injector
 ): boolean | undefined => {
@@ -43,7 +44,7 @@ const isTextCallback = <TData extends RowData>(
   // TanStack's own callback turns the value of an accessor function into text.
   if (hasDefaultCell(column)) return !column.columnDef.meta?.staticValueComponent;
 
-  if (!visible.includes(column)) return undefined;
+  if (!called.includes(column)) return undefined;
 
   return rows.slice(0, SAMPLE_SIZE).every((row) => {
     const { content } = callAhead(row, column, injector);
@@ -57,7 +58,7 @@ const isTextCallback = <TData extends RowData>(
  * with, and component rows draw text callbacks as well, so do not check them.
  */
 export const resolveRowKind = <TData extends RowData>(
-  { columns, visible }: RowKindSource<TData>,
+  { columns, called }: RowKindSource<TData>,
   rows: readonly Row<TData>[],
   previous: RowKind<TData> | undefined,
   injector: Injector
@@ -75,7 +76,7 @@ export const resolveRowKind = <TData extends RowData>(
   for (const column of columns) {
     if (isPlainField(column)) continue;
 
-    const isText = previous?.checked.get(column) ?? isTextCallback(column, visible, rows, injector);
+    const isText = previous?.checked.get(column) ?? isTextCallback(column, called, rows, injector);
 
     if (isText === undefined) unknown.add(column);
     else checked.set(column, isText);

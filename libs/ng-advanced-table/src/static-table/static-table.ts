@@ -305,7 +305,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   private readonly rowKind = linkedSignal<RowKindSource<TData>, RowKind<TData>>({
     source: () => ({
       columns: this.state.allLeafColumns(),
-      visible: this.visibleColumns(),
+      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
       shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
     }),
     computation: (source, previous) =>
