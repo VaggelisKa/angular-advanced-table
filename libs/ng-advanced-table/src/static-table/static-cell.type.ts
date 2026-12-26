@@ -1,3 +1,12 @@
+import type { TemplateRef } from '@angular/core';
+
+import type { RowData } from '@tanstack/angular-table';
+
+import type { NatTableCellTemplateContext } from '../common/cell-template.type';
+import type { NatTableCellTone, NatTableValueComponent } from '../common/column-meta.type';
+import type { TableColumnRenderState } from '../common/column-render.type';
+import type { CellContext, Column } from '../common/table-features.type';
+
 export type PlainValue = string | number | boolean | bigint;
 
 export type RowPlan = {
@@ -6,4 +15,25 @@ export type RowPlan = {
   /** Whether every value can render as fixed text, and whether any of those cells needs its own styles. */
   readonly fixed: { readonly styled: boolean } | null;
   readonly immutable: boolean;
+};
+
+/** What a body column contributes to its cells. */
+export type StaticField<TData extends RowData = RowData> = {
+  readonly id: string;
+  readonly column: Column<TData>;
+  readonly testId: string;
+  /** Projected `natTableCell` template, or `undefined` for the column definition's own cell. */
+  readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
+  readonly component: NatTableValueComponent | undefined;
+  /** Renders a callback that the row hands each new record to. */
+  readonly custom: boolean;
+  /** Primitive values render as text, with no cell renderer. */
+  readonly plain: boolean;
+  readonly state: TableColumnRenderState;
+  readonly classes: string;
+  readonly renderedClasses: string;
+  /** Whether the cells need more than the column's classes and its colgroup width. */
+  readonly styled: boolean;
+  readonly style: Readonly<Record<string, string>> | null;
+  readonly tone: ((context: CellContext<TData>) => NatTableCellTone | null | undefined) | undefined;
 };

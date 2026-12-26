@@ -1,90 +1,15 @@
-import type { OnDestroy } from '@angular/core';
-import {
-  Directive,
-  Injector,
-  TemplateRef,
-  ViewContainerRef,
-  computed,
-  effect,
-  inject,
-  input,
-  runInInjectionContext,
-  signal,
-  untracked
-} from '@angular/core';
+import type { Injector, OnDestroy } from '@angular/core';
+import { Directive, TemplateRef, ViewContainerRef, computed, inject, input, runInInjectionContext, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
-import type { StaticContentHost, StaticContentView } from './static-content-view';
-import { createStaticContentView } from './static-content-view';
-
-/**
- * The custom cells of one row. A single effect follows the signals that their
- * callbacks read, and each cell only renders when its own content changed.
- */
-export class StaticContents {
-  private readonly cells = new Set<NatStaticContent>();
-  private readonly version = signal(0);
-  private watching = false;
-
-  /** The injector places the effect in the row's view, ahead of its cells. */
-  public constructor(private readonly injector: Injector) {}
-
-  public add(cell: NatStaticContent): void {
-    this.cells.add(cell);
-
-    if (this.watching) {
-      this.refresh();
-
-      return;
-    }
-
-    this.watching = true;
-    effect(
-      () => {
-        this.version();
-        this.refreshCells();
-      },
-      { injector: this.injector }
-    );
-  }
-
-  public delete(cell: NatStaticContent): void {
-    this.cells.delete(cell);
-  }
-
-  /** Hand over a new row without a template pass. */
-  public update(row: Row): void {
-    if (!this.cells.size) return;
-
-    for (const cell of this.cells) cell.setRow(row);
-
-    this.refresh();
-  }
-
-  /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
-  public refresh(): void {
-    untracked(() => this.version.update((version) => version + 1));
-  }
-
-  /** A callback that throws must not stop the row's other cells from following their signals. */
-  private refreshCells(): void {
-    const errors: unknown[] = [];
-
-    for (const cell of this.cells) {
-      try {
-        cell.refresh();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-
-    if (errors.length) throw errors[0];
-  }
-}
+import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
+import { ColumnContentView, createStaticContentView } from './static-content-view';
+import type { StaticContents } from './static-contents';
+import type { StaticCell } from './static-row-cell';
 
 /**
  * A row's effect runs ahead of its template, which still has to remove or rebind
@@ -105,22 +30,57 @@ type BoundCell = { row: Row; readonly column: Column<RowData>; readonly contents
  */
 @Directive({ selector: 'ng-template[natStaticContent]', exportAs: 'natStaticContent' })
 export class NatStaticContent implements OnDestroy, StaticContentHost {
-  /** Runs `bind` in the template pass without an extra node. */
+  /** Runs `bind` once the cell element is up to date, so a callback that throws leaves its attributes in place. */
   public readonly natStaticContent = input<unknown>();
-
   public readonly container = inject(ViewContainerRef);
-  public readonly text = inject<TemplateRef<{ $implicit: unknown }>>(TemplateRef);
-  public readonly injector = inject(Injector);
+  /** Template for a callback that returns text. */
+  public readonly text = inject<TemplateRef<unknown>>(TemplateRef);
+
+  /** Only looked up for the content that needs it. */
+  public get injector(): Injector {
+    return this.container.injector;
+  }
 
   private bound?: BoundCell;
   // Replaced with each row. That costs less than a context signal per cell.
   private source?: { readonly context: StaticCellContext; readonly read: () => unknown };
   private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
   private view: StaticContentView | null = null;
+  private columnView?: ColumnContentView;
   private failure?: { readonly error: unknown };
 
-  public bind<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
+  /** Renders the cell's projected template or value component, or else its callback. */
+  public bind<TData extends RowData>({ body, context, field, row, value }: StaticCell<TData>): void {
+    const { column, component, template } = field;
+
+    if (template) this.bindView(template, context);
+    else if (component) this.bindView(component, value);
+    else this.bindCallback(row, column, body.contents);
+  }
+
+  /** The cell's own pass refreshes this content, so it needs no effect. */
+  private bindView(source: ColumnContent, value: unknown): void {
+    if (this.bound) {
+      this.bound.contents.delete(this);
+      this.bound = undefined;
+      this.rendered = undefined;
+    }
+
+    untracked(() => {
+      if (this.columnView?.source !== source) {
+        this.clear();
+        this.columnView = new ColumnContentView(this, source, value);
+      } else {
+        this.columnView.update(value);
+      }
+    });
+  }
+
+  private bindCallback<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
     const { bound } = this;
+
+    // Removing a view updates query signals, which this template pass must not do.
+    if (this.columnView) untracked(() => this.clear());
 
     if (bound && (bound.row as unknown) === row && (bound.column as unknown) === column) return;
 
@@ -189,6 +149,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
   private clear(): void {
     this.view = null;
+    this.columnView = undefined;
     this.container.clear();
   }
 

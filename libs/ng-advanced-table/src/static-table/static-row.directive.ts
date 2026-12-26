@@ -6,7 +6,7 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
-import { StaticContents } from './static-content.directive';
+import { StaticContents } from './static-contents';
 
 type RowTemplates = {
   /** Renders any cell. */

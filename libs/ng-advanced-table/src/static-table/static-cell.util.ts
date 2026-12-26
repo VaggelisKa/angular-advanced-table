@@ -158,10 +158,10 @@ type CellStyle = Readonly<Record<string, string>>;
 const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
 
 /**
- * The styles that `NatTableBodyCellLayout` binds, for a cell that only shows
- * text. Leaves out what is unset, and the default line clamp, which such cells
- * get from their class. Every cell of a column shares one object, which stays
- * the same until the state of the column changes.
+ * The styles that `NatTableBodyCellLayout` binds. Leaves out what is unset, and
+ * the default line clamp, which body cells get from their class. Every cell of a
+ * column shares one object, which stays the same until the state of the column
+ * changes.
  */
 export const cellStyle = (state: TableColumnRenderState): CellStyle => {
   const known = cellStyles.get(state);

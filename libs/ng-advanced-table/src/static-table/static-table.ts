@@ -21,7 +21,7 @@ import { FlexRender } from '@tanstack/angular-table';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { Cell, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
+import type { ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -36,14 +36,13 @@ import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
-import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
-import { getCellTone, originatesFromInteractiveDescendant } from '../utils/interaction.util';
+import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
@@ -54,14 +53,12 @@ import {
   needsCellStyle,
   needsComponentRow,
   planFixedText,
-  readField,
-  readStaticCell,
   staticValueComponent
 } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
+import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticScroll } from './static-scroll.directive';
-import { NatStaticValue } from './static-value.directive';
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -86,17 +83,17 @@ import { NatStaticValue } from './static-value.directive';
   imports: [
     FlexRender,
     NatStaticBody,
+    NatStaticCell,
     NatStaticCells,
     NatStaticCellStyle,
     NatStaticContent,
     NatStaticTemplate,
     NatStaticRow,
+    NatStaticRowCells,
     NatStaticScroll,
     NatStaticStyledText,
     NatMovedFocus,
-    NatStaticValue,
     NatTableBodyCellLayout,
-    NatTableCellTemplateInjector,
     NatTableHeaderCellLayout,
     NatTablePxWidth,
     NgTemplateOutlet
@@ -330,7 +327,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         plain: direct && !component,
         state,
         classes: `${state.cellClassMap} is-plain`,
-        renderedClasses: `${state.cellClassMap} rendered-cell${styled ? '' : ' is-column-sized'}`,
+        renderedClasses: `${state.cellClassMap} rendered-cell`,
         styled,
         style: styled ? cellStyle(state) : null,
         tone: column.columnDef.meta?.cellTone
@@ -404,9 +401,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     ]);
   });
 
-  protected readonly readValue = readField<TData>;
-  protected readonly readCell = readStaticCell<TData>;
-
   /**
    * Template ids to check against the columns. Reads the column definitions so
    * the check re-runs when they change.
@@ -416,10 +410,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     return [...this.cellTemplates().keys()];
   });
-
-  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
-    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
-  }
 
   protected getSubHeaderContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {
     return this.state.getSubHeaderTemplateContext(group);
@@ -441,7 +431,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   // ─── Template-bound util aliases ───
 
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
-  protected readonly getCellTone = getCellTone<TData>;
 
   // ─── Constructor ───
 
