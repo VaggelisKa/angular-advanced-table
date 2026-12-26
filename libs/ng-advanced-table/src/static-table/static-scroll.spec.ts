@@ -1,8 +1,8 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { PlainTableHost } from '../test-helpers/plain-table-host.helper';
+import { PlainTableHost, amountColumn, idColumn } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
 describe('FEATURE: Scroll position when cells are replaced', () => {
@@ -189,6 +189,15 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
         expect(seen[0]).toBe(before);
         expect(seen.at(-1)).toBe(table.outerHTML);
         expect(seen.at(-1)).not.toBe(before);
+      });
+
+      it('THEN: it does the same when a signal in a callback changes the row', async () => {
+        const amount = signal<unknown>('0');
+
+        host.columns.set([idColumn, { ...amountColumn, cell: (): unknown => amount() }]);
+        await fixture.whenStable();
+
+        expect(await replace(120, () => amount.set({ label: 'zero' }))).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
       });
 
       it('THEN: it leaves the offset to a browser with scroll anchoring', async () => {

@@ -1,15 +1,17 @@
 import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
-import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input } from '@angular/core';
+import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
 import { NatStaticScroll } from './static-scroll.directive';
+import { StaticTextWatch } from './static-text-watch';
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -26,6 +28,13 @@ export class NatStaticTemplate implements OnInit {
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
+  private readonly injector = inject(Injector);
+  private readonly state = inject(NatTableState);
+  private texts?: StaticTextWatch;
+
+  public get watch(): StaticTextWatch {
+    return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
+  }
 
   public ngOnInit(): void {
     // Keep this repeater for the body's lifetime. Replacing it when a

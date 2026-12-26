@@ -19,6 +19,9 @@ class Status {
   public readonly value = input<unknown>();
 }
 
+@Component({ selector: 'test-mark', template: '' })
+class Mark {}
+
 @Component({
   selector: 'test-row-cells-host',
   imports: [NatTable, NatTableCellTemplate, Status, TestTableSurface],
@@ -62,6 +65,8 @@ class RowCellsHost {
 const id: ColumnDef<Order> = { accessorKey: 'id', header: 'Order', meta: { rowHeader: true } };
 const status: ColumnDef<Order> = { accessorKey: 'status', header: 'Status' };
 const total: ColumnDef<Order> = { accessorKey: 'total', header: 'Total' };
+// A body without component columns would draw the text of callbacks in another kind of row.
+const mark: ColumnDef<Order> = { id: 'mark', header: 'Mark', cell: () => Mark };
 const note: ColumnDef<Order> = { id: 'note', accessorKey: 'id', header: 'Note' };
 
 describe('FEATURE: Plain and custom cells in one static row', () => {
@@ -152,7 +157,7 @@ describe('FEATURE: Plain and custom cells in one static row', () => {
         const custom: ColumnDef<Order> = { ...status, cell: ({ row }) => `${row.original.status}!` };
 
         host.immutable.set(immutable);
-        await show(id, custom, total);
+        await show(id, custom, total, mark);
         const [cell] = cells('status');
 
         expect([text('status')[0], buttons()]).toStrictEqual(['0 new', '2']);
@@ -161,14 +166,14 @@ describe('FEATURE: Plain and custom cells in one static row', () => {
         await fixture.whenStable();
         expect([text('status')[0], buttons()]).toStrictEqual(['new!', '0']);
 
-        await show(id, { ...status, meta: { staticValueComponent: Status } }, total);
+        await show(id, { ...status, meta: { staticValueComponent: Status } }, total, mark);
         expect(nodes('status').map((node) => node.textContent)).toStrictEqual(['new', 'paid']);
 
-        await show(id, custom, total);
+        await show(id, custom, total, mark);
         expect([text('status')[0], nodes('status').length]).toStrictEqual(['new!', 0]);
         expect(cells('status')[0]).toBe(cell);
 
-        await show(id, status, total);
+        await show(id, status, total, mark);
         expect(text('status')).toStrictEqual(['new', 'paid']);
         expect(cells('status')[0].classList.contains('is-plain')).toBe(true);
 
