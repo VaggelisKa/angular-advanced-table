@@ -42,6 +42,10 @@ export const findOwnedNatTablePlaceholderRow = (host: HTMLElement, target: Event
 export const findOwnedNatTableBodyRow = (host: HTMLElement, target: EventTarget | null): HTMLTableRowElement | null =>
   findOwnedNatTableAncestor(host, target, 'tr.data-row[data-row-index]');
 
+/** Finds the sub-header row owned by `host` around a target. The row that opens its group is the next one. */
+export const findOwnedNatTableSubHeaderRow = (host: HTMLElement, target: EventTarget | null): HTMLTableRowElement | null =>
+  findOwnedNatTableAncestor(host, target, 'tr.sub-header-row');
+
 /** Queries only matches owned by `host`, excluding descendants of nested NatTables. */
 export const queryOwnedNatTableElements = <TElement extends HTMLElement>(host: HTMLElement, selector: string): TElement[] =>
   [...host.querySelectorAll<TElement>(selector)].filter((candidate) => isOwnedNatTableElement(host, candidate));

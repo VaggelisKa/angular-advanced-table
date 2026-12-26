@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- focus retention residual: one service owns roving-focus capture, id- and position-based retention, keyboard interception, and recovery across row-model, state-row, and remote window-fill transitions; the pieces share the same DOM listeners and retained signals, so splitting only relocates the coupling. */
-import { DestroyRef, ElementRef, Injectable, afterRenderEffect, computed, inject, signal } from '@angular/core';
+import { DestroyRef, ElementRef, Injectable, afterRenderEffect, computed, inject, signal, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -10,7 +10,13 @@ import type { NatTableVirtualNavigationRequest, NatTableVirtualizerController } 
 import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '../utils/active-body-focus.util';
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
-import { findOwnedNatTableBodyRow, findOwnedNatTableCell, findOwnedNatTablePlaceholderRow } from '../utils/table-ownership.util';
+import {
+  findOwnedNatTableAncestor,
+  findOwnedNatTableBodyRow,
+  findOwnedNatTableCell,
+  findOwnedNatTablePlaceholderRow,
+  findOwnedNatTableSubHeaderRow
+} from '../utils/table-ownership.util';
 import { resolveNatTableVirtualNavigation } from '../utils/table-virtual-keyboard.util';
 import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
@@ -23,6 +29,12 @@ type PendingVirtualFocus = {
 type RetainedCellPosition = {
   readonly logicalIndex: number;
   readonly columnId: string;
+};
+
+type RetainedSubHeader = {
+  readonly id: symbol;
+  /** The cell, or the control inside it, that has focus. */
+  readonly target: HTMLElement;
 };
 
 /** Keeps roving grid focus stable while body rows enter and leave the DOM. */
@@ -50,6 +62,11 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
    * fill replaces the focused cell's DOM node.
    */
   private readonly retainedCellPosition = signal<RetainedCellPosition | null>(null);
+  /**
+   * Sub-header that focus last landed on, instead of a row. It mounts together
+   * with the row that opens its group, so that row is the one to keep.
+   */
+  private readonly retainedSubHeader = signal<RetainedSubHeader | null>(null);
   private readonly pendingFocus = signal<PendingVirtualFocus | null>(null);
 
   /**
@@ -66,12 +83,29 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return indexById;
   });
 
+  /** Id of the row that opens the group of the retained sub-header now, which a sort can change. */
+  private readonly retainedSubHeaderRowId = computed(() => {
+    const retained = this.retainedSubHeader();
+
+    if (!retained) {
+      return null;
+    }
+
+    for (const [rowId, { id }] of this.state.subHeaderItems()) {
+      if (id === retained.id) {
+        return rowId;
+      }
+    }
+
+    return null;
+  });
+
   /** Logical index of the retained row — offset into remote coordinates under remote windowing. */
   public readonly focusedLogicalIndex = computed(() => {
     // The row id follows the row through reorders and appends, so it wins
     // whenever it still resolves; the static logical position covers the rows
     // an id cannot: placeholders, and loaded rows a window fill removed.
-    const retainedRowId = this.retainedRowId();
+    const retainedRowId = this.retainedRowId() ?? this.retainedSubHeaderRowId();
     const loadedIndex = retainedRowId === null ? undefined : this.rowIndexById().get(retainedRowId);
 
     if (loadedIndex !== undefined) {
@@ -98,6 +132,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       host.removeEventListener('focusout', this.onFocusOut);
     });
 
+    this.registerSubHeaderFocusEffect();
     this.registerPendingFocusEffect();
   }
 
@@ -110,6 +145,14 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const controller = this.controller();
 
     this.pendingFocus.set(null);
+
+    const subHeaderIndex = this.resolveFocusedSubHeaderIndex();
+
+    if (subHeaderIndex !== null) {
+      return subHeaderIndex;
+    }
+
+    this.retainedSubHeader.set(null);
 
     const activeFocus = readNatTableActiveBodyFocus(this.elementRef.nativeElement, this.state.visibleColumns().at(0)?.id);
     // A focused placeholder has no row id to follow through the reset; it
@@ -133,6 +176,13 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     this.pendingFocus.set({ rowIndex: logicalTargetIndex, columnId });
 
     return logicalTargetIndex;
+  }
+
+  /** Row that opens the group of the focused sub-header. The sub-header itself stays mounted, and focus with it. */
+  private resolveFocusedSubHeaderIndex(): number | null {
+    const isFocused = this.retainedSubHeader()?.target === this.elementRef.nativeElement.ownerDocument.activeElement;
+
+    return isFocused && this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.focusedLogicalIndex() : null;
   }
 
   /** The focused placeholder cell, when document focus currently sits inside one. */
@@ -169,8 +219,12 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const bodyRow = findOwnedNatTableBodyRow(host, event.target);
 
     if (!bodyRow) {
+      this.retainSubHeader(event.target);
+
       return;
     }
+
+    this.retainedSubHeader.set(null);
 
     // Loaded rows retain by id (which follows the row through the model) and
     // by logical position (which survives the id vanishing in a window fill);
@@ -184,6 +238,18 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       Number.isInteger(logicalIndex) && cell ? { logicalIndex, columnId: cell.dataset['columnId'] ?? '' } : null
     );
   };
+
+  private retainSubHeader(target: EventTarget | null): void {
+    const openingRow = findOwnedNatTableSubHeaderRow(this.elementRef.nativeElement, target)?.nextElementSibling;
+    const rowId = openingRow instanceof HTMLElement ? openingRow.dataset['rowId'] : undefined;
+    const item = rowId === undefined ? undefined : this.state.subHeaderItems().get(rowId);
+
+    if (item && target instanceof HTMLElement) {
+      this.retainedRowId.set(null);
+      this.retainedCellPosition.set(null);
+      this.retainedSubHeader.set({ id: item.id, target });
+    }
+  }
 
   private readonly onFocusOut = (event: FocusEvent): void => {
     if (!shouldClearNatTableFocusRetention(event, this.elementRef.nativeElement)) {
@@ -213,6 +279,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
       this.retainedRowId.set(null);
       this.retainedCellPosition.set(null);
+      this.retainedSubHeader.set(null);
     });
   };
 
@@ -220,10 +287,18 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly onKeydownCapture = (event: KeyboardEvent): void => {
     const controller = this.controller();
     const target = event.target instanceof HTMLElement ? event.target : null;
-    const cell = findOwnedNatTableCell(this.elementRef.nativeElement, target);
+    const subHeaderRow = findOwnedNatTableSubHeaderRow(this.elementRef.nativeElement, target);
+    const cell = subHeaderRow
+      ? findOwnedNatTableAncestor(this.elementRef.nativeElement, target, '[ngGridCell]')
+      : findOwnedNatTableCell(this.elementRef.nativeElement, target);
     const isGridFocusTarget = target !== null && cell !== null && (target === cell || this.state.isDelegatedCellControl(cell, target));
 
     if (!controller || !cell || !isGridFocusTarget || event.defaultPrevented) {
+      return;
+    }
+
+    // The row below a sub-header is always mounted, so Angular Aria can move there.
+    if (subHeaderRow && event.key === 'ArrowDown') {
       return;
     }
 
@@ -232,13 +307,14 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     // would hand the header cell that row's index instead of `null`. Loaded
     // and placeholder rows both carry the logical `data-row-index`, so arrow
     // and page navigation work identically from an unfetched slot.
-    const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, cell);
+    // A sub-header takes the position of the row that opens its group.
+    const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, subHeaderRow?.nextElementSibling ?? cell);
     const rowIndexValue = row?.dataset['rowIndex'];
     const currentRowIndex = rowIndexValue === undefined ? null : Number(rowIndexValue);
     const request = resolveNatTableVirtualNavigation({
       event,
       currentRowIndex: Number.isInteger(currentRowIndex) ? currentRowIndex : null,
-      currentColumnId: cell.dataset['columnId'] ?? '',
+      currentColumnId: cell.dataset['columnId'] ?? this.state.visibleColumns().at(0)?.id ?? '',
       firstColumnId: this.state.visibleColumns().at(0)?.id,
       lastColumnId: this.state.visibleColumns().at(-1)?.id,
       mountedRowIndexes: new Set(controller.items().map((item) => item.index)),
@@ -275,6 +351,33 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const visibleBodyHeight = region.clientHeight - Math.max(bodyStart, stickyOverlay);
 
     return Math.max(1, Math.floor(visibleBodyHeight / rowHeight));
+  }
+
+  /**
+   * A changed window or row order can move the focused sub-header in the DOM,
+   * which drops its focus. Runs before Angular Aria, which would focus the cell
+   * and not the control inside it.
+   */
+  private registerSubHeaderFocusEffect(): void {
+    afterRenderEffect({
+      earlyRead: () => {
+        this.controller()?.items();
+        this.state.bodyRows();
+
+        const target = untracked(this.retainedSubHeader)?.target;
+        const { activeElement, body } = this.elementRef.nativeElement.ownerDocument;
+
+        if (!target || (activeElement && activeElement !== body)) {
+          return;
+        }
+
+        if (target.isConnected) {
+          target.focus({ preventScroll: true });
+        } else {
+          this.retainedSubHeader.set(null);
+        }
+      }
+    });
   }
 
   private registerPendingFocusEffect(): void {
