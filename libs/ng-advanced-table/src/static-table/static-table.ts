@@ -521,9 +521,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     });
 
     // Seed and options sync come before any effect that reads the table.
-    this.state.registerSeedEffect();
-    this.state.registerOptionsSyncEffect();
-    this.state.registerPageRangeEffect();
+    this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
 
     this.destroyRef.onDestroy(() => {
