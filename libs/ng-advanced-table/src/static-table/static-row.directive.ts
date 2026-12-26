@@ -7,12 +7,14 @@ import type { Row } from '../common/table-features.type';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
+import type { NatStaticScroll } from './static-scroll.directive';
 
 type RowTemplates = {
   /** Renders any cell. */
   readonly cells: TemplateRef<unknown>;
   /** Renders fixed text in columns with their own styles. */
   readonly styledText: TemplateRef<unknown>;
+  readonly scroll: NatStaticScroll;
 };
 
 /**
@@ -33,6 +35,7 @@ export class NatStaticRow {
   private previousPlan: object | null = null;
   private detached = false;
   private group?: StaticContents;
+  private scroll?: NatStaticScroll;
 
   public get contents(): StaticContents {
     return (this.group ??= new StaticContents(this.injector));
@@ -49,6 +52,8 @@ export class NatStaticRow {
 
       if (!plan && !this.previousPlan) return row.id;
     }
+
+    this.scroll = templates.scroll;
 
     const immutable = plan?.immutable === true;
     const unchanged = immutable && this.canReuse(plan, row.original);
@@ -76,6 +81,8 @@ export class NatStaticRow {
   // Keep editors and renderers alive until the row switches to fixed text.
   private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
+      if (this.view) this.scroll?.replaceCells();
+
       // Angular updates query signals while inserting a view. Keep that
       // bookkeeping independent of the table's binding computation.
       this.view = untracked(() => {

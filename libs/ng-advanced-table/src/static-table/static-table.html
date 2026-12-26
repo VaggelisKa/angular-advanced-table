@@ -1,5 +1,10 @@
 <!-- eslint-disable max-lines -- single cohesive static-table template (header/body/state rows); splitting into partials would fragment the table structure. -->
-<div #tableRegion [natStaticScroll]="cellLayoutKey()" class="table-region" data-testid="nat-table-static-region">
+<div
+  #tableRegion
+  [natStaticScroll]="cellLayoutKey()"
+  [natStaticScrollRows]="replaceableRows()"
+  class="table-region"
+  data-testid="nat-table-static-region">
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only" data-testid="nat-table-summary">{{ tableSummary() }}</p>
   }

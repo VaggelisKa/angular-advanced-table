@@ -5,20 +5,22 @@ import { TestBed } from '@angular/core/testing';
 import { PlainTableHost } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
-describe('FEATURE: Scroll position when columns change', () => {
+describe('FEATURE: Scroll position when cells are replaced', () => {
   let fixture: ComponentFixture<PlainTableHost>;
   let host: PlainTableHost;
   let reset: boolean;
+  /** Whether the browser has lost the position by now. */
+  let lost: () => boolean;
   let anchoring: boolean;
 
-  /** Plays WebKit, which moves a scrolled element to the start when a column goes away. */
+  /** Plays WebKit, which moves a scrolled element to the start when it replaces many cells. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const scrollTo = vi.fn();
-    const moved = (): boolean => reset && queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
+    const moved = (): boolean => reset && lost();
 
     Object.defineProperties(element, {
-      scrollLeft: { configurable: true, get: () => (moved() ? 0 : left) },
-      scrollTop: { configurable: true, get: () => (moved() ? 0 : top) },
+      scrollLeft: { configurable: true, get: (): number => (moved() ? 0 : left) },
+      scrollTop: { configurable: true, get: (): number => (moved() ? 0 : top) },
       scrollTo: { configurable: true, value: scrollTo }
     });
 
@@ -32,6 +34,7 @@ describe('FEATURE: Scroll position when columns change', () => {
     fixture = TestBed.createComponent(PlainTableHost);
     host = fixture.componentInstance;
     reset = true;
+    lost = (): boolean => queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
     anchoring = false;
     vi.stubGlobal('CSS', { supports: (property: string) => property === 'overflow-anchor' && anchoring });
     await fixture.whenStable();
@@ -103,20 +106,97 @@ describe('FEATURE: Scroll position when columns change', () => {
       });
     });
 
-    describe('WHEN: only the data changes', () => {
-      it('THEN: it never reads the position, which could force a layout', async () => {
-        const read = vi.fn(() => 120);
+    describe('WHEN: a row changes to general cells and back to text', () => {
+      const text = { id: 'one', amount: 0, category: 'A' };
+      const general = { ...text, amount: { label: 'zero' } };
 
-        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+      /** Resolves once the table replaced the amount cell, and returns the calls that put the position back. */
+      const replace = async (scrollTop: number, change: () => void): Promise<unknown[][]> => {
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-amount"]');
+
+        lost = (): boolean => !cell.isConnected;
+
+        const scrollTo = scrolled(region(), 0, scrollTop);
+
+        change();
+        await fixture.whenStable();
+        expect(cell.isConnected).toBe(false);
+
+        return scrollTo.mock.calls;
+      };
+
+      it('THEN: it returns to its position after each update', async () => {
+        expect(await replace(120, () => host.items.set([general]))).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+        expect(await replace(240, () => host.items.set([text]))).toStrictEqual([[{ left: 0, top: 240, behavior: 'instant' }]]);
+      });
+
+      it('THEN: it records the position before any row changes', async () => {
+        const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+        const seen: string[] = [];
+
+        host.items.set([text, { ...text, id: 'two' }]);
+        await fixture.whenStable();
+
+        const before = table.outerHTML;
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => (seen.push(table.outerHTML), 120) });
+        // The first row only changes its text, and the last one is new.
         host.items.set([
-          { id: 'one', amount: null, category: 'B' },
-          { id: 'two', amount: 2, category: 'A' }
+          { ...text, category: 'B' },
+          { ...general, id: 'two' },
+          { ...text, id: 'three' }
         ]);
         await fixture.whenStable();
 
-        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(2);
-        expect(read).not.toHaveBeenCalled();
+        expect(seen[0]).toBe(before);
+        expect(seen.at(-1)).toBe(table.outerHTML);
+        expect(seen.at(-1)).not.toBe(before);
       });
+
+      it('THEN: it leaves the offset to a browser with scroll anchoring', async () => {
+        anchoring = true;
+
+        expect(await replace(120, () => host.items.set([general]))).toStrictEqual([]);
+      });
+    });
+
+    describe('WHEN: the data changes and every row keeps its cells', () => {
+      const publish = async (): Promise<void> => {
+        host.items.set([
+          { id: 'one', amount: 1, category: 'B' },
+          { id: 'two', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(2);
+      };
+
+      it('THEN: it keeps an offset that the app changed', async () => {
+        lost = (): boolean => queryAll(fixture, '[data-testid="nat-table-row"]').length === 2;
+
+        const inner = scrolled(region(), 0, 120);
+
+        await publish();
+
+        expect(region().scrollTop).toBe(0);
+        expect(inner).not.toHaveBeenCalled();
+      });
+
+      it.each(['a browser with scroll anchoring', 'a table that always shows general cells'])(
+        'THEN: it never reads the position in %s, which could force a layout',
+        async (where) => {
+          if (where.startsWith('a table')) host.projected.set('amount');
+          else anchoring = true;
+
+          await fixture.whenStable();
+
+          const read = vi.fn(() => 120);
+
+          Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+          await publish();
+
+          expect(read).not.toHaveBeenCalled();
+        }
+      );
     });
   });
 });
