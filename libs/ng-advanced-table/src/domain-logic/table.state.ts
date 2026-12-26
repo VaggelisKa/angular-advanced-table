@@ -1320,6 +1320,37 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   /**
+   * Moves to the last page when client-side rows no longer reach the current
+   * one, for example after the app deletes rows or filters them itself. Must be
+   * called in the injection context, after `registerOptionsSyncEffect`.
+   */
+  public registerPageRangeEffect(): void {
+    // A computed, so a consumer that keeps its own out-of-range page gets one proposal, not one per write.
+    const correctedPageIndex = computed(() => {
+      if (this.manualPagination() || !this.enablePagination() || this.resolvedDataStatus() !== NAT_TABLE_DATA_STATUS.success) {
+        return null;
+      }
+
+      // Without data the page is kept, so rows that load late, or reload, open on it.
+      if (this.table.getCoreRowModel().rows.length === 0) {
+        return null;
+      }
+
+      const lastPageIndex = Math.max(0, this.table.getPageCount() - 1);
+
+      return this.mergedState().pagination.pageIndex > lastPageIndex ? lastPageIndex : null;
+    });
+
+    effect(() => {
+      const pageIndex = correctedPageIndex();
+
+      if (pageIndex !== null && this.hasSeededInitialState()) {
+        this.updateState({ pagination: (current) => ({ ...current, pageIndex }) });
+      }
+    });
+  }
+
+  /**
    * Seeds the surface state once `initialState` is available. Must be called
    * in the injection context (constructor or field initializer).
    */
