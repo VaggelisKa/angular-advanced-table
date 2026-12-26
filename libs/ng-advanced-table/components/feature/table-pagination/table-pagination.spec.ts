@@ -7,6 +7,7 @@ import { NatGrid } from 'ng-advanced-table';
 
 import { baseColumns, buildRows } from '../../test-helpers/table-data.helper';
 import { root } from '../../test-helpers/table-dom.helper';
+import { NatTablePager } from '../table-pager/table-pager';
 import { NatTableSurface } from '../table-surface/table-surface';
 import { NatTablePagination } from './table-pagination';
 
@@ -44,6 +45,93 @@ class BoundPageSizeHost {
     }
   }
 }
+
+@Component({
+  selector: 'nat-late-page-host',
+  imports: [NatGrid, NatTablePager, NatTablePagination, NatTableSurface],
+  template: `
+    <button data-testid="outside-button" type="button">Outside</button>
+    <nat-table-surface [query]="query()" (queryChange)="requested = $event">
+      <nat-table-pagination [pageSizeOptions]="[10]" />
+      <nat-table-pager />
+      <nat-grid [columns]="columns" [data]="rows()" accessibleName="Operations table" />
+    </nat-table-surface>
+  `
+})
+class LatePageHost {
+  public readonly rows = signal(buildRows(30));
+  protected readonly columns = baseColumns;
+  public readonly query = signal<Partial<NatTableQueryState>>({ pagination: { pageIndex: 1, pageSize: 10 } });
+  public requested: Partial<NatTableQueryState> = {};
+}
+
+describe('FEATURE: pager focus', () => {
+  let fixture: ComponentFixture<LatePageHost>;
+
+  const byTestId = (testId: string): HTMLButtonElement =>
+    root(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLButtonElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [LatePageHost],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(LatePageHost);
+    document.body.append(root(fixture));
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+  });
+
+  describe.each(['nat-table-pagination', 'nat-table-pager'])('GIVEN: %s and an app that accepts a page later', (pager) => {
+    const requestPage = async (button: 'next' | 'previous'): Promise<void> => {
+      byTestId(`${pager}-${button}`).focus();
+      byTestId(`${pager}-${button}`).click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(byTestId(`${pager}-${button}`));
+    };
+
+    const acceptPage = async (): Promise<void> => {
+      fixture.componentInstance.query.set(fixture.componentInstance.requested);
+      await fixture.whenStable();
+    };
+
+    describe('WHEN: the last page arrives while Next still has focus', () => {
+      it('THEN: it moves focus to Previous', async () => {
+        await requestPage('next');
+        await acceptPage();
+
+        expect(byTestId(`${pager}-next`).disabled).toBe(true);
+        expect(document.activeElement).toBe(byTestId(`${pager}-previous`));
+      });
+    });
+
+    describe('WHEN: the first page arrives while Previous still has focus', () => {
+      it('THEN: it moves focus to Next', async () => {
+        await requestPage('previous');
+        await acceptPage();
+
+        expect(byTestId(`${pager}-previous`).disabled).toBe(true);
+        expect(document.activeElement).toBe(byTestId(`${pager}-next`));
+      });
+    });
+
+    describe('WHEN: the user has moved on before the page arrives', () => {
+      it('THEN: it leaves focus where it is', async () => {
+        await requestPage('next');
+        byTestId('outside-button').focus();
+        await acceptPage();
+
+        expect(byTestId(`${pager}-next`).disabled).toBe(true);
+        expect(document.activeElement).toBe(byTestId('outside-button'));
+      });
+    });
+  });
+});
 
 describe('FEATURE: NatTablePagination page size', () => {
   let fixture: ComponentFixture<BoundPageSizeHost>;
