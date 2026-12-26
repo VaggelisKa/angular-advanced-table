@@ -34,7 +34,7 @@ export class NatMovedFocus implements OnChanges {
     // A live range leaves the element only if its subtree is detached.
     // An editor can also blur itself during an ordinary data refresh.
     const marker = document.createRange();
-    const restoreScroll = recordScrollPositions(this.host);
+    const restoreScroll = recordScrollPositions(this.host.parentElement);
     // Read now: the cell gets its new pinned state before focus returns.
     const cell = active.closest('td, th');
     const wasPinned = cell !== null && isPinnedCell(cell);

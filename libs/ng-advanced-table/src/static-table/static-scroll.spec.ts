@@ -65,5 +65,38 @@ describe('FEATURE: Scroll position when columns change', () => {
         expect(inner).not.toHaveBeenCalled();
       });
     });
+
+    describe('WHEN: a column gets other markup for its cells', () => {
+      it('THEN: it records the position before the table changes', async () => {
+        const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+        const before = table.outerHTML;
+        const seen: string[] = [];
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => (seen.push(table.outerHTML), 120) });
+        host.projected.set('amount');
+        host.state.set({ columnPinning: { start: ['id'], end: [] }, sorting: [{ id: 'amount', desc: true }] });
+        await fixture.whenStable();
+
+        expect(seen[0]).toBe(before);
+        expect(seen.at(-1)).toBe(table.outerHTML);
+        expect(seen.at(-1)).not.toBe(before);
+      });
+    });
+
+    describe('WHEN: only the data changes', () => {
+      it('THEN: it never reads the position, which could force a layout', async () => {
+        const read = vi.fn(() => 120);
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+        host.items.set([
+          { id: 'one', amount: null, category: 'B' },
+          { id: 'two', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(2);
+        expect(read).not.toHaveBeenCalled();
+      });
+    });
   });
 });

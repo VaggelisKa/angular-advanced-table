@@ -382,8 +382,26 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     }
   );
 
-  /** Changes only when a column appears, disappears or moves. `visibleColumns` also changes with the data. */
-  protected readonly columnOrderKey = computed(() => JSON.stringify(this.visibleColumns().map(({ id }) => id)));
+  /**
+   * Changes when columns appear, disappear, move or pick other markup for their
+   * cells, which can replace the cells of every row. New data keeps it the same.
+   */
+  protected readonly cellLayoutKey = computed(() => {
+    if (this.bodyState() !== 'rows') return '';
+
+    return JSON.stringify(
+      this.bodyColumns().map(({ id, state, styled, template, component, direct, custom }) => [
+        id,
+        state.rowHeader,
+        state.rowActivationAttribute,
+        styled,
+        !!template,
+        !!component,
+        direct,
+        custom
+      ])
+    );
+  });
 
   protected readonly readValue = readField<TData>;
   protected readonly readCell = readStaticCell<TData>;
