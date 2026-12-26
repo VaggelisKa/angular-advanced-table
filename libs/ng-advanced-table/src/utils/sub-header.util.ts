@@ -1,6 +1,6 @@
 import type { RowData, SortingState } from '@tanstack/angular-table';
 
-import type { NatTableSubHeaderGroup } from '../common/sub-header.type';
+import type { NatTableSubHeaderGroup, NatTableSubHeaderItem, NatTableSubHeaderItems } from '../common/sub-header.type';
 import type { Row, SortingFn } from '../common/table-features.type';
 
 /**
@@ -166,4 +166,57 @@ export const buildSubHeaderRowOffsets = <TData extends RowData>(
 
     return renderedSubHeaders;
   });
+};
+
+/**
+ * Gives every group an id that stays the same while the group is on screen. A
+ * sub-header that keeps its id keeps its view, and with it the text and focus
+ * of an input in its template.
+ *
+ * A group is recognized by its value, because a sort changes its first row.
+ * With manual sorting a value can start several groups. Those with the same
+ * first row are matched first, the others in display order. A group with a new
+ * value takes over the id of the group that had its first row, so that a group
+ * can be renamed from an input in its own sub-header.
+ */
+export const identifySubHeaders = <TData extends RowData>(
+  groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>>,
+  previous?: NatTableSubHeaderItems<TData>
+): NatTableSubHeaderItems<TData> => {
+  const ids = new Map<string, symbol>();
+  /** Previous sub-headers that no group has taken yet. */
+  const free = new Map(previous);
+
+  for (const [rowId, { value }] of groups) {
+    const match = free.get(rowId);
+
+    if (match && Object.is(match.subHeader.value, value)) {
+      ids.set(rowId, match.id);
+      free.delete(rowId);
+    }
+  }
+
+  /** The free ones by value, in display order. */
+  const byValue = new Map<unknown, [string, NatTableSubHeaderItem<TData>][]>();
+
+  for (const entry of free) {
+    const { value } = entry[1].subHeader;
+
+    byValue.set(value, byValue.get(value) ?? []);
+    byValue.get(value)?.push(entry);
+  }
+
+  for (const [rowId, { value }] of groups) {
+    const match = ids.has(rowId) ? undefined : byValue.get(value)?.shift();
+
+    if (match) {
+      ids.set(rowId, match[1].id);
+      free.delete(match[0]);
+    }
+  }
+
+  // In display order, which the next call relies on.
+  return new Map(
+    Array.from(groups, ([rowId, subHeader]) => [rowId, { id: ids.get(rowId) ?? free.get(rowId)?.id ?? Symbol(), subHeader }])
+  );
 };
