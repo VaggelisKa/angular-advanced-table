@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
+import { wheelRegion } from '../support/wheel';
 
 const scrollTo = async (region: Locator, position: 'middle' | 'end'): Promise<void> => {
   await region.evaluate((element, target) => {
@@ -201,6 +202,28 @@ test.describe('FEATURE: Row virtualization', () => {
           await expect.poll(async () => rows.count()).toBeLessThan(40);
           await expect(spacers).toHaveCount(1);
         });
+      });
+    });
+
+    test.describe('WHEN: the user clicks a cell and scrolls away, back and away again', () => {
+      test('THEN: focus stays on the clicked row', async ({ page }) => {
+        const region = page.getByTestId('virtualization-table').getByTestId('nat-table-region');
+        const clickedCell = region.locator('tr[data-row-index="505"] [data-column-id="customer"]');
+        const mountedRow = (index: number): Locator => region.locator(`tr[data-row-index="${index}"]`);
+
+        await scrollToOffset(region, 500 * 44);
+        await clickedCell.click();
+        await expect(clickedCell).toBeFocused();
+
+        // Each wheel step is longer than the mounted window, so the clicked row changes place in the DOM.
+        for (const step of ['away', 'back', 'away', 'back'] as const) {
+          await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
+            await wheelRegion(region, (step === 'away' ? -200 : 200) * 44);
+            await expect(mountedRow(step === 'away' ? 300 : 500)).toBeAttached();
+            await settleAnimationFrames(region);
+            await expect(clickedCell).toBeFocused();
+          });
+        }
       });
     });
 
