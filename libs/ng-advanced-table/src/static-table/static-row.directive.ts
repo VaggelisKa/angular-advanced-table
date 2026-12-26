@@ -4,6 +4,7 @@ import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked }
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import type { SharedTextKind } from './static-body.component';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
@@ -11,11 +12,8 @@ import type { NatStaticScroll } from './static-scroll.directive';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
-type RowTemplates = {
-  /** Renders any cell. */
-  readonly cells: TemplateRef<unknown>;
-  /** Renders fixed text in columns with their own styles. */
-  readonly styledText: TemplateRef<unknown>;
+/** `cells` renders any cell. The others render a row of fixed text. */
+type RowTemplates = Readonly<Record<'cells' | SharedTextKind, TemplateRef<unknown>>> & {
   readonly watch: StaticTextWatch;
   readonly scroll: NatStaticScroll;
 };
@@ -84,10 +82,14 @@ export class NatStaticRow implements OnDestroy {
     return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
   }
 
-  private selectTemplate(plan: RowPlan | null, { cells, styledText }: RowTemplates): TemplateRef<unknown> {
-    if (this.values === null) return cells;
+  private selectTemplate(plan: RowPlan | null, templates: RowTemplates): TemplateRef<unknown> {
+    if (this.values === null || !plan?.fixed) return templates.cells;
 
-    return plan?.fixed?.styled ? styledText : this.text;
+    const { styled, limited } = plan.fixed;
+
+    if (!limited) return styled ? templates.bareStyled : templates.bare;
+
+    return styled ? templates.styled : this.text;
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.

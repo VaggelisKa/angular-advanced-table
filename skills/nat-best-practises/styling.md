@@ -37,7 +37,7 @@ Use this reference for themes, density, cell alignment, semantic tones, and layo
 - Prefer column metadata before CSS: `meta.align`, `meta.cellTone`, `meta.cellHeight`, and `meta.cellMaxLines`.
 - Use `meta.align: 'end'` for numeric columns.
 - Do not rely on semantic tone color alone.
-- Use `cellMaxLines: Infinity` only when row height may grow.
+- Use `cellMaxLines: Infinity` only when row height may grow, or when values are too short to wrap. Set it on every column of a large `NatTable` with short values, because its text rows then open faster.
 - Keep row actions and compact utility columns explicitly sized through column sizing metadata.
 
 ## Layout

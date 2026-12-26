@@ -47,10 +47,18 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
+import { NatStaticBody, NatStaticCells, NatStaticTemplate, NatStaticText } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
 import type { RowPlan } from './static-cell.type';
-import { cellStyle, isCallbackField, isPlainField, needsCellStyle, planFixedText, staticValueComponent } from './static-cell.util';
+import {
+  cellStyle,
+  hasLineLimit,
+  isCallbackField,
+  isPlainField,
+  needsCellStyle,
+  planFixedText,
+  staticValueComponent
+} from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import type { RowKind, RowKindSource } from './static-row-kind.util';
@@ -89,7 +97,7 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatStaticRow,
     NatStaticRowCells,
     NatStaticScroll,
-    NatStaticStyledText,
+    NatStaticText,
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
@@ -306,6 +314,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
+  // Counts hidden columns too, so that showing one does not replace the text of every row.
+  private readonly hasLineLimits = computed(() => this.state.allLeafColumns().some((column) => hasLineLimit(column)));
+
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
     const states = this.columnRenderStates();
@@ -354,7 +365,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       // Only component rows can skip their template and still reach custom cells that show more than text.
       if (!fields.every((field) => field.direct || (field.custom && (components || field.text)))) return null;
 
-      const fixed = components ? null : planFixedText(fields);
+      const parts = components ? null : planFixedText(fields);
+      const fixed = parts && { ...parts, limited: this.hasLineLimits() };
 
       if (!immutable && !components && !fixed) return null;
 
@@ -380,6 +392,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         return (
           a.immutable === b.immutable &&
           a.fixed?.styled === b.fixed?.styled &&
+          a.fixed?.limited === b.fixed?.limited &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
           // New column definitions also bring new states.
@@ -406,6 +419,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     return JSON.stringify([
       this.hasComponentRows(),
+      this.hasLineLimits(),
       ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,

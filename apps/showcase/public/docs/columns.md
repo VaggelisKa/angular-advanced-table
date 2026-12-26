@@ -49,7 +49,7 @@ readonly columns: ColumnDef<PositionRow>[] = [
 | `rowActivation`     | Set `false` to exclude this column's body cells from row activation; see [Row activation](#row-activation)                                                                                                                                              |
 | `cellTone`          | Semantic tone class for positive, negative, neutral, or warning cells                                                                                                                                                                                   |
 | `cellHeight`        | Fixed body-cell height for this column                                                                                                                                                                                                                  |
-| `cellMaxLines`      | Body-cell line clamp; defaults to `2`, use `Infinity` to disable                                                                                                                                                                                        |
+| `cellMaxLines`      | Body-cell line clamp; defaults to `2`, use `Infinity` to disable; see [Line limits](#line-limits)                                                                                                                                                       |
 | `headerSize`        | Header-only width                                                                                                                                                                                                                                       |
 | `headerMinSize`     | Header-only minimum width                                                                                                                                                                                                                               |
 | `headerMaxSize`     | Header-only maximum width                                                                                                                                                                                                                               |
@@ -241,6 +241,21 @@ readonly columns: ColumnDef<PositionRow>[] = [
 ```
 
 Put `ngGridCellWidget` on the real focusable element. If a design-system component renders the button internally, apply the widget marker inside that component.
+
+## Line limits
+
+Body cells cut their text after two lines. Set `cellMaxLines` to another number for a column, or to `Infinity` to let its rows grow with the text.
+
+The limit needs an extra element around the text of every cell. When every column of a `NatTable`, hidden ones included, uses `Infinity`, rows that show only text leave that element out and render faster. A large table with short values that never wrap is a good candidate:
+
+```ts
+const columns: ColumnDef<Position>[] = definitions.map((column) => ({
+  ...column,
+  meta: { ...column.meta, cellMaxLines: Infinity }
+}));
+```
+
+The element is private and can be missing from one row and present in the next, so do not target `.data-cell-content` in CSS or tests. Style the cell through `meta` and theme tokens, and find it in tests by `data-testid="nat-table-cell-<column id>"`.
 
 ## Row activation
 

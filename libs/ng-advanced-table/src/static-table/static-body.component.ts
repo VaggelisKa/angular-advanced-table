@@ -1,6 +1,16 @@
 import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
-import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
+import {
+  Component,
+  Directive,
+  HostAttributeToken,
+  Injector,
+  TemplateRef,
+  ViewContainerRef,
+  inject,
+  input,
+  untracked
+} from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -13,6 +23,11 @@ import type { StaticRow } from './static-row-cell';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
+/** Text with styles of its own, or without the wrapper that a line limit needs, or both. */
+export type SharedTextKind = 'styled' | 'bare' | 'bareStyled';
+
+const TEXT_KIND = new HostAttributeToken('natStaticText');
+
 /**
  * Keep a single cell template in the table's style and injection scope.
  * Angular refreshes templates rendered in other components whenever their
@@ -23,17 +38,20 @@ export class NatStaticTemplate implements OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
-  public styledText!: TemplateRef<unknown>;
+  // Rows of fixed text, besides the one that each row declares itself.
+  public styled!: TemplateRef<unknown>;
+  public bare!: TemplateRef<unknown>;
+  public bareStyled!: TemplateRef<unknown>;
   public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
   private readonly injector = inject(Injector);
   private readonly state = inject(NatTableState);
-  private texts?: StaticTextWatch;
+  private textWatch?: StaticTextWatch;
 
   public get watch(): StaticTextWatch {
-    return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
+    return (this.textWatch ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
   public ngOnInit(): void {
@@ -63,11 +81,11 @@ export class NatStaticCells<TData extends RowData> {
   }
 }
 
-/** Fixed text in a row where at least one column has its own styles. */
-@Directive({ selector: 'ng-template[natStaticStyledText]' })
-export class NatStaticStyledText {
+/** One template of a whole row of fixed text. */
+@Directive({ selector: 'ng-template[natStaticText]' })
+export class NatStaticText {
   public static ngTemplateContextGuard(
-    _directive: NatStaticStyledText,
+    _directive: NatStaticText,
     _context: unknown
   ): _context is { body: { values: PlainValue[] | null } } {
     void _directive;
@@ -77,7 +95,8 @@ export class NatStaticStyledText {
   }
 
   public constructor() {
-    inject(NatStaticTemplate).styledText = inject(TemplateRef);
+    // The view with these templates never runs change detection, so an input would come too late.
+    inject(NatStaticTemplate)[inject(TEXT_KIND) as SharedTextKind] = inject(TemplateRef);
   }
 }
 

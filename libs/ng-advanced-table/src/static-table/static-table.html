@@ -154,7 +154,7 @@
                   })
                 " />
             </ng-template>
-            <ng-template let-body="body" natStaticStyledText>
+            <ng-template let-body="body" natStaticText="styled">
               @for (field of fixed?.leading; track field.id) {
                 <td
                   [attr.class]="field.classes"
@@ -185,6 +185,57 @@
                   [natStaticCellStyle]="field.style">
                   <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
                 </td>
+              }
+            </ng-template>
+            <!-- Without a line limit in the table, text needs no wrapper. -->
+            <ng-template let-body="body" natStaticText="bare">
+              @for (field of fixed?.headers; track field.id) {
+                <!-- display: inline -->
+                <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">{{
+                  body.values?.[field.index]
+                }}</th>
+              }
+              @for (field of fixed?.data; track field.id) {
+                <!-- display: inline -->
+                <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">{{
+                  body.values?.[field.index]
+                }}</td>
+              }
+            </ng-template>
+            <ng-template let-body="body" natStaticText="bareStyled">
+              @for (field of fixed?.leading; track field.id) {
+                <!-- display: inline -->
+                <td
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style"
+                  >{{ body.values?.[field.index] }}</td
+                >
+              }
+              @for (field of fixed?.headers; track field.id) {
+                <!-- display: inline -->
+                <th
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style"
+                  scope="row"
+                  >{{ body.values?.[field.index] }}</th
+                >
+              }
+              @for (field of fixed?.data; track field.id) {
+                <!-- display: inline -->
+                <td
+                  [attr.class]="field.classes"
+                  [attr.data-column-id]="field.id"
+                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
+                  [attr.data-testid]="field.testId"
+                  [natStaticCellStyle]="field.style"
+                  >{{ body.values?.[field.index] }}</td
+                >
               }
             </ng-template>
           </ng-template>
