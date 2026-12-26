@@ -133,12 +133,13 @@ export class StaticTexts {
     const called = runOnce(() => {
       same = runInInjectionContext(injector, () => comparePlainValues(row, plan.values, host, this, read));
     });
-    const columns = plan.values.filter(({ text }) => text);
     // Moving columns must not pile up checks, so only the columns that show bring theirs.
-    const checks = known && new Map(columns.map(({ column }) => [column, known.get(column)?.changed ?? called]));
+    const checks = known && new Map(plan.values.map(({ column }) => [column, known.get(column)?.changed ?? called]));
     const changed = checks ? anyOf(checks.values()) : called;
 
     if (!host.values) {
+      const columns = plan.values.filter(({ text }) => text);
+
       for (const [index, content] of contents.entries()) keepText(row, columns[index].column, content, changed);
 
       return null;
