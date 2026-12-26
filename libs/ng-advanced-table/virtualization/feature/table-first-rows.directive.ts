@@ -1,6 +1,7 @@
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import {
   ApplicationRef,
+  ChangeDetectorRef,
   DestroyRef,
   Directive,
   ElementRef,
@@ -13,7 +14,6 @@ import {
   inject,
   input,
   linkedSignal,
-  numberAttribute,
   signal,
   untracked
 } from '@angular/core';
@@ -21,17 +21,23 @@ import {
 import { NAT_TABLE_ROW_STEPS } from 'ng-advanced-table';
 import type { NatTableRowSteps, NatTableRowStepsBody, Row } from 'ng-advanced-table';
 
-import { compareRows, measureRows, nextRowCount } from '../utils/row-steps.util';
+import { runAfterPaint } from '../utils/after-paint.util';
+import { DEFAULT_FIRST_ROWS, compareRows, firstRowsAttribute, measureRows, nextRowCount } from '../utils/row-steps.util';
 
-const DEFAULT_FIRST_ROWS = 30;
+/** Rows that keep changing their order can start over this often before every row is drawn. */
+const MOST_RESTARTS = 2;
 
 type Drawn = {
   readonly count: number;
   /** Average height of a row, or 0 while it is unknown. */
   readonly rowHeight: number;
-  /** How often rows had to leave to be drawn again later. */
+  /** How often rows had to leave to be drawn again. */
   readonly redraws: number;
+  /** How often that happened since every row was last drawn. */
+  readonly restarts: number;
 };
+
+type NextRows = Pick<Drawn, 'count' | 'rowHeight'> & { readonly redrawn: boolean };
 
 /**
  * Shows the first rows of a large `NatTable` at once and draws the rest in
@@ -50,14 +56,13 @@ type Drawn = {
   host: { '(window:beforeprint)': 'finish()' }
 })
 export class NatTableFirstRows implements NatTableRowSteps {
-  /** How many rows to show first. */
-  public readonly natTableFirstRows = input(DEFAULT_FIRST_ROWS, {
-    transform: (value: unknown): number => Math.max(0, Math.ceil(numberAttribute(value, DEFAULT_FIRST_ROWS)))
-  });
+  /** How many rows to show first; 0 or `false` shows all. A new number counts from the next change of the rows. */
+  public readonly natTableFirstRows = input(DEFAULT_FIRST_ROWS, { transform: firstRowsAttribute });
 
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly app = inject(ApplicationRef);
+  private readonly table = inject(ChangeDetectorRef);
   private readonly errors = inject(ErrorHandler);
   private readonly zone = inject(NgZone);
   private readonly pendingTasks = inject(PendingTasks);
@@ -118,26 +123,34 @@ export class NatTableFirstRows implements NatTableRowSteps {
   protected finish(): void {
     if (this.drawnCount() >= this.rows().length) return;
 
+    this.stop();
     this.drawn.update((drawn) => ({ ...drawn, count: this.rows().length }));
-    this.app.tick();
+    // An app can print from a render hook, where a tick of the whole app is not allowed.
+    this.table.detectChanges();
   }
 
   /** How many rows to draw once the rows have changed. */
   private start(rows: readonly Row[], previousRows: readonly Row[], previous: Drawn | undefined): Drawn {
     const total = rows.length;
     const first = this.natTableFirstRows();
-    const redraws = previous?.redraws ?? 0;
-    const { count, rowHeight } = previous?.count
-      ? this.continue(rows, previousRows.slice(0, previous.count), first)
-      : { count: first, rowHeight: 0 };
+    const { count, rowHeight, redrawn } = previous?.count
+      ? this.continue(rows, previousRows.slice(0, previous.count), previous, first)
+      : { count: first, rowHeight: 0, redrawn: false };
+    const unfinished = previous !== undefined && previous.count < previousRows.length;
+    const drawn: Drawn = {
+      count,
+      rowHeight,
+      redraws: (previous?.redraws ?? 0) + Number(redrawn),
+      restarts: unfinished ? previous.restarts + Number(redrawn) : 0
+    };
 
     // A last step for a handful of rows is not worth another layout.
-    if (this.drawsAll(total) || total - count <= first) return { count: total, rowHeight, redraws };
+    if (this.drawsAll(total) || total - count <= first) return { ...drawn, count: total };
 
     // Not after the render, which an error anywhere on the page can end early.
     this.schedule();
 
-    return { count, rowHeight, redraws: previous && count < previous.count ? redraws + 1 : redraws };
+    return drawn;
   }
 
   private drawsAll(total: number): boolean {
@@ -150,18 +163,21 @@ export class NatTableFirstRows implements NatTableRowSteps {
     return true;
   }
 
-  private continue(rows: readonly Row[], current: readonly Row[], first: number): Pick<Drawn, 'count' | 'rowHeight'> {
+  private continue(rows: readonly Row[], current: readonly Row[], previous: Drawn, first: number): NextRows {
     const { drawn, changed } = compareRows(rows, current);
     // Redrawing pays off only when many rows would have to be created or moved.
     const keep = changed <= first || this.keepsRows || this.body()?.holdsState();
-    const count = keep ? Math.max(drawn, first) : first;
+    // Starting over every time would never reach the last row while the order keeps changing.
+    const least = previous.restarts < MOST_RESTARTS ? 0 : previous.count;
+    const count = Math.max(first, keep ? drawn : least);
+    const redrawn = !keep || count < previous.count;
 
-    if (rows.length - count <= first) return { count, rowHeight: 0 };
+    if (rows.length - count <= first) return { count, rowHeight: 0, redrawn };
 
     // Rows that are in view now have to stay filled.
     const { rowHeight, visible } = measureRows(this.body()?.region()) ?? { rowHeight: 0, visible: 0 };
 
-    return { count: Math.max(count, visible), rowHeight };
+    return { count: Math.max(count, visible), rowHeight, redrawn };
   }
 
   private schedule(): void {
@@ -169,24 +185,12 @@ export class NatTableFirstRows implements NatTableRowSteps {
 
     // Tests and tools that wait for the page also wait for the last row.
     const finished = this.pendingTasks.add();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let frame = 0;
+    const cancel = runAfterPaint(this.document, this.zone, () => this.draw());
 
     this.cancel = (): void => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
+      cancel();
       finished();
     };
-
-    this.zone.runOutsideAngular(() => {
-      const wait = (): void => {
-        timer = setTimeout(() => this.draw());
-      };
-
-      // The browser paints between the frame and the timer. A hidden page has no frames.
-      if (this.document.hidden) wait();
-      else frame = requestAnimationFrame(wait);
-    });
   }
 
   private stop(): void {

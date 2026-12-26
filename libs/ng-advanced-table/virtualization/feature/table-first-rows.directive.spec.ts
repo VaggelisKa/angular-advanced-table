@@ -157,6 +157,8 @@ describe('FEATURE: First rows of a large table', () => {
   describe('GIVEN: other numbers of first rows', () => {
     describe.each([
       ['0', 0, TOTAL],
+      ['false', false, TOTAL],
+      ['true', true, 30],
       ['a negative number', -5, TOTAL],
       ['a text attribute', '15', 15],
       ['almost every row', TOTAL - FIRST, TOTAL],

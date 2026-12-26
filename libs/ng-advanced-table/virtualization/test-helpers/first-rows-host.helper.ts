@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, NgZone, signal } from '@angular/core';
 
 import { NatTable, NatTableService, NatTableSubHeaderTemplate, flexRenderComponent } from 'ng-advanced-table';
 import type { ColumnDef, NatTableDataStatus } from 'ng-advanced-table';
@@ -32,7 +32,8 @@ const fail = (): string => {
         [dataStatus]="status()"
         [natTableFirstRows]="first()"
         [subHeaderColumn]="grouped() ? 'region' : undefined"
-        accessibleName="Services">
+        accessibleName="Services"
+        (rowActivate)="activations.push(isInZone())">
         @if (grouped()) {
           <ng-template natTableSubHeader><input data-testid="group-note" /></ng-template>
         }
@@ -46,10 +47,13 @@ export class FirstRowsHost {
   public readonly rows = signal<readonly Row[]>(buildRows(TOTAL));
   public readonly columns = signal(columns);
   public readonly status = signal<NatTableDataStatus>('success');
-  public readonly first = signal<number | string>(FIRST);
+  public readonly first = signal<number | string | boolean>(FIRST);
   public readonly grouped = signal(false);
   public readonly broken = signal(false);
+  /** Whether each activation of a row ran in the Angular zone. */
+  public readonly activations: boolean[] = [];
   protected readonly fail = fail;
+  protected readonly isInZone = NgZone.isInAngularZone.bind(NgZone);
 }
 
 @Component({

@@ -1,9 +1,17 @@
+import { numberAttribute } from '@angular/core';
+
 import type { Row } from 'ng-advanced-table';
+
+export const DEFAULT_FIRST_ROWS = 30;
 
 /** The largest step after a small one. Bigger tables take half of what they show already. */
 const LARGEST_STEP = 250;
 /** Rows can differ in height, so draw more than the screen seems to need. */
 const withSpareRows = (count: number): number => Math.ceil(count * 1.1) + 5;
+
+/** Reads `natTableFirstRows`. The default stands for a bare attribute and for anything that is not a number. */
+export const firstRowsAttribute = (value: unknown): number =>
+  value === false ? 0 : Math.max(0, Math.ceil(numberAttribute(value, DEFAULT_FIRST_ROWS)));
 
 /** How many rows to draw after `count` rows. Growing steps keep the number of layouts low. */
 export const nextRowCount = (count: number, total: number, first: number): number => {
