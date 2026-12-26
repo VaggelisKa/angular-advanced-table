@@ -20,7 +20,7 @@ import {
 import type { ɵNatTableRowSteps as NatTableRowSteps, ɵNatTableRowStepsBody as NatTableRowStepsBody, Row } from 'ng-advanced-table';
 
 import { runAfterPaint } from '../utils/after-paint.util';
-import { DEFAULT_FIRST_ROWS, compareRows, measureRows, nextRowCount } from '../utils/row-steps.util';
+import { DEFAULT_FIRST_ROWS, compareRows, measureRows, nextRowCount, showsMoreThanText } from '../utils/row-steps.util';
 
 /** Rows that keep changing can start over this often before every row is drawn. */
 const MOST_RESTARTS = 2;
@@ -59,7 +59,12 @@ export class NatTableRowStepper implements NatTableRowSteps {
   private hydrating = this.host.querySelector('[data-testid="nat-table-row"]') !== null;
 
   private readonly body = signal<NatTableRowStepsBody | null>(null);
-  private readonly rows = computed(() => this.body()?.rows() ?? []);
+  /** Every row to show, or none while the body shows a state. */
+  private readonly rows = computed(() => {
+    const body = this.body();
+
+    return body?.bodyState() === 'rows' ? body.bodyRows() : [];
+  });
 
   private readonly drawn = linkedSignal<readonly Row[], Drawn>({
     source: this.rows,
@@ -69,7 +74,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
   private readonly unfinished = computed(() => this.drawn().count < this.rows().length);
 
   public readonly drawnRows = computed(() => (this.unfinished() ? this.rows().slice(0, this.drawn().count) : this.rows()));
-  public readonly rowCount = computed(() => (this.unfinished() ? (this.body()?.rowCount() ?? null) : null));
+  public readonly rowCount = computed(() => (this.unfinished() ? (this.body()?.gridRowCount() ?? null) : null));
   public readonly redraws = computed(() => this.drawn().redraws);
   public readonly undrawnHeight = computed(() => {
     const { count, rowHeight } = this.drawn();
@@ -77,8 +82,6 @@ export class NatTableRowStepper implements NatTableRowSteps {
     return Math.round((this.rows().length - count) * rowHeight);
   });
 
-  /** Whether a drawn row can show more than text. */
-  private keepsRows = false;
   /** Cancels the next step. */
   private cancel?: () => void;
 
@@ -97,7 +100,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
           return;
         }
 
-        const measured = rowHeight ? null : measureRows(this.body()?.region());
+        const measured = rowHeight ? null : measureRows(this.host);
 
         if (measured) this.drawn.update((drawn) => ({ ...drawn, rowHeight: measured.rowHeight }));
       }
@@ -108,10 +111,6 @@ export class NatTableRowStepper implements NatTableRowSteps {
 
   public connect(body: NatTableRowStepsBody): void {
     this.body.set(body);
-  }
-
-  public keepRows(): void {
-    this.keepsRows = true;
   }
 
   /** Draws the remaining rows before the browser goes on, as it does not wait for the next step. */
@@ -161,7 +160,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
   private continue(rows: readonly Row[], current: readonly Row[], previous: Drawn, first: number): NextRows {
     const { drawn, changed } = compareRows(rows, current);
     // Redrawing pays off only when many rows would have to be created or moved.
-    const keep = changed <= first || this.keepsRows || this.body()?.holdsState();
+    const keep = changed <= first || showsMoreThanText(this.host);
     // Starting over every time would never reach the last row while the rows keep changing.
     const least = previous.restarts < MOST_RESTARTS ? first : previous.count;
     const count = Math.max(first, least, keep ? drawn : 0);
@@ -170,7 +169,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
     if (rows.length - count <= first) return { count, rowHeight: 0, redrawn };
 
     // Rows that are in view now have to stay filled.
-    const { rowHeight, visible } = measureRows(this.body()?.region()) ?? { rowHeight: 0, visible: 0 };
+    const { rowHeight, visible } = measureRows(this.host) ?? { rowHeight: 0, visible: 0 };
 
     return { count: Math.max(count, visible), rowHeight, redrawn };
   }

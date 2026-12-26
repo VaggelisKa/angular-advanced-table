@@ -57,8 +57,25 @@ type RowMeasure = {
   readonly visible: number;
 };
 
+/** What `NatTable` itself puts into a group header. */
+const groupText = '.sub-header-content > span.sr-only, .sub-header-content > span[aria-hidden="true"]';
+
+/**
+ * Whether the rows on screen show more than text. Removing such a row can lose
+ * focus, a draft or the state of a component, so it has to stay.
+ */
+export const showsMoreThanText = (table: HTMLElement): boolean => {
+  const body = table.querySelector('.table-region tbody');
+
+  return (
+    !!body?.querySelector('.data-row > :not(.is-plain)') ||
+    Array.from(body?.querySelectorAll('.sub-header-content *') ?? []).some((element) => !element.matches(groupText))
+  );
+};
+
 /** Measures the rows on screen, or returns `null` when there is nothing to measure. */
-export const measureRows = (region: HTMLElement | undefined): RowMeasure | null => {
+export const measureRows = (table: HTMLElement): RowMeasure | null => {
+  const region = table.querySelector('.table-region');
   const body = region?.querySelector('tbody');
 
   if (!region || !body?.rows.length) return null;

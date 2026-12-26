@@ -203,7 +203,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
-
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -500,12 +499,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   public constructor() {
     this.natTableService.setController(this);
 
-    this.rowSteps?.connect({
-      rows: computed(() => (this.bodyState() === 'rows' ? this.bodyRows() : [])),
-      rowCount: this.state.gridRowCount,
-      region: () => this.tableRegionRef()?.nativeElement,
-      holdsState: () => this.subHeaderTemplateRef() !== null
-    });
+    this.rowSteps?.connect(this.state);
 
     // The shared a11y effects (state-change announcements, summaries)
     // self-register in the service constructor; the grid-only and list-only
