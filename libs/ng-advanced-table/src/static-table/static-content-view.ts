@@ -23,8 +23,8 @@ const asComponent = (content: unknown, context: StaticCellContext): FlexRenderCo
 class TextView implements StaticContentView {
   private readonly view: EmbeddedViewRef<{ $implicit: unknown }>;
 
-  public constructor(container: ViewContainerRef, template: TemplateRef<{ $implicit: unknown }>, content: unknown) {
-    this.view = container.createEmbeddedView(template, { $implicit: content });
+  public constructor(container: ViewContainerRef, template: TemplateRef<unknown>, content: unknown) {
+    this.view = container.createEmbeddedView(template as TemplateRef<{ $implicit: unknown }>, { $implicit: content });
   }
 
   public update(content: unknown): boolean {
@@ -165,8 +165,32 @@ class ComponentView implements StaticContentView {
 export type StaticContentHost = {
   readonly container: ViewContainerRef;
   readonly injector: Injector;
-  readonly text: TemplateRef<{ $implicit: unknown }>;
+  readonly text: TemplateRef<unknown>;
 };
+
+/** A projected `natTableCell` template or a `staticValueComponent`. */
+export type ColumnContent = TemplateRef<unknown> | Type<unknown>;
+
+/** Content that a column declares once for all of its cells. It is part of the cell's own template pass. */
+export class ColumnContentView {
+  private readonly component?: ComponentRef<unknown>;
+
+  /** `value` is the context of a template, which the cell updates in place, or the input of a component. */
+  public constructor(
+    { container, injector }: StaticContentHost,
+    public readonly source: ColumnContent,
+    value: unknown
+  ) {
+    if (source instanceof TemplateRef) container.createEmbeddedView(source, value, { injector });
+    else this.component = container.createComponent(source);
+
+    this.update(value);
+  }
+
+  public update(value: unknown): void {
+    this.component?.setInput('value', value);
+  }
+}
 
 export const createStaticContentView = (
   { container, injector, text }: StaticContentHost,
