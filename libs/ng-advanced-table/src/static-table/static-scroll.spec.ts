@@ -94,6 +94,25 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
       });
     });
 
+    describe('WHEN: the last row goes away and the region goes to the start', () => {
+      it('THEN: it returns to its position', async () => {
+        const rows = (): number => queryAll(fixture, '[data-testid="nat-table-row"]').length;
+        const items = ['one', 'two'].map((id) => ({ id, amount: 1, category: 'A' }));
+
+        host.items.set(items);
+        await fixture.whenStable();
+        lost = (): boolean => rows() === 1;
+
+        const inner = scrolled(region(), 0, 120);
+
+        host.items.set(items.slice(0, 1));
+        await fixture.whenStable();
+
+        expect(rows()).toBe(1);
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
     describe('WHEN: the browser keeps the position', () => {
       it('THEN: it does not scroll', async () => {
         const inner = scrolled(region(), 0, 120);
@@ -132,15 +151,15 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
       { kind: 'replaces the first visible row', table: [0, 0], row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
       { kind: 'keeps the first visible row in place', table: [0, 0], row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
       {
-        kind: 'keeps what follows the table in place',
-        table: [-500, -500],
+        kind: 'keeps what follows the table close to its place',
+        table: [-500, -420],
         row: [-10, 110],
         next: ['one', 'two'],
         expected: { left: -30 }
       },
       {
         kind: 'moves what follows the table away',
-        table: [-500, -900],
+        table: [-500, -620],
         row: [-10, 110],
         next: ['one', 'two'],
         expected: { left: -30, top: 120 }
