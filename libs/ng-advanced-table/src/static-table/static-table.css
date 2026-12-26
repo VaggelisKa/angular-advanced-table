@@ -1,6 +1,5 @@
-/* The directive normally supplies the default clamp on each cell.
-   Keep the same limit when the colgroup handles a field's width. */
-.data-cell:is(.is-plain, .is-column-sized) {
+/* The default line clamp. A column with its own limit sets it on the cell. */
+.data-cell:is(.is-plain, .rendered-cell) {
   --nat-table-cell-max-lines: 2;
 }
 
@@ -19,9 +18,9 @@
 
 /* Only renderer outlets and sub-headers can contain focusable body content.
    Plain fields never need a descendant focus check when rows move. */
-.rendered-cell.is-width-constrained:has(:focus-visible),
+.rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible),
 .sub-header-cell.is-width-constrained:has(:focus-visible),
-.rendered-cell:has(:focus-visible) .data-cell-content {
+.rendered-cell:where(:not(.is-plain)):has(:focus-visible) .data-cell-content {
   overflow: visible;
 }
 
@@ -53,5 +52,14 @@ tbody .data-row.before-group .data-cell {
 /* WebKit can shift the viewport by a row on every reversal, even with no
    focused control. Keep the moving body out of scroll anchor selection. */
 tbody {
+  overflow-anchor: none;
+}
+
+/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It
+   shows below the table, but comes first in the document, so that it is there
+   before any row leaves. */
+.undrawn-rows {
+  flex: none;
+  order: 1;
   overflow-anchor: none;
 }

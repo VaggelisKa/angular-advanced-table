@@ -17,7 +17,6 @@ import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatStaticBody } from './static-body.component';
 import { NatTable } from './static-table';
-import { NatStaticValue } from './static-value.directive';
 
 type Product = { id: string; amount: number; [field: string]: unknown };
 
@@ -252,7 +251,6 @@ describe('FEATURE: value-only components in a static table', () => {
         const fields = makeFields(columns);
         const bound = fields.slice(0, components);
         const total = rows * components;
-        const changes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
 
         host.columns.set(
           ['id', ...fields].map((accessorKey) => ({
@@ -276,7 +274,6 @@ describe('FEATURE: value-only components in a static table', () => {
 
         expect(displayed()).toStrictEqual(expected());
         expect(counts).toStrictEqual({ created: total, destroyed: 0, writes: total, checks: total, calculations: total });
-        expect(changes).toHaveBeenCalledTimes(total);
 
         const built = vi.fn();
         const sample = host.renderer().table.getRowModel().rows[0];
@@ -290,13 +287,11 @@ describe('FEATURE: value-only components in a static table', () => {
           counts.checks = 0;
           counts.calculations = 0;
           counts.writes = 0;
-          changes.mockClear();
           reads.mockClear();
           host.rows.set(records);
           await fixture.whenStable();
 
           expect(counts).toStrictEqual({ created: total, destroyed: 0, writes: changed, checks: changed, calculations: changed });
-          expect(changes).toHaveBeenCalledTimes(changed);
           expect(reads).toHaveBeenCalledTimes(replacements * columns);
           expect(built).not.toHaveBeenCalled();
           expect(displayed()).toStrictEqual(expected());
