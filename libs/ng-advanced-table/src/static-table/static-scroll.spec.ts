@@ -130,6 +130,29 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
         expect(await replace(240, () => host.items.set([text]))).toStrictEqual([[{ left: 0, top: 240, behavior: 'instant' }]]);
       });
 
+      it('THEN: it records the position before any row changes', async () => {
+        const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+        const seen: string[] = [];
+
+        host.items.set([text, { ...text, id: 'two' }]);
+        await fixture.whenStable();
+
+        const before = table.outerHTML;
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => (seen.push(table.outerHTML), 120) });
+        // The first row only changes its text, and the last one is new.
+        host.items.set([
+          { ...text, category: 'B' },
+          { ...general, id: 'two' },
+          { ...text, id: 'three' }
+        ]);
+        await fixture.whenStable();
+
+        expect(seen[0]).toBe(before);
+        expect(seen.at(-1)).toBe(table.outerHTML);
+        expect(seen.at(-1)).not.toBe(before);
+      });
+
       it('THEN: it does the same when a signal in a callback changes the row', async () => {
         const amount = signal<unknown>('0');
 

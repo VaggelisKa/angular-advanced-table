@@ -26,7 +26,7 @@ export class NatStaticScroll implements OnChanges {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  /** Whether the positions from before this update are known. */
+  /** Whether the positions from before this update are known. An error can end the update, and the next one then uses them. */
   private recorded = false;
   private replaced = false;
 
