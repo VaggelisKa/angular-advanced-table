@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Cell, CellContext, Column, Row } from '../common/table-features.type';
 import type { Product } from '../test-helpers/static-row-host.helper';
 import { StaticRowHost, columns, products } from '../test-helpers/static-row-host.helper';
+import { queryRequired } from '../test-helpers/table-dom.helper';
 
 /** Protected members in the published types that `NatTable` itself no longer uses. */
 type InheritedMembers = {
@@ -13,7 +14,7 @@ type InheritedMembers = {
   getCellTemplateContext(cell: Cell<Product>, rowIndex: number): object;
 };
 
-describe('FEATURE: Members of NatTable for apps that extend it', () => {
+describe('FEATURE: Compatibility of NatTable for apps that extend or style it', () => {
   describe('GIVEN: a table with a tone on one column', () => {
     describe('WHEN: a cell is read through the protected members', () => {
       it('THEN: they return its value, tone and contexts', async () => {
@@ -45,6 +46,25 @@ describe('FEATURE: Members of NatTable for apps that extend it', () => {
           renderer: 'table',
           table: column.table
         });
+      });
+    });
+  });
+
+  describe('GIVEN: fixed widths, a cell callback and a cell template', () => {
+    describe('WHEN: the cells render', () => {
+      it('THEN: the cells that only their column sizes keep their class', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(StaticRowHost);
+
+        fixture.componentInstance.columns.set([columns[1], { ...columns[2], cell: ({ row }) => row.index }]);
+        fixture.componentInstance.editor.set(true);
+        await fixture.whenStable();
+
+        const sized = ['price', 'field0'].map((id) =>
+          queryRequired(fixture, `td[data-testid="nat-table-cell-${id}"]`).classList.contains('is-column-sized')
+        );
+
+        expect(sized).toStrictEqual([false, true]);
       });
     });
   });
