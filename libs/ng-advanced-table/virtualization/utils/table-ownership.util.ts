@@ -30,6 +30,12 @@ export const findOwnedNatTableCell = (host: HTMLElement, target: EventTarget | n
     ? findOwnedNatTableAncestor(host, target, '[ngGridCell][data-column-id]')
     : null;
 
+/** Finds the sub-header cell owned by `host` for a keyboard event target. A cell that spans all columns has no column id. */
+export const findOwnedNatTableSubHeaderCell = (host: HTMLElement, target: EventTarget | null): HTMLElement | null =>
+  target instanceof Element && isOwnedNatTableElement(host, target)
+    ? findOwnedNatTableAncestor(host, target, 'tr.sub-header-row [ngGridCell]')
+    : null;
+
 /** Finds the placeholder row (an unfetched remote-windowing slot) owned by `host` around a target. */
 export const findOwnedNatTablePlaceholderRow = (host: HTMLElement, target: EventTarget | null): HTMLTableRowElement | null =>
   findOwnedNatTableAncestor(host, target, 'tr.placeholder-row[data-row-index]');
@@ -41,6 +47,10 @@ export const findOwnedNatTablePlaceholderRow = (host: HTMLElement, target: Event
  */
 export const findOwnedNatTableBodyRow = (host: HTMLElement, target: EventTarget | null): HTMLTableRowElement | null =>
   findOwnedNatTableAncestor(host, target, 'tr.data-row[data-row-index]');
+
+/** Finds the sub-header row owned by `host` around a target. The row that opens its group is the next one. */
+export const findOwnedNatTableSubHeaderRow = (host: HTMLElement, target: EventTarget | null): HTMLTableRowElement | null =>
+  findOwnedNatTableAncestor(host, target, 'tr.sub-header-row');
 
 /** Queries only matches owned by `host`, excluding descendants of nested NatTables. */
 export const queryOwnedNatTableElements = <TElement extends HTMLElement>(host: HTMLElement, selector: string): TElement[] =>

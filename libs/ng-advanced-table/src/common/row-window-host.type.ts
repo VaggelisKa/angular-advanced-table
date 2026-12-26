@@ -50,6 +50,12 @@ export type NatTableRowWindowHost<TData extends RowData = RowData> = {
    * DOM, because most of them are unmounted.
    */
   readonly subHeaderRowOffsets: Signal<readonly number[]>;
+  /**
+   * Rendered sub-headers by the id of the row that opens their group. The `id`
+   * of a sub-header stays the same when a sort or new data gives its group
+   * another first row, so a strategy can follow a focused one.
+   */
+  readonly subHeaderItems: Signal<ReadonlyMap<string, { readonly id: symbol }>>;
   /** The scrollable table region a strategy observes and scrolls. */
   readonly tableRegionRef: Signal<ElementRef<HTMLElement> | undefined>;
   /** Visible leaf columns in render order, used to restore focus by column. */
