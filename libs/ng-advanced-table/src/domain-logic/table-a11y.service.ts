@@ -60,9 +60,7 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   /** Bumped by every `announce()`, so a deferred repeat write yields to any newer message. */
   private announcementSequence = 0;
   private repeatAnnouncementTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The message last requested, so a repeat made while the region is still cleared counts as a repeat. */
-  private lastAnnouncedMessage = '';
-  /** The text the region shows on screen, which can lag behind `liveMessage`. */
+  /** The last text the region showed, which can lag behind `liveMessage`. Kept while the region is cleared. */
   private renderedMessage = '';
 
   /** Text written to the live region for screen-reader announcements. */
@@ -91,7 +89,7 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     this.registerAccessibleNameValidationEffect();
     afterRenderEffect({
       read: () => {
-        this.renderedMessage = this.liveMessage();
+        this.renderedMessage = this.liveMessage() || this.renderedMessage;
       }
     });
     this.destroyRef.onDestroy(() => this.cancelRepeatAnnouncement());
@@ -145,11 +143,10 @@ export class NatTableA11yService<TData extends RowData = RowData> {
    */
   public announce(message: string): void {
     const sequence = ++this.announcementSequence;
-    // The region can still show this message when others were requested since but never rendered.
-    const isRepeat = message !== '' && (message === this.lastAnnouncedMessage || message === this.renderedMessage);
+    // Not the last message requested, as that one may never have reached the screen.
+    const isRepeat = message !== '' && message === this.renderedMessage;
     const clearedRegionRendered = this.repeatAnnouncementTimer !== null;
 
-    this.lastAnnouncedMessage = message;
     this.cancelRepeatAnnouncement();
     this.liveMessage.set('');
 
