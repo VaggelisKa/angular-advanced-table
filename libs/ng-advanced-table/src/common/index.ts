@@ -34,6 +34,10 @@ export type { NatTableRowPlaceholderTemplateContext } from './row-placeholder.ty
 
 export type { NatTableRowRenderStrategy, NatTableVirtualItem } from './row-render-strategy.type';
 
+export { NAT_TABLE_ROW_STEPS } from './row-steps.type';
+
+export type { NatTableRowSteps, NatTableRowStepsBody } from './row-steps.type';
+
 export { NAT_TABLE_ROW_WINDOW_HOST } from './row-window-host.type';
 
 export type { NatTableRowWindowHost } from './row-window-host.type';

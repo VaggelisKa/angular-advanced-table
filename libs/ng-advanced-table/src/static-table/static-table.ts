@@ -22,9 +22,10 @@ import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
+import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
+import type { ColumnDef, FilterFn, Row, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -40,7 +41,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTablePxWidth } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
@@ -93,6 +94,7 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
+    NatTablePxHeight,
     NatTablePxWidth,
     NgTemplateOutlet
   ],
@@ -172,6 +174,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly rowSteps = inject(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   // ─── NatTableUiController contract ───
 
@@ -194,6 +197,24 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
+
+  /** Rows of the body that are drawn already: all of them, unless `natTableFirstRows` draws them in steps. */
+  protected readonly drawnRows = computed(() => {
+    if (this.bodyState() !== NAT_TABLE_BODY_STATE.rows) return [];
+
+    const rows = this.bodyRows();
+    const count = this.rowSteps?.drawnCount() ?? rows.length;
+
+    return count < rows.length ? rows.slice(0, count) : rows;
+  });
+
+  protected readonly undrawnHeight = computed(() => this.rowSteps?.undrawnHeight() ?? 0);
+
+  /** Tells assistive technology how many rows there are while some are missing. */
+  protected readonly tableRowCount = computed(() =>
+    this.drawnRows().length < this.state.renderedVisibleRowCount() ? this.state.gridRowCount() : null
+  );
+
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -462,6 +483,12 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   public constructor() {
     this.natTableService.setController(this);
+
+    this.rowSteps?.connect({
+      rows: computed(() => (this.bodyState() === NAT_TABLE_BODY_STATE.rows ? (this.bodyRows() as unknown as readonly Row[]) : [])),
+      region: () => this.tableRegionRef()?.nativeElement,
+      holdsState: () => this.subHeaderTemplateRef() !== null
+    });
 
     // The shared a11y effects (state-change announcements, summaries)
     // self-register in the service constructor; the grid-only and list-only

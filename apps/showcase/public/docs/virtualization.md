@@ -127,6 +127,28 @@ Remote windowing requires manual row-model modes. Client-side sorting, filtering
 
 Browsers cap the scroll extent. The body spans `remoteRowCount × rowHeight` CSS pixels, and layout engines silently clamp element heights near 17.9 million pixels (Firefox; Chrome and Safari clamp around 33.5 million). Past the clamp, scroll position and logical index quietly diverge and the far rows become unreachable. Stay under 16,000,000px of extent, about 363,000 rows at a 44px row height. Development builds warn with the effective maximum for the configured `rowHeight`. Datasets beyond that ceiling need server-side filtering or pagination to narrow what one grid represents.
 
+## First rows of a NatTable
+
+`natTableVirtualize` is for `NatGrid`. `NatTable` always ends up with every row in the page, so a table with hundreds of rows can keep the screen empty for a while on a slow device. `natTableFirstRows` shows the first rows right away and draws the rest in short steps after that.
+
+```ts
+import { NatTable } from 'ng-advanced-table';
+import { NatTableFirstRows } from 'ng-advanced-table/virtualization';
+```
+
+```html
+<nat-table [columns]="columns" [data]="rows" [natTableFirstRows]="40" accessibleName="Orders" />
+```
+
+Set the number to a few more rows than fit on the screen. The attribute alone means 30, and `0` turns it off. Tables with up to twice that many rows render at once.
+
+- **Opening a table and showing many new rows**, for example after a filter is cleared, starts with the first rows. Rows that are on screen already stay.
+- **Sorting** starts with the rows in view when the rows hold only text. A table with custom cells or a sub-header template moves all rows at once, as without the directive, so focus and drafts survive.
+- **The last row appears later** than without the directive, because the browser lays out the table after every step. In our benchmark that took about 10 to 30 percent longer when opening, and up to twice as long when sorting. Leave it out for small tables.
+- **Column widths can shift** while rows are added if the browser sizes the columns by their content. Give the columns a `size` or use `columnSizingMode="fixed"` to avoid that.
+- **Until the last step**, browser Find reaches only the rows that are there, and scrolling far down shows empty space for a moment. The scroll height is estimated from the first rows. `aria-rowcount` tells assistive technology how many rows there are.
+- **Printing, server rendering, and hydration** always include every row.
+
 ## Render metrics under virtualization
 
 `emitRowRenderEvents` keeps working when a table is virtualized, with one change to what a render cycle means.

@@ -6,7 +6,7 @@
 - `ng-advanced-table/components`: `NatTableSurface`, pagination controls, column visibility, scroll controls, toolbar primitives, header actions, row selection column, export directive, `provideNatTableExport`.
 - `ng-advanced-table/render-metrics`: `NatTableRenderMetricsStore`, `NatRenderMetricsFilter`, `NatRenderMetricsPanel`, `withRenderMetricsColumn`.
 - `ng-advanced-table/locale`: `provideNatTableLocales`, `provideNatTableControlsLocales`, `provideNatTableRenderMetricsLocales`, and locale contract types.
-- `ng-advanced-table/virtualization`: `NatTableVirtualize` for opt-in row virtualization and remote windowing on `NatGrid`, with `NatTableVirtualizationOptions` and `NatTableVirtualRangeChange`.
+- `ng-advanced-table/virtualization`: `NatTableVirtualize` for opt-in row virtualization and remote windowing on `NatGrid`, with `NatTableVirtualizationOptions` and `NatTableVirtualRangeChange`. `NatTableFirstRows` (`natTableFirstRows`) shows the first rows of a large `NatTable` before it draws the rest.
 
 Import forwarded table types and helpers from `ng-advanced-table`. Do not import from deep source paths.
 

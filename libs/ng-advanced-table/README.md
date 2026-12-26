@@ -40,7 +40,7 @@ Keep all Angular peers in app dependencies. Production entry points use `@angula
 | `ng-advanced-table`                | Core table (`NatGrid`, `NatTableService`, state, accessibility, keybindings)                                                       |
 | `ng-advanced-table/components`     | Companion UI: surface, pagination, column visibility, scroll controls, toolbar, header actions, selection column, export directive |
 | `ng-advanced-table/render-metrics` | Optional render-metrics store, filter, panel, and synthetic metrics column                                                         |
-| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization for `NatGrid`                                                                               |
+| `ng-advanced-table/virtualization` | Opt-in fixed-height row virtualization for `NatGrid`, and the first rows of a large `NatTable` sooner                              |
 | `ng-advanced-table/locale`         | Built-in locale registry and `provide*Locales()` helpers                                                                           |
 
 Each JavaScript entry point is built and tree-shaken independently. Importing `ng-advanced-table/components` never pulls in `ng-advanced-table/render-metrics`. The optional stock theme is marked as a side effect so production bundlers retain it. To use it, place `@import 'ng-advanced-table/components/theme.css';` at the top of `src/styles.css`.
