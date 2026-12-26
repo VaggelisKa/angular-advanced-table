@@ -14,7 +14,15 @@ export const TOTAL = 200;
 @Component({ selector: 'test-draft', template: '<input data-testid="draft" />' })
 export class Draft {}
 
-export const draftColumn: ColumnDef<Row, unknown> = { id: 'draft', header: 'Draft', cell: () => flexRenderComponent(Draft) };
+@Component({ selector: 'test-header', template: '<table><tbody><tr><td>Legend</td></tr></tbody></table>' })
+export class TableInHeader {}
+
+/** An input in every row, below a header with a table of its own. */
+export const draftColumn: ColumnDef<Row, unknown> = {
+  id: 'draft',
+  header: () => flexRenderComponent(TableInHeader),
+  cell: () => flexRenderComponent(Draft)
+};
 
 const fail = (): string => {
   throw new Error('Broken neighbor');

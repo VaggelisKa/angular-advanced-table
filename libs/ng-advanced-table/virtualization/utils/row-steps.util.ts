@@ -57,6 +57,10 @@ type RowMeasure = {
   readonly visible: number;
 };
 
+/** The table's own body. Content of a header can have a table too. */
+const tableBody = (table: HTMLElement): HTMLTableSectionElement | null =>
+  table.querySelector<HTMLTableSectionElement>(':scope > .table-region > table > tbody');
+
 /** What `NatTable` itself puts into a group header. */
 const groupText = '.sub-header-content > span.sr-only, .sub-header-content > span[aria-hidden="true"]';
 
@@ -65,7 +69,7 @@ const groupText = '.sub-header-content > span.sr-only, .sub-header-content > spa
  * focus, a draft or the state of a component, so it has to stay.
  */
 export const showsMoreThanText = (table: HTMLElement): boolean => {
-  const body = table.querySelector('.table-region tbody');
+  const body = tableBody(table);
 
   return (
     !!body?.querySelector('.data-row > :not(.is-plain)') ||
@@ -75,8 +79,8 @@ export const showsMoreThanText = (table: HTMLElement): boolean => {
 
 /** Measures the rows on screen, or returns `null` when there is nothing to measure. */
 export const measureRows = (table: HTMLElement): RowMeasure | null => {
-  const region = table.querySelector('.table-region');
-  const body = region?.querySelector('tbody');
+  const body = tableBody(table);
+  const region = body?.closest('.table-region');
 
   if (!region || !body?.rows.length) return null;
 
