@@ -202,6 +202,14 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
         return;
       }
 
+      // A script can move focus out and back in one task. The reader is still in the
+      // table then, and the focused row has to stay mounted.
+      const host = this.elementRef.nativeElement;
+
+      if (host.contains(host.ownerDocument.activeElement)) {
+        return;
+      }
+
       this.retainedRowId.set(null);
       this.retainedCellPosition.set(null);
     });
