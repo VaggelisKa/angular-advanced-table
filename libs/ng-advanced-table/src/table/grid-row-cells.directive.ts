@@ -44,7 +44,11 @@ export const guardCellRenderer = <TData extends RowData>(
       }
     : cell;
 
-/** Keeps the previous object of every column that looks the same, and the previous array when all of them do. */
+/**
+ * Keeps the previous object of every column that looks the same, and the
+ * previous array when all of them do. The renderer lasts as long as the cell
+ * definition: `flexRender` replaces the content of a cell that gets another one.
+ */
 export const reuseGridFields = <TData extends RowData>(
   fields: readonly NatGridField<TData>[],
   previous: readonly NatGridField<TData>[]
@@ -53,9 +57,11 @@ export const reuseGridFields = <TData extends RowData>(
   const next = fields.map((field) => {
     const same = known.get(field.id);
 
-    return same?.state === field.state && same.template === field.template && same.plain === field.plain && same.cell === field.cell
+    if (!same || same.cell !== field.cell) return field;
+
+    return same.state === field.state && same.template === field.template && same.plain === field.plain
       ? same
-      : field;
+      : { ...field, renderer: same.renderer };
   });
 
   return next.length === previous.length && next.every((field, index) => field === previous[index]) ? previous : next;
