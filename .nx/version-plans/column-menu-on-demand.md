@@ -6,4 +6,4 @@ Load the column menu only when a table shows one. A minimal sortable table now a
 
 Tests that press the menu button need `await fixture.whenStable()` before they look for the menu.
 
-Add `NAT_TABLE_HEADER_SCROLLER`, which `NatGrid` provides, so that a custom header control can scroll a header into view without importing `NatTableReorderService`.
+`NatGrid` now scrolls a header into view when a custom header control moves its column with the table's `meta.natTableMoveColumn`, as it does for the column menu.

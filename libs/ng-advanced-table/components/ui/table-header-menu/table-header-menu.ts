@@ -16,7 +16,7 @@ import type { Signal } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import { NAT_TABLE_HEADER_SCROLLER, NatTableA11yService } from 'ng-advanced-table';
+import { NatTableA11yService } from 'ng-advanced-table';
 import type { HeaderContext, NatTableColumnMoveDirection } from 'ng-advanced-table';
 
 import type { NatTableHeaderMenuFocus, NatTableHeaderMenuOptions, NatTablePinSide } from '../../common/header-menu.type';
@@ -59,8 +59,6 @@ export class NatTableHeaderMenu {
   protected readonly positions = [...NAT_HEADER_MENU_POSITIONS];
 
   private readonly a11yService = inject(NatTableA11yService);
-  /** Only `NatGrid` provides it; `NatTable` does not scroll to a moved header. */
-  private readonly headerScroller = inject(NAT_TABLE_HEADER_SCROLLER, { optional: true });
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly menu = viewChild<Menu<string>>(Menu);
@@ -180,8 +178,6 @@ export class NatTableHeaderMenu {
 
     if (result) {
       this.a11yService.announceColumnReorder(result.movingColumnId, result.zone, result.nextVisibleZoneOrder);
-      // Focusing the menu button does not scroll when it never lost focus, so ask for it.
-      this.headerScroller?.scrollHeaderIntoView(result.movingColumnId);
     }
   }
 

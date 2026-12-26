@@ -3,7 +3,7 @@ import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { getHeaderColumnIds, mockClientRect, queryRequired } from '../test-helpers/table-dom.helper';
-import { TableHost, createTableHostFixture } from '../test-helpers/table-hosts.helper';
+import { TableHost, createTableHostFixture, getInternalTable } from '../test-helpers/table-hosts.helper';
 
 describe('FEATURE: NatGrid scrolling to a reordered column', () => {
   let fixture: ComponentFixture<TableHost>;
@@ -60,6 +60,45 @@ describe('FEATURE: NatGrid scrolling to a reordered column', () => {
         expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'status', 'region', 'throughput']);
         expect(document.activeElement).toBe(status);
         expect(region.scrollLeft).toBe(120);
+      });
+    });
+  });
+
+  describe('GIVEN: a custom header control that moves a column through the table meta', () => {
+    const move = async (id: string, direction: 'left' | 'right'): Promise<void> => {
+      getInternalTable(fixture).table.options.meta?.natTableMoveColumn?.(id, direction);
+      await fixture.whenStable();
+    };
+
+    const showPastTheEdge = (id: string): HTMLElement => {
+      const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+
+      mockClientRect(region, { left: 0, width: 300 });
+      mockClientRect(header(id), { left: 280, width: 140 });
+      region.scrollLeft = 10;
+
+      return region;
+    };
+
+    describe('WHEN: it moves a header past the viewport edge', () => {
+      it('THEN: it scrolls the header into view', async () => {
+        const region = showPastTheEdge('region');
+
+        await move('region', 'right');
+
+        expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'status', 'region', 'throughput']);
+        expect(region.scrollLeft).toBe(130);
+      });
+    });
+
+    describe('WHEN: the column has no room to move that way', () => {
+      it('THEN: it does not scroll', async () => {
+        const region = showPastTheEdge('throughput');
+
+        await move('throughput', 'right');
+
+        expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'region', 'status', 'throughput']);
+        expect(region.scrollLeft).toBe(10);
       });
     });
   });

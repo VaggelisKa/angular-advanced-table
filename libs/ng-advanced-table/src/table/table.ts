@@ -28,7 +28,6 @@ import { NatTableCellControlManager } from '../cell-interaction/table-cell-contr
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
 import { handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
-import { NAT_TABLE_HEADER_SCROLLER } from '../common/header-scroller.type';
 import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
 import type { NatTableRenderedBodyRow } from '../common/row-render-strategy.type';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
@@ -135,7 +134,6 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     NatTableCellErrors,
     NatTableResizeService,
     NatTableReorderService,
-    { provide: NAT_TABLE_HEADER_SCROLLER, useExisting: NatTableReorderService },
     NatTableHeaderMeasurementService,
     NatTableCellControlManager,
     NatTableClosedPopupExit,
