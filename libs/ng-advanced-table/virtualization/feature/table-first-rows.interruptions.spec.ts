@@ -26,6 +26,12 @@ describe('FEATURE: First rows of a large table when something comes in between',
     fixture.detectChanges();
   };
 
+  /** Shows as many rows as before, all with a new id. */
+  const replace = (): void => {
+    host.rows.update((rows) => rows.map((row) => ({ ...row, id: `${row.id}'` })));
+    fixture.detectChanges();
+  };
+
   const create = (changeDetection = provideZonelessChangeDetection()): void => {
     TestBed.configureTestingModule({
       providers: [changeDetection, { provide: ErrorHandler, useValue: { handleError } }],
@@ -52,7 +58,7 @@ describe('FEATURE: First rows of a large table when something comes in between',
         fixture.autoDetectChanges();
         await vi.waitFor(() => expect(drawnRows()).toHaveLength(TOTAL));
 
-        for (const row of [drawnRows()[0], drawnRows()[TOTAL - 1]]) row.querySelector('td')?.click();
+        for (const row of [drawnRows()[0], drawnRows()[TOTAL - 1]]) row.click();
 
         expect(host.activations).toStrictEqual([true, true]);
       });
@@ -119,14 +125,14 @@ describe('FEATURE: First rows of a large table when something comes in between',
     });
   });
 
-  describe('GIVEN: rows whose order changes before the last step', () => {
+  describe('GIVEN: rows that change before the last step', () => {
     beforeEach(async () => {
       create();
       await fixture.whenStable();
       reverse();
     });
 
-    describe('WHEN: it changes once more', () => {
+    describe('WHEN: their order changes once more', () => {
       it('THEN: it starts with the first rows again', async () => {
         await vi.waitFor(() => expect(drawnRows().length).toBeGreaterThan(FIRST));
         reverse();
@@ -134,19 +140,22 @@ describe('FEATURE: First rows of a large table when something comes in between',
       });
     });
 
-    describe('WHEN: it changes before every step', () => {
+    describe.each([
+      ['their order changes', (): void => reverse()],
+      ['other rows replace them', (): void => replace()]
+    ])('WHEN: %s before every step', (_name, change) => {
       it('THEN: it still draws every row', async () => {
         let changes = 0;
 
         await fixture.whenStable();
         vi.stubGlobal('requestAnimationFrame', (step: () => void) =>
           setTimeout(() => {
-            if (++changes < 20) reverse();
+            if (++changes < 20) change();
 
             step();
           })
         );
-        reverse();
+        change();
         await fixture.whenStable();
 
         const expected = host

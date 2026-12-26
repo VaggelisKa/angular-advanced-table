@@ -24,7 +24,7 @@ import type { NatTableRowSteps, NatTableRowStepsBody, Row } from 'ng-advanced-ta
 import { runAfterPaint } from '../utils/after-paint.util';
 import { DEFAULT_FIRST_ROWS, compareRows, firstRowsAttribute, measureRows, nextRowCount } from '../utils/row-steps.util';
 
-/** Rows that keep changing their order can start over this often before every row is drawn. */
+/** Rows that keep changing can start over this often before every row is drawn. */
 const MOST_RESTARTS = 2;
 
 type Drawn = {
@@ -133,24 +133,24 @@ export class NatTableFirstRows implements NatTableRowSteps {
   private start(rows: readonly Row[], previousRows: readonly Row[], previous: Drawn | undefined): Drawn {
     const total = rows.length;
     const first = this.natTableFirstRows();
+    const { redraws, restarts } = previous ?? { redraws: 0, restarts: 0 };
+
+    if (this.drawsAll(total)) return { count: total, rowHeight: 0, redraws, restarts: 0 };
+
     const { count, rowHeight, redrawn } = previous?.count
       ? this.continue(rows, previousRows.slice(0, previous.count), previous, first)
       : { count: first, rowHeight: 0, redrawn: false };
-    const unfinished = previous !== undefined && previous.count < previousRows.length;
-    const drawn: Drawn = {
-      count,
-      rowHeight,
-      redraws: (previous?.redraws ?? 0) + Number(redrawn),
-      restarts: unfinished ? previous.restarts + Number(redrawn) : 0
-    };
 
     // A last step for a handful of rows is not worth another layout.
-    if (this.drawsAll(total) || total - count <= first) return { ...drawn, count: total };
+    if (total - count <= first) return { count: total, rowHeight, redraws, restarts: 0 };
 
     // Not after the render, which an error anywhere on the page can end early.
     this.schedule();
 
-    return drawn;
+    const unfinished = previous !== undefined && previous.count < previousRows.length;
+    const restarted = Number(redrawn);
+
+    return { count, rowHeight, redraws: redraws + restarted, restarts: unfinished ? restarts + restarted : 0 };
   }
 
   private drawsAll(total: number): boolean {
@@ -167,9 +167,9 @@ export class NatTableFirstRows implements NatTableRowSteps {
     const { drawn, changed } = compareRows(rows, current);
     // Redrawing pays off only when many rows would have to be created or moved.
     const keep = changed <= first || this.keepsRows || this.body()?.holdsState();
-    // Starting over every time would never reach the last row while the order keeps changing.
-    const least = previous.restarts < MOST_RESTARTS ? 0 : previous.count;
-    const count = Math.max(first, keep ? drawn : least);
+    // Starting over every time would never reach the last row while the rows keep changing.
+    const least = previous.restarts < MOST_RESTARTS ? first : previous.count;
+    const count = Math.max(first, least, keep ? drawn : 0);
     const redrawn = !keep || count < previous.count;
 
     if (rows.length - count <= first) return { count, rowHeight: 0, redrawn };
