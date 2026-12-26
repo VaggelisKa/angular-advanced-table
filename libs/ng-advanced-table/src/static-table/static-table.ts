@@ -38,6 +38,7 @@ import type {
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
@@ -507,19 +508,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // roving keyboard model, resize announcements, or managed widgets.
 
     // ── Signal-based input bridging (same pattern as NatGrid) ──
-    effect(() => this.state.data.set(this.data()));
-    effect(() => this.state.columnDefs.set(this.columns()));
-    effect(() => this.state.dataStatus.set(this.dataStatus()));
-    effect(() => this.state.error.set(this.error()));
-    effect(() => this.state.globalFilterFn.set(this.globalFilterFn()));
-    effect(() => this.state.getRowId.set(this.getRowId()));
-    effect(() => this.state.accessibleName.set(this.accessibleName()));
+    connectInputs(this.state, this);
     effect(() => this.state.caption.set(this.caption()));
-    effect(() => this.state.enableRowSelection.set(this.enableRowSelection()));
-    effect(() => this.state.selectionMode.set(this.selectionMode()));
-    effect(() => this.state.subHeaderColumn.set(this.subHeaderColumn()));
-    effect(() => this.state.subHeaderOrder.set(this.subHeaderOrder()));
-    effect(() => this.state.enableSubHeaders.set(this.enableSubHeaders()));
 
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
 
