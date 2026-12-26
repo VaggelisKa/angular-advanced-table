@@ -4,7 +4,7 @@ import { computed, runInInjectionContext, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import { cellContext } from './static-cell.util';
+import { cellContext, failedValue } from './static-cell.util';
 
 type CallbackResult = {
   readonly content?: unknown;
@@ -68,4 +68,23 @@ export const callAhead = <TData extends RowData>(row: Row<TData>, column: Column
   keepResult(row, column, result);
 
   return result;
+};
+
+/** A callback can return nothing for some rows. */
+export const toText = (content: unknown): unknown => content ?? '';
+
+/** Leaves a text for the general cell of the same column. A failure is already reported, and shows as nothing. */
+export const keepText = (row: Row, column: Column<RowData>, text: unknown, stale: () => boolean): void =>
+  keepResult(row, column, { content: text === failedValue ? null : text, stale });
+
+/** Calls the `cell` of a column for a row, unless an earlier result is still current. */
+export const callCell = (row: Row, column: Column<RowData>): unknown => {
+  const { cell } = column.columnDef;
+  const known = takeResult(row, column);
+
+  if (known?.failure) throw known.failure.error;
+
+  if (known) return known.content;
+
+  return typeof cell === 'function' ? cell(cellContext(row as unknown as Row<RowData>, column)) : cell;
 };

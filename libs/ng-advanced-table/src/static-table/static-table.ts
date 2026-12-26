@@ -24,7 +24,7 @@ import { FlexRender } from '@tanstack/angular-table';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
+import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -35,6 +35,7 @@ import type {
 } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
@@ -49,8 +50,9 @@ import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
-import type { RowPlan } from './static-cell.type';
-import { cellStyle, isCallbackField, isPlainField, needsCellStyle, planFixedText, staticValueComponent } from './static-cell.util';
+import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
+import type { PlainValue, RowPlan } from './static-cell.type';
+import { isCallbackField, isPlainField, planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import type { RowKind, RowKindSource } from './static-row-kind.util';
@@ -96,7 +98,7 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatTablePxWidth,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService],
+  providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
   templateUrl: './static-table.html',
   styleUrls: ['../ui/table-base.css', './static-table.css']
 })
@@ -170,6 +172,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
+  protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
@@ -324,6 +327,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
       const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
+      const custom = !template && !component && !direct && isCallbackField(column);
+      const renderedClasses = renderedCellClasses(state, custom && !styled);
 
       return {
         id,
@@ -333,12 +338,12 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         template,
         component,
         direct,
-        custom: !template && !component && !direct && isCallbackField(column),
+        custom,
         text: texts.has(column),
         plain: direct && !component,
         state,
-        classes: `${state.cellClassMap} ${texts.has(column) ? 'rendered-cell is-plain' : 'is-plain'}`,
-        renderedClasses: `${state.cellClassMap} rendered-cell`,
+        classes: texts.has(column) ? `${renderedClasses} is-plain` : `${state.cellClassMap} is-plain`,
+        renderedClasses,
         styled,
         // Unused here. A class that extends the table can read it.
         colgroupOnly: !styled,
@@ -433,6 +438,23 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return plan?.fixed ? [this.bodyRows(), plan] : null;
   });
 
+  // The table renders its cells without these four. They stay for apps that extend this class.
+  protected readonly readValue = (row: TanstackRow<TData>, id: string, immutable: boolean): unknown =>
+    readField(row, id, immutable, this.cellErrors);
+
+  protected readonly readCell = (
+    row: TanstackRow<TData>,
+    id: string,
+    plain: boolean,
+    immutable: boolean
+  ): PlainValue | CellContext<TData> => readStaticCell(row, { id, plain }, immutable, this.cellErrors);
+
+  protected readonly getCellTone = this.cellErrors.getCellTone<TData>;
+
+  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
+    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+  }
+
   /**
    * Template ids to check against the columns. Reads the column definitions so
    * the check re-runs when they change.
@@ -501,7 +523,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();
 

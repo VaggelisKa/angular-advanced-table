@@ -4,10 +4,10 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
-import type { Cell, CellContext, Column, Row, Table } from '../common/table-features.type';
-import { getCellTone } from '../utils/interaction.util';
+import type { Cell, Column, Row, Table } from '../common/table-features.type';
+import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import type { PlainValue, StaticField } from './static-cell.type';
-import { readField, readStaticCell } from './static-cell.util';
+import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 
 /** The row view around the cells. */
@@ -37,10 +37,7 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
     return this.row.getAllCellsByColumnId()[this.column.id];
   }
 
-  public update(row: Row<TData>, column: Column<TData>, rowIndex: number): void {
-    // Read first. A getter that throws must not leave the context half updated.
-    const value: unknown = row.getValue(column.id);
-
+  public update(row: Row<TData>, column: Column<TData>, rowIndex: number, value: unknown): void {
     this.row = row;
     this.column = column;
     this.rowIndex = rowIndex;
@@ -58,6 +55,7 @@ export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<un
 export type StaticCellSource = {
   readonly body: StaticRow;
   readonly templates: StaticCellTemplates;
+  readonly cellErrors: NatTableCellErrors;
   /** Reads fields without subscribing to the row model. */
   readonly untrackedFields: boolean;
 };
@@ -70,6 +68,8 @@ export class StaticCell<TData extends RowData = RowData> {
   public text: PlainValue = '';
   /** Value for the column's `staticValueComponent`. */
   public value: unknown;
+  /** The accessor of a projected template or value component threw. Leaves the cell blank. */
+  public failed = false;
   public tone: NatTableCellTone | null = null;
   public context?: StaticTemplateContext<TData>;
   public row!: Row<TData>;
@@ -86,29 +86,25 @@ export class StaticCell<TData extends RowData = RowData> {
   }
 
   /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
-  public update(row: Row<TData>, rowIndex: number, { body, untrackedFields }: StaticCellSource): boolean {
+  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource): boolean {
+    const { body, cellErrors, untrackedFields } = source;
     const { field } = this;
 
     this.row = row;
     this.body = body;
     this.tone = null;
+    this.failed = false;
 
     // The row hands these cells their record, so they need nothing from this pass.
     if (field.custom) return false;
 
-    if (field.component && !field.tone) {
-      this.value = readField(row, field.id, untrackedFields);
+    if ((field.component ?? field.template) && !field.tone) {
+      this.readContent(rowIndex, source);
 
       return false;
     }
 
-    if (field.template && !field.tone) {
-      this.updateContext(field.column, rowIndex);
-
-      return false;
-    }
-
-    const content = readStaticCell(row, field.id, field.plain, untrackedFields);
+    const content = readStaticCell(row, field, untrackedFields, cellErrors);
 
     if (typeof content !== 'object') {
       this.text = content;
@@ -116,22 +112,30 @@ export class StaticCell<TData extends RowData = RowData> {
       return true;
     }
 
-    this.updateRendered(body.liveContext(content), rowIndex, untrackedFields);
+    this.tone = cellErrors.getCellTone(field.column, body.liveContext(content));
+    this.readContent(rowIndex, source);
 
     return false;
   }
 
-  private updateRendered(content: CellContext<TData>, rowIndex: number, untrackedFields: boolean): void {
-    const { column, component, id, template } = this.field;
+  /** Reads what a value component or a projected template shows. */
+  private readContent(rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
+    const { field, row } = this;
+    const { column, component, id, template } = field;
 
-    this.tone = getCellTone(column, content);
+    if (!component && !template) return;
 
-    if (component) this.value = readField(this.row, id, untrackedFields);
-    else if (template) this.updateContext(column, rowIndex);
-  }
+    const value = readField(row, id, !!component && untrackedFields, cellErrors);
 
-  private updateContext(column: Column<TData>, rowIndex: number): void {
-    this.context ??= new StaticTemplateContext(this.row, column, this.table);
-    this.context.update(this.row, column, rowIndex);
+    this.failed = value === failedValue;
+
+    if (this.failed) return;
+
+    this.value = value;
+
+    if (!template) return;
+
+    this.context ??= new StaticTemplateContext(row, column, this.table);
+    this.context.update(row, column, rowIndex, value);
   }
 }

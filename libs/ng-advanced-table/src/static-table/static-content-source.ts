@@ -17,8 +17,8 @@ export const isShown = (column: Column<RowData>): boolean =>
 /** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
 export class StaticContentSource {
   public readonly context: StaticCellContext;
-  private readonly content = computed(() => this.call());
-  private failure?: { readonly error: unknown };
+  /** Throws while the callback fails. */
+  public readonly read = computed(() => this.call());
 
   public constructor(
     public readonly row: Row,
@@ -26,28 +26,6 @@ export class StaticContentSource {
     private readonly injector: Injector
   ) {
     this.context = cellContext(row as unknown as Row<RowData>, column);
-  }
-
-  /** A neighbor's signal visits this cell too, so throw each error once. */
-  public read(): unknown {
-    try {
-      return this.content();
-    } catch (error) {
-      if (this.failure && Object.is(this.failure.error, error)) return unavailable;
-
-      this.failure = { error };
-
-      throw error;
-    }
-  }
-
-  /** Reads without following signals, and leaves an error for `read` to report. */
-  public peek(): unknown {
-    try {
-      return untracked(this.content);
-    } catch {
-      return unavailable;
-    }
   }
 
   private call(): unknown {

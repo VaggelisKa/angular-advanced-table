@@ -1,0 +1,85 @@
+<ng-template
+  [cdkConnectedOverlay]="{ origin: trigger(), usePopover: 'inline' }"
+  [cdkConnectedOverlayOpen]="true"
+  [cdkConnectedOverlayPositions]="positions"
+  (detach)="dismiss(false)">
+  <!--
+    Activation is wired through the menu's itemSelected output, not per-item
+    (click): @angular/aria activates menu items on Enter/Space (and pointer
+    click) by emitting itemSelected with the item's value — it never fires a
+    DOM click on the item, so a (click)-only item is keyboard-dead.
+  -->
+  <div
+    [attr.aria-label]="getMenuLabel()"
+    [attr.data-testid]="`nat-table-header-menu-${column().id}`"
+    [id]="menuId()"
+    class="column-menu"
+    ngMenu
+    tabindex="-1"
+    (focusout)="onFocusOut($event)"
+    (itemSelected)="onItemSelected($event)"
+    (keydown.escape)="dismiss(true)">
+    <ng-template ngMenuContent>
+      @if (canPin()) {
+        @for (side of pinSides; track side) {
+          <button
+            [attr.aria-label]="getPinLabel(side)"
+            [attr.data-pin-side]="side"
+            [attr.data-testid]="`nat-table-header-pin-${side}-${column().id}`"
+            [class.is-active]="isPinned(side)"
+            [value]="`pin:${side}`"
+            class="column-menu-item"
+            ngMenuItem
+            type="button">
+            <span [class.is-visible]="isPinned(side)" aria-hidden="true" class="column-menu-item__check">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 12 12">
+                <path d="M2 6.25 4.55 8.8 10 3.35" />
+              </svg>
+            </span>
+            <span class="column-menu-item__label">{{ getPinText(side) }}</span>
+            <span [attr.data-pin-side]="side" aria-hidden="true" class="column-menu-item__dock">
+              @if (side === 'left') {
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 18 18">
+                  <path class="column-menu-item__dock-rail" d="M3.25 4.25v9.5" />
+                  <rect class="column-menu-item__dock-panel" height="7.5" rx="2" width="8.5" x="6.25" y="5.25" />
+                </svg>
+              } @else {
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 18 18">
+                  <path class="column-menu-item__dock-rail" d="M14.75 4.25v9.5" />
+                  <rect class="column-menu-item__dock-panel" height="7.5" rx="2" width="8.5" x="3.25" y="5.25" />
+                </svg>
+              }
+            </span>
+          </button>
+        }
+      }
+      @if (canMove()) {
+        @for (direction of moveDirections; track direction) {
+          <button
+            [attr.aria-label]="getMoveLabel(direction)"
+            [attr.data-move-direction]="direction"
+            [attr.data-testid]="`nat-table-header-move-${direction}-${column().id}`"
+            [disabled]="!canMoveTo(direction)"
+            [value]="`move:${direction}`"
+            class="column-menu-item"
+            ngMenuItem
+            type="button">
+            <span aria-hidden="true" class="column-menu-item__check"></span>
+            <span class="column-menu-item__label">{{ getMoveText(direction) }}</span>
+            <span [attr.data-move-direction]="direction" aria-hidden="true" class="column-menu-item__move">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 18 18">
+                @if (direction === 'left') {
+                  <path d="M10.75 4.25 6 9l4.75 4.75" />
+                  <path d="M6.5 9h7" />
+                } @else {
+                  <path d="M7.25 4.25 12 9l-4.75 4.75" />
+                  <path d="M11.5 9h-7" />
+                }
+              </svg>
+            </span>
+          </button>
+        }
+      }
+    </ng-template>
+  </div>
+</ng-template>

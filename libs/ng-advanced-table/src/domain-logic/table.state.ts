@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- irreducible per-instance reactive store: a single @Injectable owns the signal graph + TanStack table instance; further splitting only relocates coupling into cross-service signal reads and Injector.get() cycles. Pure arithmetic (widths, resize math, const defaults) already extracted to utils/common. */
 import { Directionality } from '@angular/cdk/bidi';
 import type { ElementRef } from '@angular/core';
-import { Injectable, computed, effect, inject, isDevMode, linkedSignal, signal, untracked } from '@angular/core';
+import { Injectable, afterRenderEffect, computed, effect, inject, isDevMode, linkedSignal, signal, untracked } from '@angular/core';
 
 import type { ColumnSizingState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
 import { injectTable } from '@tanstack/angular-table';
@@ -1237,33 +1237,6 @@ export class NatTableState<TData extends RowData = RowData> {
     return context;
   }
 
-  /** Dev-mode warning, once per id, for projected cell templates whose id matches no column. */
-  public warnUnknownCellTemplateIds(columnIds: Iterable<string>): void {
-    if (!isDevMode()) {
-      return;
-    }
-
-    const leafColumns = this.table.getAllLeafColumns();
-
-    // Columns that arrive later (async, feature-flagged) are not a mismatch yet.
-    if (leafColumns.length === 0) {
-      return;
-    }
-
-    for (const columnId of columnIds) {
-      // Not `table.getColumn()`: TanStack logs its own error for an unknown id.
-      if (this.warnedCellTemplateIds.has(columnId) || leafColumns.some((column) => column.id === columnId)) {
-        continue;
-      }
-
-      this.warnedCellTemplateIds.add(columnId);
-      console.warn(
-        `[ng-advanced-table] natTableCell="${columnId}" matches no column id, so the template is never rendered. ` +
-          `Use the column's id, or its accessorKey when no id is set (dots become underscores: 'owner.name' is 'owner_name').`
-      );
-    }
-  }
-
   /** Template context for one placeholder cell of an unfetched logical row slot. */
   public getRowPlaceholderTemplateContext(
     logicalIndex: number,
@@ -1358,6 +1331,45 @@ export class NatTableState<TData extends RowData = RowData> {
 
       this.seedInitialState();
     });
+  }
+
+  /**
+   * Dev-mode warning for projected cell templates whose id matches no column.
+   * Must be called in the injection context. Runs after render because a plain
+   * `effect` runs before Angular sets the inputs of templates inside `@if` and
+   * `@for`, and reading a bound column id that early throws NG0950.
+   */
+  public registerCellTemplateValidationEffect(columnIds: () => Iterable<string>): void {
+    afterRenderEffect({
+      read: () => {
+        if (isDevMode()) {
+          this.warnUnknownCellTemplateIds(columnIds());
+        }
+      }
+    });
+  }
+
+  /** Dev-mode warning, once per id, for projected cell templates whose id matches no column. */
+  private warnUnknownCellTemplateIds(columnIds: Iterable<string>): void {
+    const leafColumns = this.table.getAllLeafColumns();
+
+    // Columns that arrive later (async, feature-flagged) are not a mismatch yet.
+    if (leafColumns.length === 0) {
+      return;
+    }
+
+    for (const columnId of columnIds) {
+      // Not `table.getColumn()`: TanStack logs its own error for an unknown id.
+      if (this.warnedCellTemplateIds.has(columnId) || leafColumns.some((column) => column.id === columnId)) {
+        continue;
+      }
+
+      this.warnedCellTemplateIds.add(columnId);
+      console.warn(
+        `[ng-advanced-table] natTableCell="${columnId}" matches no column id, so the template is never rendered. ` +
+          `Use the column's id, or its accessorKey when no id is set (dots become underscores: 'owner.name' is 'owner_name').`
+      );
+    }
   }
 
   /**
