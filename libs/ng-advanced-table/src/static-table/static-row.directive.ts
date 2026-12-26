@@ -24,6 +24,12 @@ type RowTemplates = {
   startRows(): void;
 };
 
+/** Call it when the next item binds: the cells of the previous row exist by then. */
+const stylePreviousRow = (templates: RowTemplates): void => {
+  templates.unstyled?.styleCells();
+  templates.unstyled = undefined;
+};
+
 /**
  * One embedded view per keyed row. Keep its cells in the table's style scope
  * and leave the row itself (selection, activation and order) live. Only a
@@ -36,7 +42,7 @@ export class NatStaticRow {
   private readonly injector = inject(Injector);
   private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
-  private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
+  private context?: { $implicit: object; rowIndex: number; body: NatStaticRow };
   public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
@@ -59,7 +65,7 @@ export class NatStaticRow {
    */
   public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, index: number, templates: RowTemplates): string {
     if (this.context) {
-      this.context.$implicit = row as Row;
+      this.context.$implicit = row;
       this.context.rowIndex = index;
 
       if (!plan && !this.previousPlan) return row.id;
@@ -69,9 +75,7 @@ export class NatStaticRow {
 
     if (index === 0) templates.startRows();
 
-    // The cells of the previous row exist by now.
-    templates.unstyled?.styleCells();
-    templates.unstyled = undefined;
+    stylePreviousRow(templates);
 
     // This row may not have rendered its last plan.
     if (templates.interrupted) this.previousPlan = null;
@@ -84,9 +88,9 @@ export class NatStaticRow {
 
     const template = this.values === null ? templates.cells : this.text;
 
-    if (template !== this.template || skip !== this.detached) this.updateView(row as Row, index, template, skip);
+    if (template !== this.template || skip !== this.detached) this.updateView(row, index, template, skip);
 
-    if (plan?.texts) this.showCells = (): void => this.updateView(row as Row, index, templates.cells, false);
+    if (plan?.texts) this.showCells = (): void => this.updateView(row, index, templates.cells, false);
 
     const fixed = this.values && plan?.fixed;
 
@@ -101,6 +105,18 @@ export class NatStaticRow {
     return row.id;
   }
 
+  /** Shows a sub-header instead of a row. An item of the body never changes from one to the other. */
+  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>, templates: RowTemplates): null {
+    if (this.context) this.context.$implicit = subHeader;
+
+    // Before the app's template runs, because an error in it ends the pass.
+    stylePreviousRow(templates);
+
+    this.updateView(subHeader, 0, template, false);
+
+    return null;
+  }
+
   /** Runs once this pass has rendered the cells of this row. */
   public styleCells(): void {
     const { fields } = this;
@@ -112,7 +128,7 @@ export class NatStaticRow {
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
-  private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
+  private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
       if (this.view) this.scroll?.replaceCells();
 

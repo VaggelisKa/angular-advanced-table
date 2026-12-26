@@ -29,7 +29,7 @@ import { NatTableCellInteraction } from '../cell-interaction/table-cell-interact
 import { handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
-import type { NatTableRenderedBodyRow } from '../common/row-render-strategy.type';
+import type { NatTableRenderedBodyItem } from '../common/row-render-strategy.type';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
 import { NAT_TABLE_ROW_WINDOW_HOST } from '../common/row-window-host.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
@@ -83,14 +83,15 @@ import { requireNatTableService } from '../utils/table-service.util';
 import type { NatGridField } from './grid-row-cells.directive';
 import { NatGridRowCells, NatGridRowHeader, guardCellRenderer, reuseGridFields } from './grid-row-cells.directive';
 import { NatGridScroll } from './grid-scroll.directive';
-import { RenderCycle, createBodyRenderPlan } from './table-body-plan';
+import { RenderCycle, createBodyItems, createBodyRenderPlan } from './table-body-plan';
 
 /**
- * Track expression for the body plan: the reusable view slot key when the
- * plan carries one (a windowed body), else the row's own identity.
+ * Track expression for the body: the id of a sub-header, the reusable view
+ * slot key of a row when the plan carries one (a windowed body), else the
+ * row's own identity.
  */
-const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRenderedBodyRow<TData>): string =>
-  renderedRow.trackKey ?? getNatTableBodyRowIdentity(renderedRow);
+const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBodyItem<TData>): string | symbol =>
+  item.kind === 'sub-header' ? item.id : (item.trackKey ?? getNatTableBodyRowIdentity(item));
 
 /**
  * Signals-first Angular table primitive built on TanStack Table.
@@ -250,6 +251,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
   protected readonly bodyRenderPlan = createBodyRenderPlan(this.state);
+  protected readonly bodyItems = createBodyItems(this.state, this.bodyRenderPlan);
   protected readonly headerRowCount = this.state.headerRowCount;
   protected readonly gridRowCount = this.state.gridRowCount;
   protected readonly visibleColumns = this.state.visibleColumns;
@@ -344,6 +346,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   // ─── Sub-header groups (delegated to state) ───
 
+  /** Unused here. A class that extends the grid can read it. */
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
   protected readonly subHeaderRowOffsets = this.state.subHeaderRowOffsets;
 
@@ -444,8 +447,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     });
   }
 
-  /** Bound to the body plan `@for` track; see `trackNatTableBodyRow`. */
-  protected readonly bodyRowTrackId = trackNatTableBodyRow<TData>;
+  /** Bound to the body `@for` track; see `trackNatTableBodyItem`. */
+  protected readonly bodyRowTrackId = trackNatTableBodyItem<TData>;
 
   protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
     ...this.state.getStateTemplateBaseContext(),

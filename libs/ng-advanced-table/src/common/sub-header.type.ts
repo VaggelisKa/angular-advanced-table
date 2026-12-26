@@ -16,6 +16,16 @@ export type NatTableSubHeaderGroup<TData extends RowData = RowData> = {
   readonly row: Row<TData>;
 };
 
+/** A sub-header among the rows of a body. Internal: no entry point exports it. */
+export type NatTableSubHeaderItem<TData extends RowData = RowData> = {
+  /** Stays the same while the group is on screen; see `identifySubHeaders`. */
+  readonly id: symbol;
+  readonly subHeader: NatTableSubHeaderGroup<TData>;
+};
+
+/** Sub-headers by the id of the row below them, in page order. Internal: no entry point exports it. */
+export type NatTableSubHeaderItems<TData extends RowData = RowData> = ReadonlyMap<string, NatTableSubHeaderItem<TData>>;
+
 /** Context passed to `ng-template[natTableSubHeader]`. */
 export type NatTableSubHeaderTemplateContext<TData extends RowData = RowData> = {
   /** Alias for `value`, useful for `let-value` style template bindings. */

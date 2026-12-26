@@ -2,6 +2,7 @@ import type { Signal } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
+import type { NatTableSubHeaderItem } from './sub-header.type';
 import type { Row } from './table-features.type';
 
 /**
@@ -139,6 +140,26 @@ export type NatTableRenderedPlaceholderRow = {
  * Internal: core's body template consumes this, no entry point imports it.
  */
 export type NatTableRenderedBodyRow<TData extends RowData> = NatTableRenderedDataRow<TData> | NatTableRenderedPlaceholderRow;
+
+/**
+ * One sub-header, in front of the row that opens its group.
+ *
+ * Internal: core's body template consumes this, no entry point imports it.
+ */
+export type NatTableRenderedSubHeader<TData extends RowData> = NatTableSubHeaderItem<TData> & {
+  readonly kind: 'sub-header';
+  /** Logical index of the row that opens the group. */
+  readonly logicalIndex: number;
+  /** Space in front of the group. The row below the sub-header has none of its own. */
+  readonly beforeSize: number;
+};
+
+/**
+ * One item of the body: a rendered row slot, or the sub-header of the row below it.
+ *
+ * Internal: core's body template consumes this, no entry point imports it.
+ */
+export type NatTableRenderedBodyItem<TData extends RowData> = NatTableRenderedBodyRow<TData> | NatTableRenderedSubHeader<TData>;
 
 /**
  * Engine-neutral body plan rendered by the single NatGrid body template.
