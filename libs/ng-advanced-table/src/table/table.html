@@ -6,6 +6,7 @@
   class="table-region"
   data-testid="nat-table-region"
   (focusin)="onRegionFocusIn($event, movedFocus.keepsScroll)">
+  <ng-container [natGridScroll]="isVirtualized() ? null : visibleColumnIds()" [natGridScrollRows]="bodyRows()" />
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only" data-testid="nat-table-summary">{{ tableSummary() }}</p>
   }
