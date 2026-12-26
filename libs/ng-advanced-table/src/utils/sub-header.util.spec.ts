@@ -205,6 +205,7 @@ describe('FEATURE: sub-header utils', () => {
         { change: 'another order', next: ['3:c', '1:a', '2:b'], groups: [2, 0, 1] },
         { change: 'a new value for the same first row', next: ['1:a', '2:renamed', '3:c'], groups: [0, 1, 2] },
         { change: 'a new group next to a removed one', next: ['1:a', '4:d'], groups: [0, -1] },
+        { change: 'a new group on another row', next: ['1:a', '3:c', '4:d'], groups: [0, 2, -1] },
         { change: 'a first row that joined another group', next: ['2:a', '3:c'], groups: [0, 2] }
       ])('THEN: a group keeps its id with $change', ({ next, groups }) => {
         expect(continued(['1:a', '2:b', '3:c'], next)).toStrictEqual(groups);
@@ -212,10 +213,16 @@ describe('FEATURE: sub-header utils', () => {
     });
 
     describe('WHEN: a value starts several groups', () => {
-      it('THEN: a group with the same first row keeps its id, and the topmost other one goes to the first new group', () => {
+      it('THEN: a group with the same first row keeps its id, and the others are matched in display order', () => {
         expect(continued(['1:a', '2:b', '3:a'], ['3:a', '2:b', '1:a'])).toStrictEqual([2, 1, 0]);
         expect(continued(['1:a', '2:b', '3:a'], ['0:a', '4:b', '1:a', '2:b', '3:a'])).toStrictEqual([-1, -1, 0, 1, 2]);
-        expect(continued(['1:a', '2:b', '3:a'], ['4:a', '2:b', '5:a'])).toStrictEqual([0, 1, -1]);
+        expect(continued(['1:a', '2:b', '3:a'], ['4:a', '2:b', '5:a'])).toStrictEqual([0, 1, 2]);
+      });
+    });
+
+    describe('WHEN: a row has an empty id', () => {
+      it('THEN: a new group does not take over the sub-header of that row', () => {
+        expect(continued([':a', '2:b'], ['2:b', '7:x'])).toStrictEqual([1, -1]);
       });
     });
   });

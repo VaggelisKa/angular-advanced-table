@@ -200,6 +200,18 @@ describe('FEATURE: sub-headers that keep their content', () => {
         expect(document.activeElement).toBe(element);
         expect(subHeaders()).toStrictEqual(['Alert a1 ', 'Fine h1 draft', 'Pending p1 ']);
       });
+
+      it('THEN: the input keeps focus when the name moves the group', async () => {
+        const element = draft('Alert');
+
+        fixture.componentInstance.rows.set(
+          services.map((item) => (item.status === 'Alert' ? row(item.id, 'Zed', item.throughput) : item))
+        );
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(element);
+        expect(subHeaders()).toStrictEqual(['Healthy h1 ', 'Pending p1 ', 'Zed a1 draft']);
+      });
     });
 
     describe('WHEN: grouping is turned off and on again', () => {

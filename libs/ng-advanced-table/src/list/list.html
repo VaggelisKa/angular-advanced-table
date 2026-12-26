@@ -189,6 +189,7 @@
       [attr.aria-label]="listAriaLabel()"
       [attr.dir]="resolvedDirection()"
       [id]="tableElementId()"
+      [natMovedFocus]="[bodyRows(), visibleColumns()]"
       class="nat-list"
       data-testid="nat-list">
       @switch (bodyState()) {

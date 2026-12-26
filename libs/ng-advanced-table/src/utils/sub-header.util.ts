@@ -174,10 +174,10 @@ export const buildSubHeaderRowOffsets = <TData extends RowData>(
  * of an input in its template.
  *
  * A group is recognized by its value, because a sort changes its first row.
- * With manual sorting a value can start several groups, so the one with the
- * same first row goes first. A group with a new value takes over the id of the
- * group that had its first row, so that a group can be renamed from an input in
- * its own sub-header.
+ * With manual sorting a value can start several groups. Those with the same
+ * first row are matched first, the others in display order. A group with a new
+ * value takes over the id of the group that had its first row, so that a group
+ * can be renamed from an input in its own sub-header.
  */
 export const identifySubHeaders = <TData extends RowData>(
   groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>>,
@@ -187,23 +187,33 @@ export const identifySubHeaders = <TData extends RowData>(
   /** Previous sub-headers that no group has taken yet. */
   const free = new Map(previous);
 
-  const take = (rowId: string, subHeader: NatTableSubHeaderGroup<TData>, previousRowId = ''): void => {
-    const match = free.get(previousRowId);
+  for (const [rowId, subHeader] of groups) {
+    const match = free.get(rowId);
 
-    if (!match || items.has(rowId)) return;
-
-    items.set(rowId, { id: match.id, subHeader });
-    free.delete(previousRowId);
-  };
-
-  for (const [rowId, group] of groups) {
-    if (Object.is(free.get(rowId)?.subHeader.value, group.value)) take(rowId, group, rowId);
+    if (match && Object.is(match.subHeader.value, subHeader.value)) {
+      items.set(rowId, { id: match.id, subHeader });
+      free.delete(rowId);
+    }
   }
 
-  // Reversed, so that the topmost group of a value wins.
-  const rowIds = new Map([...free].reverse().map(([rowId, { subHeader }]) => [subHeader.value, rowId]));
+  /** The free ones by value, in display order. */
+  const byValue = new Map<unknown, [string, NatTableSubHeaderItem<TData>][]>();
 
-  for (const [rowId, group] of groups) take(rowId, group, rowIds.get(group.value));
+  for (const entry of free) {
+    const { value } = entry[1].subHeader;
+
+    byValue.set(value, byValue.get(value) ?? []);
+    byValue.get(value)?.push(entry);
+  }
+
+  for (const [rowId, subHeader] of groups) {
+    const match = items.has(rowId) ? undefined : byValue.get(subHeader.value)?.shift();
+
+    if (match) {
+      items.set(rowId, { id: match[1].id, subHeader });
+      free.delete(match[0]);
+    }
+  }
 
   for (const [rowId, subHeader] of groups) {
     if (!items.has(rowId)) items.set(rowId, { id: free.get(rowId)?.id ?? Symbol(), subHeader });
