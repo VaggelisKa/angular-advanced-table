@@ -16,6 +16,18 @@
   }
 }
 
+/* Without a line limit in the table, plain text sits in the cell itself. The
+   cell then does what the wrapper does elsewhere. */
+.is-plain:not(.is-cell-clamped) {
+  overflow-wrap: break-word;
+}
+
+@supports (overflow: clip) {
+  .is-plain.is-width-constrained:not(.is-cell-clamped) {
+    overflow: clip;
+  }
+}
+
 /* Only renderer outlets and sub-headers can contain focusable body content.
    Plain fields never need a descendant focus check when rows move. */
 .rendered-cell.is-width-constrained:has(:focus-visible),

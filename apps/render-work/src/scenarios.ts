@@ -104,6 +104,13 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     columns: buildColumns(12, {}, { size: false }),
     steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
+  'NatTable, default widths, no line limits': {
+    renderer: 'table',
+    columnSizingMode: 'fill',
+    rowCount: 100,
+    columns: buildColumns(12, {}, { size: false, limit: false }),
+    steps: DATA_STEPS
+  },
   'NatTable, default widths, formatted text': {
     renderer: 'table',
     columnSizingMode: 'fill',

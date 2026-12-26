@@ -6,6 +6,7 @@ import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
+import { normalizeCellMaxLines } from '../utils/column-def.util';
 import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
 
 export const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
@@ -153,7 +154,7 @@ export const needsCellStyle = (
   state.width !== state.minWidth ||
   state.width !== state.maxWidth ||
   state.cellHeight !== null ||
-  meta?.cellMaxLines !== undefined;
+  (meta?.cellMaxLines !== undefined && state.cellMaxLines !== null);
 
 type CellStyle = Readonly<Record<string, string>>;
 
@@ -187,6 +188,10 @@ export const cellStyle = (state: TableColumnRenderState): CellStyle => {
 
   return style;
 };
+
+/** Whether a column cuts its cells after some lines, which takes an element around the content. */
+export const hasLineLimit = <TData extends RowData>({ columnDef }: Column<TData>): boolean =>
+  normalizeCellMaxLines(columnDef.meta?.cellMaxLines ?? DEFAULT_CELL_MAX_LINES) !== null;
 
 type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };
 

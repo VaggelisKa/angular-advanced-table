@@ -426,5 +426,35 @@
       "calls": 29157,
       "browserCalls": 0
     }
+  },
+  "NatTable, default widths, no line limits": {
+    "open": {
+      "calls": 553273,
+      "browserCalls": 5
+    },
+    "edit one row": {
+      "calls": 45743,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 53803,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 41910,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 41645,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 55987,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 26183,
+      "browserCalls": 0
+    }
   }
 }
