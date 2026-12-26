@@ -160,7 +160,7 @@ describe('FEATURE: Downloading the column menu on demand', () => {
         loader.finish();
         await fixture.whenStable();
 
-        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(document.querySelectorAll('[data-testid="nat-table-header-menu-name"]')).toHaveLength(1);
         expect(button.getAttribute('aria-expanded')).toBe('true');
       });
     });
@@ -169,11 +169,13 @@ describe('FEATURE: Downloading the column menu on demand', () => {
       it('THEN: nothing opens and nothing fails', async () => {
         const fixture = await setUp(TableHost);
 
-        press(getHeaderActionsMenuButton(fixture, 'name'));
+        // Without focus on the button, removing it does not count as moving on.
+        getHeaderActionsMenuButton(fixture, 'name').click();
         fixture.destroy();
         loader.finish();
-        await loader.downloads[0].promise;
-        await Promise.resolve();
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
 
         expect(getOpenPinMenu()).toBeNull();
         expect(errors).toStrictEqual([]);

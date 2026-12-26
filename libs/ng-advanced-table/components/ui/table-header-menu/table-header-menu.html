@@ -10,13 +10,13 @@
     DOM click on the item, so a (click)-only item is keyboard-dead.
   -->
   <div
-    #menu
     [attr.aria-label]="getMenuLabel()"
+    [attr.data-testid]="`nat-table-header-menu-${column().id}`"
     [id]="menuId()"
     class="column-menu"
     ngMenu
     tabindex="-1"
-    (focusout)="onFocusOut($event, menu)"
+    (focusout)="onFocusOut($event)"
     (itemSelected)="onItemSelected($event)"
     (keydown.escape)="dismiss(true)">
     <ng-template ngMenuContent>

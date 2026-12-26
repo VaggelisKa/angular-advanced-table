@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, ViewEncapsulation, signal } from '@angular/core';
 
 import { NatGrid, NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
@@ -139,4 +139,19 @@ export class SortButtonFillHost {
 export class SortOnlyHeaderActionsHost {
   protected readonly rows = buildRows(2);
   protected readonly columns = withNatTableHeaderActions(baseColumns, { enableColumnPinActions: false });
+}
+
+@Component({
+  selector: 'nat-shadow-root-host',
+  imports: [NatTable, NatTableSurface],
+  template: `
+    <nat-table-surface enablePinning>
+      <nat-table [columns]="columns" [data]="rows" accessibleName="Operations table" />
+    </nat-table-surface>
+  `,
+  encapsulation: ViewEncapsulation.ShadowDom
+})
+export class ShadowRootHost {
+  protected readonly rows = buildRows(2);
+  protected readonly columns = withNatTableHeaderActions(baseColumns);
 }

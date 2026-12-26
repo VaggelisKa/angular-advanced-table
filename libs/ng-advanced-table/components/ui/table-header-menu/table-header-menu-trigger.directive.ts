@@ -87,8 +87,7 @@ export class NatTableHeaderMenuTrigger {
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
 
-    // The menu is anchored next to the button, not inside this component's view.
-    if (!next || !this.host.ownerDocument.getElementById(this.menuId)?.contains(next)) this.close(false);
+    if (!next || !this.menu()?.instance.contains(next)) this.close(false);
   }
 
   private open(focus: NatTableHeaderMenuFocus): void {
@@ -119,7 +118,7 @@ export class NatTableHeaderMenuTrigger {
   private show(focus: NatTableHeaderMenuFocus): void {
     const { loaded } = this.loader;
 
-    if (!loaded) return;
+    if (!loaded || this.menu()) return;
 
     const menu = this.viewContainer.createComponent(loaded);
 

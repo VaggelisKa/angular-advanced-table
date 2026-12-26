@@ -9,6 +9,7 @@ import {
   inject,
   input,
   output,
+  viewChild,
   viewChildren
 } from '@angular/core';
 import type { Signal } from '@angular/core';
@@ -62,6 +63,7 @@ export class NatTableHeaderMenu {
   private readonly headerScroller = inject(NAT_TABLE_HEADER_SCROLLER, { optional: true });
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly menu = viewChild<Menu<string>>(Menu);
   private readonly items = viewChildren<MenuItem<string>>(MenuItem);
 
   public constructor() {
@@ -82,6 +84,11 @@ export class NatTableHeaderMenu {
     this.items()
       .at(focus === 'first' ? 0 : -1)
       ?.element.focus();
+  }
+
+  /** Asks the menu itself, because a lookup by id fails inside a shadow root. */
+  public contains(node: Node): boolean {
+    return this.menu()?.element.contains(node) ?? false;
   }
 
   protected canPin(): boolean {
@@ -130,10 +137,10 @@ export class NatTableHeaderMenu {
   }
 
   /** Focus that goes nowhere, such as a click on the page, returns to the trigger. */
-  protected onFocusOut(event: FocusEvent, menu: HTMLElement): void {
+  protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
 
-    if (next && (menu.contains(next) || this.trigger().contains(next))) return;
+    if (next && (this.contains(next) || this.trigger().contains(next))) return;
 
     this.dismiss(next === null);
   }
