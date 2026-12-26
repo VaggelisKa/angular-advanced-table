@@ -50,3 +50,7 @@ export const cellStyle = (state: TableColumnRenderState): CellStyle => {
 
   return style;
 };
+
+/** `is-column-sized` has no styles here. It stays for apps that select it. */
+export const renderedCellClasses = (state: TableColumnRenderState, columnSized: boolean): string =>
+  `${state.cellClassMap} rendered-cell${columnSized && !state.rowHeader ? ' is-column-sized' : ''}`;
