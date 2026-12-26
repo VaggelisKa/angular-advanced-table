@@ -91,11 +91,12 @@ test.describe('FEATURE: Remote windowing accessibility', () => {
 
         // Jump again and immediately drive the keyboard so mounted placeholder
         // cells (the second fetch is still in flight) take part in navigation.
+        // Naming a row at the new position waits for the grid to mount it: a
+        // cell of the old window would scroll the grid back when focused.
+        const landingRow = REMOTE_TOTAL / 4 + 2;
+
         await scrollToRow(region, REMOTE_TOTAL / 4);
-
-        const firstMountedCell = table.locator('tbody tr.data-row [data-column-id="customer"]').first();
-
-        await firstMountedCell.focus();
+        await table.locator(`tbody tr[data-row-index="${landingRow}"] [data-column-id="customer"]`).focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowRight');
 
