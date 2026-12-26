@@ -95,6 +95,28 @@ describe('FEATURE: Offsets of pinned columns whose width the browser chooses', (
       });
     });
 
+    describe('WHEN: the columns move under a group header', () => {
+      it('THEN: it follows the new header cells', async () => {
+        host.state.set({ columnPinning: { start: ['id', 'amount'], end: [] } });
+        await fixture.whenStable();
+
+        const before = header('id');
+        const [first, ...rest] = host.columns();
+
+        host.columns.set([{ id: 'group', header: 'Group', columns: [first] }, ...rest]);
+        await fixture.whenStable();
+
+        expect(header('id')).not.toBe(before);
+        expect(resizes.has(before)).toBe(false);
+
+        header('id').style.width = '120px';
+        resizes.get(header('id'))?.();
+        await fixture.whenStable();
+
+        expect(insets('amount', 'start')).toStrictEqual(['120px', '120px']);
+      });
+    });
+
     describe('WHEN: the table is hidden', () => {
       it('THEN: the offsets stay', async () => {
         host.state.set({ columnPinning: { start: ['id', 'amount'], end: [] } });
