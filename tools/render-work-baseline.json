@@ -1,429 +1,429 @@
 {
   "NatTable, 50 rows": {
     "open": {
-      "calls": 198107,
+      "calls": 198426,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 21308,
+      "calls": 21384,
       "browserCalls": 0
     },
     "close": {
-      "calls": 11128,
+      "calls": 11139,
       "browserCalls": 0
     }
   },
   "NatTable, text cells": {
     "open": {
-      "calls": 486747,
+      "calls": 487066,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 43380,
+      "calls": 43456,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 51181,
+      "calls": 51257,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 42192,
+      "calls": 42268,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 42182,
+      "calls": 42258,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 56554,
+      "calls": 56630,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 52153,
+      "calls": 52203,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 124062,
+      "calls": 124130,
       "browserCalls": 5
     },
     "pin a column": {
-      "calls": 569477,
+      "calls": 569855,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 215656,
+      "calls": 215771,
       "browserCalls": 5
     },
     "sort the rows": {
-      "calls": 211661,
+      "calls": 211773,
       "browserCalls": 0
     },
     "close": {
-      "calls": 24556,
+      "calls": 24568,
       "browserCalls": 0
     }
   },
   "NatTable, text cells, immutable rows": {
     "open": {
-      "calls": 486850,
+      "calls": 487169,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 24481,
+      "calls": 24557,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 33830,
+      "calls": 33906,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 22909,
+      "calls": 22985,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 42291,
+      "calls": 42367,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 37266,
+      "calls": 37342,
       "browserCalls": 0
     },
     "close": {
-      "calls": 25777,
+      "calls": 25788,
       "browserCalls": 0
     }
   },
   "NatTable, default widths": {
     "open": {
-      "calls": 606442,
+      "calls": 606761,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 45456,
+      "calls": 45532,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 53516,
+      "calls": 53592,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 41623,
+      "calls": 41699,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 41358,
+      "calls": 41434,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 55700,
+      "calls": 55776,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 50207,
+      "calls": 50257,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 164944,
+      "calls": 165012,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 158519,
+      "calls": 158587,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 210751,
+      "calls": 210864,
       "browserCalls": 0
     },
     "sort the rows": {
-      "calls": 212129,
+      "calls": 212241,
       "browserCalls": 0
     },
     "close": {
-      "calls": 24365,
+      "calls": 24377,
       "browserCalls": 0
     }
   },
   "NatTable, default widths, formatted text": {
     "open": {
-      "calls": 620776,
+      "calls": 622027,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 58841,
+      "calls": 60035,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 67001,
+      "calls": 68165,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 55105,
+      "calls": 56269,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 54848,
+      "calls": 56012,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 69193,
+      "calls": 70357,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 38467,
+      "calls": 38485,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 173820,
+      "calls": 178292,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 167395,
+      "calls": 172967,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 207826,
+      "calls": 214310,
       "browserCalls": 0
     },
     "sort the rows": {
-      "calls": 209103,
+      "calls": 218967,
       "browserCalls": 0
     },
     "close": {
-      "calls": 25298,
+      "calls": 26090,
       "browserCalls": 0
     }
   },
   "NatTable, formatted text": {
     "open": {
-      "calls": 500784,
+      "calls": 502035,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 56876,
+      "calls": 58070,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 64677,
+      "calls": 65841,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 55688,
+      "calls": 56852,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 55678,
+      "calls": 56842,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 70050,
+      "calls": 71214,
       "browserCalls": 0
     },
     "close": {
-      "calls": 26711,
+      "calls": 26702,
       "browserCalls": 0
     }
   },
   "NatTable, value components": {
     "open": {
-      "calls": 956017,
+      "calls": 957128,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 45844,
+      "calls": 45879,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 61027,
+      "calls": 61134,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 43540,
+      "calls": 43567,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 43540,
+      "calls": 43567,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 58212,
+      "calls": 58239,
       "browserCalls": 0
     },
     "close": {
-      "calls": 44468,
+      "calls": 44478,
       "browserCalls": 0
     }
   },
   "NatTable, custom cells": {
     "open": {
-      "calls": 996293,
+      "calls": 997004,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 134469,
+      "calls": 134410,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 141570,
+      "calls": 141556,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 110070,
+      "calls": 109997,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 109470,
+      "calls": 109397,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 124139,
+      "calls": 124066,
       "browserCalls": 0
     },
     "close": {
-      "calls": 45972,
+      "calls": 45982,
       "browserCalls": 0
     }
   },
   "NatTable, default widths, cell templates": {
     "open": {
-      "calls": 838963,
+      "calls": 840074,
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 178687,
+      "calls": 179514,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 180386,
+      "calls": 181213,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 177912,
+      "calls": 178739,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 177912,
+      "calls": 178739,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 199693,
+      "calls": 200520,
       "browserCalls": 0
     },
     "close": {
-      "calls": 46781,
+      "calls": 46770,
       "browserCalls": 0
     }
   },
   "NatGrid, text cells": {
     "open": {
-      "calls": 2785283,
+      "calls": 2786326,
       "browserCalls": 2664
     },
     "edit one row": {
-      "calls": 87284,
+      "calls": 87370,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 91905,
+      "calls": 91991,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 87787,
+      "calls": 87873,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 84921,
+      "calls": 85007,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 463677,
+      "calls": 463779,
       "browserCalls": 308
     },
     "select a row": {
-      "calls": 132099,
+      "calls": 132221,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 171988,
+      "calls": 172126,
       "browserCalls": 39
     },
     "pin a column": {
-      "calls": 115919,
+      "calls": 115990,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 564890,
+      "calls": 565102,
       "browserCalls": 4788
     },
     "sort the rows": {
-      "calls": 560921,
+      "calls": 561112,
       "browserCalls": 100
     },
     "close": {
-      "calls": 203550,
+      "calls": 203555,
       "browserCalls": 0
     }
   },
   "NatGrid, custom cells": {
     "open": {
-      "calls": 3588303,
+      "calls": 3593297,
       "browserCalls": 2664
     },
     "edit one row": {
-      "calls": 462097,
+      "calls": 464926,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 464439,
+      "calls": 467268,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 459019,
+      "calls": 461848,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 457255,
+      "calls": 460084,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 838861,
+      "calls": 841702,
       "browserCalls": 308
     },
     "close": {
-      "calls": 269853,
+      "calls": 269858,
       "browserCalls": 0
     }
   },
   "NatGrid, 20,000 virtual rows": {
     "open": {
-      "calls": 603833,
+      "calls": 604854,
       "browserCalls": 339
     },
     "edit one row": {
-      "calls": 241472,
+      "calls": 241513,
       "browserCalls": 8
     },
     "same records in a new array": {
-      "calls": 240846,
+      "calls": 240887,
       "browserCalls": 8
     },
     "append a row": {
-      "calls": 241180,
+      "calls": 241221,
       "browserCalls": 12
     },
     "scroll by a page": {
-      "calls": 181381,
+      "calls": 181455,
       "browserCalls": 219
     },
     "jump to the middle": {
-      "calls": 87409,
+      "calls": 87450,
       "browserCalls": 1
     },
     "sort the rows": {
-      "calls": 702852,
+      "calls": 702926,
       "browserCalls": 104
     },
     "close": {
-      "calls": 29157,
+      "calls": 29162,
       "browserCalls": 0
     }
   }

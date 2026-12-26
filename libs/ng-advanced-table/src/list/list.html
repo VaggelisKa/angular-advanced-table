@@ -115,12 +115,6 @@
   </ng-template>
 
   @if (enableItemNavigation()) {
-    <!-- Composite item navigation: the APG layout-grid pattern shared with
-         NatGrid. One tab stop for the whole list, roving focus between items
-         via `@angular/aria`'s grid, one gridcell per item, and the
-         cell-interaction model (Enter/Tab/Escape) for controls inside items.
-         The `<ul>` keeps HTML validity (ul only permits li children), while
-         `role="grid"`/`role="row"`/`role="gridcell"` replace list semantics. -->
     <ul
       [attr.aria-busy]="tableAriaBusy()"
       [attr.aria-describedby]="ariaDescribedBy()"
@@ -221,21 +215,6 @@
               class="list-item"
               data-testid="nat-list-item">
               @if (rendersActivator()) {
-                <!-- A real button, so the activation affordance has an interactive
-                     role (WCAG 4.1.2) — a focusable listitem announces as plain
-                     text. A stretched sibling rather than a wrapper: nesting the
-                     fields (and e.g. a selection checkbox) inside a button would
-                     be invalid HTML and can hide the nested controls from
-                     assistive technology. Interactive descendants stack above it
-                     in CSS, which replaces the old event-origin guard. Named by
-                     the item's FIRST visible field (label + value), so screen
-                     readers get a concise name instead of re-hearing the whole
-                     item; the id is index-keyed because row ids are consumer
-                     input and may contain characters invalid in an id list.
-                     Trade-off, documented in the docs topic: the stretched
-                     overlay owns mousedown, so field text cannot be mouse-
-                     selected while activation is enabled. -->
-
                 <button
                   [attr.aria-label]="usesFallbackActivatorName($index) ? fallbackActivatorName(row) : null"
                   [attr.aria-labelledby]="usesFallbackActivatorName($index) ? null : activatorLabelId($index)"

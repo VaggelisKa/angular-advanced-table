@@ -4,7 +4,7 @@ import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked }
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { NatStaticScroll } from './static-scroll.directive';
@@ -35,7 +35,7 @@ export class NatStaticRow implements OnDestroy {
   private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
   private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
-  public values: PlainValue[] | null = null;
+  public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
   private detached = false;
@@ -77,12 +77,12 @@ export class NatStaticRow implements OnDestroy {
   }
 
   public ngOnDestroy(): void {
-    this.texts?.keep(null);
+    this.texts?.destroy();
   }
 
   private canReuse(plan: RowPlan, record: unknown): boolean {
-    // A throwing getter can discard the fixed text slots while the previous
-    // record still matches. Rebuild those slots before skipping a check.
+    // A value that is not text discards the fixed text slots, and an error
+    // elsewhere can end the pass before its cell renders. Do not skip it then.
     return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
   }
 
@@ -126,7 +126,7 @@ export class NatStaticRow implements OnDestroy {
 
     if (!plan?.fixed) return false;
 
-    if (!plan.texts) return comparePlainValues(row, plan.values, this);
+    if (!plan.texts) return comparePlainValues(row, plan.values, this, this.container);
 
     this.texts ??= new StaticTexts(this, this.injector, templates.watch);
 

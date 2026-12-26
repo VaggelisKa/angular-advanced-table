@@ -5,7 +5,8 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Column, Header } from '../common/table-features.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableState } from '../domain-logic/table.state';
-import { canResizeColumn } from '../utils/interaction.util';
+import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
+import { computeKeyboardResizeWidth } from './utils/column-resize.util';
 
 /**
  * Per-table service that manages column-resize DOM interactions.
@@ -104,11 +105,49 @@ export class NatTableResizeService<TData extends RowData = RowData> {
    * Called by the component's header keydown handler.
    */
   public resizeFromKey(event: KeyboardEvent, column: Column<TData, unknown>): void {
-    const result = this.state.resizeColumnFromKey(event, column);
+    const result = this.resizeByKey(event, column);
 
     if (result) {
       this.a11yService.announceColumnResize(column, result.width);
     }
+  }
+
+  /**
+   * Resize `column` by one keyboard step. Returns the new width for
+   * announcement by the caller, or null if no change occurred.
+   */
+  private resizeByKey(
+    event: KeyboardEvent,
+    column: Column<TData, unknown>
+  ): { readonly width: number; readonly changed: boolean } | null {
+    if (!isColumnResizable(column, this.state.resizingEnabled())) return null;
+
+    const { min, max } = this.state.getResizeFitBounds(column);
+    const current = this.state.getColumnEffectiveWidth(column);
+    const clamped = computeKeyboardResizeWidth({
+      key: event.key,
+      current,
+      min,
+      max,
+      isRtl: this.state.resolvedDirection() === 'rtl'
+    });
+
+    if (clamped === null) {
+      return null;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (clamped === current) {
+      return { width: current, changed: false };
+    }
+
+    this.state.updateState({
+      columnSizing: (currentSizing) => ({ ...currentSizing, [column.id]: clamped })
+    });
+
+    return { width: clamped, changed: true };
   }
 
   private captureGuideOrigin(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {

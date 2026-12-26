@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableClosedPopupExit } from '../cell-interaction/closed-popup-exit.service';
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
@@ -35,6 +36,7 @@ import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-sta
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
@@ -97,7 +99,7 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     NatTableCellInteraction,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableMousePress],
+  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableClosedPopupExit, NatTableMousePress],
   templateUrl: './list.html',
   styleUrl: './list.css'
 })
@@ -172,6 +174,12 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
    * semantics, which suit short lists; composite navigation suits long lists
    * where one tab stop per item would make keyboard traversal expensive.
    */
+  // One tab stop for the whole list, roving focus between items via
+  // `@angular/aria`'s grid, one gridcell per item, and the cell-interaction
+  // model for controls inside items. The `<ul>` keeps HTML validity (ul only
+  // permits li children), while `role="grid"`/`role="row"`/`role="gridcell"`
+  // replace list semantics. (Notes on the template live here because the
+  // package ships template comments.)
   public readonly enableItemNavigation = input(false, { transform: booleanAttribute });
 
   /**
@@ -238,6 +246,18 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   );
 
   /** Plain-mode activator gate: the consumer opt-in plus at least one activatable field. */
+  // The activator is a real button, so the activation affordance has an
+  // interactive role (WCAG 4.1.2): a focusable listitem announces as plain
+  // text. A stretched sibling rather than a wrapper: nesting the fields (and
+  // e.g. a selection checkbox) inside a button would be invalid HTML and can
+  // hide the nested controls from assistive technology. Interactive
+  // descendants stack above it in CSS, which replaces the old event-origin
+  // guard. Named by the item's FIRST visible field (label + value), so screen
+  // readers get a concise name instead of re-hearing the whole item; the id is
+  // index-keyed because row ids are consumer input and may contain characters
+  // invalid in an id list. Trade-off, documented in the docs topic: the
+  // stretched overlay owns mousedown, so field text cannot be mouse-selected
+  // while activation is enabled.
   protected readonly rendersActivator = computed(() => this.enableRowActivation() && this.hasActivatableField());
 
   /**
@@ -359,8 +379,30 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   private warnedMissingItemLabel = false;
 
+  private readonly itemTemplateContexts = new WeakMap<Row<TData>, NatListItemTemplateContext<TData>>();
+
+  /** Cached per row so an unchanged item hands the outlet the same object on every pass. */
   protected getItemTemplateContext(row: Row<TData>, rowIndex: number): NatListItemTemplateContext<TData> {
-    return this.state.getListItemTemplateContext(row, rowIndex, this.visibleColumnIds());
+    const selected = row.getIsSelected();
+    const visibleColumnIds = this.visibleColumnIds();
+    const cached = this.itemTemplateContexts.get(row);
+
+    if (cached?.rowIndex === rowIndex && cached.selected === selected && cached.visibleColumnIds === visibleColumnIds) {
+      return cached;
+    }
+
+    const context: NatListItemTemplateContext<TData> = {
+      $implicit: row.original,
+      row,
+      rowIndex,
+      selected,
+      visibleColumnIds,
+      table: this.table
+    };
+
+    this.itemTemplateContexts.set(row, context);
+
+    return context;
   }
 
   /**
@@ -500,6 +542,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     // only the composite branch renders `[natTableCellInteraction]` elements, so the
     // manager finds no owned cells until item navigation is enabled.
     inject(NatTableCellControlManager).startCellControlPreparation();
+    // Listens from the moment it is created.
+    inject(NatTableClosedPopupExit);
 
     this.natTableService.setController(this);
 
@@ -550,9 +594,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
-    this.state.registerSubHeaderValidationEffect();
-    this.state.registerLocaleValidationEffect();
+    registerStateWarnings(this.state, this.knownCellTemplateIds);
 
     this.destroyRef.onDestroy(() => {
       this.natTableService.clearController(this);

@@ -1,35 +1,31 @@
 import type { Injector } from '@angular/core';
-import { computed, effect, runInInjectionContext, signal, untracked } from '@angular/core';
+import { effect, runInInjectionContext, signal, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
-import { cellContext, comparePlainValues, isPlainValue, readField } from './static-cell.util';
-import { StaticTextSources, unavailable } from './static-content-source';
+import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import { callCell, keepText, runOnce, toText } from './static-callback-result';
+import type { PlannedValue, RowPlan } from './static-cell.type';
+import { comparePlainValues, failedValue, isPlainValue, readField } from './static-cell.util';
+import { StaticTextSources, isShown, unavailable } from './static-content-source';
 import type { StaticTextWatch } from './static-text-watch';
 
 type TextRow = {
   /** What the row shows, or `null` while it needs its general cells. */
-  values: PlainValue[] | null;
+  values: unknown[] | null;
   readonly contents: { sources?: StaticTextSources };
   /** Shows changed values, or the general cells once there are none. */
   refreshText(): void;
 };
 
-/** A callback can return nothing for some rows. */
-const toText = (content: unknown): unknown => content ?? '';
-
-const callCell = (row: Row, column: Column<RowData>): unknown => {
-  const { cell } = column.columnDef;
-
-  return typeof cell === 'function' ? cell(cellContext(row as unknown as Row<RowData>, column)) : cell;
-};
+/** Text from an earlier call, and whether a signal that it read has changed. */
+type KnownTexts = { readonly texts: ReadonlyMap<Column<RowData>, unknown>; readonly changed: () => boolean };
 
 /**
  * Reads the callbacks of a row that shows nothing but text. It starts by just
  * calling them. Once a signal that one of them read has changed, or when one
- * fails or returns something else, the row follows each callback separately.
+ * returns something else, the row follows each callback separately.
  */
 export class StaticTexts {
   private sources?: StaticTextSources;
@@ -37,12 +33,12 @@ export class StaticTexts {
   /** Whether a signal changed since the callbacks ran, for a row that does not follow each of them. */
   private changed?: () => boolean;
   /** What the row showed before its plan changed. */
-  private previous?: ReadonlyMap<Column<RowData>, PlainValue>;
+  private previous?: KnownTexts;
   private readonly version = signal(0);
 
   public constructor(
     private readonly host: TextRow,
-    private readonly injector: Injector,
+    public readonly injector: Injector,
     private readonly watch: StaticTextWatch
   ) {}
 
@@ -52,47 +48,67 @@ export class StaticTexts {
 
   /** Moving, resizing or hiding a column brings a new plan. Keep the text of the columns that stay. */
   public keep(plan: RowPlan | null): void {
-    const { bound, changed } = this;
-    const { values } = this.host;
+    const { bound } = this;
+    const known = this.readShown();
 
     this.sources?.keep(plan?.texts ?? null);
-    this.previous = undefined;
+    this.previous = known;
 
-    if (!plan?.fixed || !plan.texts) this.forget();
-    else if (bound && changed && values) {
-      this.previous = new Map(bound.plan.values.flatMap(({ column, text }, index) => (text ? [[column, values[index]]] : [])));
+    if (plan?.fixed && plan.texts) return;
+
+    // The row gets general cells, for example beside a new column that shows components.
+    if (bound && known) {
+      for (const [column, text] of known.texts) {
+        if (isShown(column)) keepText(bound.row, column, text, known.changed);
+      }
     }
+
+    this.forget();
+  }
+
+  public destroy(): void {
+    this.sources?.keep(null);
+    this.forget();
   }
 
   /** Whether a row shows the same text as before. */
   public compare(row: Row, plan: RowPlan): boolean {
     const { bound, host } = this;
 
-    if (bound?.row === row) {
-      // Nothing was published for this row, and a changed signal updates it by itself.
-      if (host.values && bound.plan === plan) return true;
+    // Nothing was published for this row, and a changed signal updates it by itself.
+    if (host.values && bound?.row === row && bound.plan === plan) return true;
 
-      if (this.reuse(row, plan)) return false;
-    }
+    const known = bound?.row === row ? this.previous : undefined;
+    const current = known && !untracked(known.changed) ? known : undefined;
 
     this.forget();
     this.bound = { row, plan };
 
-    if (this.sources || this.watch.found) return this.compareSources(row, plan);
+    if (this.sources || (this.watch.found && !current)) return this.compareSources(row, plan);
 
-    const same = this.compareOnce(row, plan);
+    const same = this.compareOnce(row, plan, current);
 
-    if (same !== null) return same;
+    // The first call may have stored part of the new text already.
+    if (same === null) this.compareSources(row, plan);
 
-    // The single call may have stored part of the new text already.
-    this.compareSources(row, plan);
-
-    return false;
+    // Another arrangement of the columns needs a new check of the view.
+    return !!same && !current;
   }
 
   /** Follow the signals of each callback from now on. */
   public follow(): void {
     if (this.bound && !this.compareSources(this.bound.row, this.bound.plan)) this.host.refreshText();
+  }
+
+  private readShown(): KnownTexts | undefined {
+    const { bound, changed } = this;
+    const { values } = this.host;
+
+    if (!bound || !changed || !values) return undefined;
+
+    const texts = bound.plan.values.flatMap(({ column, text }, index) => (text ? [[column, values[index]] as const] : []));
+
+    return { texts: new Map(texts), changed };
   }
 
   private forget(): void {
@@ -102,73 +118,66 @@ export class StaticTexts {
     this.watch.delete(this);
   }
 
-  /** Shows the same text in another arrangement of the columns, without calling any callback. */
-  private reuse(row: Row, plan: RowPlan): boolean {
-    const { changed, host, previous } = this;
-
-    this.previous = undefined;
-
-    if (!previous || !changed || untracked(changed)) return false;
-
-    if (!plan.values.every(({ column, text }) => !text || previous.has(column))) return false;
-
-    comparePlainValues(row, plan.values, host, ({ id, column, text }) => (text ? previous.get(column) : readField(row, id, true)));
-
-    if (!host.values) return false;
-
-    this.bound = { row, plan };
-
-    return true;
-  }
-
-  /** Compares after calling every callback, or returns `null` when the row needs more than their text. */
-  private compareOnce(row: Row, plan: RowPlan): boolean | null {
+  /**
+   * Compares after calling every callback that `known` has no text for. Returns
+   * `null` when the row needs more than text. Its other cells then take over
+   * what the callbacks returned.
+   */
+  private compareOnce(row: Row, plan: RowPlan, known?: KnownTexts): boolean | null {
     const { host, injector } = this;
-    const result = { called: false, failed: false, same: false };
+    const contents: unknown[] = [];
+    let same = false;
 
-    const read = ({ id, column, text }: PlannedValue, shown: PlainValue | undefined): unknown => {
+    const read = ({ id, column, text }: PlannedValue): unknown => {
       // Reading a plain value would subscribe to the whole table.
-      if (!text) return readField(row, id, true);
+      if (!text) return readField(row, id, true, this);
 
-      try {
-        return toText(callCell(row, column));
-      } catch {
-        result.failed = true;
+      const content = known?.texts.has(column) ? known.texts.get(column) : this.read(row, column, () => callCell(row, column));
 
-        return shown ?? '';
-      }
+      contents.push(content);
+
+      return content;
     };
 
-    // Angular only runs this again when a signal that a callback read has changed.
-    const changed = computed(() => {
-      if (result.called) return true;
-
-      result.called = true;
-      result.same = runInInjectionContext(injector, () => comparePlainValues(row, plan.values, host, read));
-
-      return false;
+    const called = runOnce(() => {
+      same = runInInjectionContext(injector, () => comparePlainValues(row, plan.values, host, this, read));
     });
+    const changed = known ? (): boolean => known.changed() || called() : called;
 
-    untracked(changed);
+    if (!host.values) {
+      const columns = plan.values.filter(({ text }) => text);
 
-    if (result.failed || !host.values) return null;
+      for (const [index, content] of contents.entries()) keepText(row, columns[index].column, content, changed);
+
+      return null;
+    }
 
     this.changed = changed;
     this.watch.add(this, changed);
 
-    return result.same;
+    return same;
+  }
+
+  /** A cell that fails goes blank, so that the other cells still update. */
+  private read(row: Row, column: Column<RowData>, read: () => unknown): unknown {
+    try {
+      return toText(read());
+    } catch (error) {
+      reportCellError(this, row, column.id, error);
+
+      return failedValue;
+    }
   }
 
   private compareSources(row: Row, plan: RowPlan): boolean {
     const sources = this.sources ?? this.createSources();
 
-    const same = comparePlainValues(row, plan.values, this.host, ({ id, column, text }, shown) => {
-      if (!text) return row.getValue(id);
+    const same = comparePlainValues(row, plan.values, this.host, this, ({ id, column, text }, shown) => {
+      if (!text) return readField(row, id, false, this);
 
-      const content = sources.get(row, column).peek();
+      const content = this.read(row, column, () => untracked(sources.get(row, column).read));
 
-      // The effect reports the error. Until the callback works again, the old text stays.
-      return content === unavailable ? (shown ?? '') : toText(content);
+      return content === unavailable ? (shown ?? '') : content;
     });
 
     if (this.host.values) untracked(() => this.version.update((version) => version + 1));
@@ -199,31 +208,22 @@ export class StaticTexts {
     return sources;
   }
 
-  /** A callback that throws must not stop the row's other cells from following their signals. */
-  private refresh({ row, plan }: { row: Row; plan: RowPlan }, values: PlainValue[], sources: StaticTextSources): void {
-    const errors: unknown[] = [];
+  private refresh({ row, plan }: { row: Row; plan: RowPlan }, values: unknown[], sources: StaticTextSources): void {
     let changed = false;
 
     for (const [index, { column, text }] of plan.values.entries()) {
       if (!text) continue;
 
-      try {
-        const content = toText(sources.get(row, column).read());
+      const content = this.read(row, column, sources.get(row, column).read);
 
-        if (content === unavailable || Object.is(content, values[index])) continue;
+      if (content === unavailable || Object.is(content, values[index])) continue;
 
-        changed = true;
+      changed = true;
 
-        if (isPlainValue(content)) values[index] = content;
-        else this.host.values = null;
-      } catch (error) {
-        errors.push(error);
-      }
+      if (content === failedValue || isPlainValue(content)) values[index] = content;
+      else this.host.values = null;
     }
 
-    // An error ends this pass, so show the row first.
-    if (changed || errors.length) untracked(() => this.host.refreshText());
-
-    if (errors.length) throw errors[0];
+    if (changed) untracked(() => this.host.refreshText());
   }
 }

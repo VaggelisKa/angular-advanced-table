@@ -90,6 +90,35 @@ test.describe('FEATURE: Column pinning accessibility', () => {
       });
     });
 
+    test.describe('WHEN: Escape is pressed on the header column menu button', () => {
+      test('THEN: it closes an open menu first, then returns focus to the header cell', async ({ page }) => {
+        const scope = page.getByTestId('docs-example-column-pinning-preview-panel');
+        const header = scope.getByTestId('nat-table-header-category');
+        const menuButton = scope.getByTestId('nat-table-header-actions-menu-category');
+        const pinLeftItem = page.getByTestId('nat-table-header-pin-left-category');
+
+        await test.step('GIVEN: the menu was opened from the keyboard', async () => {
+          await header.focus();
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          await expect(menuButton).toBeFocused();
+          await page.keyboard.press('Enter');
+          await expect(pinLeftItem).toBeFocused();
+        });
+
+        await test.step('THEN: the first Escape closes the menu and focuses its button', async () => {
+          await page.keyboard.press('Escape');
+          await expect(pinLeftItem).toHaveCount(0);
+          await expect(menuButton).toBeFocused();
+        });
+
+        await test.step('THEN: the next Escape focuses the header cell', async () => {
+          await page.keyboard.press('Escape');
+          await expect(header).toBeFocused();
+        });
+      });
+    });
+
     test.describe('WHEN: the column pinning example is scanned with axe-core', () => {
       test('THEN: it has no WCAG A/AA violations', async ({ page }) => {
         await expectNoAxeViolations(page, '[data-testid="docs-example-column-pinning-preview-panel"]');

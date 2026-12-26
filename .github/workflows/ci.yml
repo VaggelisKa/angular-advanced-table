@@ -144,6 +144,10 @@ jobs:
         run: pnpm run size:check
       - name: Build Quick start with the packed library
         run: pnpm run test:quick-start
+      # Keeps the column menu, and the overlay code behind it, out of the first
+      # download of an app, and caps what a sortable table adds to it.
+      - name: Check what a table adds to an app's download
+        run: pnpm run test:app-download
       - name: Build showcase
         run: pnpm run build:showcase
       - name: Validate release preview (dry run — does not publish)

@@ -22,14 +22,59 @@ const distDir = resolve(process.cwd(), process.argv[2] ?? 'dist/libs/ng-advanced
 const budget = JSON.parse(readFileSync(join(toolsDir, 'package-size-budget.json'), 'utf8'));
 
 /** Static `from '<specifier>'` / `import '<specifier>'` targets in a FESM bundle. */
-function importedSpecifiers(source) {
+const STATIC_IMPORT = /(?:from|import)\s*['"]([^'"]+)['"]/g;
+const DYNAMIC_IMPORT = /import\(\s*['"]([^'"]+)['"]/g;
+
+const specifiersIn = (source, pattern) => Array.from(source.matchAll(pattern), (match) => match[1]);
+
+/**
+ * Reads an entry point's bundle and the chunks that a dynamic `import()` splits
+ * off it. The size and `specifiers` cover all of them. `initialSpecifiers` leaves
+ * out what only loads on demand, because an app does not download that with the
+ * entry.
+ */
+function readEntryPoint(bundlePath) {
+  const sources = new Map();
   const specifiers = new Set();
+  const initialSpecifiers = new Set();
 
-  for (const match of source.matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)) {
-    specifiers.add(match[1]);
-  }
+  const visit = (path, isOnDemand) => {
+    const seen = sources.get(path);
 
-  return specifiers;
+    // A chunk can be reached both ways; the static way counts.
+    if (seen && (isOnDemand || !seen.isOnDemand)) return;
+
+    const source = readFileSync(path);
+    const text = source.toString('utf8');
+
+    sources.set(path, { source, isOnDemand });
+
+    for (const specifier of specifiersIn(text, STATIC_IMPORT)) {
+      if (specifier.startsWith('.')) {
+        visit(join(dirname(path), specifier), isOnDemand);
+        continue;
+      }
+
+      specifiers.add(specifier);
+      if (!isOnDemand) initialSpecifiers.add(specifier);
+    }
+
+    for (const specifier of specifiersIn(text, DYNAMIC_IMPORT)) {
+      if (specifier.startsWith('.')) visit(join(dirname(path), specifier), true);
+      else specifiers.add(specifier);
+    }
+  };
+
+  visit(bundlePath, false);
+
+  const files = [...sources.values()].map(({ source }) => source);
+
+  return {
+    rawBytes: files.reduce((sum, source) => sum + source.byteLength, 0),
+    gzipBytes: files.reduce((sum, source) => sum + gzipSync(source).byteLength, 0),
+    specifiers,
+    initialSpecifiers
+  };
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
@@ -38,22 +83,22 @@ const rows = [];
 
 for (const entry of budget.entryPoints) {
   const bundlePath = join(distDir, entry.fesm);
-  let source;
+  let bundle;
 
   try {
-    source = readFileSync(bundlePath);
+    bundle = readEntryPoint(bundlePath);
   } catch {
-    failures.push(`${entry.name}: missing bundle at ${entry.fesm} — was the package built?`);
+    failures.push(`${entry.name}: missing bundle or chunk at ${entry.fesm} — was the package built?`);
     continue;
   }
 
-  const gzipBytes = gzipSync(source).byteLength;
+  const { rawBytes, gzipBytes, specifiers, initialSpecifiers } = bundle;
   const headroom = entry.maxGzipBytes - gzipBytes;
   const overBudget = gzipBytes > entry.maxGzipBytes;
 
   rows.push({
     name: entry.name,
-    raw: kb(source.byteLength),
+    raw: kb(rawBytes),
     gzip: kb(gzipBytes),
     budget: kb(entry.maxGzipBytes),
     headroom: `${headroom < 0 ? '' : '+'}${kb(headroom)}`,
@@ -64,11 +109,15 @@ for (const entry of budget.entryPoints) {
     failures.push(`${entry.name}: gzipped ${kb(gzipBytes)} exceeds budget ${kb(entry.maxGzipBytes)} by ${kb(-headroom)}.`);
   }
 
-  const specifiers = importedSpecifiers(source.toString('utf8'));
-
   for (const forbidden of entry.forbiddenImports) {
     if (specifiers.has(forbidden)) {
-      failures.push(`${entry.name}: imports '${forbidden}', which the entry-point graph forbids.`);
+      failures.push(`${entry.name}: imports '${forbidden}', which must stay out of this bundle.`);
+    }
+  }
+
+  for (const forbidden of entry.forbiddenInitialImports ?? []) {
+    if (initialSpecifiers.has(forbidden)) {
+      failures.push(`${entry.name}: imports '${forbidden}' up front, which must only load on demand.`);
     }
   }
 }

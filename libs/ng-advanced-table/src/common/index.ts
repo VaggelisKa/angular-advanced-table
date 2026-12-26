@@ -34,6 +34,10 @@ export type { NatTableRowPlaceholderTemplateContext } from './row-placeholder.ty
 
 export type { NatTableRowRenderStrategy, NatTableVirtualItem } from './row-render-strategy.type';
 
+export { NAT_TABLE_HEADER_SCROLLER } from './header-scroller.type';
+
+export type { NatTableHeaderScroller } from './header-scroller.type';
+
 // Internal: only `ng-advanced-table/virtualization` may use these. They can change in any release.
 export { NAT_TABLE_ROW_STEPS as ɵNAT_TABLE_ROW_STEPS } from './row-steps.type';
 

@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { root } from '../../test-helpers/table-dom.helper';
+import { getHeaderActionsMenuButton, root } from '../../test-helpers/table-dom.helper';
 import {
   CustomSortIndicatorHost,
   HiddenHeaderActionLabelHost,
@@ -60,6 +60,18 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
 
         expect(document.activeElement).toBe(header);
       });
+
+      it('THEN: Escape returns focus from the closed menu button to the header cell', () => {
+        const header = root(fixture).querySelector('[data-testid="nat-table-header-name"]');
+        const menuButton = getHeaderActionsMenuButton(fixture, 'name');
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+        menuButton.focus();
+        menuButton.dispatchEvent(escape);
+
+        expect(document.activeElement).toBe(header);
+        expect(escape.defaultPrevented).toBe(true);
+      });
     });
 
     describe('WHEN: the table with a hidden header label renders', () => {
@@ -92,6 +104,12 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))
           .map((rule) => rule.cssText.replaceAll(/\s+/gu, ' '));
 
+      // The menu brings its own styles, so they are there once it opened.
+      const openMenu = async (): Promise<void> => {
+        getHeaderActionsMenuButton(fixture, 'name').click();
+        await fixture.whenStable();
+      };
+
       it('THEN: it keeps the sort control at the 24px minimum target size', () => {
         fixture.detectChanges();
 
@@ -102,8 +120,8 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         expect(sortButtonRule).toContain('min-block-size: 24px');
       });
 
-      it('THEN: it aligns end labels and menu items with logical values that follow the table direction', () => {
-        fixture.detectChanges();
+      it('THEN: it aligns end labels and menu items with logical values that follow the table direction', async () => {
+        await openMenu();
 
         const rules = cssRuleTexts();
         const endLabelRule =
@@ -114,8 +132,8 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         expect(menuItemRule).toContain('text-align: start');
       });
 
-      it('THEN: it drops the menu enter animation and control transitions under reduced motion', () => {
-        fixture.detectChanges();
+      it('THEN: it drops the menu enter animation and control transitions under reduced motion', async () => {
+        await openMenu();
 
         const reducedMotionCss = Array.from(document.styleSheets)
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))

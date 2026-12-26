@@ -18,7 +18,7 @@ export class StaticContents {
   public sources?: StaticTextSources;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
-  public constructor(private readonly injector: Injector) {}
+  public constructor(public readonly injector: Injector) {}
 
   public add(cell: NatStaticContent): void {
     this.cells.add(cell);
@@ -33,7 +33,8 @@ export class StaticContents {
     effect(
       () => {
         this.version();
-        this.refreshCells();
+
+        for (const content of this.cells) content.refresh();
       },
       { injector: this.injector }
     );
@@ -55,20 +56,5 @@ export class StaticContents {
   /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
   public refresh(): void {
     untracked(() => this.version.update((version) => version + 1));
-  }
-
-  /** A callback that throws must not stop the row's other cells from following their signals. */
-  private refreshCells(): void {
-    const errors: unknown[] = [];
-
-    for (const cell of this.cells) {
-      try {
-        cell.refresh();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-
-    if (errors.length) throw errors[0];
   }
 }
