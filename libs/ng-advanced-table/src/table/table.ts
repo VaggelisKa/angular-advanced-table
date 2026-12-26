@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableClosedPopupExit } from '../cell-interaction/closed-popup-exit.service';
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
@@ -79,6 +80,7 @@ import {
 import { requireNatTableService } from '../utils/table-service.util';
 import type { NatGridField } from './grid-row-cells.directive';
 import { NatGridRowCells, NatGridRowHeader, guardCellRenderer, reuseGridFields } from './grid-row-cells.directive';
+import { NatGridScroll } from './grid-scroll.directive';
 
 /**
  * Track expression for the body plan: the reusable view slot key when the
@@ -113,6 +115,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     FlexRender,
     NatGridRowCells,
     NatGridRowHeader,
+    NatGridScroll,
     NatMovedFocus,
     NatTableRowRenderEmitter,
     NatTableCellInteraction,
@@ -133,6 +136,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     NatTableReorderService,
     NatTableHeaderMeasurementService,
     NatTableCellControlManager,
+    NatTableClosedPopupExit,
     NatTableMousePress
   ],
   templateUrl: './table.html',
@@ -238,6 +242,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly headerRowCount = this.state.headerRowCount;
   protected readonly gridRowCount = this.state.gridRowCount;
   protected readonly visibleColumns = this.state.visibleColumns;
+  protected readonly visibleColumnIds = this.state.visibleColumnIds;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedDataStatus = this.state.resolvedDataStatus;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -493,6 +498,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // NatTableHeaderMeasurementService is self-contained; injecting triggers its constructor lifecycle.
     inject<NatTableHeaderMeasurementService<TData>>(NatTableHeaderMeasurementService);
     inject(NatTableCellControlManager).startCellControlPreparation();
+    // Listens from the moment it is created.
+    inject(NatTableClosedPopupExit);
 
     this.natTableService.setController(this);
 
@@ -527,7 +534,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // effect that reads the table, so those reads see the current options.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerRenderCycleEffect();
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();

@@ -114,11 +114,14 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.source = undefined;
 
     // A replaced callback starts with new content, like in `flexRender`.
-    if (bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell) this.clear();
+    const replaced = !!bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell;
 
     // The row's effect may have run already, and an error elsewhere can end this
     // pass, so render now. The effect then follows the new callback's signals.
+    // Removing content writes signals too, such as the app's queries inside a template.
     untracked(() => {
+      if (replaced) this.clear();
+
       if (bound) contents.refresh();
       else contents.add(this);
 

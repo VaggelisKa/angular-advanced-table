@@ -298,6 +298,17 @@ describe.each([
       });
     });
 
+    describe('WHEN: a callback is replaced while the app queries inside the template that it rendered', () => {
+      it('THEN: every row shows the new content and the query follows', async () => {
+        await show(custom(doneColumn, () => host.markedTemplate()));
+        expect(host.marks()).toHaveLength(2);
+
+        await show(custom(doneColumn, () => host.template()));
+        expect(cells('done')).toStrictEqual(['first 1', 'first 2']);
+        expect(host.marks()).toHaveLength(0);
+      });
+    });
+
     describe('WHEN: the first custom column joins a plain table', () => {
       it('THEN: it renders and follows signals, also after the custom column leaves again', async () => {
         const suffix = signal('!');
