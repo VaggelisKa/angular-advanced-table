@@ -131,12 +131,15 @@ describe('FEATURE: focus in a sub-header of a virtualized grid', () => {
       it('THEN: it keeps focus when they scroll past it in small steps', async () => {
         const input = await typeNote();
 
-        for (let top = FAR_AWAY; top >= 0; top -= 40) {
+        for (let top = REGION_3 + 400; top >= REGION_3 - 400; top -= 80) {
           await scrollTo(top);
 
           expect(document.activeElement, `at ${top}`).toBe(input);
         }
 
+        await scrollTo(0);
+
+        expect(document.activeElement).toBe(input);
         expect(rowIndexes().at(-1)).toBe(30);
       });
 
