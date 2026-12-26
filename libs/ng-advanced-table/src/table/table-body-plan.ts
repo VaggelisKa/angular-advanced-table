@@ -1,9 +1,9 @@
 import type { Signal } from '@angular/core';
-import { effect, linkedSignal, signal } from '@angular/core';
+import { computed, effect, linkedSignal, signal } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import type { NatTableBodyRenderPlan } from '../common/row-render-strategy.type';
+import type { NatTableBodyRenderPlan, NatTableRenderedBodyItem } from '../common/row-render-strategy.type';
 import type { Row } from '../common/table-features.type';
 import type { NatTableState } from '../domain-logic/table.state';
 import { buildNatTableBodyRenderPlan } from '../utils/body-render-plan.util';
@@ -22,6 +22,32 @@ export const createBodyRenderPlan = <TData extends RowData>(state: NatTableState
     source: () => buildNatTableBodyRenderPlan(state.bodyRows(), state.rowRenderStrategy()),
     computation: (plan, previous) => (state.rowRenderStrategy() ? assignNatTableBodyPlanTrackKeys(plan, previous?.value) : plan)
   }).asReadonly();
+
+/**
+ * The planned rows with each sub-header in front of its group. A sub-header is
+ * an item of its own, so it does not leave with the first row of its group.
+ */
+export const createBodyItems = <TData extends RowData>(
+  state: NatTableState<TData>,
+  plan: Signal<NatTableBodyRenderPlan<TData>>
+): Signal<readonly NatTableRenderedBodyItem<TData>[]> =>
+  computed(() => {
+    const { rows } = plan();
+    const subHeaders = state.subHeaderItems();
+
+    if (subHeaders.size === 0) return rows;
+
+    return rows.flatMap<NatTableRenderedBodyItem<TData>>((row) => {
+      const item = row.kind === 'row' && subHeaders.get(row.row.id);
+
+      return item
+        ? [
+            { ...row, ...item, kind: 'sub-header' },
+            { ...row, beforeSize: 0 }
+          ]
+        : row;
+    });
+  });
 
 /**
  * Drives row-render event timing. A cycle is one row-model rebuild; a moved
