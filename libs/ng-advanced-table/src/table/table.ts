@@ -80,6 +80,7 @@ import {
 import { requireNatTableService } from '../utils/table-service.util';
 import type { NatGridField } from './grid-row-cells.directive';
 import { NatGridRowCells, NatGridRowHeader, reuseGridFields } from './grid-row-cells.directive';
+import { NatGridScroll } from './grid-scroll.directive';
 
 /**
  * Track expression for the body plan: the reusable view slot key when the
@@ -114,6 +115,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     FlexRender,
     NatGridRowCells,
     NatGridRowHeader,
+    NatGridScroll,
     NatMovedFocus,
     NatTableRowRenderEmitter,
     NatTableCellInteraction,
@@ -238,6 +240,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly headerRowCount = this.state.headerRowCount;
   protected readonly gridRowCount = this.state.gridRowCount;
   protected readonly visibleColumns = this.state.visibleColumns;
+  protected readonly visibleColumnIds = this.state.visibleColumnIds;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedDataStatus = this.state.resolvedDataStatus;
   protected readonly resolvedCaption = this.state.resolvedCaption;
