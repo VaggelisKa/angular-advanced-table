@@ -309,13 +309,14 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     // would hand the header cell that row's index instead of `null`. Loaded
     // and placeholder rows both carry the logical `data-row-index`, so arrow
     // and page navigation work identically from an unfetched slot.
-    // A sub-header takes the position of the row that opens its group.
+    // A sub-header is placed by the row that opens its group.
     const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, subHeaderCell?.closest('tr')?.nextElementSibling ?? cell);
     const rowIndexValue = row?.dataset['rowIndex'];
     const currentRowIndex = rowIndexValue === undefined ? null : Number(rowIndexValue);
     const request = resolveNatTableVirtualNavigation({
       event,
       currentRowIndex: Number.isInteger(currentRowIndex) ? currentRowIndex : null,
+      isSubHeader: subHeaderCell !== null,
       currentColumnId: cell.dataset['columnId'] ?? this.state.visibleColumns().at(0)?.id ?? '',
       firstColumnId: this.state.visibleColumns().at(0)?.id,
       lastColumnId: this.state.visibleColumns().at(-1)?.id,

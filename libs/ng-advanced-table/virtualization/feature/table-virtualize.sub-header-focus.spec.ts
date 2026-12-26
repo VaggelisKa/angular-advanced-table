@@ -265,7 +265,8 @@ describe('FEATURE: focus in a sub-header of a virtualized grid', () => {
     describe.each([
       { key: 'ArrowUp', ctrlKey: false, row: 29 },
       { key: 'ArrowDown', ctrlKey: false, row: 30 },
-      { key: 'PageDown', ctrlKey: false, row: 35 },
+      { key: 'PageDown', ctrlKey: false, row: 34 },
+      { key: 'PageUp', ctrlKey: false, row: 25 },
       { key: 'End', ctrlKey: true, row: 99 }
     ])('WHEN: they press $key', ({ key, ctrlKey, row }) => {
       it(`THEN: focus moves from the sub-header to row ${row}`, async () => {
