@@ -22,13 +22,18 @@ export class NatTableCellErrors {
   /** The message last reported for each cell. A cell that keeps failing runs again in every pass. */
   private readonly reported = new WeakMap<object, Map<string, string>>();
   private readonly raised = signal<{ readonly error: unknown } | null>(null);
+  /** The first error of an update, until it is thrown. */
   private waiting: { readonly error: unknown } | null = null;
 
   public constructor() {
     effect(() => {
       const raised = this.raised();
 
-      if (raised) throw raised.error;
+      if (!raised) return;
+
+      this.waiting = null;
+
+      throw raised.error;
     });
   }
 
@@ -66,7 +71,6 @@ export class NatTableCellErrors {
 
   private raise(): void {
     this.raised.set(this.waiting);
-    this.waiting = null;
   }
 }
 

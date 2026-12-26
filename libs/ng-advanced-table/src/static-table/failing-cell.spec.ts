@@ -122,6 +122,17 @@ const failures: Failure[] = [
   }
 ];
 
+/** Fails after the status column of the same row. */
+const secondColumn: ColumnDef<Order> = {
+  id: 'second',
+  header: 'Second',
+  cell: ({ row }): string => {
+    if (row.original.status === 'new' && row.id !== 'a') throw new Error('second');
+
+    return '';
+  }
+};
+
 describe('FEATURE: a body cell that throws', () => {
   let fixture: ComponentFixture<FailingCellHost>;
   let host: FailingCellHost;
@@ -195,17 +206,7 @@ describe('FEATURE: a body cell that throws', () => {
     describe('WHEN: cells already fail in the first render', () => {
       it('THEN: the other cells render and only the first error is thrown', async () => {
         setup();
-        show([
-          failures[0].column,
-          {
-            id: 'other',
-            header: 'Other',
-            cell: (): string => {
-              throw new Error('second');
-            }
-          },
-          { accessorKey: 'note', header: 'Note' }
-        ]);
+        show([failures[0].column, secondColumn, { accessorKey: 'note', header: 'Note' }]);
         host.rows.set(
           publish('new').with(0, { id: 'b', note: 'new', status: 'new' }).with(1, { id: 'a', note: 'new', status: 'new' })
         );
@@ -249,14 +250,15 @@ describe('FEATURE: a body cell that throws', () => {
       });
     });
 
-    describe('WHEN: a cell fails on the server', () => {
-      it('THEN: the other cells render and the error still fails the render', async () => {
+    describe('WHEN: cells fail on the server', () => {
+      it('THEN: the other cells render and the first error still fails the render', async () => {
         setup({ provide: PLATFORM_ID, useValue: 'server' });
-        show([failures[0].column]);
+        show([failures[0].column, secondColumn]);
         host.rows.set(publish('new'));
         await expect(fixture.whenStable()).rejects.toThrow('broken record');
 
         expect(texts('nat-table-cell-status')).toStrictEqual(['new', '', 'new']);
+        expect(handleError).toHaveBeenCalledOnce();
       });
     });
   });
