@@ -41,9 +41,9 @@ export function observePinnedWidths<TData extends RowData>(state: NatTableState<
 
       if (!region || !pinned.size) return;
 
-      const cells = Array.from(region.querySelectorAll<HTMLElement>('thead th[data-column-id]')).filter(({ dataset }) =>
-        pinned.has(dataset['columnId'] ?? '')
-      );
+      // Only this table's own header, because a cell can hold another table with the same column ids.
+      const headers = region.querySelectorAll<HTMLElement>(':scope > table > thead > tr > th[data-column-id]');
+      const cells = Array.from(headers).filter(({ dataset }) => pinned.has(dataset['columnId'] ?? ''));
 
       const measure = (): void => {
         const widths = { ...state.measuredHeaderWidths() };

@@ -117,6 +117,25 @@ describe('FEATURE: Offsets of pinned columns whose width the browser chooses', (
       });
     });
 
+    describe('WHEN: a cell contains a table with the same column id', () => {
+      it('THEN: that table does not move the columns', async () => {
+        await fixture.whenStable();
+
+        const inner = document.createElement('table');
+        const innerHeader = document.createElement('th');
+
+        innerHeader.dataset['columnId'] = 'id';
+        innerHeader.style.width = '20px';
+        inner.createTHead().insertRow().append(innerHeader);
+        cell('category').append(inner);
+        host.state.set({ columnPinning: { start: ['id', 'amount'], end: [] } });
+        await fixture.whenStable();
+
+        expect(innerHeader.isConnected).toBe(true);
+        expect(insets('amount', 'start')).toStrictEqual(['75px', '75px']);
+      });
+    });
+
     describe('WHEN: the table is hidden', () => {
       it('THEN: the offsets stay', async () => {
         host.state.set({ columnPinning: { start: ['id', 'amount'], end: [] } });
