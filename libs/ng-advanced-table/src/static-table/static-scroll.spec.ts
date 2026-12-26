@@ -1,29 +1,27 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { PlainTableHost } from '../test-helpers/plain-table-host.helper';
+import { PlainTableHost, amountColumn, idColumn } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
-describe('FEATURE: Scroll position when rows move or columns change', () => {
+describe('FEATURE: Scroll position when cells are moved or replaced', () => {
   let fixture: ComponentFixture<PlainTableHost>;
   let host: PlainTableHost;
   let reset: boolean;
+  /** Whether the browser has lost the position by now. */
+  let lost: () => boolean;
   let anchoring: boolean;
   let apple: boolean;
 
-  const hidden = (): boolean => queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
-
-  const firstRow = (): string => queryRequired(fixture, '[data-testid="nat-table-cell-id"]').textContent.trim();
-
-  /** Plays WebKit, which moves a scrolled element to the start when a column goes away or the first row moves. */
+  /** Plays WebKit, which moves a scrolled element to the start when it moves or replaces many cells. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const scrollTo = vi.fn();
-    const moved = (): boolean => reset && (hidden() || firstRow() !== 'one');
+    const moved = (): boolean => reset && lost();
 
     Object.defineProperties(element, {
-      scrollLeft: { configurable: true, get: () => (moved() ? 0 : left) },
-      scrollTop: { configurable: true, get: () => (moved() ? 0 : top) },
+      scrollLeft: { configurable: true, get: (): number => (moved() ? 0 : left) },
+      scrollTop: { configurable: true, get: (): number => (moved() ? 0 : top) },
       scrollTo: { configurable: true, value: scrollTo }
     });
 
@@ -32,9 +30,9 @@ describe('FEATURE: Scroll position when rows move or columns change', () => {
 
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-static-region"]');
 
-  /** Places an element 40 pixels high, before and after the column goes away. */
+  /** Places an element 40 pixels high, before and after the browser loses the position. */
   const placed = (element: HTMLElement, before: number, after: number): void => {
-    vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, hidden() ? after : before, 100, 40));
+    vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, lost() ? after : before, 100, 40));
   };
 
   beforeEach(async () => {
@@ -42,6 +40,7 @@ describe('FEATURE: Scroll position when rows move or columns change', () => {
     fixture = TestBed.createComponent(PlainTableHost);
     host = fixture.componentInstance;
     reset = true;
+    lost = (): boolean => queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
     anchoring = false;
     apple = false;
     vi.stubGlobal('CSS', {
@@ -74,11 +73,14 @@ describe('FEATURE: Scroll position when rows move or columns change', () => {
 
     describe('WHEN: a sort moves the rows and both go to the start', () => {
       it('THEN: it returns each to its own position', async () => {
+        const firstRow = (): string => queryRequired(fixture, '[data-testid="nat-table-cell-id"]').textContent.trim();
+
         host.items.set([
           { id: 'one', amount: 1, category: 'A' },
           { id: 'two', amount: 2, category: 'A' }
         ]);
         await fixture.whenStable();
+        lost = (): boolean => firstRow() === 'two';
 
         const inner = scrolled(region(), 0, 120);
         const outer = scrolled(fixture.nativeElement as HTMLElement, 0, 900);
@@ -184,17 +186,106 @@ describe('FEATURE: Scroll position when rows move or columns change', () => {
       });
     });
 
-    describe('WHEN: only the values of a record change', () => {
-      it('THEN: it never reads the position, which could force a layout', async () => {
-        const read = vi.fn(() => 120);
+    describe('WHEN: a row changes to general cells and back to text', () => {
+      const text = { id: 'one', amount: 0, category: 'A' };
+      const general = { ...text, amount: { label: 'zero' } };
 
-        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
-        host.items.set([{ id: 'one', amount: null, category: 'B' }]);
+      /** Resolves once the table replaced the amount cell, and returns the calls that put the position back. */
+      const replace = async (scrollTop: number, change: () => void): Promise<unknown[][]> => {
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-amount"]');
+
+        lost = (): boolean => !cell.isConnected;
+
+        const scrollTo = scrolled(region(), 0, scrollTop);
+
+        change();
+        await fixture.whenStable();
+        expect(cell.isConnected).toBe(false);
+
+        return scrollTo.mock.calls;
+      };
+
+      it('THEN: it returns to its position after each update', async () => {
+        expect(await replace(120, () => host.items.set([general]))).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+        expect(await replace(240, () => host.items.set([text]))).toStrictEqual([[{ left: 0, top: 240, behavior: 'instant' }]]);
+      });
+
+      it('THEN: it records the position before any row changes', async () => {
+        const table = queryRequired(fixture, '[data-testid="nat-table-static"]');
+        const seen: string[] = [];
+
+        host.items.set([text, { ...text, id: 'two' }]);
         await fixture.whenStable();
 
-        expect(queryRequired(fixture, '[data-testid="nat-table-cell-category"]').textContent.trim()).toBe('B');
-        expect(read).not.toHaveBeenCalled();
+        const before = table.outerHTML;
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => (seen.push(table.outerHTML), 120) });
+        // The first row only changes its text, and the last one is new.
+        host.items.set([
+          { ...text, category: 'B' },
+          { ...general, id: 'two' },
+          { ...text, id: 'three' }
+        ]);
+        await fixture.whenStable();
+
+        expect(seen[0]).toBe(before);
+        expect(seen.at(-1)).toBe(table.outerHTML);
+        expect(seen.at(-1)).not.toBe(before);
       });
+
+      it('THEN: it does the same when a signal in a callback changes the row', async () => {
+        const amount = signal<unknown>('0');
+
+        host.columns.set([idColumn, { ...amountColumn, cell: (): unknown => amount() }]);
+        await fixture.whenStable();
+
+        expect(await replace(120, () => amount.set({ label: 'zero' }))).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+
+      it('THEN: it leaves the offset to a browser with scroll anchoring', async () => {
+        anchoring = true;
+
+        expect(await replace(120, () => host.items.set([general]))).toStrictEqual([]);
+      });
+    });
+
+    describe('WHEN: the data changes and every row keeps its cells', () => {
+      const publish = async (): Promise<void> => {
+        host.items.set([
+          { id: 'one', amount: 1, category: 'B' },
+          { id: 'two', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(2);
+      };
+
+      it('THEN: it keeps an offset that the app changed', async () => {
+        lost = (): boolean => queryAll(fixture, '[data-testid="nat-table-row"]').length === 2;
+
+        const inner = scrolled(region(), 0, 120);
+
+        await publish();
+
+        expect(region().scrollTop).toBe(0);
+        expect(inner).not.toHaveBeenCalled();
+      });
+
+      it.each(['a browser with scroll anchoring', 'a table that always shows general cells'])(
+        'THEN: it never reads the position in %s, which could force a layout',
+        async (where) => {
+          if (where.startsWith('a table')) host.projected.set('amount');
+          else anchoring = true;
+
+          await fixture.whenStable();
+
+          const read = vi.fn(() => 120);
+
+          Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+          await publish();
+
+          expect(read).not.toHaveBeenCalled();
+        }
+      );
     });
   });
 });
