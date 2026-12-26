@@ -124,14 +124,14 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(plain.style.width).toBe('');
         expect(plain.textContent.trim()).toBe(longText.trim());
         expect(object.classList.contains('is-plain')).toBe(false);
-        expect(object.style.width).toBe('96px');
+        expect(object.style.width).toBe('');
         expect(object.textContent.trim()).toBe('formatted');
 
         host.projected.set('amount');
         await fixture.whenStable();
         expect(isolated()).toStrictEqual([false, false]);
         expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
-        expect(cells('amount')[0].style.width).toBe('96px');
+        expect(cells('amount')[0].style.width).toBe('');
 
         host.projected.set(undefined);
         host.state.set({ columnPinning: { start: ['amount'], end: [] } });
@@ -283,7 +283,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(cells('category')[0].style.height).toBe('40px');
         expect(text('alias')).toStrictEqual(['A']);
         expect(text('formatted')).toStrictEqual(['formatted']);
-        expect(count(NatTableBodyCellLayout)).toBe(5);
+        expect([cells('alias')[0].style.width, cells('formatted')[0].style.width]).toStrictEqual(['', '']);
         // Two custom cells, and two headers that use the default header function.
         expect([count(FlexRenderDirective), count(NatStaticContent)]).toStrictEqual([2, 2]);
       });
