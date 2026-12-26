@@ -1,18 +1,15 @@
 import type { OnChanges, SimpleChange } from '@angular/core';
 import { Directive, ElementRef, Injector, afterNextRender, inject, input, untracked } from '@angular/core';
 
-import { recordScrollPositions } from '../utils/scroll-position.util';
+import { recordLostScroll } from '../utils/lost-scroll.util';
 
 type ScrollChanges = { natStaticScroll?: SimpleChange<string>; natStaticScrollRows?: SimpleChange<unknown> };
 
 /**
- * Keeps the scroll position in Safari before version 27 when many cells are
- * replaced in one update. That happens when columns are redefined, hidden or
- * shown, and when rows change between fixed text and general cells. WebKit then
- * moves the region or the page towards the start.
- *
- * Browsers with scroll anchoring move the offset themselves to keep the visible
- * content in place, so leave it to them.
+ * Keeps the scroll position in Safari when many cells are replaced in one
+ * update. That happens when columns are redefined, hidden or shown, and when
+ * rows change between fixed text and general cells. WebKit then moves the
+ * region or the page towards the start.
  *
  * Put it on the outermost element of the table. Reading an offset lays out the
  * page, and WebKit can keep the column widths of a half-updated table.
@@ -46,10 +43,11 @@ export class NatStaticScroll implements OnChanges {
   }
 
   private record(): void {
-    // A server has no `CSS`.
-    if (this.recorded || typeof CSS === 'undefined' || CSS.supports('overflow-anchor', 'auto')) return;
+    if (this.recorded) return;
 
-    const restore = recordScrollPositions(this.host);
+    const restore = recordLostScroll(this.host);
+
+    if (!restore) return;
 
     this.recorded = true;
     untracked(() =>

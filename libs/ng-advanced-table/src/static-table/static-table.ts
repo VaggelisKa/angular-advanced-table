@@ -32,6 +32,7 @@ import type {
 } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
@@ -46,15 +47,8 @@ import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
-import {
-  cellStyle,
-  isCallbackField,
-  isPlainField,
-  needsCellStyle,
-  needsComponentRow,
-  planFixedText,
-  staticValueComponent
-} from './static-cell.util';
+import { cellStyle, needsCellStyle } from './static-cell-style.util';
+import { isCallbackField, isPlainField, needsComponentRow, planFixedText, staticValueComponent } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import { NatStaticRow } from './static-row.directive';
@@ -98,7 +92,7 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatTablePxWidth,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService],
+  providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
   templateUrl: './static-table.html',
   styleUrls: ['../ui/table-base.css', './static-table.css']
 })
@@ -172,6 +166,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
+  protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
 
   // ─── NatTableUiController contract ───
@@ -476,7 +471,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();
 
