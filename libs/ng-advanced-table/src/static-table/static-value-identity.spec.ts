@@ -3,13 +3,14 @@ import { TestBed } from '@angular/core/testing';
 
 import { StaticRowHost, columns, products } from '../test-helpers/static-row-host.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
-import { NatStaticValue } from './static-value.directive';
 
 type Detail = { label: string } | null | undefined;
 
+const received = vi.fn<(detail: Detail) => Detail>((detail) => detail);
+
 @Component({ selector: 'test-detail', template: '<span data-testid="detail">{{ value()?.label }}</span>' })
 class DetailCell {
-  public readonly value = input.required<Detail>();
+  public readonly value = input.required({ transform: received });
 }
 
 describe('FEATURE: Raw accessor values in a static component', () => {
@@ -23,7 +24,6 @@ describe('FEATURE: Raw accessor values in a static component', () => {
         const host = fixture.componentInstance;
         const [record] = products(1);
         const first = { label: 'Stock' };
-        const changes = vi.spyOn(NatStaticValue.prototype, 'ngOnChanges');
 
         host.immutable.set(immutable);
         host.columns.set([columns[0], { accessorKey: 'detail', header: 'Detail', meta: { staticValueComponent: DetailCell } }]);
@@ -39,11 +39,11 @@ describe('FEATURE: Raw accessor values in a static component', () => {
         expect(original.textContent).toBe(first.label);
 
         const publish = async (detail: Detail, writes: 0 | 1): Promise<void> => {
-          changes.mockClear();
+          received.mockClear();
           host.rows.set([{ ...record, detail }]);
           await fixture.whenStable();
           expect(node()).toBe(original);
-          expect(changes).toHaveBeenCalledTimes(writes);
+          expect(received).toHaveBeenCalledTimes(writes);
           expect(component.value()).toBe(detail);
           expect(original.textContent).toBe(detail?.label ?? '');
         };
