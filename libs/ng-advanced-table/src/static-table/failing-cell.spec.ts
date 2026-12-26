@@ -119,6 +119,17 @@ const failures: Failure[] = [
     },
     expected: ['new', 'new', 'new'],
     tones: ['positive', '', 'positive']
+  },
+  {
+    kind: 'the accessor of a projected template with a tone',
+    column: {
+      id: 'status',
+      header: 'Status',
+      accessorFn: readStatus,
+      meta: { cellTone: ({ row }) => (row.id === 'b' ? null : 'positive') }
+    },
+    projected: true,
+    tones: ['positive', '', 'positive']
   }
 ];
 
@@ -280,6 +291,31 @@ describe('FEATURE: a body cell that throws', () => {
         host.rows.set([{ ...record, status: '' }]);
         await fixture.whenStable();
         expect(components()).toBe(1);
+      });
+    });
+  });
+
+  describe('GIVEN: a NatTable template whose value cannot be read', () => {
+    describe('WHEN: a cell callback takes over and the template comes back', () => {
+      it('THEN: the cell shows the callback and is blank again', async () => {
+        const template = failures[3].column;
+
+        setup();
+        host.projected.set(true);
+        host.columns.set([template]);
+        host.rows.set(publish('new'));
+        await expect(fixture.whenStable()).rejects.toThrow('broken record');
+        expect(texts('nat-table-cell-status')).toStrictEqual(['new', '', 'new']);
+
+        host.projected.set(false);
+        host.columns.set([{ ...template, cell: ({ row }): string => row.id }]);
+        await fixture.whenStable();
+        expect(texts('nat-table-cell-status')).toStrictEqual(ids);
+
+        host.projected.set(true);
+        host.columns.set([template]);
+        await fixture.whenStable();
+        expect(texts('nat-table-cell-status')).toStrictEqual(['new', '', 'new']);
       });
     });
   });
