@@ -41,7 +41,8 @@ export const keepNatPagerFocusOnBoundary = (
       const focusLost = activeElement === source || activeElement === null || activeElement === body;
 
       if (focusedBeforeRender === source && focusLost && source.disabled && !sibling.disabled) {
-        sibling.focus();
+        // The page can arrive after the user has scrolled away, so stay where they are now.
+        sibling.focus({ preventScroll: true });
       }
     }
   });

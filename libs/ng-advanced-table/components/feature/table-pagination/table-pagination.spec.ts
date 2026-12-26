@@ -110,6 +110,17 @@ describe('FEATURE: pager focus', () => {
       });
     });
 
+    describe('WHEN: the user has scrolled away before the last page arrives', () => {
+      it('THEN: it moves focus without scrolling back to the pager', async () => {
+        const focusPrevious = vi.spyOn(byTestId(`${pager}-previous`), 'focus');
+
+        await requestPage('next');
+        await acceptPage();
+
+        expect(focusPrevious).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      });
+    });
+
     describe('WHEN: the first page arrives while Previous still has focus', () => {
       it('THEN: it moves focus to Next', async () => {
         await requestPage('previous');
@@ -117,6 +128,17 @@ describe('FEATURE: pager focus', () => {
 
         expect(byTestId(`${pager}-previous`).disabled).toBe(true);
         expect(document.activeElement).toBe(byTestId(`${pager}-next`));
+      });
+    });
+
+    describe('WHEN: no button has focus when the page arrives', () => {
+      it('THEN: it does not pull focus into the pager', async () => {
+        await requestPage('next');
+        byTestId(`${pager}-next`).blur();
+        await acceptPage();
+
+        expect(byTestId(`${pager}-next`).disabled).toBe(true);
+        expect(document.activeElement).toBe(document.body);
       });
     });
 
