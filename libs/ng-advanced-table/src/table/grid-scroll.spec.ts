@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, afterNextRender, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -122,6 +122,38 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
 
         expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
       });
+
+      it('THEN: a detached view does it at once, and not after the user scrolled on', async () => {
+        const inner = scrolled(region(), 0, 120);
+        const kept = [120, 120, 120];
+        const changes = fixture.componentRef.injector.get(ChangeDetectorRef);
+
+        changes.detach();
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => kept.pop() ?? 0 });
+        host.columns.set([{ id: 'name', accessorKey: 'id', header: 'Name' }]);
+        changes.detectChanges();
+        await fixture.whenStable();
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+
+        changes.detectChanges();
+        await fixture.whenStable();
+        expect(inner).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('WHEN: all rows are replaced and the app scrolls to the start right after', () => {
+      it('THEN: it leaves the region there', async () => {
+        const inner = scrolled(region(), 0, 120);
+        let top = 120;
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => top });
+        host.items.set(items('c', 'd'));
+        afterNextRender({ read: () => (top = 0) }, { injector: fixture.componentRef.injector });
+        await fixture.whenStable();
+
+        expect(top).toBe(0);
+        expect(inner).not.toHaveBeenCalled();
+      });
     });
 
     describe('WHEN: new columns with the same ids fill the cells another way and the region goes to the start', () => {
@@ -207,9 +239,16 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       });
     });
 
-    describe('WHEN: Safari 27 follows the visible row to the other end of the table in a sort', () => {
-      it('THEN: it returns to its position', async () => {
-        host.items.set(items('a', 'b', 'c'));
+    describe.each([
+      {
+        kind: 'follows the visible row to the other end of the table',
+        count: 40,
+        expected: [[{ left: 0, top: 120, behavior: 'instant' }]]
+      },
+      { kind: 'holds on to the visible row, which moved less than a screen', count: 4, expected: [] }
+    ])('WHEN: Safari 27 $kind in a sort', ({ count, expected }) => {
+      it(`THEN: it ${expected.length > 0 ? 'returns to its position' : 'leaves the offset alone'}`, async () => {
+        host.items.set(items(...Array.from({ length: count }, (_, index) => `row-${index}`)));
         await fixture.whenStable();
 
         const inner = scrolled(region(), 0, 120);
@@ -220,7 +259,8 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
         host.state.set({ sorting: [{ id: 'rank', desc: true }] });
         await fixture.whenStable();
 
-        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+        expect(region().scrollTop).toBe(0);
+        expect(inner.mock.calls).toStrictEqual(expected);
       });
     });
 
@@ -228,11 +268,12 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       it('THEN: it returns to its position', async () => {
         const inner = scrolled(region(), 0, 120);
         const shift = (): number => (120 - region().scrollTop) / 12;
+        const table = queryRequired(fixture, '[data-testid="nat-table-body"]').parentElement as HTMLElement;
 
         anchoring = true;
         apple = true;
         layOut(shift);
-        queryRequired(fixture, 'table').getBoundingClientRect = (): DOMRect => new DOMRect(0, shift() - 10, 100, 80);
+        table.getBoundingClientRect = (): DOMRect => new DOMRect(0, shift() - 10, 100, 80);
         await replaceColumns();
 
         expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);

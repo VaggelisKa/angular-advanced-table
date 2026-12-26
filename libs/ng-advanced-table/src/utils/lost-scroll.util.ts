@@ -41,7 +41,8 @@ const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
       .filter((element) => known.has(element))
       .indexOf(row);
 
-    if (Math.abs(newIndex - oldIndex) > 1) return false;
+    // Within one screen, live data moved a few rows past this one, and the browser rightly holds on to it.
+    if (Math.abs(newIndex - oldIndex) * before.height > innerHeight) return false;
 
     const after = row.getBoundingClientRect();
     const isSameAbove = Math.abs(getDistance(row) - distance) <= 1;
