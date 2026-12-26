@@ -2,8 +2,8 @@ import type { StyledFields } from './static-cell-style.util';
 import { styleCells } from './static-cell-style.util';
 
 describe('FEATURE: Styles of text cells', () => {
-  describe('GIVEN: a row that an error stopped before all of its cells existed', () => {
-    describe('WHEN: the next update styles it', () => {
+  describe('GIVEN: a row without all of its cells', () => {
+    describe('WHEN: it gets its styles', () => {
       it('THEN: it styles the cells that are there and does not fail', () => {
         const row = document.createElement('tr');
         const cell = document.createElement('td');

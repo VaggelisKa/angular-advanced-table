@@ -21,6 +21,7 @@ type RowTemplates = {
   /** The previous row, while its cells still need their styles. */
   unstyled?: { styleCells(): void };
   readonly interrupted: boolean;
+  startRows(): void;
 };
 
 /**
@@ -65,6 +66,9 @@ export class NatStaticRow {
     }
 
     this.scroll = templates.scroll;
+
+    if (index === 0) templates.startRows();
+
     // The cells of the previous row exist by now.
     templates.unstyled?.styleCells();
     templates.unstyled = undefined;

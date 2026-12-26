@@ -65,11 +65,10 @@ describe('FEATURE: Text rows after an error in the middle of an update', () => {
   ];
   const released = columns.map((column) => [(column as { accessorKey: string }).accessorKey, '']);
 
-  beforeEach(async () => {
+  beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(InterruptedRowsHost);
     host = fixture.componentInstance;
-    await fixture.whenStable();
   });
 
   describe.each([false, true])(
@@ -101,6 +100,44 @@ describe('FEATURE: Text rows after an error in the middle of an update', () => {
         it('THEN: no cell keeps the styles of the pinned column', () => {
           interrupt();
           host.failing.set('');
+          host.state.set({ columnPinning: { start: [], end: [] } });
+          fixture.detectChanges();
+          expect(cells()).toStrictEqual([released, released, released, released]);
+        });
+      });
+
+      describe.each([
+        ['the table opens', false],
+        ['an empty table gets its rows', true]
+      ])('WHEN: the first update with rows fails, because %s', (_when, startsEmpty) => {
+        it('THEN: the next updates show and style every row', () => {
+          host.immutable.set(immutable);
+
+          if (startsEmpty) {
+            host.rows.set([]);
+            fixture.detectChanges();
+            host.rows.set(items);
+          }
+
+          host.failing.set('c');
+          expect(() => {
+            fixture.detectChanges();
+          }).toThrow('No name for c');
+
+          host.failing.set('b');
+          host.state.set({ columnPinning: { start: ['note'], end: [] } });
+          expect(() => {
+            fixture.detectChanges();
+          }).toThrow('No name for b');
+
+          host.failing.set('');
+          fixture.detectChanges();
+          expect(cells()).toStrictEqual([pinned, pinned, pinned, pinned]);
+
+          host.rows.update((rows) => rows.map((row) => ({ ...row })));
+          fixture.detectChanges();
+          expect(cells()).toStrictEqual([pinned, pinned, pinned, pinned]);
+
           host.state.set({ columnPinning: { start: [], end: [] } });
           fixture.detectChanges();
           expect(cells()).toStrictEqual([released, released, released, released]);

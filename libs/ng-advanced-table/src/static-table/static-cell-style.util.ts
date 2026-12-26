@@ -95,7 +95,7 @@ export const styleCells = (anchor: Node, fields: StyledFields, shown?: StyledFie
   let cell = anchor.parentElement?.firstElementChild;
 
   for (const [id, field] of fields) {
-    // An error ended the pass before the cells of this row existed.
+    // Rows are only styled once their cells exist. Missing one must not break the table.
     if (!cell) return;
 
     const old = shown?.get(id)?.style;

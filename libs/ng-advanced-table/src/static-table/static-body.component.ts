@@ -40,14 +40,22 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   /** An error ended the last pass, so any row can still show what it did before that. */
   public interrupted = false;
   private checking = false;
+  private announced = false;
 
   public ngDoCheck(): void {
-    if (this.checking) {
-      this.interrupted = true;
-      this.unstyled = undefined;
-    }
-
+    this.findInterruption();
     this.checking = true;
+    this.announced = true;
+  }
+
+  /**
+   * Call it for the first row of each pass. After an error in the first pass of
+   * all, Angular leaves out `ngDoCheck` until a pass completes.
+   */
+  public startRows(): void {
+    if (!this.announced) this.findInterruption();
+
+    this.announced = false;
   }
 
   public ngAfterContentChecked(): void {
@@ -62,6 +70,13 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
     // neighboring column changes would discard focused controls and drafts.
     this.componentRows = this.natStaticTemplate();
     this.container.createEmbeddedView(this.template).detach();
+  }
+
+  private findInterruption(): void {
+    if (!this.checking) return;
+
+    this.interrupted = true;
+    this.unstyled = undefined;
   }
 }
 
