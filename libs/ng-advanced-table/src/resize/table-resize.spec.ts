@@ -508,10 +508,9 @@ describe('FEATURE: NatGrid', () => {
         document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 1000 }));
 
         // Offset clamps to the fit budget: region's max (region 550 - other mins 150 = 400)
-        // minus the seeded start width (137) = 263 — not the column's own maxSize (1000).
-        // The flex surplus floors per-share (350/4 = 87 each, last absorbs the remainder),
-        // so region starts at min 50 + 87 = 137.
-        expect(internal.columnResizeGuide()?.offset).toBe(263);
+        // minus the seeded start width (250) = 150 — not the column's own maxSize (1000).
+        // The other columns stop at their maxSize of 100, so region starts with the rest: 550 - 300 = 250.
+        expect(internal.columnResizeGuide()?.offset).toBe(150);
 
         document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, clientX: 1000 }));
       });
