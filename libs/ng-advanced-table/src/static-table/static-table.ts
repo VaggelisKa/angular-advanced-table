@@ -411,10 +411,23 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     }
   );
 
+  /** Counts how often rows moved, left or came in between. New rows at the end and edited records do not count. */
+  private readonly rowMoves = linkedSignal<readonly TanstackRow<TData>[], number>({
+    source: this.bodyRows,
+    computation: (rows, previous) => {
+      if (!previous) return 0;
+
+      // A loop, because this runs for every row on each data update.
+      for (const [index, { id }] of previous.source.entries()) if (id !== rows.at(index)?.id) return previous.value + 1;
+
+      return previous.value;
+    }
+  });
+
   /**
    * Changes when columns appear, disappear, move or pick other markup for their
-   * cells, or when rows are drawn again. Either can replace the cells of every
-   * row. Edited records keep it.
+   * cells, or when rows move or are drawn again. Either can replace or move the
+   * cells of every row. Edited records keep it.
    */
   protected readonly cellLayoutKey = computed(() => {
     if (this.bodyState() !== 'rows') return '';
@@ -422,6 +435,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return JSON.stringify([
       this.hasComponentRows(),
       this.rowSteps?.redraws(),
+      this.rowMoves(),
       ...this.bodyColumns().map(({ id, state, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,
