@@ -255,7 +255,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly headerRowCount = this.state.headerRowCount;
   protected readonly gridRowCount = this.state.gridRowCount;
   protected readonly visibleColumns = this.state.visibleColumns;
-  protected readonly visibleColumnIds = this.state.visibleColumnIds;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedDataStatus = this.state.resolvedDataStatus;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -381,6 +380,15 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     },
     computation: (fields, previous) => reuseGridFields(fields, previous?.value ?? [])
   }).asReadonly();
+
+  /**
+   * What each column puts in its cells, in column order. Unlike a new width or
+   * sort indicator, a change here can replace the content of every row.
+   */
+  protected readonly cellContent = computed(
+    () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
+    { equal: (a: readonly unknown[], b) => a.length === b.length && a.every((value, index) => value === b[index]) }
+  );
 
   /**
    * Template ids to check against the columns. Reads the column definitions so
