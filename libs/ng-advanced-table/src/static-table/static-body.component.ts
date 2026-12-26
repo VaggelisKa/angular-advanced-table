@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import type { OnInit } from '@angular/core';
+import type { AfterContentChecked, OnInit } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -20,11 +20,10 @@ import { StaticTextWatch } from './static-text-watch';
  * declaration view runs. Detach just this declaration, never the components.
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
-export class NatStaticTemplate implements OnInit {
+export class NatStaticTemplate implements AfterContentChecked, OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
-  public styledText!: TemplateRef<unknown>;
   public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
@@ -36,6 +35,13 @@ export class NatStaticTemplate implements OnInit {
 
   public get watch(): StaticTextWatch {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
+  }
+
+  /** Rows whose text cells need their styles once this pass has created them. */
+  public unstyled: { styleCells(): void }[] = [];
+
+  public ngAfterContentChecked(): void {
+    for (const row of this.unstyled.splice(0)) row.styleCells();
   }
 
   /** Tells that a row shows more than fixed text. */
@@ -70,24 +76,6 @@ export class NatStaticCells<TData extends RowData> {
 
   public constructor() {
     inject(NatStaticTemplate).cells = inject(TemplateRef);
-  }
-}
-
-/** Fixed text in a row where at least one column has its own styles. */
-@Directive({ selector: 'ng-template[natStaticStyledText]' })
-export class NatStaticStyledText {
-  public static ngTemplateContextGuard(
-    _directive: NatStaticStyledText,
-    _context: unknown
-  ): _context is { body: { values: unknown[] | null } } {
-    void _directive;
-    void _context;
-
-    return true;
-  }
-
-  public constructor() {
-    inject(NatStaticTemplate).styledText = inject(TemplateRef);
   }
 }
 

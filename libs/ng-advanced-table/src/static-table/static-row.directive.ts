@@ -1,9 +1,11 @@
-import type { EmbeddedViewRef, OnDestroy } from '@angular/core';
-import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
+import type { EmbeddedViewRef } from '@angular/core';
+import { DestroyRef, Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import type { StyledFields } from './static-cell-style.util';
+import { styleCells } from './static-cell-style.util';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
@@ -14,10 +16,9 @@ import { StaticTexts } from './static-texts';
 type RowTemplates = {
   /** Renders any cell. */
   readonly cells: TemplateRef<unknown>;
-  /** Renders fixed text in columns with their own styles. */
-  readonly styledText: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
   readonly scroll: NatStaticScroll;
+  readonly unstyled: { styleCells(): void }[];
   /** Call it when a row shows more than fixed text. */
   keepRows(): void;
 };
@@ -28,7 +29,7 @@ type RowTemplates = {
  * view that last rendered entirely as primitive text can skip a check.
  */
 @Directive({ selector: 'ng-template[natStaticRow]', exportAs: 'natStaticRow' })
-export class NatStaticRow implements OnDestroy {
+export class NatStaticRow {
   private readonly container = inject(ViewContainerRef);
   private readonly text = inject(TemplateRef);
   private readonly injector = inject(Injector);
@@ -38,6 +39,9 @@ export class NatStaticRow implements OnDestroy {
   public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
+  /** Columns that the cells of the current view should be styled for, and those they are. */
+  private fields?: StyledFields;
+  private styled?: StyledFields;
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
@@ -63,12 +67,24 @@ export class NatStaticRow implements OnDestroy {
     this.templates = templates;
 
     const immutable = plan?.immutable === true;
-    const unchanged = immutable && this.canReuse(plan, row.original);
+    // A value that is not text discards the fixed text slots, and an error
+    // elsewhere can end the pass before its cell renders. Do not skip it then.
+    const unchanged =
+      immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && (!plan.fixed || this.values !== null);
     const skip = unchanged || this.compareValues(row, plan, templates);
 
-    this.updateView(row as Row, index, this.selectTemplate(plan, templates), skip);
+    const template = this.values === null ? templates.cells : this.text;
+
+    if (template !== this.template || skip !== this.detached) this.updateView(row as Row, index, template, skip);
 
     if (plan?.texts) this.showCells = (): void => this.updateView(row as Row, index, templates.cells, false);
+
+    const fixed = this.values && plan?.fixed;
+
+    if (fixed && fixed.fields !== this.styled && (fixed.styled || this.styled)) {
+      this.fields = fixed.fields;
+      templates.unstyled.push(this);
+    }
 
     this.previousPlan = plan;
     this.previousRecord = immutable ? row.original : undefined;
@@ -76,20 +92,14 @@ export class NatStaticRow implements OnDestroy {
     return row.id;
   }
 
-  public ngOnDestroy(): void {
-    this.texts?.destroy();
-  }
+  /** Runs once the cells of this pass exist. */
+  public styleCells(): void {
+    const { fields } = this;
 
-  private canReuse(plan: RowPlan, record: unknown): boolean {
-    // A value that is not text discards the fixed text slots, and an error
-    // elsewhere can end the pass before its cell renders. Do not skip it then.
-    return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
-  }
+    if (!fields) return;
 
-  private selectTemplate(plan: RowPlan | null, { cells, styledText }: RowTemplates): TemplateRef<unknown> {
-    if (this.values === null) return cells;
-
-    return plan?.fixed?.styled ? styledText : this.text;
+    styleCells(this.container.element.nativeElement as Node, fields, this.styled);
+    this.styled = fields;
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
@@ -108,6 +118,8 @@ export class NatStaticRow implements OnDestroy {
         return this.container.createEmbeddedView(template, this.context);
       });
       this.template = template;
+      this.fields = undefined;
+      this.styled = undefined;
       this.detached = false;
     }
 
@@ -119,16 +131,25 @@ export class NatStaticRow implements OnDestroy {
   }
 
   private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, templates: RowTemplates): boolean {
-    if (plan !== this.previousPlan) {
+    const samePlan = plan === this.previousPlan;
+
+    if (!samePlan) {
       this.texts?.keep(plan);
-      this.values = null;
+
+      // Plain values that stay in place need no new check, but the cells do.
+      if (!plan?.fixed || plan.texts) this.values = null;
     }
 
     if (!plan?.fixed) return false;
 
-    if (!plan.texts) return comparePlainValues(row, plan.values, this, this.container);
+    if (!plan.texts) return comparePlainValues(row, plan.values, this, this.container) && samePlan;
 
-    this.texts ??= new StaticTexts(this, this.injector, templates.watch);
+    if (!this.texts) {
+      const texts = new StaticTexts(this, this.injector, templates.watch);
+
+      this.texts = texts;
+      this.injector.get(DestroyRef).onDestroy(() => texts.destroy());
+    }
 
     return this.texts.compare(row as Row, plan);
   }

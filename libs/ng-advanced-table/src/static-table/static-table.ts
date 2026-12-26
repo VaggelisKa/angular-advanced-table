@@ -51,8 +51,7 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
-import { NatStaticCellStyle } from './static-cell-style.directive';
+import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
 import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { isCallbackField, isPlainField, planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
@@ -88,13 +87,11 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatStaticBody,
     NatStaticCell,
     NatStaticCells,
-    NatStaticCellStyle,
     NatStaticContent,
     NatStaticTemplate,
     NatStaticRow,
     NatStaticRowCells,
     NatStaticScroll,
-    NatStaticStyledText,
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
@@ -397,7 +394,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
         return (
           a.immutable === b.immutable &&
-          a.fixed?.styled === b.fixed?.styled &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
           // New column definitions also bring new states.
@@ -426,11 +422,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return JSON.stringify([
       this.hasComponentRows(),
       this.rowSteps?.redraws(),
-      ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom, text }) => [
+      ...this.bodyColumns().map(({ id, state, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,
-        state.rowActivationAttribute,
-        styled,
         !!template,
         !!component,
         direct,

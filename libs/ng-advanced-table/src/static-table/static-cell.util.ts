@@ -7,6 +7,7 @@ import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.service';
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import type { CellStyle } from './static-cell-style.util';
 import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
 
 export const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
@@ -164,7 +165,7 @@ export const staticValueComponent = <TData extends RowData>(column: Column<TData
   return component;
 };
 
-type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };
+type FixedTextField = { readonly id: string; readonly state: TableColumnRenderState; readonly style: CellStyle | null };
 
 /**
  * Splits text columns around their row headers, so that a row renders each part
@@ -173,7 +174,7 @@ type FixedTextField = { readonly state: TableColumnRenderState; readonly styled:
  */
 export const planFixedText = <Field extends FixedTextField>(
   fields: readonly Field[]
-): { leading: Field[]; headers: Field[]; data: Field[]; styled: boolean } | null => {
+): { leading: Field[]; headers: Field[]; data: Field[]; fields: Map<string, Field>; styled: boolean } | null => {
   const start = Math.max(
     fields.findIndex(({ state }) => state.rowHeader),
     0
@@ -187,7 +188,7 @@ export const planFixedText = <Field extends FixedTextField>(
     leading: fields.slice(0, start),
     headers: fields.slice(start, end),
     data: fields.slice(end),
-    // The template without styles starts with the headers and has no activation attribute.
-    styled: start > 0 || fields.some(({ state, styled }) => styled || state.rowActivationAttribute !== null)
+    fields: new Map(fields.map((field) => [field.id, field])),
+    styled: fields.some(({ style, state }) => style ?? state.rowActivationAttribute)
   };
 };
