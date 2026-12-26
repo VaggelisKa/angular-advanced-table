@@ -54,11 +54,10 @@ const resolvePageRowIndex = (context: {
 }): number => {
   const { currentRowIndex, delta, rowsPerPage, rowCount, subHeaderOffsets } = context;
   const targetSlot = rowGridSlot(subHeaderOffsets, currentRowIndex) + delta * rowsPerPage;
+  const targetIndex = lowerBoundBySlot(rowCount, targetSlot, (index) => rowGridSlot(subHeaderOffsets, index));
 
-  return clampRowIndex(
-    lowerBoundBySlot(rowCount, targetSlot, (index) => rowGridSlot(subHeaderOffsets, index)),
-    rowCount
-  );
+  // One row up from a group's first row is its sub-header, which resolves back to the same row.
+  return clampRowIndex(delta === -1 ? Math.min(targetIndex, currentRowIndex - 1) : targetIndex, rowCount);
 };
 
 const resolvePage = (context: PageNavigationContext): NatTableVirtualNavigationRequest | null => {

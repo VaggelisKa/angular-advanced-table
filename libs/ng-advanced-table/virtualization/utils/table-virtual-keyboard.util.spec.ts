@@ -83,6 +83,24 @@ describe('FEATURE: virtual grid keyboard navigation', () => {
       });
     });
 
+    describe('WHEN: Page Up is pressed on the first row of a group and one row fits the viewport', () => {
+      it('THEN: it moves to the last row of the group above', () => {
+        const request = resolveNatTableVirtualNavigation({
+          event: event('PageUp'),
+          currentRowIndex: 33,
+          currentColumnId: 'region',
+          firstColumnId: 'name',
+          lastColumnId: 'latency',
+          mountedRowIndexes: new Set([32, 33, 34]),
+          rowCount: 100,
+          rowsPerPage: 1,
+          subHeaderOffsets: Array.from({ length: 100 }, (_, index) => subHeaderOffset(index))
+        });
+
+        expect(request).toStrictEqual({ rowIndex: 32, columnId: 'region', align: 'start' });
+      });
+    });
+
     describe('WHEN: Control End is pressed from a header cell', () => {
       it('THEN: it targets the last logical row and final visible column', () => {
         const request = resolveNatTableVirtualNavigation({
