@@ -311,6 +311,7 @@ describe('FEATURE: pagination events when a table loads', () => {
         await fixture.whenStable();
 
         expect(fixture.componentInstance.pages).toStrictEqual([]);
+        expect(fixture.componentInstance.proposals).toStrictEqual([]);
         expect(root(fixture).textContent).toContain('Page 3 of 4');
       });
     });
