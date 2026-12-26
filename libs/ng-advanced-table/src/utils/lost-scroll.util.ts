@@ -3,30 +3,44 @@ import { recordScrollPositions } from './scroll-position.util';
 /** How far the end of a table above the view may move, as what follows the table can change with it. */
 const MOVED_END_PX = 100;
 
+const getRows = (region: HTMLElement): Element[] => Array.from(region.querySelectorAll('tbody tr'));
+
 /**
  * Remembers the first visible row of a table region. The returned function tells
  * whether it is still in place. It may move by its own height, because the
- * browser can hold on to the row next to it. When the user looks at something
- * below the table, the end of the table has to stay in place instead. Without
- * either, the browser decides.
+ * browser can hold on to the row next to it. A row that a sort took to another
+ * part of the table is not in place, even if the browser scrolled along with it.
+ * Rows that were added or removed above it do not count as a sort.
+ *
+ * When the user looks at something below the table, the end of the table has to
+ * stay in place instead. Without either, the browser decides.
  */
 const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
   const { top, bottom } = region.getBoundingClientRect();
 
   if (bottom <= 0) return () => Math.abs(region.getBoundingClientRect().bottom - bottom) <= MOVED_END_PX;
 
-  const row = Array.from(region.querySelectorAll('tbody tr')).find(
-    (element) => element.getBoundingClientRect().bottom > Math.max(top, 0)
-  );
+  const rows = getRows(region);
+  const row = rows.find((element) => element.getBoundingClientRect().bottom > Math.max(top, 0));
 
   if (!row) return () => true;
 
   const before = row.getBoundingClientRect();
 
   return () => {
+    if (!row.isConnected) return false;
+
+    const known = new Set(rows);
+    const oldIndex = rows.filter(({ isConnected }) => isConnected).indexOf(row);
+    const newIndex = getRows(region)
+      .filter((element) => known.has(element))
+      .indexOf(row);
+
+    if (Math.abs(newIndex - oldIndex) > 1) return false;
+
     const after = row.getBoundingClientRect();
 
-    return row.isConnected && Math.abs(after.top - before.top) <= Math.max(before.height, after.height);
+    return Math.abs(after.top - before.top) <= Math.max(before.height, after.height);
   };
 };
 

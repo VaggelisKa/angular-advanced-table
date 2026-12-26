@@ -111,6 +111,50 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       });
     });
 
+    describe('WHEN: all columns are replaced and the region only goes to the start after the first check', () => {
+      it('THEN: it returns to its position', async () => {
+        const inner = scrolled(region(), 0, 120);
+        const kept = [120, 120, 120];
+
+        // Before the change, in the first check, and once the new cells have their attributes.
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => kept.pop() ?? 0 });
+        await replaceColumns();
+
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: new columns with the same ids fill the cells another way and the region goes to the start', () => {
+      it('THEN: it returns to its position', async () => {
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-code"]');
+        const inner = scrolled(region(), 0, 120);
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: () => (cell.textContent.trim() === 'a' ? 120 : 0) });
+        host.columns.set([
+          { id: 'code', accessorKey: 'id', header: 'Code', cell: ({ row }): string => `Item ${row.original.id}` },
+          { id: 'rank', accessorKey: 'rank', header: 'Rank' }
+        ]);
+        await fixture.whenStable();
+
+        expect(cell.isConnected).toBe(true);
+        expect(cell.textContent.trim()).toBe('Item a');
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: only the width of a column changes', () => {
+      it('THEN: it never reads the position, which could force a layout', async () => {
+        const read = vi.fn(() => 120);
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+        host.state.set({ columnSizing: { code: 321 } });
+        await fixture.whenStable();
+
+        expect(region().innerHTML).toContain('321px');
+        expect(read).not.toHaveBeenCalled();
+      });
+    });
+
     describe('WHEN: sorting moves every row and the region goes to the start', () => {
       it('THEN: it returns to its position', async () => {
         const inner = scrolled(region(), 0, 120);
@@ -163,6 +207,23 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       });
     });
 
+    describe('WHEN: Safari 27 follows the visible row to the other end of the table in a sort', () => {
+      it('THEN: it returns to its position', async () => {
+        host.items.set(items('a', 'b', 'c'));
+        await fixture.whenStable();
+
+        const inner = scrolled(region(), 0, 120);
+
+        anchoring = true;
+        apple = true;
+        layOut(() => 0);
+        host.state.set({ sorting: [{ id: 'rank', desc: true }] });
+        await fixture.whenStable();
+
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
     describe('WHEN: Safari 27 moves the offset to keep the visible row in place below a new one', () => {
       it('THEN: it leaves the offset alone', async () => {
         const inner = scrolled(region(), 0, 120);
@@ -170,7 +231,7 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
         anchoring = true;
         apple = true;
         layOut(() => 0);
-        host.items.set(items('c', 'a', 'b'));
+        host.items.set(items('c', 'd', 'a', 'b'));
         await fixture.whenStable();
 
         expect(region().scrollTop).toBe(0);

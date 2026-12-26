@@ -26,6 +26,17 @@ export class NatGridScroll implements OnChanges {
     const region = this.host.parentElement;
     const restore = region && recordLostScroll(region);
 
+    if (restore) afterNextRender({ earlyRead: restore, read: () => this.checkAgain(region) }, { injector: this.injector });
+  }
+
+  /**
+   * The grid sets attributes on new cells after the first check. WebKit can
+   * lose the offset in the layout that follows. Reads it again in between,
+   * because focus can have scrolled the region on purpose.
+   */
+  private checkAgain(region: HTMLElement): void {
+    const restore = recordLostScroll(region);
+
     if (restore) afterNextRender({ earlyRead: restore }, { injector: this.injector });
   }
 }
