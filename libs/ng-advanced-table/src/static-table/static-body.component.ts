@@ -5,7 +5,7 @@ import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-content.directive';
 
@@ -68,7 +68,7 @@ export class NatStaticBody {
 
   private live = false;
   private bound?: { row: Row; plan: RowPlan | null };
-  private mutable?: { plan: RowPlan; values: PlainValue[] | null; version: number };
+  private mutable?: { plan: RowPlan; values: unknown[] | null; version: number };
 
   /** Refresh on any context change for callbacks and non-primitive plain fields. */
   public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
@@ -106,8 +106,8 @@ export class NatStaticBody {
   private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
     if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
 
-    // The same row returns the values it cached, unless a getter threw.
-    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable)) this.mutable.version++;
+    // The same row returns the values it cached.
+    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable, this.contents)) this.mutable.version++;
 
     return this.mutable.version;
   }
