@@ -1,15 +1,19 @@
 import { recordScrollPositions } from './scroll-position.util';
 
+/** How far the end of a table above the view may move, as what follows the table can change with it. */
+const MOVED_END_PX = 100;
+
 /**
  * Remembers the first visible row of a table region. The returned function tells
  * whether it is still in place. It may move by its own height, because the
- * browser can hold on to the row next to it. Without a visible row, the user
- * looks at something else and the browser decides.
+ * browser can hold on to the row next to it. When the user looks at something
+ * below the table, the end of the table has to stay in place instead. Without
+ * either, the browser decides.
  */
 const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
   const { top, bottom } = region.getBoundingClientRect();
 
-  if (bottom <= 0) return () => true;
+  if (bottom <= 0) return () => Math.abs(region.getBoundingClientRect().bottom - bottom) <= MOVED_END_PX;
 
   const row = Array.from(region.querySelectorAll('tbody tr')).find(
     (element) => element.getBoundingClientRect().bottom > Math.max(top, 0)

@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { PlainTableHost, amountColumn, idColumn } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
-describe('FEATURE: Scroll position when cells are replaced', () => {
+describe('FEATURE: Scroll position when cells are moved or replaced', () => {
   let fixture: ComponentFixture<PlainTableHost>;
   let host: PlainTableHost;
   let reset: boolean;
@@ -14,7 +14,7 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
   let anchoring: boolean;
   let apple: boolean;
 
-  /** Plays WebKit, which moves a scrolled element to the start when it replaces many cells. */
+  /** Plays WebKit, which moves a scrolled element to the start when it moves or replaces many cells. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const scrollTo = vi.fn();
     const moved = (): boolean => reset && lost();
@@ -71,6 +71,48 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
       });
     });
 
+    describe('WHEN: a sort moves the rows and both go to the start', () => {
+      it('THEN: it returns each to its own position', async () => {
+        const firstRow = (): string => queryRequired(fixture, '[data-testid="nat-table-cell-id"]').textContent.trim();
+
+        host.items.set([
+          { id: 'one', amount: 1, category: 'A' },
+          { id: 'two', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+        lost = (): boolean => firstRow() === 'two';
+
+        const inner = scrolled(region(), 0, 120);
+        const outer = scrolled(fixture.nativeElement as HTMLElement, 0, 900);
+
+        host.state.set({ sorting: [{ id: 'amount', desc: true }] });
+        await fixture.whenStable();
+
+        expect(firstRow()).toBe('two');
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+        expect(outer.mock.calls).toStrictEqual([[{ left: 0, top: 900, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: the last row goes away and the region goes to the start', () => {
+      it('THEN: it returns to its position', async () => {
+        const rows = (): number => queryAll(fixture, '[data-testid="nat-table-row"]').length;
+        const items = ['one', 'two'].map((id) => ({ id, amount: 1, category: 'A' }));
+
+        host.items.set(items);
+        await fixture.whenStable();
+        lost = (): boolean => rows() === 1;
+
+        const inner = scrolled(region(), 0, 120);
+
+        host.items.set(items.slice(0, 1));
+        await fixture.whenStable();
+
+        expect(rows()).toBe(1);
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
     describe('WHEN: the browser keeps the position', () => {
       it('THEN: it does not scroll', async () => {
         const inner = scrolled(region(), 0, 120);
@@ -99,10 +141,29 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
     });
 
     describe.each([
-      { kind: 'moves the first visible row away', table: 0, row: [-10, 110], next: ['one', 'two'], expected: { left: -30, top: 120 } },
-      { kind: 'replaces the first visible row', table: 0, row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
-      { kind: 'keeps the first visible row in place', table: 0, row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
-      { kind: 'shows what comes after the table', table: -500, row: [-10, 110], next: ['one', 'two'], expected: { left: -30 } }
+      {
+        kind: 'moves the first visible row away',
+        table: [0, 0],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30, top: 120 }
+      },
+      { kind: 'replaces the first visible row', table: [0, 0], row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
+      { kind: 'keeps the first visible row in place', table: [0, 0], row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
+      {
+        kind: 'keeps what follows the table close to its place',
+        table: [-500, -420],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30 }
+      },
+      {
+        kind: 'moves what follows the table away',
+        table: [-500, -620],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30, top: 120 }
+      }
     ])('WHEN: Safari 27, which anchors the content, $kind', ({ table, row, next, expected }) => {
       it('THEN: it only returns the offsets that were lost', async () => {
         const items = (ids: string[]): void => host.items.set(ids.map((id) => ({ id, amount: 1, category: 'A' })));
@@ -115,7 +176,7 @@ describe('FEATURE: Scroll position when cells are replaced', () => {
 
         anchoring = true;
         apple = true;
-        placed(region(), table, table);
+        placed(region(), table[0], table[1]);
         placed(above, -50, -50);
         placed(visible, row[0], row[1]);
         items(next);
