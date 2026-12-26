@@ -1,71 +1,17 @@
-import { Component, ErrorHandler, PLATFORM_ID, provideZonelessChangeDetection, signal } from '@angular/core';
+import { ErrorHandler, PLATFORM_ID, provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTable, NatTableService, NatTableSubHeaderTemplate, flexRenderComponent } from 'ng-advanced-table';
-import type { ColumnDef, NatTableDataStatus, NatTableUserState } from 'ng-advanced-table';
+import { NatTableService, flexRenderComponent } from 'ng-advanced-table';
+import type { NatTableUserState } from 'ng-advanced-table';
 
+import { DefaultFirstRowsHost, Draft, FIRST, FirstRowsHost, TOTAL, draftColumn } from '../test-helpers/first-rows-host.helper';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
-import { NatTableFirstRows } from './table-first-rows.directive';
 
-const FIRST = 10;
-const TOTAL = 200;
 const ROW_HEIGHT = 40;
 const descending: Partial<NatTableUserState> = { sorting: [{ id: 'name', desc: true }] };
-
-@Component({ selector: 'test-draft', template: '<input data-testid="draft" />' })
-class Draft {}
-
-const draftColumn: ColumnDef<Row, unknown> = { id: 'draft', header: 'Draft', cell: () => flexRenderComponent(Draft) };
-
-const fail = (): string => {
-  throw new Error('Broken neighbor');
-};
-
-@Component({
-  selector: 'test-first-rows-host',
-  imports: [NatTable, NatTableFirstRows, NatTableSubHeaderTemplate],
-  providers: [NatTableService],
-  template: `
-    @if (shown()) {
-      <nat-table
-        [columns]="columns()"
-        [data]="rows()"
-        [dataStatus]="status()"
-        [natTableFirstRows]="first()"
-        [subHeaderColumn]="grouped() ? 'region' : undefined"
-        accessibleName="Services">
-        @if (grouped()) {
-          <ng-template natTableSubHeader><input data-testid="group-note" /></ng-template>
-        }
-      </nat-table>
-    }
-    {{ broken() ? fail() : '' }}
-  `
-})
-class FirstRowsHost {
-  public readonly shown = signal(true);
-  public readonly rows = signal<readonly Row[]>(buildRows(TOTAL));
-  public readonly columns = signal(columns);
-  public readonly status = signal<NatTableDataStatus>('success');
-  public readonly first = signal<number | string>(FIRST);
-  public readonly grouped = signal(false);
-  public readonly broken = signal(false);
-  protected readonly fail = fail;
-}
-
-@Component({
-  selector: 'test-default-first-rows-host',
-  imports: [NatTable, NatTableFirstRows],
-  providers: [NatTableService],
-  template: `<nat-table [columns]="columns" [data]="rows" accessibleName="Services" natTableFirstRows />`
-})
-class DefaultFirstRowsHost {
-  protected readonly rows = buildRows(TOTAL);
-  protected readonly columns = columns;
-}
 
 const rect = (top: number, bottom: number): DOMRect => new DOMRect(0, top, 100, bottom - top);
 
@@ -108,7 +54,10 @@ describe('FEATURE: First rows of a large table', () => {
     create();
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   describe('GIVEN: a table with many rows', () => {
     describe('WHEN: it opens', () => {
@@ -264,9 +213,26 @@ describe('FEATURE: First rows of a large table', () => {
         layOut(1000, 400);
         patch(descending);
         fixture.detectChanges();
-        // 25 rows above the view, 10 in view and 5 more.
-        expect(drawnRows()).toHaveLength(40);
-        expect(space()).toBe(`${(TOTAL - 40) * ROW_HEIGHT}px`);
+        // 25 rows above the view, 10 in view and 9 spare ones.
+        expect(drawnRows()).toHaveLength(44);
+        expect(space()).toBe(`${(TOTAL - 44) * ROW_HEIGHT}px`);
+      });
+    });
+
+    describe('WHEN: Safari scrolls to the start as rows leave', () => {
+      it('THEN: it returns to where the reader was', () => {
+        const region = queryRequired(fixture, '[data-testid="nat-table-static-region"]');
+        const scrollTo = vi.fn();
+
+        vi.stubGlobal('CSS', { supports: () => false });
+        layOut(1000, 400);
+        Object.defineProperties(region, {
+          scrollTop: { get: () => (drawnRows().length < TOTAL ? 0 : 1000) },
+          scrollTo: { value: scrollTo }
+        });
+        patch(descending);
+        fixture.detectChanges();
+        expect(scrollTo.mock.calls).toStrictEqual([[{ left: 0, top: 1000, behavior: 'instant' }]]);
       });
     });
 

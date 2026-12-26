@@ -21,7 +21,6 @@ import {
 import { NAT_TABLE_ROW_STEPS } from 'ng-advanced-table';
 import type { NatTableRowSteps, NatTableRowStepsBody, Row } from 'ng-advanced-table';
 
-import type { RowMeasure } from '../utils/row-steps.util';
 import { compareRows, measureRows, nextRowCount } from '../utils/row-steps.util';
 
 const DEFAULT_FIRST_ROWS = 30;
@@ -30,6 +29,8 @@ type Drawn = {
   readonly count: number;
   /** Average height of a row, or 0 while it is unknown. */
   readonly rowHeight: number;
+  /** How often rows had to leave to be drawn again later. */
+  readonly redraws: number;
 };
 
 /**
@@ -73,6 +74,7 @@ export class NatTableFirstRows implements NatTableRowSteps {
   });
 
   public readonly drawnCount = computed(() => this.drawn().count);
+  public readonly redraws = computed(() => this.drawn().redraws);
   public readonly undrawnHeight = computed(() => {
     const { count, rowHeight } = this.drawn();
 
@@ -95,7 +97,7 @@ export class NatTableFirstRows implements NatTableRowSteps {
           return;
         }
 
-        const measured = rowHeight ? null : this.measure();
+        const measured = rowHeight ? null : measureRows(this.body()?.region());
 
         if (measured) this.drawn.update((drawn) => ({ ...drawn, rowHeight: measured.rowHeight }));
       }
@@ -124,17 +126,18 @@ export class NatTableFirstRows implements NatTableRowSteps {
   private start(rows: readonly Row[], previousRows: readonly Row[], previous: Drawn | undefined): Drawn {
     const total = rows.length;
     const first = this.natTableFirstRows();
+    const redraws = previous?.redraws ?? 0;
     const { count, rowHeight } = previous?.count
       ? this.continue(rows, previousRows.slice(0, previous.count), first)
       : { count: first, rowHeight: 0 };
 
     // A last step for a handful of rows is not worth another layout.
-    if (this.drawsAll(total) || total - count <= first) return { count: total, rowHeight };
+    if (this.drawsAll(total) || total - count <= first) return { count: total, rowHeight, redraws };
 
     // Not after the render, which an error anywhere on the page can end early.
     this.schedule();
 
-    return { count, rowHeight };
+    return { count, rowHeight, redraws: previous && count < previous.count ? redraws + 1 : redraws };
   }
 
   private drawsAll(total: number): boolean {
@@ -147,7 +150,7 @@ export class NatTableFirstRows implements NatTableRowSteps {
     return true;
   }
 
-  private continue(rows: readonly Row[], current: readonly Row[], first: number): Drawn {
+  private continue(rows: readonly Row[], current: readonly Row[], first: number): Pick<Drawn, 'count' | 'rowHeight'> {
     const { drawn, changed } = compareRows(rows, current);
     // Redrawing pays off only when many rows would have to be created or moved.
     const keep = changed <= first || this.keepsRows || this.body()?.holdsState();
@@ -156,15 +159,9 @@ export class NatTableFirstRows implements NatTableRowSteps {
     if (rows.length - count <= first) return { count, rowHeight: 0 };
 
     // Rows that are in view now have to stay filled.
-    const { rowHeight, visible } = this.measure() ?? { rowHeight: 0, visible: 0 };
+    const { rowHeight, visible } = measureRows(this.body()?.region()) ?? { rowHeight: 0, visible: 0 };
 
     return { count: Math.max(count, visible), rowHeight };
-  }
-
-  private measure(): RowMeasure | null {
-    const region = this.body()?.region();
-
-    return region ? measureRows(region) : null;
   }
 
   private schedule(): void {

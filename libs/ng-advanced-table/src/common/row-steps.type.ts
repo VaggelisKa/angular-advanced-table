@@ -19,6 +19,8 @@ export type NatTableRowSteps = {
   readonly drawnCount: Signal<number>;
   /** Height to leave free for the rows that are not drawn yet. */
   readonly undrawnHeight: Signal<number>;
+  /** Changes when rows leave to be drawn again in a later step. */
+  readonly redraws: Signal<number>;
   connect(body: NatTableRowStepsBody): void;
   /**
    * Call it when a row shows more than text. Removing such a row can lose focus,

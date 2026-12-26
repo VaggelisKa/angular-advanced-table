@@ -2,8 +2,8 @@ import type { Row } from 'ng-advanced-table';
 
 /** The largest step after a small one. Bigger tables take half of what they show already. */
 const LARGEST_STEP = 250;
-/** Rows can differ in height, so draw a few more than the screen seems to need. */
-const EXTRA_ROWS = 5;
+/** Rows can differ in height, so draw more than the screen seems to need. */
+const withSpareRows = (count: number): number => Math.ceil(count * 1.1) + 5;
 
 /** How many rows to draw after `count` rows. Growing steps keep the number of layouts low. */
 export const nextRowCount = (count: number, total: number, first: number): number => {
@@ -42,7 +42,7 @@ export const compareRows = (rows: readonly Row[], current: readonly Row[]): RowC
   return { drawn, changed: drawn - kept + moved };
 };
 
-export type RowMeasure = {
+type RowMeasure = {
   /** Average height of a row. */
   readonly rowHeight: number;
   /** How many rows, from the first, reach the end of what is in view. */
@@ -50,10 +50,10 @@ export type RowMeasure = {
 };
 
 /** Measures the rows on screen, or returns `null` when there is nothing to measure. */
-export const measureRows = (region: HTMLElement): RowMeasure | null => {
-  const body = region.querySelector('tbody');
+export const measureRows = (region: HTMLElement | undefined): RowMeasure | null => {
+  const body = region?.querySelector('tbody');
 
-  if (!body?.rows.length) return null;
+  if (!region || !body?.rows.length) return null;
 
   const { height, top } = body.getBoundingClientRect();
   const rowHeight = height / body.rows.length;
@@ -62,5 +62,5 @@ export const measureRows = (region: HTMLElement): RowMeasure | null => {
 
   const bottom = Math.min(region.getBoundingClientRect().bottom, region.ownerDocument.defaultView?.innerHeight ?? 0);
 
-  return { rowHeight, visible: Math.ceil((bottom - top) / rowHeight) + EXTRA_ROWS };
+  return { rowHeight, visible: withSpareRows((bottom - top) / rowHeight) };
 };
