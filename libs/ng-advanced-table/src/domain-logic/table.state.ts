@@ -571,6 +571,9 @@ export class NatTableState<TData extends RowData = RowData> {
   /** Scrollable wrapper around the rendered `<table>`. Set by the component after render. */
   public readonly tableRegionRef = signal<ElementRef<HTMLElement> | undefined>(undefined);
 
+  /** Called after `moveColumn` moves a column. `NatGrid` uses it to scroll to the header; `NatTable` has no scroll handling. */
+  public onColumnMoved: ((columnId: string) => void) | null = null;
+
   // ─── ARIA attribute computeds ───
 
   public readonly resolvedKeyboardInstructions = computed(() => {
@@ -950,7 +953,11 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   public moveColumn(columnId: string, direction: NatTableColumnMoveDirection): NatTableColumnReorderResult | null {
-    return this.moveColumnByDelta(columnId, direction === 'left' ? -1 : 1);
+    const result = this.moveColumnByDelta(columnId, direction === 'left' ? -1 : 1);
+
+    if (result) this.onColumnMoved?.(result.movingColumnId);
+
+    return result;
   }
 
   public canMoveColumnByDelta(columnId: string, directionDelta: ColumnReorderKeyboardDirection): boolean {

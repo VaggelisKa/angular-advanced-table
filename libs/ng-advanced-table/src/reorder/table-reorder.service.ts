@@ -33,6 +33,11 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
 
+  public constructor() {
+    // A header control, such as the column menu, moves a column through the table's `meta`.
+    this.state.onColumnMoved = (columnId): void => this.scrollHeaderIntoView(columnId);
+  }
+
   // ─── Template-facing helpers ───
 
   public isLeafHeaderRow(headerGroup: HeaderGroup<TData>): boolean {
