@@ -378,7 +378,7 @@
     var(--sys-nat-table-empty-state-color, var(--nat-table-color-text-muted, var(--sys-nat-table-color-text-muted, GrayText)))
   );
   white-space: normal;
-  animation: nat-table-state-enter var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
+  animation: nat-table-state-fade var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
     var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
 }
 
@@ -404,6 +404,11 @@
     var(--sys-nat-table-state-min-height, var(--nat-table-min-height, var(--sys-nat-table-min-height, 0)))
   );
   text-align: center;
+
+  /* Move the content, not the cell. The cell reaches the bottom of the region, so
+     moving it makes the region scroll. The content moves within the cell's padding. */
+  animation: nat-table-state-shift var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
+    var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
 }
 
 .loading-state {
@@ -484,20 +489,29 @@
   padding: var(--nat-table-space-sub-header, var(--sys-nat-table-space-sub-header, 8px 12px));
 }
 
-@keyframes nat-table-state-enter {
+@keyframes nat-table-state-fade {
   from {
     opacity: var(--nat-table-state-transition-opacity-from, var(--sys-nat-table-state-transition-opacity-from, 0));
-    transform: translateY(var(--nat-table-state-transition-distance, var(--sys-nat-table-state-transition-distance, 2px)));
   }
 
   to {
     opacity: 1;
+  }
+}
+
+@keyframes nat-table-state-shift {
+  from {
+    transform: translateY(var(--nat-table-state-transition-distance, var(--sys-nat-table-state-transition-distance, 2px)));
+  }
+
+  to {
     transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .table-state {
+  .table-state,
+  .table-state-content {
     animation: none;
   }
 
