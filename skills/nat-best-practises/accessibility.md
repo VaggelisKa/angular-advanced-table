@@ -12,7 +12,7 @@ Use this reference for custom cells, custom controls, toolbar commands, localize
 
 ## Custom Cells
 
-- Use `flexRenderComponent(...)` for Angular component cells.
+- Show Angular components in cells with a `natTableCell` template, or with `flexRenderComponent(...)` when a shared column definition renders them.
 - Put `ngGridCellWidget` from `@angular/aria/grid` on the real focusable element inside an interactive cell component. It needs the grid context, so it works only inside `<nat-grid>`; cells shared with `<nat-table>` or `<nat-list>` use plain native controls.
 - Use native `<button>` for actions and `<a>` for navigation.
 - Include row identity in visible text or the accessible name.

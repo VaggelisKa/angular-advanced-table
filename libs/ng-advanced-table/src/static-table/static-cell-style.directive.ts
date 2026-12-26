@@ -1,7 +1,7 @@
 import { Directive, input } from '@angular/core';
 
 /**
- * Binds the prebuilt styles of a column to one of its text cells. A column
+ * Binds the prebuilt styles of a column to one of its body cells. A column
  * that needs none passes `null` or an empty object.
  */
 @Directive({

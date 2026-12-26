@@ -121,6 +121,8 @@ Configure the table width model on the surface.
 
 Declare a column's cell markup in the host template with `natTableCell`, keyed by column id. The column definition keeps the data concerns (accessor, sorting, filtering, export, `meta`). The template owns what the cell shows and can use the host component's state and methods directly.
 
+A table that shows your components in templates also opens faster than one that returns them from `cell` callbacks with `flexRenderComponent(...)`. Prefer templates in large tables, most of all in `<nat-table>` with several component columns.
+
 ```html
 <nat-grid [columns]="columns" [data]="positions()" accessibleName="Open positions">
   <ng-template natTableCell="status" [natTableCellOf]="columns" let-row="row">
@@ -183,7 +185,9 @@ Interactive controls follow the same rules as component cells: inside `<nat-grid
 
 ## Custom cell components
 
-Use `flexRenderComponent(...)` when the column definition itself should render an Angular component, for example in column files shared between tables. Keep data loading, mutations, and dialogs in the container; the cell component should emit intent.
+Use `flexRenderComponent(...)` when the column definition itself should render an Angular component, for example in column files shared between tables. Angular creates each of these components on its own, with its own injector, so a table with many of them opens more slowly than one that shows the same components in [cell templates](#cell-templates).
+
+Keep data loading, mutations, and dialogs in the container; the cell component should emit intent.
 
 ```ts
 import { Component, input, output } from '@angular/core';

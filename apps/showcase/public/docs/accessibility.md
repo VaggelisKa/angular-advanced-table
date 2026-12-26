@@ -80,7 +80,7 @@ Custom state templates should include visible text or accessible names that make
 
 ## Custom interactive cells
 
-Use `flexRenderComponent(...)` for Angular component cells. Put `ngGridCellWidget` from `@angular/aria/grid` on the real focusable element inside the custom component. Full cell-component examples are in [Custom cell components](/docs/columns#custom-cell-components).
+Show Angular components in cells with a [cell template](/docs/columns#cell-templates) or `flexRenderComponent(...)`. Put `ngGridCellWidget` from `@angular/aria/grid` on the real focusable element inside the custom component. Full cell-component examples are in [Custom cell components](/docs/columns#custom-cell-components).
 
 `(rowActivate)` is for row-level primary actions. It ignores events from interactive descendants such as buttons, links, inputs, menu items, and contenteditable regions. When a cell holds a small control, also set `meta.rowActivation: false` on that column so the cell padding is not a second, larger row target next to it. See [Row activation](/docs/columns#row-activation) for the WCAG 2.5.8 target-spacing reasoning.
 
