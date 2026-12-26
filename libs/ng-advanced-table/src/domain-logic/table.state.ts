@@ -643,8 +643,7 @@ export class NatTableState<TData extends RowData = RowData> {
       return computeFillFlexWidths(visibleColumns, columnSizing, {
         container: this.regionViewportWidth(),
         clamp,
-        getBounds: (column) => this.getResizeBounds(column),
-        getColumn: (columnId) => this.table.getColumn(columnId)
+        getBounds: (column) => this.getResizeBounds(column)
       });
     }
 

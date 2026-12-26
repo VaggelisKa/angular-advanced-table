@@ -13,8 +13,6 @@ type FillFlexWidthDeps<TData extends RowData> = {
   readonly clamp: ClampWidthFn<TData>;
   /** Resolves a column's resize bounds (min plus optional max). */
   readonly getBounds: (column: Column<TData, unknown>) => { readonly min: number; readonly max: number | null };
-  /** Looks up a visible column by id. */
-  readonly getColumn: (columnId: string) => Column<TData, unknown> | undefined;
 };
 
 type IntrinsicWidthDeps<TData extends RowData> = {
@@ -28,61 +26,66 @@ type IntrinsicWidthDeps<TData extends RowData> = {
   readonly clamp: ClampWidthFn<TData>;
 };
 
+type FlexColumn = {
+  readonly id: string;
+  readonly weight: number;
+  readonly min: number;
+  /** How much wider than its minimum the column can get. */
+  readonly room: number;
+};
+
 /**
  * Fill-flex widths: resized columns keep their clamped width, unresized columns
- * share the remaining region surplus weighted by their intrinsic size.
+ * share the remaining region surplus weighted by their intrinsic size. What a
+ * column can't take because of its maximum goes to the others, so space is left
+ * over only when every column is at its maximum.
  */
 export const computeFillFlexWidths = <TData extends RowData>(
   visibleColumns: readonly Column<TData, unknown>[],
   columnSizing: ColumnSizingState,
   deps: FillFlexWidthDeps<TData>
 ): Record<string, number> => {
-  const { container, clamp, getBounds, getColumn } = deps;
+  const { container, clamp, getBounds } = deps;
   const widths: Record<string, number> = {};
-  const flex: { readonly id: string; readonly weight: number; readonly min: number }[] = [];
-  let sumPinned = 0;
+  const flex: FlexColumn[] = [];
+  let surplus = container;
   let totalWeight = 0;
-  let sumFlexMins = 0;
 
   for (const column of visibleColumns) {
-    const resizedWidth = readColumnEntry(columnSizing, column.id);
+    const { id } = column;
+    const resizedWidth = readColumnEntry(columnSizing, id);
 
     if (resizedWidth !== undefined) {
-      const width = clamp(column, resizedWidth);
-
-      widths[column.id] = width;
-      sumPinned += width;
+      widths[id] = clamp(column, resizedWidth);
+      surplus -= widths[id];
     } else {
       const rawSize = column.getSize();
       // A NaN size must not poison the shared `totalWeight` (and thus every flex
       // column's distributed width). Fall back to the floor weight of 1, matching
       // the safe default the maxSize path already guards for with `Number.isFinite`.
       const weight = Number.isFinite(rawSize) ? Math.max(Math.round(rawSize), 1) : 1;
-      const min = getBounds(column).min;
+      const { min, max } = getBounds(column);
 
-      flex.push({ id: column.id, weight, min });
+      flex.push({ id, weight, min, room: Math.max(0, (max ?? Infinity) - min) });
+      surplus -= min;
       totalWeight += weight;
-      sumFlexMins += min;
     }
   }
 
-  if (flex.length === 0) {
-    return widths;
+  surplus = Math.max(0, surplus);
+
+  // The columns that fill up first go first, so the others can share what is left.
+  // `|| 0` keeps the order of columns without a maximum, as Infinity - Infinity is NaN.
+  flex.sort((left, right) => left.room / left.weight - right.room / right.weight || 0);
+
+  for (const { id, weight, min, room } of flex) {
+    // The last column's share is all that is left, so rounding loses no pixels.
+    const extra = Math.min(room, totalWeight === weight ? surplus : Math.floor((surplus * weight) / totalWeight));
+
+    widths[id] = min + extra;
+    surplus -= extra;
+    totalWeight -= weight;
   }
-
-  const surplus = Math.max(0, container - sumPinned - sumFlexMins);
-  let distributedSurplus = 0;
-
-  flex.forEach(({ id, weight, min }, index) => {
-    const extra = index === flex.length - 1 ? surplus - distributedSurplus : Math.floor((surplus * weight) / totalWeight);
-
-    distributedSurplus += extra;
-    const flexColumn = getColumn(id);
-    const flexMax = flexColumn ? getBounds(flexColumn).max : null;
-    const width = min + Math.max(0, extra);
-
-    widths[id] = flexMax !== null ? Math.min(width, flexMax) : width;
-  });
 
   return widths;
 };
