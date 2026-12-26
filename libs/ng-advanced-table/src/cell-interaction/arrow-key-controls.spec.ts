@@ -193,7 +193,7 @@ describe('FEATURE: arrow keys in a filter input in a NatGrid header', () => {
       await fixture.whenStable();
 
       const filter = queryRequired(fixture, '[data-testid="header-filter"]');
-      const headers = queryAll(fixture, 'thead th');
+      const headers = queryAll(fixture, '[data-testid^="nat-table-header-"]');
       const widths = headers.map((header) => header.style.width);
       const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
 
@@ -203,8 +203,8 @@ describe('FEATURE: arrow keys in a filter input in a NatGrid header', () => {
 
       expect(event.defaultPrevented).toBe(false);
       expect(document.activeElement).toBe(filter);
-      expect(queryAll(fixture, 'thead th')).toEqual(headers);
-      expect(headers.map((header) => header.style.width)).toEqual(widths);
+      expect(queryAll(fixture, '[data-testid^="nat-table-header-"]')).toStrictEqual(headers);
+      expect(headers.map((header) => header.style.width)).toStrictEqual(widths);
     });
   });
 });

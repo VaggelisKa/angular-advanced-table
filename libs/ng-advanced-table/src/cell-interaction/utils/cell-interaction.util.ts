@@ -40,9 +40,17 @@ const ARROW_CONTROL_SELECTOR =
   'select, textarea, [contenteditable]:not([contenteditable="false"]), ' +
   'input:not([type="checkbox"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="color"]), ' +
   '[role="combobox"], [role="listbox"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="radio"], ' +
-  '[role="searchbox"], [role="slider"], [role="spinbutton"], [role="tab"], [role="textbox"]';
+  '[role="searchbox"], [role="slider"], [role="spinbutton"], [role="tab"], [role="textbox"], [role="treeitem"]';
 
-const GRID_NAVIGATION_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+const ARROW_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const ROW_EDGE_KEYS: ReadonlySet<string> = new Set(['Home', 'End']);
+
+/** Whether the grid of `@angular/aria` moves focus on this key: an arrow key, Home, End, Control+Home, or Control+End. */
+const movesGridFocus = (event: KeyboardEvent): boolean =>
+  !event.altKey &&
+  !event.metaKey &&
+  !event.shiftKey &&
+  (ROW_EDGE_KEYS.has(event.key) || (ARROW_KEYS.has(event.key) && !event.ctrlKey));
 
 const focusAndConsume = (event: KeyboardEvent, control: HTMLElement): true => {
   event.preventDefault();
@@ -211,11 +219,17 @@ export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteracti
 
   if (!event.defaultPrevented && routeCellKeydown(event, cell, target, cellInteraction)) return true;
 
-  if (!GRID_NAVIGATION_KEYS.has(event.key) || !target.matches(ARROW_CONTROL_SELECTOR)) return false;
+  if (!ARROW_KEYS.has(event.key) && !ROW_EDGE_KEYS.has(event.key)) return false;
+
+  // For a control inside a web component, `target` is the web component.
+  const [control] = event.composedPath();
+
+  if (!(control instanceof HTMLElement) || !control.matches(ARROW_CONTROL_SELECTOR)) return false;
 
   // `@angular/aria` would move to another cell and cancel the key, so the caret or the
   // selected option could not move. It does so even when the control canceled the key itself.
-  event.stopPropagation();
+  // Other combinations go on to the app, which may use them as shortcuts.
+  if (movesGridFocus(event)) event.stopPropagation();
 
   return true;
 };

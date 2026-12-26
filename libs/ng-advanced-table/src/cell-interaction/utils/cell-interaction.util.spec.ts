@@ -157,20 +157,16 @@ describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
     });
   });
 
-  describe('GIVEN: a combobox button is the only content of a sub-header cell', () => {
-    const buildSubHeaderCell = (): { readonly cell: HTMLElement; readonly control: HTMLElement } => {
+  describe('GIVEN: a combobox button is the only content of a cell', () => {
+    const buildComboboxCell = (): { readonly cell: HTMLElement; readonly control: HTMLElement } => {
       const cell = buildCell('<button data-testid="combobox" role="combobox" type="button">Region</button>');
-      const row = document.createElement('tr');
-
-      row.className = 'sub-header-row';
-      document.body.appendChild(row).appendChild(cell);
 
       return { cell, control: cell.querySelector('[data-testid="combobox"]') as HTMLElement };
     };
 
     describe('WHEN: focus arrives on the cell', () => {
       it('THEN: it stays on the cell, where the arrow keys move through the grid', () => {
-        const { cell } = buildSubHeaderCell();
+        const { cell } = buildComboboxCell();
 
         expect(fireFocusIn(cell, cell)).toBe(false);
       });
@@ -178,7 +174,7 @@ describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
 
     describe('WHEN: Escape is pressed on the button', () => {
       it('THEN: focus returns to the cell', () => {
-        const { cell, control } = buildSubHeaderCell();
+        const { cell, control } = buildComboboxCell();
 
         control.focus();
 
@@ -186,6 +182,63 @@ describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
 
         expect(handled).toBe(true);
         expect(document.activeElement).toBe(cell);
+      });
+    });
+  });
+
+  describe('GIVEN: a control that uses the arrow keys has focus', () => {
+    const listenOnDocument = (
+      key: string,
+      modifiers: Partial<KeyboardEventInit>
+    ): { readonly handled: boolean; readonly seen: number } => {
+      const cell = buildCell('<div data-testid="option" role="option" tabindex="0">First</div>');
+      const seen = vi.fn<() => void>();
+
+      document.addEventListener('keydown', seen);
+
+      const { handled } = pressKeydown(cell, cell.querySelector('[data-testid="option"]') as HTMLElement, key, modifiers);
+
+      document.removeEventListener('keydown', seen);
+
+      return { handled, seen: seen.mock.calls.length };
+    };
+
+    describe.each([
+      { shortcut: 'ArrowDown', key: 'ArrowDown', modifiers: {} },
+      { shortcut: 'Home', key: 'Home', modifiers: {} },
+      { shortcut: 'Control+End', key: 'End', modifiers: { ctrlKey: true } }
+    ])('WHEN: $shortcut is pressed, which moves focus in the grid', ({ key, modifiers }) => {
+      it('THEN: the key does not reach the grid', () => {
+        expect(listenOnDocument(key, modifiers)).toStrictEqual({ handled: true, seen: 0 });
+      });
+    });
+
+    describe.each([
+      { shortcut: 'Alt+ArrowUp', key: 'ArrowUp', modifiers: { altKey: true } },
+      { shortcut: 'Shift+ArrowLeft', key: 'ArrowLeft', modifiers: { shiftKey: true } },
+      { shortcut: 'Control+ArrowRight', key: 'ArrowRight', modifiers: { ctrlKey: true } }
+    ])('WHEN: $shortcut is pressed, which the grid does not use', ({ key, modifiers }) => {
+      it('THEN: it skips the column shortcuts but still reaches the app', () => {
+        expect(listenOnDocument(key, modifiers)).toStrictEqual({ handled: true, seen: 1 });
+      });
+    });
+  });
+
+  describe('GIVEN: an input inside a web component has focus', () => {
+    describe('WHEN: ArrowDown is pressed', () => {
+      it('THEN: the input gets the key', () => {
+        const cell = buildCell('<div data-testid="web-component"></div>');
+        const host = cell.querySelector('[data-testid="web-component"]') as HTMLElement;
+        const input = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+        const event = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true, composed: true });
+        let handled = false;
+
+        cell.addEventListener('keydown', (keydown) => {
+          handled = handleCellInteractionKeydown(keydown, cellInteraction);
+        });
+        input.dispatchEvent(event);
+
+        expect(handled).toBe(true);
       });
     });
   });
