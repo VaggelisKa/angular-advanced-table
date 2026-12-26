@@ -1,5 +1,5 @@
 {
-  "$comment": "Gzipped size ceilings for each published entry point's FESM bundle, plus the entry-point import layering that must hold in the built artifact. Raising a ceiling is a deliberate, reviewable diff — do not bump one to make CI pass without saying why in the PR body. `forbiddenImports` encodes the entry-point graph: core must never reach a companion, and locale must stay the leaf. Companions must not import the ARIA menu or the CDK overlay statically either: the column menu loads them on demand.",
+  "$comment": "Gzipped size ceilings for each published entry point's FESM bundle, plus the entry-point import layering that must hold in the built artifact. Raising a ceiling is a deliberate, reviewable diff — do not bump one to make CI pass without saying why in the PR body. `forbiddenImports` encodes the entry-point graph: core must never reach a companion, and locale must stay the leaf. It covers chunks that load on demand too. `forbiddenInitialImports` may only be reached from such a chunk: the column menu loads the ARIA menu and the CDK overlay when a table needs them.",
   "sortableTableApp": {
     "$comment": "What a minimal sortable table adds to an app's initial scripts, gzipped. Checked by tools/app-download.spec.mjs.",
     "maxGzipBytes": 92000
@@ -15,12 +15,8 @@
       "name": "ng-advanced-table/components",
       "fesm": "fesm2022/ng-advanced-table-components.mjs",
       "maxGzipBytes": 42500,
-      "forbiddenImports": [
-        "ng-advanced-table/render-metrics",
-        "ng-advanced-table/virtualization",
-        "@angular/aria/menu",
-        "@angular/cdk/overlay"
-      ]
+      "forbiddenImports": ["ng-advanced-table/render-metrics", "ng-advanced-table/virtualization"],
+      "forbiddenInitialImports": ["@angular/aria/menu", "@angular/cdk/overlay"]
     },
     {
       "name": "ng-advanced-table/render-metrics",

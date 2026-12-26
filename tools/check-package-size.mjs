@@ -29,12 +29,14 @@ const specifiersIn = (source, pattern) => Array.from(source.matchAll(pattern), (
 
 /**
  * Reads an entry point's bundle and the chunks that a dynamic `import()` splits
- * off it. The size covers all of them. The specifiers leave out the chunks that
- * only load on demand, because an app does not download those with the entry.
+ * off it. The size and `specifiers` cover all of them. `initialSpecifiers` leaves
+ * out what only loads on demand, because an app does not download that with the
+ * entry.
  */
 function readEntryPoint(bundlePath) {
   const sources = new Map();
   const specifiers = new Set();
+  const initialSpecifiers = new Set();
 
   const visit = (path, isOnDemand) => {
     const seen = sources.get(path);
@@ -48,12 +50,18 @@ function readEntryPoint(bundlePath) {
     sources.set(path, { source, isOnDemand });
 
     for (const specifier of specifiersIn(text, STATIC_IMPORT)) {
-      if (specifier.startsWith('.')) visit(join(dirname(path), specifier), isOnDemand);
-      else if (!isOnDemand) specifiers.add(specifier);
+      if (specifier.startsWith('.')) {
+        visit(join(dirname(path), specifier), isOnDemand);
+        continue;
+      }
+
+      specifiers.add(specifier);
+      if (!isOnDemand) initialSpecifiers.add(specifier);
     }
 
     for (const specifier of specifiersIn(text, DYNAMIC_IMPORT)) {
       if (specifier.startsWith('.')) visit(join(dirname(path), specifier), true);
+      else specifiers.add(specifier);
     }
   };
 
@@ -64,7 +72,8 @@ function readEntryPoint(bundlePath) {
   return {
     rawBytes: files.reduce((sum, source) => sum + source.byteLength, 0),
     gzipBytes: files.reduce((sum, source) => sum + gzipSync(source).byteLength, 0),
-    specifiers
+    specifiers,
+    initialSpecifiers
   };
 }
 
@@ -83,7 +92,7 @@ for (const entry of budget.entryPoints) {
     continue;
   }
 
-  const { rawBytes, gzipBytes, specifiers } = bundle;
+  const { rawBytes, gzipBytes, specifiers, initialSpecifiers } = bundle;
   const headroom = entry.maxGzipBytes - gzipBytes;
   const overBudget = gzipBytes > entry.maxGzipBytes;
 
@@ -103,6 +112,12 @@ for (const entry of budget.entryPoints) {
   for (const forbidden of entry.forbiddenImports) {
     if (specifiers.has(forbidden)) {
       failures.push(`${entry.name}: imports '${forbidden}', which must stay out of this bundle.`);
+    }
+  }
+
+  for (const forbidden of entry.forbiddenInitialImports ?? []) {
+    if (initialSpecifiers.has(forbidden)) {
+      failures.push(`${entry.name}: imports '${forbidden}' up front, which must only load on demand.`);
     }
   }
 }
