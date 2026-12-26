@@ -208,8 +208,6 @@
                   <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                 </td>
               } @else {
-                <!-- `cells` layout mirrors NatGrid: one td per visible column so
-                       pinned zones run unbroken through the sub-header row. -->
                 @for (field of fields; track field.id) {
                   <td
                     [attr.data-column-id]="field.id"
@@ -257,7 +255,6 @@
                 class="data-row"
                 data-testid="nat-table-row"
                 (click)="onRowClick($event, row)">
-                <!-- NatStaticRow chooses this template only after validating all fixed text values of columns without styles. -->
                 <ng-template #body="natStaticRow" natStaticRow>
                   @for (field of fixed?.headers; track field.id) {
                     <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">

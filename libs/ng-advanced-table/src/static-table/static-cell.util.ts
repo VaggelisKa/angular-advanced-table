@@ -7,9 +7,9 @@ import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.service';
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
 
-const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
+export const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
   table.options.defaultColumn?.cell === undefined && columnDef.cell === table.getDefaultColumnDef().cell;
 
 /** Only TanStack's built-in text renderer can be replaced by interpolation. */
@@ -64,11 +64,13 @@ export const isPlainValue = (value: unknown): value is PlainValue =>
 
 // The cached slots only hold primitive or failed values. An equal prefix needs no
 // type checks. After the first difference, only read and validate the rest.
+// `read` can take a field from elsewhere. It gets the value shown so far.
 export const comparePlainValues = <TData extends RowData>(
   row: Row<TData>,
   fields: RowPlan['values'],
   slots: { values: unknown[] | null },
-  host: NatTableCellErrorHost
+  host: NatTableCellErrorHost,
+  read?: (field: PlannedValue, shown: unknown) => unknown
 ): boolean => {
   const previous = slots.values;
 
@@ -78,13 +80,13 @@ export const comparePlainValues = <TData extends RowData>(
   let same = previous !== null;
 
   for (let i = 0; i < fields.length; i++) {
-    const { id } = fields[i];
+    const field = fields[i];
     let value: unknown = failedValue;
 
     try {
-      value = row.getValue(id);
+      value = read ? read(field, values[i]) : row.getValue(field.id);
     } catch (error) {
-      reportCellError(host, row, id, error);
+      reportCellError(host, row, field.id, error);
     }
 
     if (same && Object.is(value, values[i])) continue;

@@ -396,6 +396,8 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   // ─── Dev-mode validation effects ───
 
   private registerAccessibleNameValidationEffect(): void {
+    if (typeof ngDevMode !== 'undefined' && !ngDevMode) return;
+
     afterRenderEffect(() => {
       if (!isDevMode() || this.state.resolvedCaption() || this.state.accessibleName()?.trim()) {
         return;
@@ -409,6 +411,9 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   }
 
   private registerKeybindingValidationEffect(): void {
+    // Lets a production build leave out the checks.
+    if (typeof ngDevMode !== 'undefined' && !ngDevMode) return;
+
     effect(() => {
       const bindings = this.natTableService.keybindings();
 

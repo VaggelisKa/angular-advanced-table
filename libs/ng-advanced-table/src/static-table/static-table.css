@@ -18,9 +18,9 @@
 
 /* Only renderer outlets and sub-headers can contain focusable body content.
    Plain fields never need a descendant focus check when rows move. */
-.rendered-cell.is-width-constrained:has(:focus-visible),
+.rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible),
 .sub-header-cell.is-width-constrained:has(:focus-visible),
-.rendered-cell:has(:focus-visible) .data-cell-content {
+.rendered-cell:where(:not(.is-plain)):has(:focus-visible) .data-cell-content {
   overflow: visible;
 }
 

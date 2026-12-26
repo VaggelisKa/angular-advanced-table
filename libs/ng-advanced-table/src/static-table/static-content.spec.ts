@@ -86,6 +86,10 @@ describe.each([
 
         await show(custom(doneColumn, reads), custom(idColumn, other));
         expect(cells('done')).toStrictEqual(['1h', 'fixed']);
+        // Rows of text find out about their signals with the first change.
+        unit.set('m');
+        await fixture.whenStable();
+        expect(cells('done')).toStrictEqual(['1m', 'fixed']);
         reads.mockClear();
         other.mockClear();
 
@@ -166,7 +170,6 @@ describe.each([
         const content = signal<CellCallback>(() => 'text');
 
         await show(custom(ownerColumn, (context) => content()(context)));
-        const [cell] = nodes('nat-table-cell-owner');
         const expectContent = async (callback: CellCallback, expected: string): Promise<void> => {
           content.set(callback);
           await fixture.whenStable();
@@ -176,6 +179,9 @@ describe.each([
         await expectContent(() => 0, '0');
         await expectContent(() => null, '');
         await expectContent(() => host.template(), 'first 1');
+        // Text rows change to general cells once.
+        const [cell] = nodes('nat-table-cell-owner');
+
         host.rows.update((rows) => rows.with(0, { ...rows[0], done: 4 }));
         await fixture.whenStable();
         expect(cells('owner')[0]).toBe('first 4');
@@ -194,7 +200,7 @@ describe.each([
         await expectContent(() => Injected, '4/0/owner');
         await expectContent(() => undefined, '');
         await expectContent(() => 'text', 'text');
-        expect(nodes('nat-table-cell-owner')[0]).toBe(cell);
+        expect(cell.isConnected).toBe(true);
       });
     });
   });

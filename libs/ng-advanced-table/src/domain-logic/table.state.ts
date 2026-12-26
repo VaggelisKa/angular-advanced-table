@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- irreducible per-instance reactive store: a single @Injectable owns the signal graph + TanStack table instance; further splitting only relocates coupling into cross-service signal reads and Injector.get() cycles. Pure arithmetic (widths, resize math, const defaults) already extracted to utils/common. */
 import { Directionality } from '@angular/cdk/bidi';
 import type { ElementRef } from '@angular/core';
-import { Injectable, afterRenderEffect, computed, effect, inject, isDevMode, linkedSignal, signal, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 
 import type { ColumnSizingState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
 import { injectTable } from '@tanstack/angular-table';
@@ -10,7 +10,6 @@ import {
   NAT_EN_LOCALE_ID,
   NAT_TABLE_INTL,
   formatNatTableNumber,
-  matchNatTableLocaleId,
   mergeNatTableAccessibilityText,
   resolveNatTableIntl
 } from 'ng-advanced-table/locale';
@@ -25,23 +24,13 @@ import type {
   NatTableColumnReorderResult,
   TableColumnRenderState
 } from '../common/column-render.type';
-import type { NatListItemTemplateContext } from '../common/list-item-template.type';
-import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
-import type { NatTableBodyRenderPlan } from '../common/row-render-strategy.type';
 import type { NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, Column, ColumnDef, FilterFn, NatTableFeatures, Row, Table, VisibilityState } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableBodyState, NatTableDataStatus } from '../common/table-status.type';
-import {
-  clampColumnSizingWidths,
-  clampWidth,
-  computeKeyboardResizeWidth,
-  getColumnResizeBounds
-} from '../resize/utils/column-resize.util';
-import { buildNatTableBodyRenderPlan } from '../utils/body-render-plan.util';
-import { assignNatTableBodyPlanTrackKeys } from '../utils/body-row-slot.util';
+import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds } from '../resize/utils/column-resize.util';
 import {
   getColumnDefLeafIds,
   getUserColumnSizing,
@@ -79,7 +68,6 @@ import {
   stripNatTableSubHeaderSorting
 } from '../utils/sub-header.util';
 import { NAT_TABLE_FEATURES } from './table-features.const';
-import { NatTableLocaleWarningState } from './table-locale-warning.service';
 import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import { NatTableService } from './table.service';
 
@@ -103,15 +91,12 @@ let nextTableId = 0;
 @Injectable()
 export class NatTableState<TData extends RowData = RowData> {
   private readonly natTableService = inject<NatTableService<TData>>(NatTableService);
-  private readonly localeWarnings = inject(NatTableLocaleWarningState);
   private readonly cellTemplateContexts = new WeakMap<Cell<TData, unknown>, NatTableCellTemplateContext<TData>>();
-  private readonly warnedCellTemplateIds = new Set<string>();
-  private readonly listItemTemplateContexts = new WeakMap<Row<TData>, NatListItemTemplateContext<TData>>();
   private readonly directionality = inject(Directionality, { optional: true });
   // `self` keeps a nested renderer from inheriting the outer table's window;
   // `optional` covers renderers that provide no registry (NatList).
   private readonly rowRenderStrategies = inject(NatTableRowRenderStrategyRegistry, { optional: true, self: true });
-  private readonly rowRenderStrategy = computed(() => this.rowRenderStrategies?.strategy() ?? null);
+  public readonly rowRenderStrategy = computed(() => this.rowRenderStrategies?.strategy() ?? null);
   public readonly hasRowRenderStrategy = computed(() => this.rowRenderStrategy() !== null);
 
   /**
@@ -160,8 +145,6 @@ export class NatTableState<TData extends RowData = RowData> {
   public readonly accessibleName = signal<string | undefined>(undefined);
   /** Visible table caption. */
   public readonly caption = signal<string | undefined>(undefined);
-  /** Whether to emit row render timing events. */
-  public readonly emitRowRenderEvents = signal(false);
   /** Leaf column id whose value groups rows under sub-header rows, set from the component's input. */
   public readonly subHeaderColumn = signal<string | undefined>(undefined);
   /** Optional explicit sub-header group value order, set from the component's input. */
@@ -433,18 +416,6 @@ export class NatTableState<TData extends RowData = RowData> {
 
   public readonly headerGroups = computed(() => this.table.getHeaderGroups());
   public readonly bodyRows = computed(() => this.table.getRowModel().rows);
-  /**
-   * Body plan for the template. While a row-render strategy windows the body,
-   * every row carries the track key of a reusable view slot: rows that stay
-   * mounted keep their slot (the focused row included), and rows entering the
-   * window take over the views of rows that left, so a scroll frame updates a
-   * few row views in place instead of destroying and rebuilding them and every
-   * cell inside. Without a strategy rows track by their own identity.
-   */
-  public readonly bodyRenderPlan = linkedSignal<NatTableBodyRenderPlan<TData>, NatTableBodyRenderPlan<TData>>({
-    source: () => buildNatTableBodyRenderPlan(this.bodyRows(), this.rowRenderStrategy()),
-    computation: (plan, previous) => (this.rowRenderStrategy() ? assignNatTableBodyPlanTrackKeys(plan, previous?.value) : plan)
-  }).asReadonly();
 
   public readonly allLeafColumns = computed(() => this.table.getAllLeafColumns());
   public readonly hasResizableColumns = computed(() =>
@@ -733,11 +704,6 @@ export class NatTableState<TData extends RowData = RowData> {
     }
   }).asReadonly();
 
-  // ─── Render cycle tracking ───
-
-  public readonly renderCycleToken = signal(0);
-  public readonly renderCycleStartedAt = signal(0);
-
   // ─── Resize state (no DOM) ───
 
   /**
@@ -875,44 +841,6 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   /**
-   * Resize `column` by one keyboard step. Returns the new width for
-   * announcement by the caller, or null if no change occurred.
-   */
-  public resizeColumnFromKey(
-    event: KeyboardEvent,
-    column: Column<TData, unknown>
-  ): { readonly width: number; readonly changed: boolean } | null {
-    if (!isColumnResizable(column, this.resizingEnabled())) return null;
-
-    const { min, max } = this.getResizeFitBounds(column);
-    const current = this.getColumnEffectiveWidth(column);
-    const clamped = computeKeyboardResizeWidth({
-      key: event.key,
-      current,
-      min,
-      max,
-      isRtl: this.resolvedDirection() === 'rtl'
-    });
-
-    if (clamped === null) {
-      return null;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (clamped === current) {
-      return { width: current, changed: false };
-    }
-
-    this.updateState({
-      columnSizing: (currentSizing) => ({ ...currentSizing, [column.id]: clamped })
-    });
-
-    return { width: clamped, changed: true };
-  }
-
-  /**
    * Commit a column-sizing change from TanStack's pointer/touch resize handler.
    */
   public applyColumnSizingChange(updater: Updater<ColumnSizingState>): void {
@@ -1035,22 +963,6 @@ export class NatTableState<TData extends RowData = RowData> {
     });
 
     return result;
-  }
-
-  public isDropIndexWithinZone(rowColumnIds: readonly string[], zone: ColumnReorderZone, currentIndex: number): boolean {
-    const zoneIndices = rowColumnIds.reduce<number[]>((indices, columnId, index) => {
-      if (this.getColumnZoneById(columnId) === zone) {
-        indices.push(index);
-      }
-
-      return indices;
-    }, []);
-
-    if (!zoneIndices.length) {
-      return false;
-    }
-
-    return currentIndex >= zoneIndices[0] && currentIndex <= zoneIndices[zoneIndices.length - 1];
   }
 
   public getColumnZoneById(columnId: string): ColumnReorderZone | null {
@@ -1207,67 +1119,6 @@ export class NatTableState<TData extends RowData = RowData> {
     return context;
   }
 
-  /**
-   * Template context for a projected `natListItem` template. Cached per row so
-   * an unchanged item hands the outlet the same object on every pass.
-   */
-  public getListItemTemplateContext(
-    row: Row<TData>,
-    rowIndex: number,
-    visibleColumnIds: readonly string[]
-  ): NatListItemTemplateContext<TData> {
-    const selected = row.getIsSelected();
-    const cached = this.listItemTemplateContexts.get(row);
-
-    if (cached?.rowIndex === rowIndex && cached.selected === selected && cached.visibleColumnIds === visibleColumnIds) {
-      return cached;
-    }
-
-    const context: NatListItemTemplateContext<TData> = {
-      $implicit: row.original,
-      row,
-      rowIndex,
-      selected,
-      visibleColumnIds,
-      table: this.table
-    };
-
-    this.listItemTemplateContexts.set(row, context);
-
-    return context;
-  }
-
-  /** Template context for one placeholder cell of an unfetched logical row slot. */
-  public getRowPlaceholderTemplateContext(
-    logicalIndex: number,
-    column: Column<TData, unknown>
-  ): NatTableRowPlaceholderTemplateContext<TData> {
-    return {
-      $implicit: logicalIndex,
-      logicalIndex,
-      column,
-      table: this.table
-    };
-  }
-
-  /** Screen-reader text rendered inside a placeholder row for an unfetched logical slot. */
-  public getRowPlaceholderAnnouncement(logicalIndex: number): string {
-    const formatter = this.resolvedAccessibilityText().placeholderRow;
-
-    if (!formatter) {
-      return '';
-    }
-
-    const totalRowsValue = this.logicalRowCount();
-
-    return formatter({
-      positionValue: logicalIndex + 1,
-      positionText: this.formatAccessibilityNumber(logicalIndex + 1),
-      totalRowsValue,
-      totalRowsText: this.formatAccessibilityNumber(totalRowsValue)
-    });
-  }
-
   /** Screen-reader announcement text for a sub-header row, phrased per renderer. */
   public getSubHeaderAnnouncement(group: NatTableSubHeaderGroup<TData>, renderer: 'table' | 'list'): string {
     const accessibilityText = this.resolvedAccessibilityText();
@@ -1304,7 +1155,7 @@ export class NatTableState<TData extends RowData = RowData> {
     return getRowIdFn ? getRowIdFn(row, index, parent) : resolveDefaultRowId(row, index, parent);
   }
 
-  // ─── Lifecycle effects (seed + render cycle) ───
+  // ─── Lifecycle effects (seed + options sync) ───
 
   /**
    * Applies the table options in the renderer's own change-detection pass.
@@ -1330,135 +1181,6 @@ export class NatTableState<TData extends RowData = RowData> {
       }
 
       this.seedInitialState();
-    });
-  }
-
-  /**
-   * Dev-mode warning for projected cell templates whose id matches no column.
-   * Must be called in the injection context. Runs after render because a plain
-   * `effect` runs before Angular sets the inputs of templates inside `@if` and
-   * `@for`, and reading a bound column id that early throws NG0950.
-   */
-  public registerCellTemplateValidationEffect(columnIds: () => Iterable<string>): void {
-    afterRenderEffect({
-      read: () => {
-        if (isDevMode()) {
-          this.warnUnknownCellTemplateIds(columnIds());
-        }
-      }
-    });
-  }
-
-  /** Dev-mode warning, once per id, for projected cell templates whose id matches no column. */
-  private warnUnknownCellTemplateIds(columnIds: Iterable<string>): void {
-    const leafColumns = this.table.getAllLeafColumns();
-
-    // Columns that arrive later (async, feature-flagged) are not a mismatch yet.
-    if (leafColumns.length === 0) {
-      return;
-    }
-
-    for (const columnId of columnIds) {
-      // Not `table.getColumn()`: TanStack logs its own error for an unknown id.
-      if (this.warnedCellTemplateIds.has(columnId) || leafColumns.some((column) => column.id === columnId)) {
-        continue;
-      }
-
-      this.warnedCellTemplateIds.add(columnId);
-      console.warn(
-        `[ng-advanced-table] natTableCell="${columnId}" matches no column id, so the template is never rendered. ` +
-          `Use the column's id, or its accessorKey when no id is set (dots become underscores: 'owner.name' is 'owner_name').`
-      );
-    }
-  }
-
-  /**
-   * Dev-mode warnings for sub-header misconfiguration. Must be called in the
-   * injection context (constructor or field initializer).
-   */
-  public registerSubHeaderValidationEffect(): void {
-    effect(() => {
-      // A disabled renderer deliberately ignores the config — no warnings.
-      if (!isDevMode() || !this.enableSubHeaders()) {
-        return;
-      }
-
-      const columnId = this.subHeaderColumn();
-      const hasColumnKey = columnId !== undefined && columnId !== '';
-      const leafColumnIds = this.allLeafColumnIds();
-
-      if (hasColumnKey && leafColumnIds.length > 0 && !leafColumnIds.includes(columnId)) {
-        console.warn(`[ng-advanced-table] subHeaderColumn "${columnId}" does not match any leaf column id; sub-headers are disabled.`);
-      }
-
-      if (!hasColumnKey && this.subHeaderOrder() !== undefined) {
-        console.warn('[ng-advanced-table] subHeaderOrder is set but subHeaderColumn is not; the order has no effect.');
-      }
-    });
-  }
-
-  /**
-   * Dev-mode warning for a `[locale]` id that no provider registered. Every
-   * dictionary except English is opt-in, so an unregistered id is otherwise a
-   * silent fall back to English copy. Warns once per id per application, since
-   * every table on the page resolves the same registry. Must be called in the
-   * injection context.
-   */
-  public registerLocaleValidationEffect(): void {
-    effect(() => {
-      if (!isDevMode()) {
-        return;
-      }
-
-      const localeId = this.localeId();
-
-      if (localeId === NAT_EN_LOCALE_ID || matchNatTableLocaleId(this.tableIntlConfig.locales, localeId) !== null) {
-        return;
-      }
-
-      if (!this.localeWarnings.claim(localeId)) {
-        return;
-      }
-
-      console.warn(
-        `[ng-advanced-table] locale "${localeId}" has no dictionary registered with provideNatTableLocales(), so table ` +
-          `copy falls back to English. Register one — the built-in dictionaries are exported from ng-advanced-table/locale ` +
-          `— or register {} to keep English copy with this locale's number formatting. Companion controls and ` +
-          `render-metrics copy is registered separately and falls back to English without warning.`
-      );
-    });
-  }
-
-  /**
-   * Drives row-render event timing. A cycle is one row-model rebuild; a moved
-   * row window restamps the clock without opening one, because the rows that
-   * stayed mounted did not re-render — re-timing them would report afterRender
-   * latency as render cost.
-   */
-  public registerRenderCycleEffect(): void {
-    let previousRows: readonly Row<TData>[] | null = null;
-
-    effect(() => {
-      if (!this.emitRowRenderEvents()) {
-        previousRows = null;
-        this.renderCycleToken.set(0);
-        this.renderCycleStartedAt.set(0);
-
-        return;
-      }
-
-      const rows = this.bodyRows();
-
-      // Tracked, not read: a moved window hands out a new plan object and
-      // restamps the clock below.
-      this.bodyRenderPlan();
-
-      this.renderCycleStartedAt.set(performance.now());
-
-      if (rows !== previousRows) {
-        previousRows = rows;
-        this.renderCycleToken.update((token) => token + 1);
-      }
     });
   }
 }
