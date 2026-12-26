@@ -67,6 +67,23 @@ describe('FEATURE: Escape on a menu button in a cell', () => {
         expect(event.defaultPrevented).toBe(true);
       });
 
+      it('THEN: the key on a button in a nested grid is left to that grid', () => {
+        const nestedGrid = document.createElement('nat-grid');
+        const nestedCell = document.createElement('div');
+
+        nestedCell.setAttribute('role', 'gridcell');
+        nestedCell.tabIndex = -1;
+        nestedCell.append('Value');
+        nestedGrid.append(nestedCell);
+        header.append(nestedGrid);
+
+        const button = addMenuButton(nestedCell);
+
+        pressEscape(button);
+
+        expect(document.activeElement).toBe(button);
+      });
+
       it('THEN: focus stays when the button used the key itself', () => {
         const button = addMenuButton(header, { usesKey: true });
 
