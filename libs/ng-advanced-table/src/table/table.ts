@@ -213,7 +213,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
-  protected readonly cellErrors = inject(NatTableCellErrors);
+  private readonly cellErrors = inject(NatTableCellErrors);
   private readonly resizeService = inject<NatTableResizeService<TData>>(NatTableResizeService);
   private readonly reorderService = inject<NatTableReorderService<TData>>(NatTableReorderService);
   private readonly destroyRef = inject(DestroyRef);
@@ -379,10 +379,14 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     return [...this.cellTemplates().keys()];
   });
 
-  /** Returns `null` for a cell whose accessor throws. */
-  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
+  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
+    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+  }
+
+  /** Returns `null` for a cell whose accessor throws, which leaves the cell blank. */
+  protected readTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
     try {
-      return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+      return this.getCellTemplateContext(cell, rowIndex);
     } catch (error) {
       this.cellErrors.report(cell.row, cell.column.id, error);
 

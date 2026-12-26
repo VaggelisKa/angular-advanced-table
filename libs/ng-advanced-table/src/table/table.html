@@ -279,7 +279,7 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
-                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
+                          @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="templateContext && cellTemplate"
@@ -311,7 +311,7 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
-                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
+                          @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="templateContext && cellTemplate"

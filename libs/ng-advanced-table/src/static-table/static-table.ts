@@ -21,7 +21,7 @@ import { FlexRender } from '@tanstack/angular-table';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { Cell, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
+import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -49,6 +49,7 @@ import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
 import { cellStyle, needsCellStyle } from './static-cell-style.util';
+import type { PlainValue } from './static-cell.type';
 import {
   isCallbackField,
   isPlainField,
@@ -175,7 +176,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
-  protected readonly cellErrors = inject(NatTableCellErrors);
+  private readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
 
   // ─── NatTableUiController contract ───
@@ -405,8 +406,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     ]);
   });
 
-  protected readonly readValue = readField<TData>;
-  protected readonly readCell = readStaticCell<TData>;
+  protected readonly readValue = (row: TanstackRow<TData>, id: string, immutable: boolean): unknown =>
+    readField(row, id, immutable, this.cellErrors);
+
+  protected readonly readCell = (
+    row: TanstackRow<TData>,
+    id: string,
+    plain: boolean,
+    immutable: boolean
+  ): PlainValue | CellContext<TData> => readStaticCell(row, { id, plain }, immutable, this.cellErrors);
 
   /**
    * Template ids to check against the columns. Reads the column definitions so
@@ -418,10 +426,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return [...this.cellTemplates().keys()];
   });
 
-  /** Returns `null` for a cell whose accessor throws. */
-  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
+  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
+    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+  }
+
+  /** Returns `null` for a cell whose accessor throws, which leaves the cell blank. */
+  protected readTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
     try {
-      return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+      return this.getCellTemplateContext(cell, rowIndex);
     } catch (error) {
       this.cellErrors.report(cell.row, cell.column.id, error);
 
