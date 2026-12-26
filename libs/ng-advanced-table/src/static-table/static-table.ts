@@ -23,9 +23,10 @@ import { FlexRender } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
+import type { NatTableRowSteps } from '../common/row-steps.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { Cell, CellContext, ColumnDef, FilterFn, Row, Row as TanstackRow } from '../common/table-features.type';
+import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -178,7 +179,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
-  private readonly rowSteps = inject(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
+  /** Draws the rows in steps for `natTableFirstRows`. */
+  protected readonly rowSteps = inject<NatTableRowSteps<TData>>(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   // ─── NatTableUiController contract ───
 
@@ -201,23 +203,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
-
-  /** Rows of the body that are drawn already: all of them, unless `natTableFirstRows` draws them in steps. */
-  protected readonly drawnRows = computed(() => {
-    if (this.bodyState() !== NAT_TABLE_BODY_STATE.rows) return [];
-
-    const rows = this.bodyRows();
-    const count = this.rowSteps?.drawnCount() ?? rows.length;
-
-    return count < rows.length ? rows.slice(0, count) : rows;
-  });
-
-  protected readonly undrawnHeight = computed(() => this.rowSteps?.undrawnHeight() ?? 0);
-
-  /** Tells assistive technology how many rows there are while some are missing. */
-  protected readonly tableRowCount = computed(() =>
-    this.drawnRows().length < this.state.renderedVisibleRowCount() ? this.state.gridRowCount() : null
-  );
 
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
@@ -516,7 +501,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     this.natTableService.setController(this);
 
     this.rowSteps?.connect({
-      rows: computed(() => (this.bodyState() === NAT_TABLE_BODY_STATE.rows ? (this.bodyRows() as unknown as readonly Row[]) : [])),
+      rows: computed(() => (this.bodyState() === 'rows' ? this.bodyRows() : [])),
+      rowCount: this.state.gridRowCount,
       region: () => this.tableRegionRef()?.nativeElement,
       holdsState: () => this.subHeaderTemplateRef() !== null
     });

@@ -66,7 +66,10 @@ export class NatTableRowStepper implements NatTableRowSteps {
     computation: (rows, previous) => untracked(() => this.start(rows, previous?.source ?? [], previous?.value))
   });
 
-  public readonly drawnCount = computed(() => this.drawn().count);
+  private readonly unfinished = computed(() => this.drawn().count < this.rows().length);
+
+  public readonly drawnRows = computed(() => (this.unfinished() ? this.rows().slice(0, this.drawn().count) : this.rows()));
+  public readonly rowCount = computed(() => (this.unfinished() ? (this.body()?.rowCount() ?? null) : null));
   public readonly redraws = computed(() => this.drawn().redraws);
   public readonly undrawnHeight = computed(() => {
     const { count, rowHeight } = this.drawn();
@@ -86,9 +89,9 @@ export class NatTableRowStepper implements NatTableRowSteps {
   public constructor() {
     afterRenderEffect({
       earlyRead: () => {
-        const { count, rowHeight } = this.drawn();
+        const { rowHeight } = this.drawn();
 
-        if (count >= this.rows().length) {
+        if (!this.unfinished()) {
           this.stop();
 
           return;
@@ -113,7 +116,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
 
   /** Draws the remaining rows before the browser goes on, as it does not wait for the next step. */
   public finish(): void {
-    if (this.drawnCount() >= this.rows().length) return;
+    if (!this.unfinished()) return;
 
     this.stop();
     this.drawn.update((drawn) => ({ ...drawn, count: this.rows().length }));
@@ -193,7 +196,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
   private draw(): void {
     const { cancel } = this;
     const total = untracked(this.rows).length;
-    const count = nextRowCount(untracked(this.drawnCount), total, this.first);
+    const count = nextRowCount(untracked(this.drawn).count, total, this.first);
 
     this.cancel = undefined;
     this.drawn.update((drawn) => ({ ...drawn, count }));

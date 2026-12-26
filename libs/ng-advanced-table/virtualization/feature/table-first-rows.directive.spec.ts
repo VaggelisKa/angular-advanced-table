@@ -87,6 +87,27 @@ describe('FEATURE: First rows of a large table', () => {
       });
     });
 
+    describe('WHEN: a callback returns the text of its cells', () => {
+      it('THEN: it runs once for each row, and shows records that changed before the last step', async () => {
+        const text = vi.fn<(id: string) => string>((id) => `Text ${id}`);
+        const shown = (): (string | undefined)[] => drawnRows().map((row) => row.lastElementChild?.textContent.trim());
+
+        host.first.set(2);
+        host.columns.set([
+          ...columns,
+          { id: 'text', header: 'Text', cell: ({ row }): string => text(`${row.original.id} ${row.original.name}`) }
+        ]);
+        fixture.detectChanges();
+        host.rows.update((rows) => rows.map((row, index) => (index === 3 ? { ...row, name: 'Changed' } : row)));
+        fixture.detectChanges();
+        text.mockClear();
+        await fixture.whenStable();
+
+        expect(shown()).toStrictEqual(host.rows().map(({ id, name }) => `Text ${id} ${name}`));
+        expect(new Set(text.mock.calls.map(([id]) => id)).size).toBe(text.mock.calls.length);
+      });
+    });
+
     describe('WHEN: the page is hidden', () => {
       it('THEN: it draws every row without waiting for a frame', async () => {
         const frame = vi.spyOn(globalThis, 'requestAnimationFrame');
