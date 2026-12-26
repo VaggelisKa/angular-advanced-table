@@ -183,15 +183,15 @@ export const identifySubHeaders = <TData extends RowData>(
   groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>>,
   previous?: NatTableSubHeaderItems<TData>
 ): NatTableSubHeaderItems<TData> => {
-  const items = new Map<string, NatTableSubHeaderItem<TData>>();
+  const ids = new Map<string, symbol>();
   /** Previous sub-headers that no group has taken yet. */
   const free = new Map(previous);
 
-  for (const [rowId, subHeader] of groups) {
+  for (const [rowId, { value }] of groups) {
     const match = free.get(rowId);
 
-    if (match && Object.is(match.subHeader.value, subHeader.value)) {
-      items.set(rowId, { id: match.id, subHeader });
+    if (match && Object.is(match.subHeader.value, value)) {
+      ids.set(rowId, match.id);
       free.delete(rowId);
     }
   }
@@ -206,18 +206,17 @@ export const identifySubHeaders = <TData extends RowData>(
     byValue.get(value)?.push(entry);
   }
 
-  for (const [rowId, subHeader] of groups) {
-    const match = items.has(rowId) ? undefined : byValue.get(subHeader.value)?.shift();
+  for (const [rowId, { value }] of groups) {
+    const match = ids.has(rowId) ? undefined : byValue.get(value)?.shift();
 
     if (match) {
-      items.set(rowId, { id: match[1].id, subHeader });
+      ids.set(rowId, match[1].id);
       free.delete(match[0]);
     }
   }
 
-  for (const [rowId, subHeader] of groups) {
-    if (!items.has(rowId)) items.set(rowId, { id: free.get(rowId)?.id ?? Symbol(), subHeader });
-  }
-
-  return items;
+  // In display order, which the next call relies on.
+  return new Map(
+    Array.from(groups, ([rowId, subHeader]) => [rowId, { id: ids.get(rowId) ?? free.get(rowId)?.id ?? Symbol(), subHeader }])
+  );
 };

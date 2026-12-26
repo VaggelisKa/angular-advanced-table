@@ -184,8 +184,8 @@ describe('FEATURE: sub-header utils', () => {
   });
 
   describe('GIVEN: identifySubHeaders', () => {
-    /** Shows groups, each written as "row:value", and then `next`. Returns which of the first groups each next one continues. */
-    const continued = (first: readonly string[], next: readonly string[]): number[] => {
+    /** Shows groups, each written as "row:value", and then each of `steps`. Returns which of the first groups each last one continues. */
+    const continued = (first: readonly string[], ...steps: readonly (readonly string[])[]): number[] => {
       const show = (groups: readonly string[], previous?: SubHeaders): SubHeaders => {
         const rows = groups.map((group) => fakeRow(...(group.split(':') as [string, string])));
 
@@ -193,9 +193,9 @@ describe('FEATURE: sub-header utils', () => {
       };
       const items = show(first);
       const ids = [...items.values()].map(({ id }) => id);
-      const nextItems = show(next, items);
+      const last = steps.reduce<SubHeaders>((previous, groups) => show(groups, previous), items);
 
-      return next.map((group) => ids.indexOf(nextItems.get(group.split(':')[0])?.id ?? Symbol('missing')));
+      return (steps.at(-1) ?? []).map((group) => ids.indexOf(last.get(group.split(':')[0])?.id ?? Symbol('missing')));
     };
 
     describe('WHEN: the groups change', () => {
@@ -217,6 +217,10 @@ describe('FEATURE: sub-header utils', () => {
         expect(continued(['1:a', '2:b', '3:a'], ['3:a', '2:b', '1:a'])).toStrictEqual([2, 1, 0]);
         expect(continued(['1:a', '2:b', '3:a'], ['0:a', '4:b', '1:a', '2:b', '3:a'])).toStrictEqual([-1, -1, 0, 1, 2]);
         expect(continued(['1:a', '2:b', '3:a'], ['4:a', '2:b', '5:a'])).toStrictEqual([0, 1, 2]);
+      });
+
+      it('THEN: they keep their ids when their first rows change one after the other', () => {
+        expect(continued(['1:a', '2:b', '3:a'], ['4:a', '2:b', '3:a'], ['6:a', '2:b', '7:a'])).toStrictEqual([0, 1, 2]);
       });
     });
 
