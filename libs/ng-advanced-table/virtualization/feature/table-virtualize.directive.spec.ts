@@ -844,6 +844,30 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: the reader tabs or clicks to a control outside after the focused row scrolled away', () => {
+      it('THEN: it releases the row without scrolling', async () => {
+        const fixture = TestBed.createComponent(VirtualTableHost);
+
+        await fixture.whenStable();
+
+        const firstCell = queryAll(fixture, '[data-testid="nat-table-cell-name"]')[0];
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+        const outsideButton = queryRequired(fixture, '[data-testid="outside-button"]');
+
+        firstCell.focus();
+        await scrollRegion(fixture, region, 2000);
+        // A browser reports the button as the related target, but does not make it active until later.
+        outsideButton.focus();
+        outsideButton.blur();
+        await fixture.whenStable();
+
+        expect(firstCell.isConnected).toBe(false);
+        expect(region.scrollTop).toBe(2000);
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: the reader clicks an empty spot after the focused row scrolled away', () => {
       it('THEN: neither the scroll position nor focus moves to another row', async () => {
         const fixture = TestBed.createComponent(VirtualTableHost);

@@ -259,7 +259,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return;
     }
 
-    const target = event.target;
+    const { target, relatedTarget } = event;
 
     // Chromium dispatches this focusout while a cell being removed is still
     // connected, indistinguishable at event time from the reader leaving the
@@ -275,15 +275,15 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       // DOM, which drops its focus until the recovery effect restores it, and scripts do it
       // too. The reader is still in the table then, and the focused row has to stay mounted.
       const host = this.elementRef.nativeElement;
-      const { activeElement, body } = host.ownerDocument;
 
-      if (host.contains(activeElement)) {
+      if (host.contains(host.ownerDocument.activeElement)) {
         return;
       }
 
-      // After focus went to nothing, Angular Aria still focuses another cell, and scrolls to it,
+      // After focus went to nothing (no `relatedTarget`; while the reader tabs or clicks to
+      // another control, `activeElement` is still the body here), Angular Aria still focuses another cell, and scrolls to it,
       // if the row or sub-header unmounts now. Safari reports a click on a button this way too.
-      if (activeElement === body) {
+      if (relatedTarget === null) {
         this.retainedCellPosition.update((retained) => retained && { ...retained, isFocused: false });
         this.retainedSubHeader.update((retained) => retained && { ...retained, target: null });
 

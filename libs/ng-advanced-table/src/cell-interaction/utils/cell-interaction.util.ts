@@ -32,10 +32,14 @@ const DELEGATED_CONTROL_SELECTOR =
   'input[type="submit"], input[type="reset"], ' +
   '[role="button"], [role="link"], [role="checkbox"], [role="switch"]';
 
-/** Controls that use the arrow keys, Home, or End themselves. */
+/** Controls that use the arrow keys, Home, or End themselves. A role counts on any element, such as a combobox button. */
 const ARROW_CONTROL_SELECTOR =
-  `:is(${ROW_ACTIVATE_INTERACTIVE_SELECTOR}, [role="listbox"], [role="radio"], [role="slider"], [role="spinbutton"])` +
-  `:not(${DELEGATED_CONTROL_SELECTOR})`;
+  'select, textarea, [contenteditable]:not([contenteditable="false"]), ' +
+  'input:not([type="checkbox"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="color"]), ' +
+  '[role="combobox"], [role="listbox"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="radio"], ' +
+  '[role="searchbox"], [role="slider"], [role="spinbutton"], [role="tab"], [role="textbox"]';
+
+const SUB_HEADER_SELECTOR = '.sub-header-row, .list-sub-header';
 
 const GRID_NAVIGATION_KEYS: ReadonlySet<string> = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
@@ -182,7 +186,7 @@ export const keepSubHeaderControlKeys = (event: KeyboardEvent): void => {
     GRID_NAVIGATION_KEYS.has(event.key) &&
     target instanceof HTMLElement &&
     target.matches(ARROW_CONTROL_SELECTOR) &&
-    target.closest(GRID_CELL_SELECTOR)?.closest('tr')?.matches('.sub-header-row')
+    target.closest(GRID_CELL_SELECTOR)?.parentElement?.matches(SUB_HEADER_SELECTOR)
   ) {
     event.stopPropagation();
   }
