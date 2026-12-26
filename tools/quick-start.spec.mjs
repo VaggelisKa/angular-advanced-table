@@ -1,22 +1,12 @@
-// Run after build:packages. Use the same Markdown as the docs generator and
-// resolve the packed library before the workspace link in the root node_modules.
+// Run after build:packages. Uses the same Markdown as the docs generator.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
 
 import { marked } from 'marked';
 
-function runNg(cwd, ...args) {
-  const ng = fileURLToPath(import.meta.resolve('@angular/cli/bin/ng.js'));
-  execFileSync(process.execPath, [ng, ...args], {
-    cwd,
-    env: { ...process.env, NG_CLI_ANALYTICS: 'false' },
-    stdio: 'inherit'
-  });
-}
+import { createConsumerApp, runNg } from './consumer-app.mjs';
 
 function examples(guide, heading) {
   const tokens = marked.lexer(readFileSync(`apps/showcase/public/docs/${guide}.md`, 'utf8'));
@@ -27,31 +17,6 @@ function examples(guide, heading) {
   const end = section.findIndex((token) => token.type === 'heading' && token.depth <= 2);
 
   return section.slice(0, end === -1 ? section.length : end).filter((token) => token.type === 'code');
-}
-
-function createConsumer(dir) {
-  // Angular and its peers come from the locked, hoisted dependencies. No registry install.
-  runNg(
-    dir,
-    'new',
-    'consumer',
-    '--defaults',
-    '--skip-install',
-    '--skip-git',
-    '--skip-tests',
-    '--style=css',
-    '--ssr=false',
-    '--routing=false'
-  );
-  const app = join(dir, 'consumer');
-  const archive = join(dir, 'library.tgz');
-  const target = join(app, 'node_modules/ng-advanced-table');
-
-  mkdirSync(target, { recursive: true });
-  execFileSync('pnpm', ['pack', '--dir', 'dist/libs/ng-advanced-table', '--out', archive]);
-  execFileSync('tar', ['-xzf', archive, '--strip-components=1', '-C', target]);
-
-  return app;
 }
 
 describe('FEATURE: Quick start in a consumer app', () => {
@@ -66,10 +31,7 @@ describe('FEATURE: Quick start in a consumer app', () => {
         assert.equal(stockTheme?.lang, 'css');
         assert.equal(theme.text, stockTheme.text, 'Both guides must use the same stylesheet import');
 
-        mkdirSync('tmp', { recursive: true });
-        const dir = mkdtempSync(resolve('tmp/quick-start-'));
-        t.after(() => rmSync(dir, { recursive: true, force: true }));
-        const app = createConsumer(dir);
+        const app = createConsumerApp(t, 'quick-start');
 
         writeFileSync(join(app, 'src/app/positions-table.ts'), component.text);
         writeFileSync(join(app, 'src/styles.css'), theme.text);

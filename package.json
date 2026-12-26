@@ -16,6 +16,7 @@
     "test:migrations": "node --test libs/ng-advanced-table/migrations/tanstack-v9.spec.mjs",
     "test:template-types": "node --test libs/ng-advanced-table/template-type-tests/cell-template.spec.mjs",
     "test:quick-start": "node --test tools/quick-start.spec.mjs",
+    "test:app-download": "node --test tools/app-download.spec.mjs",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "lint:fix": "nx run-many -t lint --fix",
@@ -29,7 +30,7 @@
     "pack:dry-run": "node tools/strip-nx-manifest.mjs dist/libs/ng-advanced-table && npm pack --dry-run ./dist/libs/ng-advanced-table",
     "size:check": "node tools/check-package-size.mjs",
     "version:nightly": "node tools/set-nightly-version.mjs dist/libs/ng-advanced-table",
-    "verify": "pnpm run test:mcp && pnpm run test:nightly-version && pnpm run test:migrations && pnpm run build:packages && pnpm run size:check && pnpm run test:quick-start && pnpm run build:showcase && pnpm run verify:showcase-prerender && pnpm run release:check && pnpm run pack:dry-run"
+    "verify": "pnpm run test:mcp && pnpm run test:nightly-version && pnpm run test:migrations && pnpm run build:packages && pnpm run size:check && pnpm run test:quick-start && pnpm run test:app-download && pnpm run build:showcase && pnpm run verify:showcase-prerender && pnpm run release:check && pnpm run pack:dry-run"
   },
   "private": true,
   "packageManager": "pnpm@11.8.0+sha512.c1f5e7c4cb241c8f174b743851d82f42b802324afc8b0f116b96adb15aa06664948dde36960a3ba1079ba5b4b29dd0140135b94b5b5f5263592249d68e555f26",

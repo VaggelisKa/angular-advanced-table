@@ -4,18 +4,22 @@ import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked }
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { SharedTextKind } from './static-body.component';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { NatStaticScroll } from './static-scroll.directive';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
-/** `cells` renders any cell. The others render a row of fixed text. */
-type RowTemplates = Readonly<Record<'cells' | SharedTextKind, TemplateRef<unknown>>> & {
+type RowTemplates = {
+  /** Renders any cell. */
+  readonly cells: TemplateRef<unknown>;
+  /** Renders fixed text in columns with their own styles. */
+  readonly styledText: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
   readonly scroll: NatStaticScroll;
+  /** Call it when a row shows more than fixed text. */
+  keepRows(): void;
 };
 
 /**
@@ -31,13 +35,13 @@ export class NatStaticRow implements OnDestroy {
   private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
   private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
-  public values: PlainValue[] | null = null;
+  public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
-  private scroll?: NatStaticScroll;
+  private templates?: RowTemplates;
   private showCells?: () => void;
 
   public get contents(): StaticContents {
@@ -56,7 +60,7 @@ export class NatStaticRow implements OnDestroy {
       if (!plan && !this.previousPlan) return row.id;
     }
 
-    this.scroll = templates.scroll;
+    this.templates = templates;
 
     const immutable = plan?.immutable === true;
     const unchanged = immutable && this.canReuse(plan, row.original);
@@ -73,29 +77,27 @@ export class NatStaticRow implements OnDestroy {
   }
 
   public ngOnDestroy(): void {
-    this.texts?.keep(null);
+    this.texts?.destroy();
   }
 
   private canReuse(plan: RowPlan, record: unknown): boolean {
-    // A throwing getter can discard the fixed text slots while the previous
-    // record still matches. Rebuild those slots before skipping a check.
+    // A value that is not text discards the fixed text slots, and an error
+    // elsewhere can end the pass before its cell renders. Do not skip it then.
     return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
   }
 
-  private selectTemplate(plan: RowPlan | null, templates: RowTemplates): TemplateRef<unknown> {
-    if (this.values === null || !plan?.fixed) return templates.cells;
+  private selectTemplate(plan: RowPlan | null, { cells, styledText }: RowTemplates): TemplateRef<unknown> {
+    if (this.values === null) return cells;
 
-    const { styled, limited } = plan.fixed;
-
-    if (!limited) return styled ? templates.bareStyled : templates.bare;
-
-    return styled ? templates.styled : this.text;
+    return plan?.fixed?.styled ? styledText : this.text;
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
   private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
-      if (this.view) this.scroll?.replaceCells();
+      if (this.view) this.templates?.scroll.replaceCells();
+
+      if (this.values === null) this.templates?.keepRows();
 
       // Angular updates query signals while inserting a view. Keep that
       // bookkeeping independent of the table's binding computation.
@@ -124,7 +126,7 @@ export class NatStaticRow implements OnDestroy {
 
     if (!plan?.fixed) return false;
 
-    if (!plan.texts) return comparePlainValues(row, plan.values, this);
+    if (!plan.texts) return comparePlainValues(row, plan.values, this, this.container);
 
     this.texts ??= new StaticTexts(this, this.injector, templates.watch);
 

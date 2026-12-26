@@ -225,7 +225,7 @@ describe.each(['fill', 'fixed'] as const)(
       };
 
       describe('WHEN: a mounted record starts to fail and is repaired', () => {
-        it('THEN: it reports the error once, keeps the old text, updates the other cells of the row and recovers', async () => {
+        it('THEN: it reports the error once, shows a blank cell, updates the other cells of the row and recovers', async () => {
           const suffix = signal('');
 
           await show(
@@ -241,7 +241,7 @@ describe.each(['fill', 'fixed'] as const)(
           suffix.set('!');
           await fixture.whenStable();
           expect(cells('id')).toStrictEqual(['a!', 'b!']);
-          expect(cells('done')).toStrictEqual(['1 h', '2 h']);
+          expect(cells('done')).toStrictEqual(['1 h', '']);
           expect(cells('owner')).toStrictEqual(['Amy', 'Ben']);
 
           await publish((rows) => rows.with(1, { ...rows[1], done: 3 }));

@@ -1,6 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, ViewEncapsulation, signal } from '@angular/core';
 
-import { NatGrid } from 'ng-advanced-table';
+import { NatGrid, NatTable } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
 import { NatTableSurface } from '../feature/table-surface/table-surface';
@@ -124,4 +124,34 @@ export class SortButtonFillHost {
   protected onTableStateChange(state: Partial<NatTableUserState>): void {
     this.tableState.update((current) => ({ ...current, ...state }));
   }
+}
+
+/** Offers sorting only, so no header has a column menu. */
+@Component({
+  selector: 'nat-sort-only-header-actions-host',
+  imports: [NatTable, NatTableSurface],
+  template: `
+    <nat-table-surface enableSorting>
+      <nat-table [columns]="columns" [data]="rows" accessibleName="Operations table" />
+    </nat-table-surface>
+  `
+})
+export class SortOnlyHeaderActionsHost {
+  protected readonly rows = buildRows(2);
+  protected readonly columns = withNatTableHeaderActions(baseColumns, { enableColumnPinActions: false });
+}
+
+@Component({
+  selector: 'nat-shadow-root-host',
+  imports: [NatTable, NatTableSurface],
+  template: `
+    <nat-table-surface enablePinning>
+      <nat-table [columns]="columns" [data]="rows" accessibleName="Operations table" />
+    </nat-table-surface>
+  `,
+  encapsulation: ViewEncapsulation.ShadowDom
+})
+export class ShadowRootHost {
+  protected readonly rows = buildRows(2);
+  protected readonly columns = withNatTableHeaderActions(baseColumns);
 }

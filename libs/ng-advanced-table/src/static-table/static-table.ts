@@ -22,9 +22,11 @@ import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
+import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
+import type { NatTableRowSteps } from '../common/row-steps.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
-import type { ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
+import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type {
@@ -35,30 +37,25 @@ import type {
 } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTablePxWidth } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { NatStaticBody, NatStaticCells, NatStaticTemplate, NatStaticText } from './static-body.component';
+import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
-import type { RowPlan } from './static-cell.type';
-import {
-  cellStyle,
-  hasLineLimit,
-  isCallbackField,
-  isPlainField,
-  needsCellStyle,
-  planFixedText,
-  staticValueComponent
-} from './static-cell.util';
+import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
+import type { PlainValue, RowPlan } from './static-cell.type';
+import { isCallbackField, isPlainField, planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import type { RowKind, RowKindSource } from './static-row-kind.util';
@@ -97,14 +94,15 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatStaticRow,
     NatStaticRowCells,
     NatStaticScroll,
-    NatStaticText,
+    NatStaticStyledText,
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
+    NatTablePxHeight,
     NatTablePxWidth,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService],
+  providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
   templateUrl: './static-table.html',
   styleUrls: ['../ui/table-base.css', './static-table.css']
 })
@@ -178,8 +176,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
+  protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  /** Draws the rows in steps for `natTableFirstRows`. */
+  protected readonly rowSteps = inject<NatTableRowSteps<TData>>(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   // ─── NatTableUiController contract ───
 
@@ -202,6 +203,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
+
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -307,15 +309,16 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   // Hiding the last component column must not replace the row or a focused sibling, so this counts hidden columns.
   private readonly rowKind = linkedSignal<RowKindSource<TData>, RowKind<TData>>({
-    source: () => ({ columns: this.state.allLeafColumns(), shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows }),
-    computation: ({ columns, shown }, previous) =>
-      resolveRowKind(columns, shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
+    source: () => ({
+      columns: this.state.allLeafColumns(),
+      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
+      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
+    }),
+    computation: (source, previous) =>
+      resolveRowKind(source, source.shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
   });
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
-
-  // Counts hidden columns too, so that showing one does not replace the text of every row.
-  private readonly hasLineLimits = computed(() => this.state.allLeafColumns().some((column) => hasLineLimit(column)));
 
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
@@ -331,6 +334,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
       const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
+      const custom = !template && !component && !direct && isCallbackField(column);
+      const renderedClasses = renderedCellClasses(state, custom && !styled);
 
       return {
         id,
@@ -340,13 +345,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         template,
         component,
         direct,
-        custom: !template && !component && !direct && isCallbackField(column),
+        custom,
         text: texts.has(column),
         plain: direct && !component,
         state,
-        classes: `${state.cellClassMap} is-plain`,
-        renderedClasses: `${state.cellClassMap} rendered-cell`,
+        classes: texts.has(column) ? `${renderedClasses} is-plain` : `${state.cellClassMap} is-plain`,
+        renderedClasses,
         styled,
+        // Unused here. A class that extends the table can read it.
+        colgroupOnly: !styled,
         style: styled ? cellStyle(state) : null,
         tone: column.columnDef.meta?.cellTone
       };
@@ -365,16 +372,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       // Only component rows can skip their template and still reach custom cells that show more than text.
       if (!fields.every((field) => field.direct || (field.custom && (components || field.text)))) return null;
 
-      const parts = components ? null : planFixedText(fields);
-      const fixed = parts && { ...parts, limited: this.hasLineLimits() };
+      const fixed = components ? null : planFixedText(fields);
 
       if (!immutable && !components && !fixed) return null;
 
-      const values = fields.filter((field) => field.direct || field.text) as unknown as RowPlan['values'];
+      const values = fields.filter((field) => field.direct || field.text) as typeof fields & RowPlan['values'];
 
       // A custom cell can show a record that changed in place, so keep reading
       // its plain neighbors too.
-      const texts = values.filter(({ text }) => text).map(({ column }) => column);
+      const texts = (values as RowPlan['values']).filter(({ text }) => text).map(({ column }) => column);
 
       return {
         fields,
@@ -392,7 +398,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         return (
           a.immutable === b.immutable &&
           a.fixed?.styled === b.fixed?.styled &&
-          a.fixed?.limited === b.fixed?.limited &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
           // New column definitions also bring new states.
@@ -412,14 +417,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   /**
    * Changes when columns appear, disappear, move or pick other markup for their
-   * cells, which can replace the cells of every row. Edited records keep it.
+   * cells, or when rows are drawn again. Either can replace the cells of every
+   * row. Edited records keep it.
    */
   protected readonly cellLayoutKey = computed(() => {
     if (this.bodyState() !== 'rows') return '';
 
     return JSON.stringify([
       this.hasComponentRows(),
-      this.hasLineLimits(),
+      this.rowSteps?.redraws(),
       ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,
@@ -440,6 +446,23 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     return plan?.fixed ? [this.bodyRows(), plan] : null;
   });
+
+  // The table renders its cells without these four. They stay for apps that extend this class.
+  protected readonly readValue = (row: TanstackRow<TData>, id: string, immutable: boolean): unknown =>
+    readField(row, id, immutable, this.cellErrors);
+
+  protected readonly readCell = (
+    row: TanstackRow<TData>,
+    id: string,
+    plain: boolean,
+    immutable: boolean
+  ): PlainValue | CellContext<TData> => readStaticCell(row, { id, plain }, immutable, this.cellErrors);
+
+  protected readonly getCellTone = this.cellErrors.getCellTone<TData>;
+
+  protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
+    return this.state.getCellTemplateContext(cell, rowIndex, 'table');
+  }
 
   /**
    * Template ids to check against the columns. Reads the column definitions so
@@ -477,6 +500,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   public constructor() {
     this.natTableService.setController(this);
 
+    this.rowSteps?.connect({
+      rows: computed(() => (this.bodyState() === 'rows' ? this.bodyRows() : [])),
+      rowCount: this.state.gridRowCount,
+      region: () => this.tableRegionRef()?.nativeElement,
+      holdsState: () => this.subHeaderTemplateRef() !== null
+    });
+
     // The shared a11y effects (state-change announcements, summaries)
     // self-register in the service constructor; the grid-only and list-only
     // effect sets are deliberately not registered — a static table has no
@@ -509,9 +539,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // Seed and options sync come before any effect that reads the table.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
-    this.state.registerSubHeaderValidationEffect();
-    this.state.registerLocaleValidationEffect();
+    registerStateWarnings(this.state, this.knownCellTemplateIds);
 
     this.destroyRef.onDestroy(() => {
       this.natTableService.clearController(this);

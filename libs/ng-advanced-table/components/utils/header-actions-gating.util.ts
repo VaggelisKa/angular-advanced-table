@@ -1,7 +1,9 @@
 import type { RowData, SortingState } from '@tanstack/angular-table';
 
-import type { Column, Table } from 'ng-advanced-table';
+import type { Column, NatTableColumnMoveDirection, Table } from 'ng-advanced-table';
 import { stripNatTableSubHeaderSorting } from 'ng-advanced-table';
+
+import type { NatTableHeaderMenuOptions } from '../common/header-menu.type';
 
 // Header-control availability follows the surface-enabler + per-column override model:
 // a column resolves `columnDef.<flag> ?? surface.<enabler> ?? false`, then AND's TanStack's
@@ -62,9 +64,16 @@ export const getVisibleSortState = (sorting: SortingState, columnId: string): fa
   return entry.desc ? 'desc' : 'asc';
 };
 
-/** Whether the header pin menu should render and be operable for a column. */
-export const canPinColumn = (
-  column: Column<RowData, unknown>,
-  surfacePinningEnabled: boolean | undefined,
-  enableColumnPinActions: boolean
-): boolean => enableColumnPinActions && (column.columnDef.enablePinning ?? surfacePinningEnabled ?? false) && column.getCanPin();
+/** Whether the column menu offers pin items for this header. */
+export const canPinHeaderColumn = ({ context, enableColumnPinActions }: NatTableHeaderMenuOptions): boolean =>
+  enableColumnPinActions &&
+  (context.column.columnDef.enablePinning ?? context.table.options.meta?.natTablePinningEnabled ?? false) &&
+  context.column.getCanPin();
+
+/** Whether the header's column can move one place in `direction`. */
+export const canMoveHeaderColumn = ({ context }: NatTableHeaderMenuOptions, direction: NatTableColumnMoveDirection): boolean =>
+  context.table.options.meta?.natTableCanMoveColumn?.(context.column.id, direction) ?? false;
+
+/** Whether the column menu offers move items for this header. */
+export const hasHeaderMoveActions = (options: NatTableHeaderMenuOptions): boolean =>
+  options.enableColumnReorderActions && (canMoveHeaderColumn(options, 'left') || canMoveHeaderColumn(options, 'right'));

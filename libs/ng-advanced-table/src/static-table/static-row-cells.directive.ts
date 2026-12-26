@@ -67,7 +67,7 @@ export class NatStaticRowCells {
     }
   }
 
-  /** Matches the views to the columns. A cell whose field failed to read has no view yet. */
+  /** Matches the views to the columns. New cells have no view yet. */
   private arrange(fields: readonly StaticField[], templates: StaticCellTemplates): void {
     const { cells, unused } = matchCells(fields, this.cells, (field) => new StaticCell(field, templates, this.table));
 

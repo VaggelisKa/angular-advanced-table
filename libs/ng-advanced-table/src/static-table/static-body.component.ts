@@ -1,32 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
 import type { OnInit } from '@angular/core';
-import {
-  Component,
-  Directive,
-  HostAttributeToken,
-  Injector,
-  TemplateRef,
-  ViewContainerRef,
-  inject,
-  input,
-  untracked
-} from '@angular/core';
+import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
+import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
 import type { Row } from '../common/table-features.type';
 import { NatTableState } from '../domain-logic/table.state';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
-
-/** Text with styles of its own, or without the wrapper that a line limit needs, or both. */
-export type SharedTextKind = 'styled' | 'bare' | 'bareStyled';
-
-const TEXT_KIND = new HostAttributeToken('natStaticText');
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -38,26 +24,32 @@ export class NatStaticTemplate implements OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
-  // Rows of fixed text, besides the one that each row declares itself.
-  public styled!: TemplateRef<unknown>;
-  public bare!: TemplateRef<unknown>;
-  public bareStyled!: TemplateRef<unknown>;
+  public styledText!: TemplateRef<unknown>;
   public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
   private readonly injector = inject(Injector);
   private readonly state = inject(NatTableState);
-  private textWatch?: StaticTextWatch;
+  private readonly rowSteps = inject(NAT_TABLE_ROW_STEPS, { optional: true });
+  private texts?: StaticTextWatch;
 
   public get watch(): StaticTextWatch {
-    return (this.textWatch ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
+    return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
+  }
+
+  /** Tells that a row shows more than fixed text. */
+  public keepRows(): void {
+    this.rowSteps?.keepRows();
   }
 
   public ngOnInit(): void {
     // Keep this repeater for the body's lifetime. Replacing it when a
     // neighboring column changes would discard focused controls and drafts.
     this.componentRows = this.natStaticTemplate();
+
+    if (this.componentRows) this.keepRows();
+
     this.container.createEmbeddedView(this.template).detach();
   }
 }
@@ -81,13 +73,13 @@ export class NatStaticCells<TData extends RowData> {
   }
 }
 
-/** One template of a whole row of fixed text. */
-@Directive({ selector: 'ng-template[natStaticText]' })
-export class NatStaticText {
+/** Fixed text in a row where at least one column has its own styles. */
+@Directive({ selector: 'ng-template[natStaticStyledText]' })
+export class NatStaticStyledText {
   public static ngTemplateContextGuard(
-    _directive: NatStaticText,
+    _directive: NatStaticStyledText,
     _context: unknown
-  ): _context is { body: { values: PlainValue[] | null } } {
+  ): _context is { body: { values: unknown[] | null } } {
     void _directive;
     void _context;
 
@@ -95,8 +87,7 @@ export class NatStaticText {
   }
 
   public constructor() {
-    // The view with these templates never runs change detection, so an input would come too late.
-    inject(NatStaticTemplate)[inject(TEXT_KIND) as SharedTextKind] = inject(TemplateRef);
+    inject(NatStaticTemplate).styledText = inject(TemplateRef);
   }
 }
 
@@ -118,7 +109,7 @@ export class NatStaticBody {
 
   private live = false;
   private bound?: { row: Row; plan: RowPlan | null };
-  private mutable?: { plan: RowPlan; values: PlainValue[] | null; version: number };
+  private mutable?: { plan: RowPlan; values: unknown[] | null; version: number };
 
   /** Refresh on any context change for callbacks and non-primitive plain fields. */
   public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
@@ -156,8 +147,8 @@ export class NatStaticBody {
   private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
     if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
 
-    // The same row returns the values it cached, unless a getter threw.
-    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable)) this.mutable.version++;
+    // The same row returns the values it cached.
+    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable, this.contents)) this.mutable.version++;
 
     return this.mutable.version;
   }

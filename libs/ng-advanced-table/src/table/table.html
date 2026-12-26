@@ -6,6 +6,7 @@
   class="table-region"
   data-testid="nat-table-region"
   (focusin)="onRegionFocusIn($event, movedFocus.keepsScroll)">
+  <ng-container [natGridScroll]="isVirtualized() ? null : [bodyRows(), visibleColumnIds()]" />
   @if (tableSummary().trim()) {
     <p [id]="tableSummaryId()" class="sr-only" data-testid="nat-table-summary">{{ tableSummary() }}</p>
   }
@@ -220,15 +221,6 @@
                       <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                     </td>
                   } @else {
-                    <!-- `cells` layout: one td per visible column instead of one
-                         full-width colspan cell. A colspan cell cannot be pinned, so
-                         with the colspan layout a horizontally scrolled table shows
-                         pinned columns' sticky offsets and backgrounds stopping at
-                         every group row. Here each td takes its own column's layout
-                         state (width, pinned offset, pinned background) via
-                         natTableBodyCellLayout, so the pinned zones run unbroken
-                         through the sub-header row. The group label renders once,
-                         inside the first cell; the rest stay empty. -->
                     @for (field of fields; track field.id; let first = $first) {
                       <td
                         [attr.data-column-id]="field.id"
@@ -278,14 +270,15 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
+                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
-                            [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutlet]="templateContext && cellTemplate"
+                            [ngTemplateOutletContext]="templateContext"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
+                          <ng-container *flexRender="field.renderer; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }
@@ -309,14 +302,15 @@
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
+                          @let templateContext = getCellTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
                             #cellInjector="natTableCellTemplateInjector"
-                            [ngTemplateOutlet]="cellTemplate"
-                            [ngTemplateOutletContext]="getCellTemplateContext(context.cell, renderedRow.logicalIndex)"
+                            [ngTemplateOutlet]="templateContext && cellTemplate"
+                            [ngTemplateOutletContext]="templateContext"
                             [ngTemplateOutletInjector]="cellInjector.injector"
                             natTableCellTemplateInjector />
                         } @else {
-                          <ng-container *flexRender="context.column.columnDef.cell; props: context; let rendered">
+                          <ng-container *flexRender="field.renderer; props: context; let rendered">
                             {{ rendered }}
                           </ng-container>
                         }

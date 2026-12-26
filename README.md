@@ -61,7 +61,7 @@ Run these from the repository root:
 | `pnpm run format:check`   | Check Prettier formatting (required before merge)                  |
 | `pnpm run verify`         | Full verification (MCP security, builds, prerender, release, pack) |
 
-After `pnpm run build:packages`, run `pnpm run test:quick-start` to compile the documented first table and stock theme in a new Angular CLI app against the packed library.
+After `pnpm run build:packages`, run `pnpm run test:quick-start` to compile the documented first table and stock theme in a new Angular CLI app against the packed library. `pnpm run test:app-download` builds one with a sortable table and checks what the table adds to the app's first download.
 
 ## Working on the project
 

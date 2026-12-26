@@ -21,11 +21,8 @@ export type RowPlan = {
   readonly values: readonly PlannedValue[];
   /** Columns that show the text of their callback. */
   readonly texts: ReadonlySet<Column<RowData>> | null;
-  /**
-   * Whether every value can render as fixed text, whether any of those cells
-   * needs its own styles, and whether they wrap their text for a line limit.
-   */
-  readonly fixed: { readonly styled: boolean; readonly limited: boolean } | null;
+  /** Whether every value can render as fixed text, and whether any of those cells needs its own styles. */
+  readonly fixed: { readonly styled: boolean } | null;
   readonly immutable: boolean;
 };
 

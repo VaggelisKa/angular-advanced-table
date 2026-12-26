@@ -133,13 +133,29 @@ export class NatTableReorderService<TData extends RowData = RowData> {
       }
     }
 
-    if (!this.state.isDropIndexWithinZone(rowColumnIds, zone, event.currentIndex)) {
+    if (!this.isDropIndexWithinZone(rowColumnIds, zone, event.currentIndex)) {
       return null;
     }
 
     return moveItemInArrayCopy(rowColumnIds, event.previousIndex, event.currentIndex).filter(
       (id) => this.state.getColumnZoneById(id) === zone
     );
+  }
+
+  private isDropIndexWithinZone(rowColumnIds: readonly string[], zone: ColumnReorderZone, currentIndex: number): boolean {
+    const zoneIndices = rowColumnIds.reduce<number[]>((indices, columnId, index) => {
+      if (this.state.getColumnZoneById(columnId) === zone) {
+        indices.push(index);
+      }
+
+      return indices;
+    }, []);
+
+    if (!zoneIndices.length) {
+      return false;
+    }
+
+    return currentIndex >= zoneIndices[0] && currentIndex <= zoneIndices[zoneIndices.length - 1];
   }
 
   /** Viewport-x center of a column's header cell, or `null` when it has no laid-out rect (jsdom). */

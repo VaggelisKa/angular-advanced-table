@@ -16,24 +16,11 @@
   }
 }
 
-/* Without a line limit in the table, plain text sits in the cell itself. The
-   cell then does what the wrapper does elsewhere. Unlimited cells that still
-   have the wrapper match too, where this changes nothing. */
-.is-plain:not(.is-cell-clamped) {
-  overflow-wrap: break-word;
-}
-
-@supports (overflow: clip) {
-  .is-plain.is-width-constrained:not(.is-cell-clamped) {
-    overflow: clip;
-  }
-}
-
 /* Only renderer outlets and sub-headers can contain focusable body content.
    Plain fields never need a descendant focus check when rows move. */
-.rendered-cell.is-width-constrained:has(:focus-visible),
+.rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible),
 .sub-header-cell.is-width-constrained:has(:focus-visible),
-.rendered-cell:has(:focus-visible) .data-cell-content {
+.rendered-cell:where(:not(.is-plain)):has(:focus-visible) .data-cell-content {
   overflow: visible;
 }
 
@@ -65,5 +52,14 @@ tbody .data-row.before-group .data-cell {
 /* WebKit can shift the viewport by a row on every reversal, even with no
    focused control. Keep the moving body out of scroll anchor selection. */
 tbody {
+  overflow-anchor: none;
+}
+
+/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It
+   shows below the table, but comes first in the document, so that it is there
+   before any row leaves. */
+.undrawn-rows {
+  flex: none;
+  order: 1;
   overflow-anchor: none;
 }
