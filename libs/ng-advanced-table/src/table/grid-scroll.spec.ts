@@ -54,12 +54,17 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
 
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-region"]');
 
-  /** Lays out the region from 0 to 400, and rows of 40 pixels from 10 pixels above it. `shift` moves the rows. */
-  const layOut = (shift: () => number): void => {
+  /**
+   * Lays out the region from 0 to 400, and rows from 10 pixels above it. The
+   * first is 40 pixels high, the others are `height`. `shift` moves the rows.
+   */
+  const layOut = (shift: () => number, height = 40): void => {
     region().getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 100, 400);
 
     for (const [index, row] of queryAll(fixture, '[data-testid="nat-table-row"]').entries()) {
-      row.getBoundingClientRect = (): DOMRect => new DOMRect(0, index * 40 - 10 + shift(), 100, 40);
+      const rect = index === 0 ? [-10, 40] : [30 + (index - 1) * height, height];
+
+      row.getBoundingClientRect = (): DOMRect => new DOMRect(0, rect[0] + shift(), 100, rect[1]);
     }
   };
 
@@ -243,10 +248,12 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
       {
         kind: 'follows the visible row to the other end of the table',
         count: 40,
+        height: 40,
         expected: [[{ left: 0, top: 120, behavior: 'instant' }]]
       },
-      { kind: 'holds on to the visible row, which moved less than a screen', count: 4, expected: [] }
-    ])('WHEN: Safari 27 $kind in a sort', ({ count, expected }) => {
+      { kind: 'holds on to the visible row, which moved less than a screen', count: 4, height: 40, expected: [] },
+      { kind: 'holds on to a tall row, which moved past many low ones', count: 40, height: 10, expected: [] }
+    ])('WHEN: Safari 27 $kind in a sort', ({ count, height, expected }) => {
       it(`THEN: it ${expected.length > 0 ? 'returns to its position' : 'leaves the offset alone'}`, async () => {
         host.items.set(items(...Array.from({ length: count }, (_, index) => `row-${index}`)));
         await fixture.whenStable();
@@ -255,7 +262,7 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
 
         anchoring = true;
         apple = true;
-        layOut(() => 0);
+        layOut(() => 0, height);
         host.state.set({ sorting: [{ id: 'rank', desc: true }] });
         await fixture.whenStable();
 

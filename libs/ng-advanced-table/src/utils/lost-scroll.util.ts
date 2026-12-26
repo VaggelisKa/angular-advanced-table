@@ -7,6 +7,10 @@ const MOVED_END_PX = 100;
 const getDistance = (row: Element): number =>
   row.getBoundingClientRect().top - (row.closest('table')?.getBoundingClientRect().top ?? 0);
 
+/** How high the rows in front of `row` are together, at their current heights. */
+const getHeightAbove = (row: Element, rows: Element[]): number =>
+  rows.slice(0, rows.indexOf(row)).reduce((sum, element) => sum + element.getBoundingClientRect().height, 0);
+
 const getRows = (region: HTMLElement): Element[] => Array.from(region.querySelectorAll('tbody tr'));
 
 /**
@@ -36,13 +40,17 @@ const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
     if (!row.isConnected) return false;
 
     const known = new Set(rows);
-    const oldIndex = rows.filter(({ isConnected }) => isConnected).indexOf(row);
-    const newIndex = getRows(region)
-      .filter((element) => known.has(element))
-      .indexOf(row);
+    const heightBefore = getHeightAbove(
+      row,
+      rows.filter(({ isConnected }) => isConnected)
+    );
+    const heightAfter = getHeightAbove(
+      row,
+      getRows(region).filter((element) => known.has(element))
+    );
 
     // Within one screen, live data moved a few rows past this one, and the browser rightly holds on to it.
-    if (Math.abs(newIndex - oldIndex) * before.height > innerHeight) return false;
+    if (Math.abs(heightAfter - heightBefore) > innerHeight) return false;
 
     const after = row.getBoundingClientRect();
     const isSameAbove = Math.abs(getDistance(row) - distance) <= 1;
