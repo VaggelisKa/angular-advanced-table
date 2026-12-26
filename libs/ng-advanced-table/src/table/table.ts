@@ -22,6 +22,7 @@ import {
 import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
+import { NatTableClosedPopupExit } from '../cell-interaction/closed-popup-exit.service';
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
@@ -132,6 +133,7 @@ const trackNatTableBodyRow = <TData extends RowData>(renderedRow: NatTableRender
     NatTableReorderService,
     NatTableHeaderMeasurementService,
     NatTableCellControlManager,
+    NatTableClosedPopupExit,
     NatTableMousePress
   ],
   templateUrl: './table.html',
@@ -474,6 +476,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // NatTableHeaderMeasurementService is self-contained; injecting triggers its constructor lifecycle.
     inject<NatTableHeaderMeasurementService<TData>>(NatTableHeaderMeasurementService);
     inject(NatTableCellControlManager).startCellControlPreparation();
+    // Listens from the moment it is created.
+    inject(NatTableClosedPopupExit);
 
     this.natTableService.setController(this);
 
@@ -508,7 +512,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // effect that reads the table, so those reads see the current options.
     this.state.registerSeedEffect();
     this.state.registerOptionsSyncEffect();
-    effect(() => this.state.warnUnknownCellTemplateIds(this.knownCellTemplateIds()));
+    this.state.registerCellTemplateValidationEffect(this.knownCellTemplateIds);
     this.state.registerRenderCycleEffect();
     this.state.registerSubHeaderValidationEffect();
     this.state.registerLocaleValidationEffect();

@@ -1,0 +1,27 @@
+import { Component, input } from '@angular/core';
+
+import type { ColumnDef } from 'ng-advanced-table';
+
+export type Item = Readonly<Record<string, number | string>>;
+
+@Component({ selector: 'app-amount', template: '<b>{{ value() }}</b>' })
+export class Amount {
+  public readonly value = input.required<unknown>();
+}
+
+/** A callback that returns text. */
+export const FORMATTED: Partial<ColumnDef<Item, unknown>> = { cell: ({ getValue }) => `${String(getValue())} kr.` };
+
+export const buildColumns = (
+  count: number,
+  amount: Partial<ColumnDef<Item, unknown>> = {},
+  { size = true }: { readonly size?: boolean } = {}
+): ColumnDef<Item, unknown>[] =>
+  ['id', ...Array.from({ length: count - 1 }, (_, index) => `field${index}`)].map((key) => ({
+    accessorKey: key,
+    header: key,
+    ...(size ? { size: 120 } : {}),
+    meta: { rowHeader: key === 'id' },
+    // Every fourth field uses the custom cell.
+    ...(/^field[048]$/.test(key) ? amount : {})
+  }));

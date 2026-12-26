@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { root } from '../../test-helpers/table-dom.helper';
+import { getHeaderActionsMenuButton, root } from '../../test-helpers/table-dom.helper';
 import {
   CustomSortIndicatorHost,
   HiddenHeaderActionLabelHost,
@@ -59,6 +59,18 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         sortButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
         expect(document.activeElement).toBe(header);
+      });
+
+      it('THEN: Escape returns focus from the closed menu button to the header cell', () => {
+        const header = root(fixture).querySelector('[data-testid="nat-table-header-name"]');
+        const menuButton = getHeaderActionsMenuButton(fixture, 'name');
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+        menuButton.focus();
+        menuButton.dispatchEvent(escape);
+
+        expect(document.activeElement).toBe(header);
+        expect(escape.defaultPrevented).toBe(true);
       });
     });
 
