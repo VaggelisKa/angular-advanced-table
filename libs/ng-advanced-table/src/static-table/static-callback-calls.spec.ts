@@ -66,6 +66,26 @@ describe.each(['fill', 'fixed'] as const)('FEATURE: How often callbacks run with
       });
     });
 
+    describe('WHEN: a column that was shown later hides, and then a signal that it read changes', () => {
+      it('THEN: the row no longer depends on it, and the other cells keep their text', async () => {
+        const unit = signal('h');
+        const [first, second] = [vi.fn(name), vi.fn<CellCallback>(({ row }) => `${row.original.done} ${unit()}`)];
+        const show = (done: boolean) => (): void => host.state.set({ columnVisibility: { done } });
+
+        show(false)();
+        host.columns.set([idColumn, custom(ownerColumn, first), custom(doneColumn, second)]);
+        await fixture.whenStable();
+        expect(await calls(show(true), first, second)).toStrictEqual([0, ROWS]);
+        expect(await calls(show(false), first, second)).toStrictEqual([0, 0]);
+        expect(await calls(() => unit.set('d'), first, second)).toStrictEqual([0, 0]);
+        expect(await calls(show(true), first, second)).toStrictEqual([0, ROWS]);
+        expect(cells('done')).toStrictEqual(tasks().map(({ done }) => `${done} d`));
+
+        expect(await calls(() => unit.set('w'), second)).toStrictEqual([ROWS]);
+        expect(cells('done').at(-1)).toBe('7 w');
+      });
+    });
+
     describe('WHEN: a column shows after a signal changed the text beside it', () => {
       it('THEN: every cell is current', async () => {
         const unit = signal('h');
