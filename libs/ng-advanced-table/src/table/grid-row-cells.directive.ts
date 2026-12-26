@@ -5,7 +5,9 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
-import type { CellContext, Row } from '../common/table-features.type';
+import type { CellContext, ColumnDef, Row } from '../common/table-features.type';
+import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.service';
+import { reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { PlainValue } from '../static-table/static-cell.type';
 import { readStaticCell } from '../static-table/static-cell.util';
 
@@ -18,7 +20,28 @@ export type NatGridField<TData extends RowData> = {
   readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
   /** Primitive values render as text, with no cell renderer. */
   readonly plain: boolean;
+  /** The column definition's own cell. */
+  readonly cell: ColumnDef<TData>['cell'];
+  /** What draws `cell`, without letting its errors out. */
+  readonly renderer: ColumnDef<TData>['cell'];
 };
+
+/** Lets a cell stay blank when its callback throws, so that the other cells still update. */
+export const guardCellRenderer = <TData extends RowData>(
+  cell: ColumnDef<TData>['cell'],
+  host: NatTableCellErrorHost
+): ColumnDef<TData>['cell'] =>
+  typeof cell === 'function'
+    ? (context): unknown => {
+        try {
+          return cell(context) as unknown;
+        } catch (error) {
+          reportCellError(host, context.row, context.column.id, error);
+
+          return null;
+        }
+      }
+    : cell;
 
 /** Keeps the previous object of every column that looks the same, and the previous array when all of them do. */
 export const reuseGridFields = <TData extends RowData>(
@@ -29,7 +52,9 @@ export const reuseGridFields = <TData extends RowData>(
   const next = fields.map((field) => {
     const same = known.get(field.id);
 
-    return same?.state === field.state && same.template === field.template && same.plain === field.plain ? same : field;
+    return same?.state === field.state && same.template === field.template && same.plain === field.plain && same.cell === field.cell
+      ? same
+      : field;
   });
 
   return next.length === previous.length && next.every((field, index) => field === previous[index]) ? previous : next;
@@ -53,8 +78,8 @@ export class NatGridCell<TData extends RowData> {
 
   public constructor(public field: NatGridField<TData>) {}
 
-  public update(row: Row<TData>, field: NatGridField<TData>): void {
-    const content = readStaticCell(row, field.id, field.plain, false);
+  public update(row: Row<TData>, field: NatGridField<TData>, host: NatTableCellErrorHost): void {
+    const content = readStaticCell(row, field, false, host);
 
     if (typeof content === 'object') {
       this.context = content;
@@ -148,7 +173,7 @@ export class NatGridRowCells<TData extends RowData> implements DoCheck {
       this.arranged = fields;
     }
 
-    for (const [index, cell] of this.cells.entries()) cell.update(row, fields[index]);
+    for (const [index, cell] of this.cells.entries()) cell.update(row, fields[index], this.container);
   }
 
   /** Matches the views to the columns. Detaching a view blurs a control in it, so views that keep their place stay put. */

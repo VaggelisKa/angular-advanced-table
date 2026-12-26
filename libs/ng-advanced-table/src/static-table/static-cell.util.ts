@@ -2,10 +2,11 @@ import { reflectComponentType, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
+import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.service';
+import { reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { PlainValue, RowPlan } from './static-cell.type';
 
 const hasDefaultCell = <TData extends RowData>({ columnDef, table }: Column<TData>): boolean =>
@@ -36,36 +37,59 @@ export const isCallbackField = <TData extends RowData>({ columnDef }: Column<TDa
 export const needsComponentRow = <TData extends RowData>(column: Column<TData>): boolean =>
   !!column.columnDef.meta?.staticValueComponent || (isCallbackField(column) && !hasDefaultCell(column));
 
+/** Stands in for a value whose accessor threw. It differs from every real value and renders as nothing. */
+export const failedValue = { toString: (): string => '' };
+
 // A row component must not subscribe to the entire model through getValue.
 // The record and column plan already invalidate immutable direct accessors.
-export const readField = <TData extends RowData>(row: Row<TData>, id: string, immutable: boolean): unknown =>
-  immutable ? untracked(() => row.getValue(id)) : row.getValue(id);
+export const readField = <TData extends RowData>(
+  row: Row<TData>,
+  id: string,
+  immutable: boolean,
+  host: NatTableCellErrorHost
+): unknown => {
+  try {
+    return immutable ? untracked(() => row.getValue(id)) : row.getValue(id);
+  } catch (error) {
+    reportCellError(host, row, id, error);
+
+    return failedValue;
+  }
+};
 
 type StaticCellContent<TData extends RowData> = PlainValue | CellContext<TData>;
 
 export const isPlainValue = (value: unknown): value is PlainValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint';
 
-// The cached slots only hold primitive values. An equal prefix needs no
+// The cached slots only hold primitive or failed values. An equal prefix needs no
 // type checks. After the first difference, only read and validate the rest.
 export const comparePlainValues = <TData extends RowData>(
   row: Row<TData>,
   fields: RowPlan['values'],
-  slots: { values: PlainValue[] | null }
+  slots: { values: unknown[] | null },
+  host: NatTableCellErrorHost
 ): boolean => {
   const previous = slots.values;
 
   slots.values = null;
 
-  const values = previous ?? new Array<PlainValue>(fields.length);
+  const values = previous ?? new Array<unknown>(fields.length);
   let same = previous !== null;
 
   for (let i = 0; i < fields.length; i++) {
-    const value = row.getValue(fields[i].id);
+    const { id } = fields[i];
+    let value: unknown = failedValue;
+
+    try {
+      value = row.getValue(id);
+    } catch (error) {
+      reportCellError(host, row, id, error);
+    }
 
     if (same && Object.is(value, values[i])) continue;
 
-    if (!isPlainValue(value)) return false;
+    if (value !== failedValue && !isPlainValue(value)) return false;
 
     same = false;
     values[i] = value;
@@ -83,12 +107,14 @@ export const comparePlainValues = <TData extends RowData>(
  */
 export const readStaticCell = <TData extends RowData>(
   row: Row<TData>,
-  id: string,
-  plain: boolean,
-  immutable: boolean
+  { id, plain }: { readonly id: string; readonly plain: boolean },
+  immutable: boolean,
+  host: NatTableCellErrorHost
 ): StaticCellContent<TData> => {
   if (plain) {
-    const value = readField(row, id, immutable);
+    const value = readField(row, id, immutable, host);
+
+    if (value === failedValue) return '';
 
     if (isPlainValue(value)) {
       return value;
@@ -134,56 +160,6 @@ export const staticValueComponent = <TData extends RowData>(column: Column<TData
   }
 
   return component;
-};
-
-// A fixed colgroup already sets the column width. Style cells only for
-// independent bounds, sticky insets, heights and explicit line clamps. Without
-// a colgroup, any column can gain a width or an inset, so every cell takes
-// styles. Otherwise pinning or resizing a column would replace its cells.
-export const needsCellStyle = (
-  state: TableColumnRenderState,
-  hasColgroup: boolean,
-  meta?: { readonly cellMaxLines?: number }
-): boolean =>
-  !hasColgroup ||
-  state.pinnedLeft ||
-  state.pinnedRight ||
-  state.width !== state.minWidth ||
-  state.width !== state.maxWidth ||
-  state.cellHeight !== null ||
-  meta?.cellMaxLines !== undefined;
-
-type CellStyle = Readonly<Record<string, string>>;
-
-const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
-
-/**
- * The styles that `NatTableBodyCellLayout` binds, for a cell that only shows
- * text. Leaves out what is unset, and the default line clamp, which such cells
- * get from their class. Every cell of a column shares one object, which stays
- * the same until the state of the column changes.
- */
-export const cellStyle = (state: TableColumnRenderState): CellStyle => {
-  const known = cellStyles.get(state);
-
-  if (known) return known;
-
-  const { cellMaxLines, cellHeight, left, right, width, minWidth, maxWidth } = state;
-  const styles = {
-    '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
-    height: cellHeight,
-    'inset-inline-start': left === null ? null : `${left}px`,
-    'inset-inline-end': right === null ? null : `${right}px`,
-    width,
-    'min-width': minWidth,
-    'max-width': maxWidth
-  };
-
-  const style = Object.fromEntries(Object.entries(styles).filter((entry): entry is [string, string] => entry[1] != null));
-
-  cellStyles.set(state, style);
-
-  return style;
 };
 
 type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };

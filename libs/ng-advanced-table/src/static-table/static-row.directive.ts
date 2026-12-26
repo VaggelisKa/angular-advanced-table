@@ -4,7 +4,7 @@ import { Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked }
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { PlainValue, RowPlan } from './static-cell.type';
+import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-content.directive';
 
@@ -28,7 +28,7 @@ export class NatStaticRow {
   private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
   private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
-  public values: PlainValue[] | null = null;
+  public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
   private detached = false;
@@ -62,8 +62,8 @@ export class NatStaticRow {
   }
 
   private canReuse(plan: RowPlan, record: unknown): boolean {
-    // A throwing getter can discard the fixed text slots while the previous
-    // record still matches. Rebuild those slots before skipping a check.
+    // A value that is not text discards the fixed text slots, and an error
+    // elsewhere can end the pass before its cell renders. Do not skip it then.
     return plan === this.previousPlan && Object.is(record, this.previousRecord) && (!plan.fixed || this.values !== null);
   }
 
@@ -98,7 +98,7 @@ export class NatStaticRow {
   private compareValues<TData extends RowData>(row: Row<TData>, plan: RowPlan | null): boolean {
     if (plan !== this.previousPlan) this.values = null;
 
-    return !!plan?.fixed && comparePlainValues(row, plan.values, this);
+    return !!plan?.fixed && comparePlainValues(row, plan.values, this, this.container);
   }
 
   /** Even a plain accessor can yield a value that needs a live renderer. */
