@@ -19,13 +19,15 @@ const hasAnyModifier = (event: KeyboardEvent): boolean => event.ctrlKey || event
 type PageNavigationContext = {
   readonly key: string;
   readonly currentRowIndex: number;
+  /** Focus is on the sub-header above the current row, one slot up. */
+  readonly isSubHeader: boolean;
   readonly currentColumnId: string;
   readonly rowCount: number;
   readonly rowsPerPage: number;
   readonly subHeaderOffsets: readonly number[];
 };
 
-type ArrowNavigationContext = Omit<PageNavigationContext, 'rowsPerPage' | 'subHeaderOffsets'> & {
+type ArrowNavigationContext = Omit<PageNavigationContext, 'rowsPerPage' | 'subHeaderOffsets' | 'isSubHeader'> & {
   readonly mountedRowIndexes: ReadonlySet<number>;
 };
 
@@ -47,13 +49,15 @@ const resolveGridHome = (event: KeyboardEvent, firstColumnId: string | undefined
 
 const resolvePageRowIndex = (context: {
   readonly currentRowIndex: number;
+  readonly isSubHeader: boolean;
   readonly delta: -1 | 1;
   readonly rowsPerPage: number;
   readonly rowCount: number;
   readonly subHeaderOffsets: readonly number[];
 }): number => {
-  const { currentRowIndex, delta, rowsPerPage, rowCount, subHeaderOffsets } = context;
-  const targetSlot = rowGridSlot(subHeaderOffsets, currentRowIndex) + delta * rowsPerPage;
+  const { currentRowIndex, isSubHeader, delta, rowsPerPage, rowCount, subHeaderOffsets } = context;
+  const currentSlot = rowGridSlot(subHeaderOffsets, currentRowIndex) - (isSubHeader ? 1 : 0);
+  const targetSlot = currentSlot + delta * rowsPerPage;
   const targetIndex = lowerBoundBySlot(rowCount, targetSlot, (index) => rowGridSlot(subHeaderOffsets, index));
 
   // One row up from a group's first row is its sub-header, which resolves back to the same row.
@@ -61,13 +65,13 @@ const resolvePageRowIndex = (context: {
 };
 
 const resolvePage = (context: PageNavigationContext): NatTableVirtualNavigationRequest | null => {
-  const { key, currentRowIndex, currentColumnId, rowCount, rowsPerPage, subHeaderOffsets } = context;
+  const { key, currentRowIndex, isSubHeader, currentColumnId, rowCount, rowsPerPage, subHeaderOffsets } = context;
   const delta = PAGE_DELTAS[key];
 
   return delta === undefined
     ? null
     : {
-        rowIndex: resolvePageRowIndex({ currentRowIndex, delta, rowsPerPage, rowCount, subHeaderOffsets }),
+        rowIndex: resolvePageRowIndex({ currentRowIndex, isSubHeader, delta, rowsPerPage, rowCount, subHeaderOffsets }),
         columnId: currentColumnId,
         align: 'start'
       };
@@ -86,6 +90,7 @@ const resolveArrow = (context: ArrowNavigationContext): NatTableVirtualNavigatio
 export const resolveNatTableVirtualNavigation = (config: {
   readonly event: KeyboardEvent;
   readonly currentRowIndex: number | null;
+  readonly isSubHeader?: boolean;
   readonly currentColumnId: string;
   readonly firstColumnId: string | undefined;
   readonly lastColumnId: string | undefined;
@@ -97,6 +102,7 @@ export const resolveNatTableVirtualNavigation = (config: {
   const {
     event,
     currentRowIndex,
+    isSubHeader = false,
     currentColumnId,
     firstColumnId,
     lastColumnId,
@@ -115,7 +121,7 @@ export const resolveNatTableVirtualNavigation = (config: {
     return null;
   }
 
-  const page = resolvePage({ key: event.key, currentRowIndex, currentColumnId, rowCount, rowsPerPage, subHeaderOffsets });
+  const page = resolvePage({ key: event.key, currentRowIndex, isSubHeader, currentColumnId, rowCount, rowsPerPage, subHeaderOffsets });
 
   if (page) {
     return page;
