@@ -26,11 +26,15 @@ class BoundDisabledExportHost {
   public readonly tableExport = viewChild.required<NatTableExport>(NatTableExport);
   public readonly disabled = signal(false);
   public resolveExport: (() => void) | undefined;
+  public rejectExport: ((reason: Error) => void) | undefined;
+  public exportCount = 0;
   protected readonly rows = EXPORT_ROWS;
   protected readonly columns = EXPORT_COLUMNS;
   protected readonly exportHandler = async (): Promise<void> =>
-    new Promise<void>((resolve) => {
+    new Promise<void>((resolve, reject) => {
+      this.exportCount++;
       this.resolveExport = resolve;
+      this.rejectExport = reject;
     });
 }
 
@@ -79,6 +83,33 @@ describe('FEATURE: NatTableExport on a button with a disabled binding', () => {
         await finishExport();
 
         expect(button.disabled).toBe(false);
+      });
+    });
+
+    describe('WHEN: the app enables it during an export and the user clicks it', () => {
+      it('THEN: no second export starts', async () => {
+        await startExport(true);
+        fixture.componentInstance.disabled.set(false);
+        await fixture.whenStable();
+        button.click();
+        await finishExport();
+
+        expect(fixture.componentInstance.exportCount).toBe(1);
+      });
+    });
+
+    describe('WHEN: the app disables it during an export that fails', () => {
+      it('THEN: it stays disabled after the export', async () => {
+        fixture.componentInstance.disabled.set(false);
+        await fixture.whenStable();
+        const exported = fixture.componentInstance.tableExport().trigger();
+
+        fixture.componentInstance.disabled.set(true);
+        await fixture.whenStable();
+        fixture.componentInstance.rejectExport?.(new Error('No connection'));
+
+        await expect(exported).rejects.toThrow('No connection');
+        expect(button.disabled).toBe(true);
       });
     });
 
