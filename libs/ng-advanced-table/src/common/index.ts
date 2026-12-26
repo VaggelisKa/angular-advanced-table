@@ -34,10 +34,6 @@ export type { NatTableRowPlaceholderTemplateContext } from './row-placeholder.ty
 
 export type { NatTableRowRenderStrategy, NatTableVirtualItem } from './row-render-strategy.type';
 
-export { NAT_TABLE_HEADER_SCROLLER } from './header-scroller.type';
-
-export type { NatTableHeaderScroller } from './header-scroller.type';
-
 export { NAT_TABLE_ROW_WINDOW_HOST } from './row-window-host.type';
 
 export type { NatTableRowWindowHost } from './row-window-host.type';

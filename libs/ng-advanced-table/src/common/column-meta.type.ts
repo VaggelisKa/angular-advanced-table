@@ -104,7 +104,10 @@ declare module '@tanstack/table-core' {
     readonly natTableLocaleId?: string;
     /** Returns whether a visible column can move within its current pinned region. */
     readonly natTableCanMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => boolean;
-    /** Moves a visible column within its current pinned region. Returns the reorder result, or null if no move occurred. */
+    /**
+     * Moves a visible column within its current pinned region. `NatGrid` then scrolls its header into view.
+     * Returns the reorder result, or null if no move occurred.
+     */
     readonly natTableMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => NatTableColumnReorderResult | null;
     /** Whether the surface enables sorting; per-column enableSorting overrides. */
     readonly natTableSortingEnabled?: boolean;
