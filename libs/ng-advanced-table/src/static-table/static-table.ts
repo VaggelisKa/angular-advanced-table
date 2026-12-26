@@ -384,13 +384,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   /**
    * Changes when columns appear, disappear, move or pick other markup for their
-   * cells, which can replace the cells of every row. New data keeps it the same.
+   * cells, which can replace the cells of every row. Edited records keep it.
    */
   protected readonly cellLayoutKey = computed(() => {
     if (this.bodyState() !== 'rows') return '';
 
-    return JSON.stringify(
-      this.bodyColumns().map(({ id, state, styled, template, component, direct, custom }) => [
+    return JSON.stringify([
+      this.hasComponentRows(),
+      ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom }) => [
         id,
         state.rowHeader,
         state.rowActivationAttribute,
@@ -400,7 +401,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         direct,
         custom
       ])
-    );
+    ]);
   });
 
   protected readonly readValue = readField<TData>;
