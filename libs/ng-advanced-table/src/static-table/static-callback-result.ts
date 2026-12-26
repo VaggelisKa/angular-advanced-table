@@ -4,26 +4,36 @@ import { computed, runInInjectionContext, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
+import type { RowPlan } from './static-cell.type';
 import { cellContext, failedValue } from './static-cell.util';
 
 type CallbackResult = {
   readonly content?: unknown;
   readonly failure?: { readonly error: unknown };
-  /** Whether a signal that the callback read has changed. Follow it to learn about the change. */
-  readonly stale: () => boolean;
+  /** Follow it to learn about the change. */
+  readonly stale: Check;
 };
+
+/** Whether a signal that an earlier call read has changed. */
+export type Check = () => boolean;
+
+/** Texts from earlier calls, each with the check of its call. */
+export type KnownTexts = ReadonlyMap<Column<RowData>, { readonly text: unknown; readonly changed: Check }>;
 
 /** Results that no cell shows yet. A published record always comes with a new row. */
 const results = new WeakMap<object, Map<unknown, CallbackResult>>();
 
 /** Runs a function right away. Returns whether a signal that it read has changed, without running it again. */
-export const runOnce = (run: () => void): (() => boolean) => {
-  let ran = false;
+export const runOnce = (run: () => void): Check => {
+  // A row keeps the check for as long as it is mounted, but not what the function holds.
+  let pending: (() => void) | undefined = run;
   const stale = computed(() => {
-    if (ran) return true;
+    const current = pending;
 
-    ran = true;
-    run();
+    if (!current) return true;
+
+    pending = undefined;
+    current();
 
     return false;
   });
@@ -31,6 +41,13 @@ export const runOnce = (run: () => void): (() => boolean) => {
   untracked(stale);
 
   return stale;
+};
+
+/** One check for several calls. It holds on to nothing else, because a row keeps it. */
+export const anyOf = (checks: Iterable<Check>): Check => {
+  const list = [...new Set(checks)];
+
+  return () => list.some((changed) => changed());
 };
 
 /** Keeps a result for the cell that shows it next, so that it does not call the callback again. */
@@ -73,8 +90,21 @@ export const callAhead = <TData extends RowData>(row: Row<TData>, column: Column
 /** A callback can return nothing for some rows. */
 export const toText = (content: unknown): unknown => content ?? '';
 
+/** What the text columns of a row show. Without `checks`, one call returned all of it. */
+export const readTexts = (
+  { values }: RowPlan,
+  shown: readonly unknown[],
+  changed: Check,
+  checks?: ReadonlyMap<Column<RowData>, Check>
+): KnownTexts =>
+  new Map(
+    values.flatMap(({ column, text }, index) =>
+      text ? [[column, { text: shown[index], changed: checks?.get(column) ?? changed }] as const] : []
+    )
+  );
+
 /** Leaves a text for the general cell of the same column. A failure is already reported, and shows as nothing. */
-export const keepText = (row: Row, column: Column<RowData>, text: unknown, stale: () => boolean): void =>
+export const keepText = (row: Row, column: Column<RowData>, text: unknown, stale: Check): void =>
   keepResult(row, column, { content: text === failedValue ? null : text, stale });
 
 /** Calls the `cell` of a column for a row, unless an earlier result is still current. */
