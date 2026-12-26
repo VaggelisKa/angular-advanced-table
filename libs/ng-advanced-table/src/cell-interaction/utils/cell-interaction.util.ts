@@ -93,6 +93,10 @@ const hasContentOutsideControl = (cell: HTMLElement, control: HTMLElement): bool
   return false;
 };
 
+/** Whether `control` keeps the arrow keys, Home, and End to itself, which only controls in a sub-header do. */
+const keepsNavigationKeys = (cell: HTMLElement | null, control: HTMLElement): boolean =>
+  control.matches(ARROW_CONTROL_SELECTOR) && cell?.parentElement?.matches(SUB_HEADER_SELECTOR) === true;
+
 /**
  * The control a cell delegates focus to: its only reachable control, arrow-safe,
  * with no other perceivable content in the cell (text outside the control would be
@@ -105,7 +109,7 @@ const delegatedCellControl = (cell: HTMLElement): HTMLElement | null => {
 
   const [control] = controls;
 
-  if (!control.matches(DELEGATED_CONTROL_SELECTOR)) return null;
+  if (!control.matches(DELEGATED_CONTROL_SELECTOR) || keepsNavigationKeys(cell, control)) return null;
 
   return hasContentOutsideControl(cell, control) ? null : control;
 };
@@ -185,8 +189,7 @@ export const keepSubHeaderControlKeys = (event: KeyboardEvent): void => {
   if (
     GRID_NAVIGATION_KEYS.has(event.key) &&
     target instanceof HTMLElement &&
-    target.matches(ARROW_CONTROL_SELECTOR) &&
-    target.closest(GRID_CELL_SELECTOR)?.parentElement?.matches(SUB_HEADER_SELECTOR)
+    keepsNavigationKeys(target.closest<HTMLElement>(GRID_CELL_SELECTOR), target)
   ) {
     event.stopPropagation();
   }
