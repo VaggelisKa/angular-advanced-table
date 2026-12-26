@@ -81,7 +81,13 @@ export const comparePlainValues = <TData extends RowData>(
 
   for (let i = 0; i < fields.length; i++) {
     const field = fields[i];
-    const value = read ? read(field, values[i]) : readField(row, field.id, false, host);
+    let value: unknown = failedValue;
+
+    try {
+      value = read ? read(field, values[i]) : row.getValue(field.id);
+    } catch (error) {
+      reportCellError(host, row, field.id, error);
+    }
 
     if (same && Object.is(value, values[i])) continue;
 
