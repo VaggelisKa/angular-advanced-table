@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { PlainTableHost } from '../test-helpers/plain-table-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
-describe('FEATURE: Scroll position when columns change', () => {
+describe('FEATURE: Scroll position when rows move or columns change', () => {
   let fixture: ComponentFixture<PlainTableHost>;
   let host: PlainTableHost;
   let reset: boolean;
@@ -14,10 +14,12 @@ describe('FEATURE: Scroll position when columns change', () => {
 
   const hidden = (): boolean => queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
 
-  /** Plays WebKit, which moves a scrolled element to the start when a column goes away. */
+  const firstRow = (): string => queryRequired(fixture, '[data-testid="nat-table-cell-id"]').textContent.trim();
+
+  /** Plays WebKit, which moves a scrolled element to the start when a column goes away or the first row moves. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const scrollTo = vi.fn();
-    const moved = (): boolean => reset && hidden();
+    const moved = (): boolean => reset && (hidden() || firstRow() !== 'one');
 
     Object.defineProperties(element, {
       scrollLeft: { configurable: true, get: () => (moved() ? 0 : left) },
@@ -70,6 +72,26 @@ describe('FEATURE: Scroll position when columns change', () => {
       });
     });
 
+    describe('WHEN: a sort moves the rows and both go to the start', () => {
+      it('THEN: it returns each to its own position', async () => {
+        host.items.set([
+          { id: 'one', amount: 1, category: 'A' },
+          { id: 'two', amount: 2, category: 'A' }
+        ]);
+        await fixture.whenStable();
+
+        const inner = scrolled(region(), 0, 120);
+        const outer = scrolled(fixture.nativeElement as HTMLElement, 0, 900);
+
+        host.state.set({ sorting: [{ id: 'amount', desc: true }] });
+        await fixture.whenStable();
+
+        expect(firstRow()).toBe('two');
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+        expect(outer.mock.calls).toStrictEqual([[{ left: 0, top: 900, behavior: 'instant' }]]);
+      });
+    });
+
     describe('WHEN: the browser keeps the position', () => {
       it('THEN: it does not scroll', async () => {
         const inner = scrolled(region(), 0, 120);
@@ -98,10 +120,29 @@ describe('FEATURE: Scroll position when columns change', () => {
     });
 
     describe.each([
-      { kind: 'moves the first visible row away', table: 0, row: [-10, 110], next: ['one', 'two'], expected: { left: -30, top: 120 } },
-      { kind: 'replaces the first visible row', table: 0, row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
-      { kind: 'keeps the first visible row in place', table: 0, row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
-      { kind: 'shows what comes after the table', table: -500, row: [-10, 110], next: ['one', 'two'], expected: { left: -30 } }
+      {
+        kind: 'moves the first visible row away',
+        table: [0, 0],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30, top: 120 }
+      },
+      { kind: 'replaces the first visible row', table: [0, 0], row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
+      { kind: 'keeps the first visible row in place', table: [0, 0], row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
+      {
+        kind: 'keeps what follows the table in place',
+        table: [-500, -500],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30 }
+      },
+      {
+        kind: 'moves what follows the table away',
+        table: [-500, -900],
+        row: [-10, 110],
+        next: ['one', 'two'],
+        expected: { left: -30, top: 120 }
+      }
     ])('WHEN: Safari 27, which anchors the content, $kind', ({ table, row, next, expected }) => {
       it('THEN: it only returns the offsets that were lost', async () => {
         const items = (ids: string[]): void => host.items.set(ids.map((id) => ({ id, amount: 1, category: 'A' })));
@@ -114,7 +155,7 @@ describe('FEATURE: Scroll position when columns change', () => {
 
         anchoring = true;
         apple = true;
-        placed(region(), table, table);
+        placed(region(), table[0], table[1]);
         placed(above, -50, -50);
         placed(visible, row[0], row[1]);
         items(next);
@@ -143,18 +184,15 @@ describe('FEATURE: Scroll position when columns change', () => {
       });
     });
 
-    describe('WHEN: only the data changes', () => {
+    describe('WHEN: only the values of a record change', () => {
       it('THEN: it never reads the position, which could force a layout', async () => {
         const read = vi.fn(() => 120);
 
         Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
-        host.items.set([
-          { id: 'one', amount: null, category: 'B' },
-          { id: 'two', amount: 2, category: 'A' }
-        ]);
+        host.items.set([{ id: 'one', amount: null, category: 'B' }]);
         await fixture.whenStable();
 
-        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(2);
+        expect(queryRequired(fixture, '[data-testid="nat-table-cell-category"]').textContent.trim()).toBe('B');
         expect(read).not.toHaveBeenCalled();
       });
     });

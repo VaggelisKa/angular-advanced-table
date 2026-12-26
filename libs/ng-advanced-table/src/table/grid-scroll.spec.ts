@@ -34,6 +34,7 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
   let fixture: ComponentFixture<GridScrollHost>;
   let host: GridScrollHost;
   let anchoring: boolean;
+  let apple: boolean;
 
   /** Plays WebKit, which moves a scrolled element to the start once the first cell moves or goes away. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
@@ -53,6 +54,15 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
 
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-region"]');
 
+  /** Lays out the region from 0 to 400, and rows of 40 pixels from 10 pixels above it. `shift` moves the rows. */
+  const layOut = (shift: () => number): void => {
+    region().getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 100, 400);
+
+    for (const [index, row] of queryAll(fixture, '[data-testid="nat-table-row"]').entries()) {
+      row.getBoundingClientRect = (): DOMRect => new DOMRect(0, index * 40 - 10 + shift(), 100, 40);
+    }
+  };
+
   const replaceColumns = async (): Promise<void> => {
     host.columns.set([
       { id: 'name', accessorKey: 'id', header: 'Name' },
@@ -67,7 +77,11 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
     host = fixture.componentInstance;
     document.body.append(fixture.nativeElement as HTMLElement);
     anchoring = false;
-    vi.stubGlobal('CSS', { supports: (property: string) => property === 'overflow-anchor' && anchoring });
+    apple = false;
+    vi.stubGlobal('CSS', {
+      supports: (property: string, value: string) =>
+        (property === 'overflow-anchor' && anchoring) || (property === 'font' && value === '-apple-system-body' && apple)
+    });
     await fixture.whenStable();
   });
 
@@ -131,6 +145,35 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
         await fixture.whenStable();
 
         expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(3);
+        expect(inner).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('WHEN: Safari 27, which anchors the content, still loses the position in a sort', () => {
+      it('THEN: it returns to its position', async () => {
+        const inner = scrolled(region(), 0, 120);
+
+        anchoring = true;
+        apple = true;
+        layOut(() => 120 - region().scrollTop);
+        host.state.set({ sorting: [{ id: 'rank', desc: true }] });
+        await fixture.whenStable();
+
+        expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: Safari 27 moves the offset to keep the visible row in place below a new one', () => {
+      it('THEN: it leaves the offset alone', async () => {
+        const inner = scrolled(region(), 0, 120);
+
+        anchoring = true;
+        apple = true;
+        layOut(() => 0);
+        host.items.set(items('c', 'a', 'b'));
+        await fixture.whenStable();
+
+        expect(region().scrollTop).toBe(0);
         expect(inner).not.toHaveBeenCalled();
       });
     });

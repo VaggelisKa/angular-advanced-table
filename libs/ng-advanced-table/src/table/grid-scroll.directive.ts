@@ -1,15 +1,12 @@
 import type { OnChanges, SimpleChanges } from '@angular/core';
 import { Directive, ElementRef, Injector, afterNextRender, inject, input } from '@angular/core';
 
-import { recordScrollPositions } from '../utils/scroll-position.util';
+import { recordLostScroll } from '../utils/lost-scroll.util';
 
 /**
- * Keeps the scroll position in Safari before version 27 when rows or columns
- * change. The region is a size container, so WebKit can lay it out while moved
- * and new content is still missing, and cuts the offset to that short table.
- *
- * Browsers with scroll anchoring move the offset themselves to keep the visible
- * content in place, so leave it to them.
+ * Keeps the scroll position in Safari when rows or columns change. The region is
+ * a size container, so WebKit can lay it out while moved and new content is
+ * still missing, and cuts the offset to that short table.
  *
  * Put it in the region, in front of the table. On the region itself, every cell
  * would look through one more injector.
@@ -22,12 +19,13 @@ export class NatGridScroll implements OnChanges {
   private readonly host = inject<ElementRef<Comment>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
-  // Runs before the table changes. A server has no `CSS`.
+  // Runs before the table changes.
   public ngOnChanges({ natGridScroll }: SimpleChanges): void {
     if (natGridScroll.firstChange || this.natGridScroll() === null) return;
 
-    if (typeof CSS === 'undefined' || CSS.supports('overflow-anchor', 'auto')) return;
+    const region = this.host.parentElement;
+    const restore = region && recordLostScroll(region);
 
-    afterNextRender({ earlyRead: recordScrollPositions(this.host.parentElement) }, { injector: this.injector });
+    if (restore) afterNextRender({ earlyRead: restore }, { injector: this.injector });
   }
 }
