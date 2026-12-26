@@ -92,7 +92,10 @@ export class NatStaticBody {
   public readonly natStaticBody = input.required<TemplateRef<unknown>>();
   public readonly record = input.required<unknown>();
   public readonly plan = input.required<object | null>();
-  public readonly context: { $implicit?: Row; rowIndex: number; body: NatStaticBody } = { rowIndex: 0, body: this };
+  public readonly context: { $implicit?: object; rowIndex: number; body: NatStaticBody } = {
+    rowIndex: 0,
+    body: this
+  };
 
   /** Custom cells of this row. A new row reaches them even when its other values match. */
   public readonly contents = new StaticContents(inject(Injector));
@@ -103,7 +106,7 @@ export class NatStaticBody {
 
   /** Refresh on any context change for callbacks and non-primitive plain fields. */
   public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
-    this.context.$implicit = row as Row;
+    this.context.$implicit = row;
     this.context.rowIndex = index;
     const live = this.live;
     const known = this.updateContents(row as Row, plan);
@@ -115,6 +118,14 @@ export class NatStaticBody {
     if (this.mutable) this.mutable = undefined;
 
     return plan && !live ? row.original : { row };
+  }
+
+  /** Shows a sub-header instead of a row. An item of the body never changes from one to the other. */
+  public bindSubHeader(subHeader: object): object {
+    this.context.$implicit = subHeader;
+
+    // Its template can read anything, so render it on every pass.
+    return {};
   }
 
   /** Whether this row and plan are already bound. A new plan renders the row and binds its cells there. */

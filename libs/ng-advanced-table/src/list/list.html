@@ -131,44 +131,44 @@
         @case ('rows') {
           @let listColumns = visibleColumns();
           @let headerContexts = leafHeaderContexts();
-          @let groups = subHeaderGroups();
-          @for (row of bodyRows(); track row.id) {
-            @let subHeader = groups.get(row.id);
-            @if (subHeader) {
+          @for (item of bodyItems(); track item.id) {
+            @if (item.subHeader) {
               <!-- Sub-headers join the grid as rows with one gridcell, exactly
                    like the table's sub-header rows, so arrow navigation passes
                    through them instead of skipping the group boundary. -->
               <li class="list-sub-header" data-testid="nat-list-sub-header" ngGridRow>
                 <div class="list-sub-header-content" natTableCellInteraction ngGridCell>
-                  <ng-container [ngTemplateOutlet]="subHeaderContent" [ngTemplateOutletContext]="{ subHeader }" />
+                  <ng-container [ngTemplateOutlet]="subHeaderContent" [ngTemplateOutletContext]="{ subHeader: item.subHeader }" />
+                </div>
+              </li>
+            } @else {
+              @let row = item.row;
+              <!-- Activation handlers sit on the row, not the gridcell: the
+                   cell-interaction model on the cell handles Enter/Tab/Escape
+                   first and stops propagation when it does, so only unhandled
+                   events reach the row — same layering as the table. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
+              <li
+                [attr.aria-selected]="rowAriaSelected(row)"
+                [attr.data-row-id]="row.id"
+                [attr.data-selected]="rowSelectedAttribute(row)"
+                class="list-row"
+                data-testid="nat-list-item"
+                ngGridRow
+                (click)="onItemClick($event, row)"
+                (keydown)="onItemKeydown($event, row)">
+                <div
+                  [class.list-item--flow]="isFlowLayout()"
+                  class="list-item"
+                  data-testid="nat-list-item-cell"
+                  natTableCellInteraction
+                  ngGridCell>
+                  <ng-container
+                    [ngTemplateOutlet]="itemFields"
+                    [ngTemplateOutletContext]="{ row, itemIndex: item.index, listColumns, headerContexts, withActivator: false }" />
                 </div>
               </li>
             }
-            <!-- Activation handlers sit on the row, not the gridcell: the
-                 cell-interaction model on the cell handles Enter/Tab/Escape
-                 first and stops propagation when it does, so only unhandled
-                 events reach the row — same layering as the table. -->
-            <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
-            <li
-              [attr.aria-selected]="rowAriaSelected(row)"
-              [attr.data-row-id]="row.id"
-              [attr.data-selected]="rowSelectedAttribute(row)"
-              class="list-row"
-              data-testid="nat-list-item"
-              ngGridRow
-              (click)="onItemClick($event, row)"
-              (keydown)="onItemKeydown($event, row)">
-              <div
-                [class.list-item--flow]="isFlowLayout()"
-                class="list-item"
-                data-testid="nat-list-item-cell"
-                natTableCellInteraction
-                ngGridCell>
-                <ng-container
-                  [ngTemplateOutlet]="itemFields"
-                  [ngTemplateOutletContext]="{ row, itemIndex: $index, listColumns, headerContexts, withActivator: false }" />
-              </div>
-            </li>
           }
         }
         @default {
@@ -197,43 +197,43 @@
                so column order and visibility changes re-render the fields. -->
           @let listColumns = visibleColumns();
           @let headerContexts = leafHeaderContexts();
-          @let groups = subHeaderGroups();
-          @for (row of bodyRows(); track row.id) {
-            @let subHeader = groups.get(row.id);
-            @if (subHeader) {
+          @for (item of bodyItems(); track item.id) {
+            @if (item.subHeader) {
               <li class="list-sub-header" data-testid="nat-list-sub-header">
                 <div class="list-sub-header-content">
-                  <ng-container [ngTemplateOutlet]="subHeaderContent" [ngTemplateOutletContext]="{ subHeader }" />
+                  <ng-container [ngTemplateOutlet]="subHeaderContent" [ngTemplateOutletContext]="{ subHeader: item.subHeader }" />
                 </div>
               </li>
+            } @else {
+              @let row = item.row;
+              <li
+                [attr.data-row-id]="row.id"
+                [attr.data-selected]="rowSelectedAttribute(row)"
+                [class.is-activatable]="rendersActivator()"
+                [class.list-item--flow]="isFlowLayout()"
+                class="list-item"
+                data-testid="nat-list-item">
+                @if (rendersActivator()) {
+                  <button
+                    [attr.aria-label]="usesFallbackActivatorName(item.index) ? fallbackActivatorName(row) : null"
+                    [attr.aria-labelledby]="usesFallbackActivatorName(item.index) ? null : activatorLabelId(item.index)"
+                    class="list-item-activator"
+                    data-testid="nat-list-item-activator"
+                    type="button"
+                    (click)="onActivatorClick($event, row)"
+                    (keydown)="onActivatorKeydown($event, row)"></button>
+                }
+                <ng-container
+                  [ngTemplateOutlet]="itemFields"
+                  [ngTemplateOutletContext]="{
+                    row,
+                    itemIndex: item.index,
+                    listColumns,
+                    headerContexts,
+                    withActivator: rendersActivator()
+                  }" />
+              </li>
             }
-            <li
-              [attr.data-row-id]="row.id"
-              [attr.data-selected]="rowSelectedAttribute(row)"
-              [class.is-activatable]="rendersActivator()"
-              [class.list-item--flow]="isFlowLayout()"
-              class="list-item"
-              data-testid="nat-list-item">
-              @if (rendersActivator()) {
-                <button
-                  [attr.aria-label]="usesFallbackActivatorName($index) ? fallbackActivatorName(row) : null"
-                  [attr.aria-labelledby]="usesFallbackActivatorName($index) ? null : activatorLabelId($index)"
-                  class="list-item-activator"
-                  data-testid="nat-list-item-activator"
-                  type="button"
-                  (click)="onActivatorClick($event, row)"
-                  (keydown)="onActivatorKeydown($event, row)"></button>
-              }
-              <ng-container
-                [ngTemplateOutlet]="itemFields"
-                [ngTemplateOutletContext]="{
-                  row,
-                  itemIndex: $index,
-                  listColumns,
-                  headerContexts,
-                  withActivator: rendersActivator()
-                }" />
-            </li>
           }
         }
         @default {

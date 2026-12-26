@@ -32,7 +32,7 @@ export class NatStaticRow implements OnDestroy {
   private readonly injector = inject(Injector);
   private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
-  private context?: { $implicit: Row; rowIndex: number; body: NatStaticRow };
+  private context?: { $implicit: object; rowIndex: number; body: NatStaticRow };
   public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
@@ -52,7 +52,7 @@ export class NatStaticRow implements OnDestroy {
    */
   public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, index: number, templates: RowTemplates): string {
     if (this.context) {
-      this.context.$implicit = row as Row;
+      this.context.$implicit = row;
       this.context.rowIndex = index;
 
       if (!plan && !this.previousPlan) return row.id;
@@ -64,14 +64,23 @@ export class NatStaticRow implements OnDestroy {
     const unchanged = immutable && this.canReuse(plan, row.original);
     const skip = unchanged || this.compareValues(row, plan, templates);
 
-    this.updateView(row as Row, index, this.selectTemplate(plan, templates), skip);
+    this.updateView(row, index, this.selectTemplate(plan, templates), skip);
 
-    if (plan?.texts) this.showCells = (): void => this.updateView(row as Row, index, templates.cells, false);
+    if (plan?.texts) this.showCells = (): void => this.updateView(row, index, templates.cells, false);
 
     this.previousPlan = plan;
     this.previousRecord = immutable ? row.original : undefined;
 
     return row.id;
+  }
+
+  /** Shows a sub-header instead of a row. An item of the body never changes from one to the other. */
+  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): null {
+    if (this.context) this.context.$implicit = subHeader;
+
+    this.updateView(subHeader, 0, template, false);
+
+    return null;
   }
 
   public ngOnDestroy(): void {
@@ -91,7 +100,7 @@ export class NatStaticRow implements OnDestroy {
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
-  private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
+  private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
       if (this.view) this.scroll?.replaceCells();
 

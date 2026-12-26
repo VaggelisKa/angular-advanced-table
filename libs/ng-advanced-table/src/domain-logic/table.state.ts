@@ -25,7 +25,7 @@ import type {
   TableColumnRenderState
 } from '../common/column-render.type';
 import type { NatTableRowIdGetter } from '../common/row.type';
-import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
+import type { NatTableSubHeaderGroup, NatTableSubHeaderItems, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, Column, ColumnDef, FilterFn, NatTableFeatures, Row, Table, VisibilityState } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
@@ -63,6 +63,7 @@ import {
   buildSubHeaderRowGroups,
   buildSubHeaderRowOffsets,
   createSubHeaderOrderSortingFn,
+  identifySubHeaders,
   prependForcedSortingEntry,
   resolveSubHeaderValueText,
   stripNatTableSubHeaderSorting
@@ -502,6 +503,12 @@ export class NatTableState<TData extends RowData = RowData> {
 
     return buildSubHeaderRowGroups(this.bodyRows(), this.table.getPrePaginatedRowModel().rows, columnId);
   });
+
+  /** The same groups as items of the body, each with an id to track it by. */
+  public readonly subHeaderItems = linkedSignal<ReadonlyMap<string, NatTableSubHeaderGroup<TData>>, NatTableSubHeaderItems<TData>>({
+    source: this.subHeaderGroups,
+    computation: (groups, previous) => identifySubHeaders(groups, previous?.value)
+  }).asReadonly();
 
   /** See `NatTableRowWindowHost.subHeaderRowOffsets`; empty when no sub-header renders. */
   public readonly subHeaderRowOffsets = computed(() => buildSubHeaderRowOffsets(this.bodyRows(), this.subHeaderGroups()));

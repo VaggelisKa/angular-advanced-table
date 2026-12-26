@@ -5,12 +5,15 @@ import {
   buildSubHeaderRowGroups,
   buildSubHeaderRowOffsets,
   createSubHeaderOrderSortingFn,
+  identifySubHeaders,
   prependForcedSortingEntry,
   resolveSubHeaderValueText,
   stripNatTableSubHeaderSorting
 } from './sub-header.util';
 
 type TestRowData = { readonly status: unknown };
+
+type SubHeaders = ReturnType<typeof identifySubHeaders<TestRowData>>;
 
 const fakeRow = (id: string, status: unknown): Row<TestRowData> =>
   ({
@@ -176,6 +179,43 @@ describe('FEATURE: sub-header utils', () => {
         expect(resolveSubHeaderValueText(undefined)).toBe('');
         expect(resolveSubHeaderValueText('active')).toBe('active');
         expect(resolveSubHeaderValueText(42)).toBe('42');
+      });
+    });
+  });
+
+  describe('GIVEN: identifySubHeaders', () => {
+    /** Shows groups, each written as "row:value", and then `next`. Returns which of the first groups each next one continues. */
+    const continued = (first: readonly string[], next: readonly string[]): number[] => {
+      const show = (groups: readonly string[], previous?: SubHeaders): SubHeaders => {
+        const rows = groups.map((group) => fakeRow(...(group.split(':') as [string, string])));
+
+        return identifySubHeaders(buildSubHeaderRowGroups(rows, rows, 'status'), previous);
+      };
+      const items = show(first);
+      const ids = [...items.values()].map(({ id }) => id);
+      const nextItems = show(next, items);
+
+      return next.map((group) => ids.indexOf(nextItems.get(group.split(':')[0])?.id ?? Symbol('missing')));
+    };
+
+    describe('WHEN: the groups change', () => {
+      it.each([
+        { change: 'other first rows', next: ['4:a', '5:b', '6:c'], groups: [0, 1, 2] },
+        { change: 'first rows that swapped groups', next: ['2:a', '1:b'], groups: [0, 1] },
+        { change: 'another order', next: ['3:c', '1:a', '2:b'], groups: [2, 0, 1] },
+        { change: 'a new value for the same first row', next: ['1:a', '2:renamed', '3:c'], groups: [0, 1, 2] },
+        { change: 'a new group next to a removed one', next: ['1:a', '4:d'], groups: [0, -1] },
+        { change: 'a first row that joined another group', next: ['2:a', '3:c'], groups: [0, 2] }
+      ])('THEN: a group keeps its id with $change', ({ next, groups }) => {
+        expect(continued(['1:a', '2:b', '3:c'], next)).toStrictEqual(groups);
+      });
+    });
+
+    describe('WHEN: a value starts several groups', () => {
+      it('THEN: a group with the same first row keeps its id, and the topmost other one goes to the first new group', () => {
+        expect(continued(['1:a', '2:b', '3:a'], ['3:a', '2:b', '1:a'])).toStrictEqual([2, 1, 0]);
+        expect(continued(['1:a', '2:b', '3:a'], ['0:a', '4:b', '1:a', '2:b', '3:a'])).toStrictEqual([-1, -1, 0, 1, 2]);
+        expect(continued(['1:a', '2:b', '3:a'], ['4:a', '2:b', '5:a'])).toStrictEqual([0, 1, -1]);
       });
     });
   });

@@ -5,7 +5,7 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 21384,
+      "calls": 20463,
       "browserCalls": 0
     },
     "close": {
@@ -19,27 +19,27 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 43456,
+      "calls": 41431,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 51257,
+      "calls": 49232,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 42268,
+      "calls": 40243,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 42258,
+      "calls": 40233,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 56630,
+      "calls": 52622,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 52203,
+      "calls": 47773,
       "browserCalls": 0
     },
     "resize a column": {
@@ -51,11 +51,11 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 215771,
+      "calls": 208952,
       "browserCalls": 5
     },
     "sort the rows": {
-      "calls": 211773,
+      "calls": 202983,
       "browserCalls": 0
     },
     "close": {
@@ -69,23 +69,23 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 24557,
+      "calls": 22532,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 33906,
+      "calls": 31881,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 22985,
+      "calls": 20960,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 42367,
+      "calls": 40342,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 37342,
+      "calls": 33334,
       "browserCalls": 0
     },
     "close": {
@@ -99,27 +99,27 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 45532,
+      "calls": 43507,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 53592,
+      "calls": 51567,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 41699,
+      "calls": 39674,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 41434,
+      "calls": 39409,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 55776,
+      "calls": 51768,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 50257,
+      "calls": 45827,
       "browserCalls": 0
     },
     "resize a column": {
@@ -131,11 +131,11 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 210864,
+      "calls": 204043,
       "browserCalls": 0
     },
     "sort the rows": {
-      "calls": 212241,
+      "calls": 203451,
       "browserCalls": 0
     },
     "close": {
@@ -149,27 +149,27 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 60035,
+      "calls": 57765,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 68165,
+      "calls": 65895,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 56269,
+      "calls": 53999,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 56012,
+      "calls": 53742,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 70357,
+      "calls": 66104,
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 38485,
+      "calls": 33823,
       "browserCalls": 0
     },
     "resize a column": {
@@ -181,11 +181,11 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 214310,
+      "calls": 207779,
       "browserCalls": 0
     },
     "sort the rows": {
-      "calls": 218967,
+      "calls": 207386,
       "browserCalls": 0
     },
     "close": {
@@ -199,23 +199,23 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 58070,
+      "calls": 55800,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 65841,
+      "calls": 63571,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 56852,
+      "calls": 54582,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 56842,
+      "calls": 54572,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 71214,
+      "calls": 66961,
       "browserCalls": 0
     },
     "close": {
@@ -229,27 +229,27 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 45879,
+      "calls": 43810,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 61134,
+      "calls": 59038,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 43567,
+      "calls": 41498,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 43567,
+      "calls": 41498,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 58239,
+      "calls": 48107,
       "browserCalls": 0
     },
     "close": {
-      "calls": 44478,
+      "calls": 42969,
       "browserCalls": 0
     }
   },
@@ -259,11 +259,11 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 134410,
+      "calls": 130904,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 141556,
+      "calls": 138044,
       "browserCalls": 0
     },
     "same records in a new array": {
@@ -275,11 +275,11 @@
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 124066,
+      "calls": 114566,
       "browserCalls": 0
     },
     "close": {
-      "calls": 45982,
+      "calls": 44473,
       "browserCalls": 0
     }
   },
@@ -305,7 +305,7 @@
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 200520,
+      "calls": 196503,
       "browserCalls": 0
     },
     "close": {
@@ -319,19 +319,19 @@
       "browserCalls": 2664
     },
     "edit one row": {
-      "calls": 87370,
+      "calls": 84471,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 91991,
+      "calls": 89092,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 87873,
+      "calls": 84974,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 85007,
+      "calls": 82108,
       "browserCalls": 0
     },
     "reverse the rows": {
@@ -339,15 +339,15 @@
       "browserCalls": 308
     },
     "select a row": {
-      "calls": 132221,
+      "calls": 126377,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 172126,
+      "calls": 166282,
       "browserCalls": 39
     },
     "pin a column": {
-      "calls": 115990,
+      "calls": 113073,
       "browserCalls": 0
     },
     "hide a column": {

@@ -25,7 +25,7 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
 import type { NatTableRowSteps } from '../common/row-steps.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
-import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
+import type { NatTableSubHeaderGroup, NatTableSubHeaderItem, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
@@ -62,6 +62,8 @@ import type { RowKind, RowKindSource } from './static-row-kind.util';
 import { resolveRowKind } from './static-row-kind.util';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticScroll } from './static-scroll.directive';
+
+type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRow<TData>;
 
 /**
  * Static table renderer sharing the table engine (`NatTableState`).
@@ -300,6 +302,28 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   // ─── Sub-header groups (delegated to state) ───
 
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
+
+  /**
+   * Rows with the sub-header of each group in front of its first row. Both are
+   * items of one list, so a sub-header stays when a sort moves that row away.
+   */
+  protected readonly bodyItems = computed<readonly BodyItem<TData>[]>(() => {
+    const rows = this.rowSteps?.drawnRows() ?? this.bodyRows();
+    const subHeaders = this.state.subHeaderItems();
+
+    if (subHeaders.size === 0) return rows;
+
+    return rows.flatMap<BodyItem<TData>>((row) => {
+      const subHeader = subHeaders.get(row.id);
+
+      return subHeader ? [subHeader, row] : row;
+    });
+  });
+
+  /** Positions of the rows by id, or `null` without sub-headers, which take up positions among the items. */
+  protected readonly groupedRowIndexes = computed(() =>
+    this.subHeaderGroups().size > 0 ? new Map(this.bodyRows().map((row, index) => [row.id, index])) : null
+  );
 
   /** Projected `natTableCell` templates by column id; a column without one renders its column definition. */
   protected readonly cellTemplates = computed(() =>

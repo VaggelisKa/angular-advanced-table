@@ -150,10 +150,9 @@
       @let bodyPlan = bodyRenderPlan();
       @switch (bodyState()) {
         @case ('rows') {
-          @let groups = subHeaderGroups();
           @let subHeaderOffsets = subHeaderRowOffsets();
           @let fields = bodyFields();
-          @for (renderedRow of bodyPlan.rows; track bodyRowTrackId(renderedRow)) {
+          @for (renderedRow of bodyItems(); track bodyRowTrackId(renderedRow)) {
             @let dataRowIndex = headerRowCount() + renderedRow.logicalIndex + (subHeaderOffsets.at(renderedRow.logicalIndex) ?? 0) + 1;
             @if (renderedRow.beforeSize > 0) {
               <tr aria-hidden="true" class="virtual-spacer-row" data-testid="nat-table-virtual-spacer" role="presentation">
@@ -199,44 +198,43 @@
                   </td>
                 }
               </tr>
+            } @else if (renderedRow.kind === 'sub-header') {
+              @let subHeader = renderedRow.subHeader;
+              <ng-template #subHeaderInnerContent>
+                <div class="sub-header-content">
+                  @if (getSubHeaderAriaText(subHeader); as ariaText) {
+                    <span class="sr-only">{{ ariaText }}</span>
+                  }
+                  @if (subHeaderTemplateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
+                  } @else {
+                    <span aria-hidden="true">{{ subHeader.value }}</span>
+                  }
+                </div>
+              </ng-template>
+              <tr [rowIndex]="dataRowIndex - 1" class="sub-header-row" data-testid="nat-table-sub-header-row" ngGridRow>
+                @if (subHeaderLayout() === 'colspan') {
+                  <td [colSpan]="emptyStateColSpan()" class="sub-header-cell" natTableCellInteraction ngGridCell>
+                    <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                  </td>
+                } @else {
+                  @for (field of fields; track field.id; let first = $first) {
+                    <td
+                      [attr.data-column-id]="field.id"
+                      [class]="field.state.cellClassMap"
+                      [class.sub-header-cell]="true"
+                      [natTableBodyCellLayout]="field.state"
+                      natTableCellInteraction
+                      ngGridCell>
+                      @if (first) {
+                        <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                      }
+                    </td>
+                  }
+                }
+              </tr>
             } @else {
               @let row = renderedRow.row;
-              @let subHeader = groups.get(row.id);
-              @if (subHeader) {
-                <ng-template #subHeaderInnerContent>
-                  <div class="sub-header-content">
-                    @if (getSubHeaderAriaText(subHeader); as ariaText) {
-                      <span class="sr-only">{{ ariaText }}</span>
-                    }
-                    @if (subHeaderTemplateRef(); as templateRef) {
-                      <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
-                    } @else {
-                      <span aria-hidden="true">{{ subHeader.value }}</span>
-                    }
-                  </div>
-                </ng-template>
-                <tr [rowIndex]="dataRowIndex - 1" class="sub-header-row" data-testid="nat-table-sub-header-row" ngGridRow>
-                  @if (subHeaderLayout() === 'colspan') {
-                    <td [colSpan]="emptyStateColSpan()" class="sub-header-cell" natTableCellInteraction ngGridCell>
-                      <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                    </td>
-                  } @else {
-                    @for (field of fields; track field.id; let first = $first) {
-                      <td
-                        [attr.data-column-id]="field.id"
-                        [class]="field.state.cellClassMap"
-                        [class.sub-header-cell]="true"
-                        [natTableBodyCellLayout]="field.state"
-                        natTableCellInteraction
-                        ngGridCell>
-                        @if (first) {
-                          <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                        }
-                      </td>
-                    }
-                  }
-                </tr>
-              }
               <tr
                 [attr.aria-selected]="rowAriaSelected(row)"
                 [attr.data-row-id]="row.id"

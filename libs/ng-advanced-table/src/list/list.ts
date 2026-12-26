@@ -326,7 +326,18 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   // ─── Sub-header groups (delegated to state) ───
 
+  /** Unused here. A class that extends the list can read it. */
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
+
+  /** Sub-headers and rows in display order. A row brings its index among the rows. */
+  protected readonly bodyItems = computed(() =>
+    this.bodyRows().flatMap((row, index) => {
+      const item = { id: row.id, subHeader: null, row, index };
+      const subHeader = this.state.subHeaderItems().get(row.id);
+
+      return subHeader ? [subHeader, item] : [item];
+    })
+  );
 
   protected readonly subHeaderTemplateRef = computed<TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null>(() => {
     const templateRef = this.subHeaderTemplate()?.templateRef;
