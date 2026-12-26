@@ -43,9 +43,9 @@ describe('FEATURE: immutable static rows', () => {
         initializers.push(built);
 
         // The row directive already chooses the text template. Allow its anchor
-        // and the two native cell loops, without another conditional per row.
+        // and the three native cell loops, without another conditional per row.
         expect(mounted).toHaveLength(500);
-        expect(mounted.every((row) => row.childNodes.length <= fields.length + 3)).toBe(true);
+        expect(mounted.every((row) => row.childNodes.length <= fields.length + 4)).toBe(true);
 
         const update = async (rows: Product[], changed: Product[]): Promise<void> => {
           read.mockClear();

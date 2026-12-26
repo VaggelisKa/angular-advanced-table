@@ -5,6 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Row } from '../common/table-features.type';
 import { NatTableState } from '../domain-logic/table.state';
 import { matchCells, placeView } from '../utils/cell-views.util';
+import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
 import type { StaticCellSource, StaticCellTemplates } from './static-row-cell';
 import { StaticCell } from './static-row-cell';
@@ -56,14 +57,23 @@ export class NatStaticRowCells {
     }
 
     for (const [index, cell] of this.cells.entries()) {
-      cell.field = fields[index];
+      const field = fields[index];
+
+      cell.field = field;
 
       const isText = cell.update(row, rowIndex, source);
 
       if (!cell.view || cell.isText !== isText) {
         cell.isText = isText;
+        cell.styled = undefined;
         untracked(() => this.render(cell, index));
       }
+
+      if (cell.styled?.style !== field.style || cell.styled.state !== field.state) {
+        styleCell(cell.view?.rootNodes[0] as HTMLElement, field, cell.styled?.style);
+      }
+
+      cell.styled = field;
     }
   }
 

@@ -63,6 +63,8 @@ export type StaticCellSource = {
 /** One body cell and its view: text, or an element around a renderer. */
 export class StaticCell<TData extends RowData = RowData> {
   public view?: EmbeddedViewRef<unknown>;
+  /** The field that the element of this view was last styled for. */
+  public styled?: StaticField<TData>;
   /** Whether the view renders text. */
   public isText = false;
   public text: PlainValue = '';
