@@ -159,7 +159,7 @@ export class NatTableSurface {
 
   /** Diff incoming table state against the previous and emit each changed slice. */
   private emitStateSliceChanges(nextState: NatTableUserState): void {
-    const prev = this.previousTableState ?? nextState;
+    const prev = this.previousTableState ?? this.natTableService.seedReport ?? nextState;
 
     this.previousTableState = nextState;
 

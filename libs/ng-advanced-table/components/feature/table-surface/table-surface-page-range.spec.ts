@@ -11,7 +11,7 @@ import { root } from '../../test-helpers/table-dom.helper';
 import { NatTablePager } from '../table-pager/table-pager';
 import { NatTableSurface } from './table-surface';
 
-type Renderer = 'grid' | 'list' | 'table';
+type Renderer = 'grid' | 'list' | 'table and list' | 'table';
 
 const pageAt = (pageIndex: number): Partial<NatTableQueryState> => ({ pagination: { pageIndex, pageSize: 10 } });
 
@@ -19,7 +19,13 @@ const pageAt = (pageIndex: number): Partial<NatTableQueryState> => ({ pagination
   selector: 'nat-page-range-host',
   imports: [NatGrid, NatList, NatTable, NatTablePager, NatTableSurface],
   template: `
-    <nat-table-surface [manualPageCount]="manualPageCount()" [mode]="mode()" [query]="query()" (queryChange)="onQueryChange($event)">
+    <nat-table-surface
+      [initialState]="initialState"
+      [manualPageCount]="manualPageCount()"
+      [mode]="mode()"
+      [query]="query()"
+      (paginationChange)="pages.push($event.pageIndex)"
+      (queryChange)="onQueryChange($event)">
       <nat-table-pager />
       @switch (renderer()) {
         @case ('grid') {
@@ -29,6 +35,10 @@ const pageAt = (pageIndex: number): Partial<NatTableQueryState> => ({ pagination
           <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations" />
         }
         @case ('list') {
+          <nat-list [columns]="columns" [data]="rows()" accessibleName="Operations" />
+        }
+        @case ('table and list') {
+          <nat-table [columns]="columns" [data]="rows()" accessibleName="Operations" />
           <nat-list [columns]="columns" [data]="rows()" accessibleName="Operations" />
         }
       }
@@ -44,6 +54,8 @@ class PageRangeHost {
   public readonly manualPageCount = signal<number | undefined>(undefined);
   public readonly query = signal<Partial<NatTableQueryState>>(pageAt(2));
   public readonly proposals: (number | undefined)[] = [];
+  public readonly pages: number[] = [];
+  public initialState: Partial<NatTableQueryState> = {};
   public accept = true;
 
   protected onQueryChange(next: Partial<NatTableQueryState>): void {
@@ -108,6 +120,62 @@ describe('FEATURE: a page past the last one', () => {
     });
   });
 
+  describe('GIVEN: a table and a list that share one page', () => {
+    describe('WHEN: the rows no longer reach it', () => {
+      it('THEN: they propose the last page once', async () => {
+        await mount((component) => component.renderer.set('table and list'));
+
+        host.rows.set(buildRows(12));
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([1]);
+        expect(host.pages).toStrictEqual([1]);
+      });
+    });
+  });
+
+  describe('GIVEN: a page that the table holds itself', () => {
+    const mountUnbound = async (rowCount: number): Promise<void> => {
+      await mount((component) => {
+        component.accept = false;
+        component.query.set({});
+        component.initialState = pageAt(2);
+        component.rows.set(buildRows(rowCount));
+      });
+    };
+
+    describe('WHEN: the rows no longer reach it', () => {
+      it('THEN: it moves to the last page and reports it', async () => {
+        await mountUnbound(30);
+
+        host.rows.set(buildRows(12));
+        await fixture.whenStable();
+
+        expect(host.pages).toStrictEqual([1]);
+        expect(text()).toContain('Page 2 of 2');
+      });
+    });
+
+    describe('WHEN: the rows do not reach it from the start', () => {
+      it('THEN: it opens on the last page and reports it', async () => {
+        await mountUnbound(12);
+
+        expect(host.pages).toStrictEqual([1]);
+        expect(host.proposals).toStrictEqual([1]);
+        expect(text()).toContain('Page 2 of 2');
+      });
+    });
+
+    describe('WHEN: the rows reach it from the start', () => {
+      it('THEN: it reports nothing', async () => {
+        await mountUnbound(30);
+
+        expect(host.pages).toStrictEqual([]);
+        expect(host.proposals).toStrictEqual([]);
+      });
+    });
+  });
+
   describe('GIVEN: a filter that the app sets', () => {
     describe('WHEN: no row matches it', () => {
       it('THEN: it moves to the first page', async () => {
@@ -150,6 +218,20 @@ describe('FEATURE: a page past the last one', () => {
         await fixture.whenStable();
 
         expect(host.proposals).toStrictEqual([0]);
+      });
+    });
+  });
+
+  describe('GIVEN: rows that failed to load', () => {
+    describe('WHEN: the ones left no longer reach the page', () => {
+      it('THEN: it keeps the page for the next try', async () => {
+        await mount(() => undefined);
+
+        host.status.set('error');
+        host.rows.set(buildRows(5));
+        await fixture.whenStable();
+
+        expect(host.proposals).toStrictEqual([]);
       });
     });
   });

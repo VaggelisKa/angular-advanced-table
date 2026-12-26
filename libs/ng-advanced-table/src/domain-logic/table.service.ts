@@ -100,6 +100,14 @@ export class NatTableService<TData extends RowData = RowData> {
   private touchedKeys: ReadonlySet<keyof NatTableUserState> = new Set();
 
   /**
+   * The state `seedState` reported. A change made while the renderer mounts
+   * replaces it in `stateChanges` before the initiator reads that.
+   *
+   * @internal Initiator-only.
+   */
+  public seedReport: NatTableUserState | null = null;
+
+  /**
    * The single source of table view state: each slice comes from the
    * controlled `[(query)]`/`[(state)]` bindings when set, otherwise from the state this
    * service owns. Renderers apply their own read-time gating (search
@@ -206,7 +214,8 @@ export class NatTableService<TData extends RowData = RowData> {
     // Controlled slices are owned at their bound value, so releasing one keeps it.
     this.ownedState.set(resolveControlledState(untracked(this.controlledState), normalized));
     this.seeded.set(true);
-    this.report(report ? report() : untracked(this.state), []);
+    this.seedReport = report ? report() : untracked(this.state);
+    this.report(this.seedReport, []);
 
     return true;
   }
