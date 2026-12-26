@@ -18,7 +18,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[rows, visibleColumns()]"
-    [natStaticScroll]="rowTemplate()"
+    [natStaticScroll]="columnOrderKey()"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {

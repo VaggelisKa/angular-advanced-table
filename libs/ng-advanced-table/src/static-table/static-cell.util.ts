@@ -153,12 +153,21 @@ export const needsCellStyle = (
   state.cellHeight !== null ||
   meta?.cellMaxLines !== undefined;
 
+type CellStyle = Readonly<Record<string, string>>;
+
+const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
+
 /**
  * The styles that `NatTableBodyCellLayout` binds, for a cell that only shows
  * text. Leaves out what is unset, and the default line clamp, which such cells
- * get from their class. One object serves every cell of the column.
+ * get from their class. Every cell of a column shares one object, which stays
+ * the same until the state of the column changes.
  */
-export const buildCellStyle = (state: TableColumnRenderState): Readonly<Record<string, string>> => {
+export const cellStyle = (state: TableColumnRenderState): CellStyle => {
+  const known = cellStyles.get(state);
+
+  if (known) return known;
+
   const { cellMaxLines, cellHeight, left, right, width, minWidth, maxWidth } = state;
   const styles = {
     '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
@@ -170,7 +179,11 @@ export const buildCellStyle = (state: TableColumnRenderState): Readonly<Record<s
     'max-width': maxWidth
   };
 
-  return Object.fromEntries(Object.entries(styles).filter((entry): entry is [string, string] => entry[1] != null));
+  const style = Object.fromEntries(Object.entries(styles).filter((entry): entry is [string, string] => entry[1] != null));
+
+  cellStyles.set(state, style);
+
+  return style;
 };
 
 type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };

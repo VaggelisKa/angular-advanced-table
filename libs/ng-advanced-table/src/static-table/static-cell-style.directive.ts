@@ -1,8 +1,8 @@
 import { Directive, input } from '@angular/core';
 
 /**
- * Binds the prebuilt styles of a column to one of its text cells. An unstyled
- * column in a row with other styled ones passes `null`.
+ * Binds the prebuilt styles of a column to one of its text cells. A column
+ * that needs none passes `null` or an empty object.
  */
 @Directive({
   selector: '[natStaticCellStyle]',

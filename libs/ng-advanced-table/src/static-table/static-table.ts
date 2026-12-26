@@ -48,7 +48,7 @@ import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
 import { NatStaticCellStyle } from './static-cell-style.directive';
 import {
-  buildCellStyle,
+  cellStyle,
   isCallbackField,
   isPlainField,
   needsCellStyle,
@@ -332,7 +332,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         classes: `${state.cellClassMap} is-plain`,
         renderedClasses: `${state.cellClassMap} rendered-cell${styled ? '' : ' is-column-sized'}`,
         styled,
-        style: styled ? buildCellStyle(state) : null,
+        style: styled ? cellStyle(state) : null,
         tone: column.columnDef.meta?.cellTone
       };
     });
@@ -382,16 +382,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     }
   );
 
-  /** Changes when text cells move to another template or another part of the row, which replaces them. */
-  protected readonly rowTemplate = computed(() => {
-    const fixed = this.rowPlan()?.fixed;
-
-    if (!fixed) return 'cells';
-
-    const ids = [fixed.leading, fixed.headers].map((part) => part.map(({ id }) => id).join());
-
-    return [fixed.styled ? 'styled-text' : 'text', ...ids].join('|');
-  });
+  /** Changes only when a column appears, disappears or moves. `visibleColumns` also changes with the data. */
+  protected readonly columnOrderKey = computed(() => JSON.stringify(this.visibleColumns().map(({ id }) => id)));
 
   protected readonly readValue = readField<TData>;
   protected readonly readCell = readStaticCell<TData>;

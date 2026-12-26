@@ -2,6 +2,7 @@ import type { OnChanges } from '@angular/core';
 import { Directive, ElementRef, Injector, afterNextRender, inject, input } from '@angular/core';
 
 import { isPinnedCell } from '../utils/interaction.util';
+import { recordScrollPositions } from '../utils/scroll-position.util';
 
 /**
  * Keeps focus on an element that moves with its keyed row or column.
@@ -33,7 +34,7 @@ export class NatMovedFocus implements OnChanges {
     // A live range leaves the element only if its subtree is detached.
     // An editor can also blur itself during an ordinary data refresh.
     const marker = document.createRange();
-    const scroll = this.scrollPositions();
+    const restoreScroll = recordScrollPositions(this.host);
     // Read now: the cell gets its new pinned state before focus returns.
     const cell = active.closest('td, th');
     const wasPinned = cell !== null && isPinnedCell(cell);
@@ -50,11 +51,7 @@ export class NatMovedFocus implements OnChanges {
         // that before later phases, where a reorder scrolls to the moved header.
         // Read the new layout before focus, even if every offset was zero.
         earlyRead: () => {
-          if (!lostFocus()) return;
-
-          const moved = scroll.filter(({ element, top, left }) => element.scrollTop !== top || element.scrollLeft !== left);
-
-          for (const { element, top, left } of moved) element.scrollTo({ top, left, behavior: 'instant' });
+          if (lostFocus()) restoreScroll();
         },
         mixedReadWrite: () => {
           if (!lostFocus()) return;
@@ -66,15 +63,5 @@ export class NatMovedFocus implements OnChanges {
       },
       { injector: this.injector }
     );
-  }
-
-  private scrollPositions(): { element: HTMLElement; top: number; left: number }[] {
-    const positions = [];
-
-    for (let element = this.host.parentElement; element; element = element.parentElement) {
-      positions.push({ element, top: element.scrollTop, left: element.scrollLeft });
-    }
-
-    return positions;
   }
 }

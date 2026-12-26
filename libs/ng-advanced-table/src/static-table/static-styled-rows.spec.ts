@@ -103,7 +103,7 @@ describe('FEATURE: Text rows with styled columns', () => {
         host.items.set([text, { ...other, amount: { toString: (): string => 'formatted' } }]);
         await fixture.whenStable();
 
-        const [fast, general] = rows().map((row) => Array.from(row.querySelectorAll<HTMLElement>('[data-column-id]')));
+        const [fast, general] = rows().map((row) => Array.from(row.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]')));
         const describeCell = (cell: HTMLElement): unknown => ({
           tag: cell.tagName,
           column: cell.dataset['columnId'],
@@ -189,7 +189,7 @@ describe('FEATURE: Text rows with styled columns', () => {
       it('THEN: it keeps the visible order, the row header and only the pinned styles', async () => {
         const mounted = rows();
         const row = (): unknown[] =>
-          Array.from(mounted[1].querySelectorAll<HTMLElement>('[data-column-id]'), (cell) => [
+          Array.from(mounted[1].querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]'), (cell) => [
             cell.dataset['columnId'],
             cell.getAttribute('scope'),
             cell.textContent
@@ -222,7 +222,7 @@ describe('FEATURE: Text rows with styled columns', () => {
       it('THEN: it keeps each row, its order and its styles', async () => {
         const mounted = rows();
         const order = (): (string | undefined)[] =>
-          Array.from(mounted[0].querySelectorAll<HTMLElement>('[data-column-id]'), (cell) => cell.dataset['columnId']);
+          Array.from(mounted[0].querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]'), (cell) => cell.dataset['columnId']);
 
         for (const amount of [null, 'text', { toString: (): string => 'object' }, 7]) {
           host.items.update((current) => current.with(0, { ...current[0], amount }));
