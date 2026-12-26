@@ -787,6 +787,31 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: a script moves focus out of the table and back in one task', () => {
+      it('THEN: it keeps the focused row mounted after scrolling away', async () => {
+        const fixture = TestBed.createComponent(VirtualTableHost);
+
+        await fixture.whenStable();
+
+        const firstCell = queryRequired<HTMLElement>(fixture, 'tbody tr[data-row-index="0"] [ngGridCell][data-column-id="name"]');
+
+        firstCell.focus();
+        await fixture.whenStable();
+
+        queryRequired<HTMLButtonElement>(fixture, '[data-testid="outside-button"]').focus();
+        firstCell.focus();
+        await fixture.whenStable();
+
+        await scrollRegion(fixture, queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]'), 2000);
+
+        expect(firstCell.isConnected).toBe(true);
+        expect(document.activeElement).toBe(firstCell);
+        expect(firstCell.closest('tr')?.dataset['rowIndex']).toBe('0');
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: the focused row scrolls out of the mounted window', () => {
       it('THEN: it keeps the row mounted until focus leaves the table', async () => {
         const fixture = TestBed.createComponent(VirtualTableHost);

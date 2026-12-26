@@ -202,6 +202,15 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
         return;
       }
 
+      // Focus can leave and return in one task: a long scroll moves the focused row in the
+      // DOM, which drops its focus until the recovery effect restores it, and scripts do it
+      // too. The reader is still in the table then, and the focused row has to stay mounted.
+      const host = this.elementRef.nativeElement;
+
+      if (host.contains(host.ownerDocument.activeElement)) {
+        return;
+      }
+
       this.retainedRowId.set(null);
       this.retainedCellPosition.set(null);
     });

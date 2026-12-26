@@ -204,6 +204,28 @@ test.describe('FEATURE: Row virtualization', () => {
       });
     });
 
+    test.describe('WHEN: the user clicks a cell and scrolls away, back and away again', () => {
+      test('THEN: focus stays on the clicked row', async ({ page }) => {
+        const region = page.getByTestId('virtualization-table').getByTestId('nat-table-region');
+        const clickedCell = region.locator('tr[data-row-index="505"] [data-column-id="customer"]');
+        const mountedRow = (index: number): Locator => region.locator(`tr[data-row-index="${index}"]`);
+
+        await scrollToOffset(region, 500 * 44);
+        await clickedCell.click();
+        await expect(clickedCell).toBeFocused();
+
+        // Each wheel step is longer than the mounted window, so the clicked row changes place in the DOM.
+        for (const step of ['away', 'back', 'away', 'back'] as const) {
+          await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
+            await page.mouse.wheel(0, (step === 'away' ? -200 : 200) * 44);
+            await expect(mountedRow(step === 'away' ? 300 : 500)).toBeAttached();
+            await settleAnimationFrames(region);
+            await expect(clickedCell).toBeFocused();
+          });
+        }
+      });
+    });
+
     test.describe('WHEN: a layout runs while the rows are missing at the end of the grid', () => {
       // WebKit does this on its own when rows are swapped; CI only runs Chrome,
       // so the test forces that layout.
