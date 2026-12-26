@@ -143,6 +143,13 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     columns: buildColumns(12),
     steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
+  'NatGrid, default widths, formatted text': {
+    renderer: 'grid',
+    columnSizingMode: 'fill',
+    rowCount: 100,
+    columns: buildColumns(12, FORMATTED, { size: false }),
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
+  },
   'NatGrid, custom cells': {
     renderer: 'grid',
     rowCount: 100,

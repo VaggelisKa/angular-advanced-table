@@ -3,6 +3,7 @@ import { Component, input } from '@angular/core';
 import { flexRenderComponent } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import type { NatTableUserState } from '../common/table-state.type';
 import { GridRows } from '../test-helpers/grid-row-host.helper';
 import type { Product } from '../test-helpers/static-row-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
@@ -160,6 +161,22 @@ describe('FEATURE: grid row cells', () => {
 
         expect(cells('field0').map((cell) => cell.textContent)).toStrictEqual(['0', '1', '2', '3']);
       });
+    });
+
+    describe('WHEN: the column gets another width or sort indicator', () => {
+      it.each<Partial<NatTableUserState>>([{ columnSizing: { field0: 240 } }, { sorting: [{ id: 'field0', desc: false }] }])(
+        'THEN: it keeps what the renderer drew: %o',
+        async (state) => {
+          await checkedBy(() =>
+            replaceColumn('field0', { cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } }) })
+          );
+          const badges = queryAll(fixture, '[data-testid="badge"]');
+          const checked = await checkedBy(() => host.state.set(state));
+
+          expect(checked).toContain('field0');
+          expect(badges.map((badge) => badge.isConnected)).toStrictEqual([true, true, true, true]);
+        }
+      );
     });
 
     describe('WHEN: the renderer reads state outside the record', () => {
