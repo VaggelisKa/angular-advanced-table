@@ -24,9 +24,6 @@ describe('FEATURE: column width utilities', () => {
         clamp: (_column, width) => width,
         getBounds: () => {
           throw new Error('getBounds must not run when there are no flex columns');
-        },
-        getColumn: () => {
-          throw new Error('getColumn must not run when there are no flex columns');
         }
       });
 
@@ -45,8 +42,7 @@ describe('FEATURE: column width utilities', () => {
         const widths = computeFillFlexWidths(columns, columnSizing, {
           container: 746,
           clamp: (_column, width) => width,
-          getBounds: (column) => bounds.get(column.id) ?? { min: 48, max: null },
-          getColumn: (id) => columns.find((column) => column.id === id)
+          getBounds: (column) => bounds.get(column.id) ?? { min: 48, max: null }
         });
 
         expect(widths).toStrictEqual({ a: 150, b: 173, c: 423 });
@@ -63,8 +59,7 @@ describe('FEATURE: column width utilities', () => {
           {
             container: 10,
             clamp: (_column, width) => width,
-            getBounds: () => ({ min: 0, max: null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: () => ({ min: 0, max: null })
           }
         );
 
@@ -82,8 +77,7 @@ describe('FEATURE: column width utilities', () => {
           {
             container: 10,
             clamp: (_column, width) => width,
-            getBounds: () => ({ min: 48, max: null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: () => ({ min: 48, max: null })
           }
         );
 
@@ -101,31 +95,11 @@ describe('FEATURE: column width utilities', () => {
           {
             container: 101,
             clamp: (_column, width) => width,
-            getBounds: () => ({ min: 0, max: null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: () => ({ min: 0, max: null })
           }
         );
 
         expect(widths).toStrictEqual({ a: 1, b: 100 });
-      });
-    });
-
-    describe('WHEN: getColumn cannot resolve a flex column during the max-bound lookup', () => {
-      it('THEN: no cap is applied even though the column bounds declare a maximum', () => {
-        const columns = [createColumn('a', 100)];
-
-        const widths = computeFillFlexWidths(
-          columns,
-          {},
-          {
-            container: 200,
-            clamp: (_column, width) => width,
-            getBounds: () => ({ min: 48, max: 60 }),
-            getColumn: () => undefined
-          }
-        );
-
-        expect(widths).toStrictEqual({ a: 200 });
       });
     });
 
@@ -136,8 +110,7 @@ describe('FEATURE: column width utilities', () => {
         {
           container: 500,
           clamp: (_column, width) => width,
-          getBounds: () => ({ min: 0, max: null }),
-          getColumn: () => undefined
+          getBounds: () => ({ min: 0, max: null })
         }
       );
 
@@ -158,8 +131,7 @@ describe('FEATURE: column width utilities', () => {
           {
             container: 500,
             clamp: (_column, width) => width,
-            getBounds: () => ({ min: 10, max: null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: () => ({ min: 10, max: null })
           }
         );
 

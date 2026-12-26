@@ -23,8 +23,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
           {
             container: 800,
             clamp: (_column, width) => width,
-            getBounds: (column) => ({ min: 50, max: maximums[column.id] ?? null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: (column) => ({ min: 50, max: maximums[column.id] ?? null })
           }
         );
 
@@ -41,8 +40,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
           {
             container: 600,
             clamp: (_column, width) => width,
-            getBounds: (column) => ({ min: 50, max: maximums[column.id] ?? null }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: (column) => ({ min: 50, max: maximums[column.id] ?? null })
           }
         );
 
@@ -60,8 +58,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
           {
             container: 200,
             clamp: (_column, width) => width,
-            getBounds: () => ({ min: 48, max: 60 }),
-            getColumn: (id) => columns.find((column) => column.id === id)
+            getBounds: () => ({ min: 48, max: 60 })
           }
         );
 
