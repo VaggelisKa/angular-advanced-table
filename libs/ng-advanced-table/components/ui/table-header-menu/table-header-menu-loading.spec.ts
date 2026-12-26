@@ -135,17 +135,25 @@ describe('FEATURE: Downloading the column menu on demand', () => {
     });
 
     describe('WHEN: Escape is pressed during the download', () => {
-      it('THEN: the menu stays closed', async () => {
+      it('THEN: it cancels the opening first, and the next Escape returns focus to the header cell', async () => {
         const fixture = await setUp(TableHost);
         const button = getHeaderActionsMenuButton(fixture, 'name');
+        const pressEscape = (): boolean =>
+          button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
         press(button);
-        button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        pressEscape();
+
+        expect(document.activeElement).toBe(button);
+
+        pressEscape();
+
+        expect(document.activeElement).toBe(getByTestId('nat-table-header-name'));
+
         loader.finish();
         await fixture.whenStable();
 
         expect(getOpenPinMenu()).toBeNull();
-        expect(document.activeElement).toBe(button);
       });
     });
 
