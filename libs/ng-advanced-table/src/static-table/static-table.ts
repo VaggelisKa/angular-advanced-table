@@ -44,6 +44,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { hasSameStringOrder } from '../utils/column-order.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
@@ -403,6 +404,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         custom
       ])
     ]);
+  });
+
+  /** Moving or replacing rows can lose the scroll position. Edited records keep their ids. */
+  protected readonly rowOrder = computed(() => (this.bodyState() === 'rows' ? this.bodyRows().map(({ id }) => id) : []), {
+    equal: hasSameStringOrder
   });
 
   protected readonly readValue = readField<TData>;
