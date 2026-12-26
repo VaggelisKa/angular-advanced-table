@@ -1,4 +1,4 @@
-<!-- eslint-disable max-lines -- single cohesive static-table template (header/body/state rows); splitting into partials would fragment the table structure. -->
+<!-- eslint-disable max-lines -- one table; partials would fragment its structure. -->
 <div
   #tableRegion
   [natStaticScroll]="cellLayoutKey()"
@@ -88,8 +88,8 @@
     <tbody data-testid="nat-table-static-body">
       @switch (renderedState) {
         @case ('rows') {
-          @let groups = subHeaderGroups();
-          @let hasGroups = groups.size > 0;
+          @let items = bodyItems();
+          @let rowIndexes = groupedRowIndexes();
           @let selectionEnabled = enableRowSelection();
           @let fields = bodyColumns();
           @let plan = rowPlan();
@@ -150,7 +150,7 @@
                 " />
             </ng-template>
           </ng-template>
-          <ng-template #groupHeader let-subHeader>
+          <ng-template #groupCells let-subHeader>
             <ng-template #subHeaderInnerContent>
               <div class="sub-header-content">
                 @if (getSubHeaderAriaText(subHeader); as ariaText) {
@@ -163,59 +163,69 @@
                 }
               </div>
             </ng-template>
-            <tr class="sub-header-row" data-testid="nat-table-sub-header-row">
-              @if (subHeaderLayout() === 'colspan') {
-                <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
-                  <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+            @if (subHeaderLayout() === 'colspan') {
+              <td [colSpan]="emptyStateColSpan()" class="sub-header-cell">
+                <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+              </td>
+            } @else {
+              @for (field of fields; track field.id) {
+                <td
+                  [attr.data-column-id]="field.id"
+                  [class]="field.state.cellClassMap"
+                  [class.sub-header-cell]="true"
+                  [natTableBodyCellLayout]="field.state">
+                  @if ($first) {
+                    <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
+                  }
                 </td>
-              } @else {
-                @for (field of fields; track field.id) {
-                  <td
-                    [attr.data-column-id]="field.id"
-                    [class]="field.state.cellClassMap"
-                    [class.sub-header-cell]="true"
-                    [natTableBodyCellLayout]="field.state">
-                    @if ($first) {
-                      <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
-                    }
-                  </td>
-                }
               }
-            </tr>
+            }
           </ng-template>
           <!-- Keep late-added components live in a body that started with text rows. -->
           @let bindings = factory.componentRows === useComponents ? plan : null;
           @if (factory.componentRows) {
-            @for (row of rows; track row.id) {
-              @if (hasGroups && groups.get(row.id); as subHeader) {
-                <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
-              }
+            @for (item of items; track item.id) {
+              @let isGroup = 'subHeader' in item;
               <tr
                 #rich="natStaticBody"
-                [attr.data-row-id]="row.id"
-                [attr.data-selected]="selectionEnabled ? row.getIsSelected() : null"
-                [class.before-group]="hasGroups && !$last && groups.has(rows[$index + 1].id)"
-                [class.is-last]="$last"
-                [natStaticBody]="factory.cells"
+                [attr.class]="
+                  isGroup
+                    ? 'sub-header-row'
+                    : $last
+                      ? 'data-row is-last'
+                      : 'subHeader' in items[$index + 1]
+                        ? 'data-row before-group'
+                        : 'data-row'
+                "
+                [attr.data-row-id]="isGroup ? null : item.id"
+                [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
+                [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
+                [natStaticBody]="isGroup ? groupCells : factory.cells"
                 [plan]="bindings"
-                [record]="rich.bind(row, $index, bindings)"
-                class="data-row"
-                data-testid="nat-table-row"
-                (click)="onRowClick($event, row)"></tr>
+                [record]="isGroup ? rich.bindSubHeader(item.subHeader) : rich.bind(item, rowIndexes?.get(item.id) ?? $index, bindings)"
+                (click)="'subHeader' in item || onRowClick($event, item)"></tr>
             }
           } @else {
-            @for (row of rows; track row.id; let rowIndex = $index) {
-              @if (hasGroups && groups.get(row.id); as subHeader) {
-                <ng-container [ngTemplateOutlet]="groupHeader" [ngTemplateOutletContext]="{ $implicit: subHeader }" />
-              }
+            @for (item of items; track item.id) {
+              @let isGroup = 'subHeader' in item;
               <tr
-                [attr.data-row-id]="body.bind(row, bindings, rowIndex, factory)"
-                [attr.data-selected]="selectionEnabled ? row.getIsSelected() : null"
-                [class.before-group]="hasGroups && !$last && groups.has(rows[rowIndex + 1].id)"
-                [class.is-last]="$last"
-                class="data-row"
-                data-testid="nat-table-row"
-                (click)="onRowClick($event, row)">
+                [attr.class]="
+                  isGroup
+                    ? 'sub-header-row'
+                    : $last
+                      ? 'data-row is-last'
+                      : 'subHeader' in items[$index + 1]
+                        ? 'data-row before-group'
+                        : 'data-row'
+                "
+                [attr.data-row-id]="
+                  isGroup
+                    ? body.bindSubHeader(item.subHeader, groupCells, factory)
+                    : body.bind(item, bindings, rowIndexes?.get(item.id) ?? $index, factory)
+                "
+                [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
+                [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
+                (click)="'subHeader' in item || onRowClick($event, item)">
                 <ng-template #body="natStaticRow" natStaticRow>
                   @for (field of fixed?.leading; track field.id) {
                     <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">

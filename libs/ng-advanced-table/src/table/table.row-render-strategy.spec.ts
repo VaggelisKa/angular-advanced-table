@@ -1,11 +1,13 @@
-import { Component, DestroyRef, Directive, inject, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, DestroyRef, Directive, computed, inject, input, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { NatTableRowRenderStrategy } from '../common/row-render-strategy.type';
 import type { ColumnDef } from '../common/table-features.type';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
 import { NatTableService } from '../domain-logic/table.service';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
+import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { NatGrid } from './table';
 
 type TestRow = { readonly id: string; readonly name: string };
@@ -154,11 +156,55 @@ class NonMonotonicRowWindowHost {
   protected readonly columns: ColumnDef<TestRow, unknown>[] = [{ accessorKey: 'name', header: 'Name' }];
 }
 
+@Directive({ selector: 'nat-grid[testMovingRowWindow]' })
+class TestMovingRowWindow {
+  /** Index of the only row in the window. */
+  public readonly testMovingRowWindow = input.required<number>();
+
+  public constructor() {
+    const registry = inject(NatTableRowRenderStrategyRegistry);
+    const destroyRef = inject(DestroyRef);
+    const strategy: NatTableRowRenderStrategy = {
+      items: computed(() => {
+        const index = this.testMovingRowWindow();
+
+        return [{ index, start: index * 40, end: index * 40 + 40 }];
+      }),
+      totalSize: signal(200),
+      rowHeight: signal(40)
+    };
+
+    destroyRef.onDestroy(registry.register(strategy));
+  }
+}
+
+@Component({
+  selector: 'test-grouped-row-window-host',
+  imports: [NatGrid, NatTableSubHeaderTemplate, TestMovingRowWindow],
+  providers: [NatTableService],
+  template: `
+    <nat-grid
+      [columns]="columns"
+      [data]="rows"
+      [testMovingRowWindow]="index()"
+      accessibleName="Grouped row window"
+      subHeaderColumn="name">
+      <ng-template let-value natTableSubHeader><input [attr.aria-label]="value" data-testid="draft" /></ng-template>
+    </nat-grid>
+  `
+})
+class GroupedRowWindowHost {
+  public readonly index = signal(1);
+  protected readonly rows: TestRow[] = ['a', 'b', 'c', 'd', 'e'].map((name, index) => ({ id: String(index), name }));
+  protected readonly columns: ColumnDef<TestRow, unknown>[] = [{ accessorKey: 'name', header: 'Name' }];
+}
+
 describe('FEATURE: custom NatGrid row-render strategies', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [
         CustomRowWindowHost,
+        GroupedRowWindowHost,
         InvalidRowWindowHost,
         NonMonotonicRowWindowHost,
         RemoteRowWindowHost,
@@ -275,6 +321,34 @@ describe('FEATURE: custom NatGrid row-render strategies', () => {
         expect(templateContents.map((content) => content.textContent)).toStrictEqual(['2:name', '2:id', '8:name', '8:id']);
 
         fixture.destroy();
+      });
+    });
+  });
+
+  describe('GIVEN: a windowed grid with an input in every sub-header', () => {
+    describe('WHEN: the window moves on and a row view is used for another group', () => {
+      it('THEN: the text stays out of the next group, and the space above includes its sub-header', async () => {
+        const fixture = TestBed.createComponent(GroupedRowWindowHost);
+
+        await fixture.whenStable();
+
+        const draft = (): HTMLInputElement => queryRequired(fixture, '[data-testid="draft"]');
+        const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-body"] > tr');
+        const [, , row] = rows();
+
+        draft().value = 'draft';
+        fixture.componentInstance.index.set(2);
+        await fixture.whenStable();
+
+        expect([draft().ariaLabel, draft().value]).toStrictEqual(['c', '']);
+        expect(rows().map(({ dataset }) => dataset['testid'])).toStrictEqual([
+          'nat-table-virtual-spacer',
+          'nat-table-sub-header-row',
+          'nat-table-row',
+          'nat-table-virtual-spacer'
+        ]);
+        expect(rows()[2]).toBe(row);
+        expect(rows().map((element) => element.getAttribute('aria-rowindex'))).toStrictEqual([null, '6', '7', null]);
       });
     });
   });

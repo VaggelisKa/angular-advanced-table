@@ -70,6 +70,8 @@ By default the sub-header renders the group value as text (an empty value render
 
 The template context carries `value` (also `$implicit`), `rowCountValue` for the group's total size across the sorted and filtered dataset ignoring pagination, the group's first `row`, and the `table` instance.
 
+A sub-header belongs to its group, not to the group's first row. An input in the template keeps its text and focus when a sort, a filter, or new data gives the group another first row. Only `row` in the context changes.
+
 ## Pagination and pinned columns
 
 - When a group spans a page boundary, the next page repeats the group's sub-header above its first row, and `rowCountValue` still reports the whole group.
