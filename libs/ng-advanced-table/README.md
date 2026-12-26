@@ -45,6 +45,8 @@ Keep all Angular peers in app dependencies. Production entry points use `@angula
 
 Each JavaScript entry point is built and tree-shaken independently. Importing `ng-advanced-table/components` never pulls in `ng-advanced-table/render-metrics`. The optional stock theme is marked as a side effect so production bundlers retain it. To use it, place `@import 'ng-advanced-table/components/theme.css';` at the top of `src/styles.css`.
 
+The column menu from `withNatTableHeaderActions(...)` downloads separately. A table that shows a menu button fetches it when the browser is idle, and a table without one never does. If your app must work offline, include lazy chunks in the service worker's cache. In tests, await `fixture.whenStable()` after you press the menu button.
+
 ```ts
 import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';

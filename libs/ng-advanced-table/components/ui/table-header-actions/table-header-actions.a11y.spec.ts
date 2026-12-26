@@ -104,6 +104,12 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))
           .map((rule) => rule.cssText.replaceAll(/\s+/gu, ' '));
 
+      // The menu brings its own styles, so they are there once it opened.
+      const openMenu = async (): Promise<void> => {
+        getHeaderActionsMenuButton(fixture, 'name').click();
+        await fixture.whenStable();
+      };
+
       it('THEN: it keeps the sort control at the 24px minimum target size', () => {
         fixture.detectChanges();
 
@@ -114,8 +120,8 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         expect(sortButtonRule).toContain('min-block-size: 24px');
       });
 
-      it('THEN: it aligns end labels and menu items with logical values that follow the table direction', () => {
-        fixture.detectChanges();
+      it('THEN: it aligns end labels and menu items with logical values that follow the table direction', async () => {
+        await openMenu();
 
         const rules = cssRuleTexts();
         const endLabelRule =
@@ -126,8 +132,8 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         expect(menuItemRule).toContain('text-align: start');
       });
 
-      it('THEN: it drops the menu enter animation and control transitions under reduced motion', () => {
-        fixture.detectChanges();
+      it('THEN: it drops the menu enter animation and control transitions under reduced motion', async () => {
+        await openMenu();
 
         const reducedMotionCss = Array.from(document.styleSheets)
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))
