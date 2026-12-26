@@ -65,6 +65,32 @@ class LatePageHost {
   public requested: Partial<NatTableQueryState> = {};
 }
 
+@Component({
+  selector: 'nat-conditional-table-host',
+  imports: [NatGrid, NatTablePagination, NatTableSurface],
+  template: `
+    <nat-table-surface
+      [initialState]="initialState"
+      [query]="query"
+      (paginationChange)="pages.push($event)"
+      (queryChange)="proposals.push($event.pagination)">
+      @if (shown()) {
+        <nat-grid [columns]="columns" [data]="rows" accessibleName="Operations table" />
+      }
+      <nat-table-pagination [pageSizeOptions]="[25, 50]" />
+    </nat-table-surface>
+  `
+})
+class ConditionalTableHost {
+  protected readonly columns = baseColumns;
+  protected readonly rows = buildRows(100);
+  public readonly shown = signal(true);
+  public initialState: Partial<NatTableQueryState> = {};
+  public query: Partial<NatTableQueryState> = {};
+  public readonly pages: NatTableQueryState['pagination'][] = [];
+  public readonly proposals: (NatTableQueryState['pagination'] | undefined)[] = [];
+}
+
 describe('FEATURE: pager focus', () => {
   let fixture: ComponentFixture<LatePageHost>;
 
@@ -241,6 +267,63 @@ describe('FEATURE: NatTablePagination page size', () => {
 
         expect(pageSizeSelect().value).toBe('12');
         expect(host.query().pagination).toStrictEqual({ pageIndex: 0, pageSize: 12 });
+      });
+    });
+  });
+});
+
+describe('FEATURE: pagination events when a table loads', () => {
+  const mount = async (setup: (host: ConditionalTableHost) => void): Promise<ComponentFixture<ConditionalTableHost>> => {
+    await TestBed.configureTestingModule({
+      imports: [ConditionalTableHost],
+      providers: [provideZonelessChangeDetection()]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ConditionalTableHost);
+
+    setup(fixture.componentInstance);
+    await fixture.whenStable();
+
+    return fixture;
+  };
+
+  describe('GIVEN: a table inside @if and page sizes that leave out the default', () => {
+    describe('WHEN: the table starts on a page of its own', () => {
+      it('THEN: it opens on that page without an event', async () => {
+        const fixture = await mount((host) => {
+          host.initialState = { pagination: { pageIndex: 2, pageSize: 25 } };
+        });
+
+        expect(fixture.componentInstance.pages).toStrictEqual([]);
+        expect(fixture.componentInstance.proposals).toStrictEqual([]);
+        expect(root(fixture).textContent).toContain('Page 3 of 4');
+      });
+    });
+
+    describe('WHEN: the table appears later', () => {
+      it('THEN: it opens on its starting page without an event', async () => {
+        const fixture = await mount((host) => {
+          host.initialState = { pagination: { pageIndex: 2, pageSize: 25 } };
+          host.shown.set(false);
+        });
+
+        fixture.componentInstance.shown.set(true);
+        await fixture.whenStable();
+
+        expect(fixture.componentInstance.pages).toStrictEqual([]);
+        expect(fixture.componentInstance.proposals).toStrictEqual([]);
+        expect(root(fixture).textContent).toContain('Page 3 of 4');
+      });
+    });
+
+    describe('WHEN: a bound page size is not one of the options', () => {
+      it('THEN: it proposes the first option once', async () => {
+        const fixture = await mount((host) => {
+          host.query = { pagination: { pageIndex: 2, pageSize: 7 } };
+        });
+
+        expect(fixture.componentInstance.pages).toStrictEqual([{ pageIndex: 0, pageSize: 25 }]);
+        expect(fixture.componentInstance.proposals).toStrictEqual([{ pageIndex: 0, pageSize: 25 }]);
       });
     });
   });
