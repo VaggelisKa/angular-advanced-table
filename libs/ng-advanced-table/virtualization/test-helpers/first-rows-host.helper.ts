@@ -14,7 +14,15 @@ export const TOTAL = 200;
 @Component({ selector: 'test-draft', template: '<input data-testid="draft" />' })
 export class Draft {}
 
-export const draftColumn: ColumnDef<Row, unknown> = { id: 'draft', header: 'Draft', cell: () => flexRenderComponent(Draft) };
+@Component({ selector: 'test-header', template: '<table><tbody><tr><td>Legend</td></tr></tbody></table>' })
+export class TableInHeader {}
+
+/** An input in every row, below a header with a table of its own. */
+export const draftColumn: ColumnDef<Row, unknown> = {
+  id: 'draft',
+  header: () => flexRenderComponent(TableInHeader),
+  cell: () => flexRenderComponent(Draft)
+};
 
 const fail = (): string => {
   throw new Error('Broken neighbor');
@@ -34,7 +42,7 @@ const fail = (): string => {
         [subHeaderColumn]="grouped() ? 'region' : undefined"
         accessibleName="Services"
         (rowActivate)="activations.push(isInZone())">
-        @if (grouped()) {
+        @if (grouped() && notes()) {
           <ng-template natTableSubHeader><input data-testid="group-note" /></ng-template>
         }
       </nat-table>
@@ -49,6 +57,8 @@ export class FirstRowsHost {
   public readonly status = signal<NatTableDataStatus>('success');
   public readonly first = signal<number | string | boolean>(FIRST);
   public readonly grouped = signal(false);
+  /** Whether group headers show a template with an input instead of their text. */
+  public readonly notes = signal(true);
   public readonly broken = signal(false);
   /** Whether each activation of a row ran in the Angular zone. */
   public readonly activations: boolean[] = [];

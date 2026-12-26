@@ -221,6 +221,19 @@ describe('FEATURE: First rows of a large table', () => {
       });
     });
 
+    describe('WHEN: sorting moves rows that have text headers for their groups', () => {
+      it('THEN: the first rows of the new order come first', async () => {
+        host.notes.set(false);
+        host.grouped.set(true);
+        await fixture.whenStable();
+        expect(queryAll(fixture, '[data-testid="nat-table-sub-header-row"]').length).toBeGreaterThan(0);
+
+        patch(descending);
+        fixture.detectChanges();
+        expect(drawnRows()).toHaveLength(FIRST);
+      });
+    });
+
     describe('WHEN: sorting again before the last step', () => {
       it('THEN: it ends with every row in the last order', async () => {
         patch(descending);

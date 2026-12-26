@@ -27,27 +27,38 @@ type RowChanges = {
   readonly changed: number;
 };
 
+/**
+ * How many positions can keep their order while the others move around them:
+ * the length of the longest rising series.
+ */
+const inOrder = (positions: readonly number[]): number => {
+  /** The lowest end of a rising series, by its length. It rises itself, so it can be searched by halves. */
+  const ends: number[] = [];
+
+  for (const position of positions) {
+    let low = 0;
+    let high = ends.length;
+
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+
+      if (ends[middle] < position) low = middle + 1;
+      else high = middle;
+    }
+
+    ends[low] = position;
+  }
+
+  return ends.length;
+};
+
 /** Compares the next rows with the rows that are drawn now. */
 export const compareRows = (rows: readonly Row[], current: readonly Row[]): RowChanges => {
   const positions = new Map(current.map(({ id }, index) => [id, index]));
-  let drawn = 0;
-  let kept = 0;
-  let moved = 0;
-  let previous = -1;
+  const next = rows.map(({ id }) => positions.get(id));
+  const drawn = next.findLastIndex((position) => position !== undefined) + 1;
 
-  for (const [index, { id }] of rows.entries()) {
-    const position = positions.get(id);
-
-    if (position === undefined) continue;
-
-    if (position < previous) moved++;
-
-    previous = position;
-    drawn = index + 1;
-    kept++;
-  }
-
-  return { drawn, changed: drawn - kept + moved };
+  return { drawn, changed: drawn - inOrder(next.filter((position) => position !== undefined)) };
 };
 
 type RowMeasure = {
@@ -57,9 +68,30 @@ type RowMeasure = {
   readonly visible: number;
 };
 
+/** The table's own body. Content of a header can have a table too. */
+const tableBody = (table: HTMLElement): HTMLTableSectionElement | null =>
+  table.querySelector<HTMLTableSectionElement>(':scope > .table-region > table > tbody');
+
+/** What `NatTable` itself puts into a group header. */
+const groupText = '.sub-header-content > span.sr-only, .sub-header-content > span[aria-hidden="true"]';
+
+/**
+ * Whether the rows on screen show more than text. Removing such a row can lose
+ * focus, a draft or the state of a component, so it has to stay.
+ */
+export const showsMoreThanText = (table: HTMLElement): boolean => {
+  const body = tableBody(table);
+
+  return (
+    !!body?.querySelector('.data-row > :not(.is-plain)') ||
+    Array.from(body?.querySelectorAll('.sub-header-content *') ?? []).some((element) => !element.matches(groupText))
+  );
+};
+
 /** Measures the rows on screen, or returns `null` when there is nothing to measure. */
-export const measureRows = (region: HTMLElement | undefined): RowMeasure | null => {
-  const body = region?.querySelector('tbody');
+export const measureRows = (table: HTMLElement): RowMeasure | null => {
+  const body = tableBody(table);
+  const region = body?.closest('.table-region');
 
   if (!region || !body?.rows.length) return null;
 

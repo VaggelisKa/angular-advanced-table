@@ -21,8 +21,6 @@ type RowTemplates = {
   /** The previous row, while its cells still need their styles. */
   unstyled?: { styleCells(): void };
   readonly interrupted: boolean;
-  /** Call it when a row shows more than fixed text. */
-  keepRows(): void;
 };
 
 /**
@@ -47,7 +45,7 @@ export class NatStaticRow {
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
-  private templates?: RowTemplates;
+  private scroll?: NatStaticScroll;
   private showCells?: () => void;
 
   public get contents(): StaticContents {
@@ -66,7 +64,7 @@ export class NatStaticRow {
       if (!plan && !this.previousPlan) return row.id;
     }
 
-    this.templates = templates;
+    this.scroll = templates.scroll;
     // The cells of the previous row exist by now.
     templates.unstyled?.styleCells();
     templates.unstyled = undefined;
@@ -112,9 +110,7 @@ export class NatStaticRow {
   // Keep editors and renderers alive until the row switches to fixed text.
   private updateView(row: Row, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (template !== this.template) {
-      if (this.view) this.templates?.scroll.replaceCells();
-
-      if (this.values === null) this.templates?.keepRows();
+      if (this.view) this.scroll?.replaceCells();
 
       // Angular updates query signals while inserting a view. Keep that
       // bookkeeping independent of the table's binding computation.
