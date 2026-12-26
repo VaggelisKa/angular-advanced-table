@@ -162,12 +162,30 @@ export const staticValueComponent = <TData extends RowData>(column: Column<TData
   return component;
 };
 
-// A fixed colgroup already sets these widths. Keep the directive for
-// independent bounds, sticky insets, heights and explicit line clamps.
-export const usesColgroupOnly = (state: TableColumnRenderState, meta?: { readonly cellMaxLines?: number }): boolean =>
-  !state.pinnedLeft &&
-  !state.pinnedRight &&
-  state.width === state.minWidth &&
-  state.width === state.maxWidth &&
-  state.cellHeight === null &&
-  meta?.cellMaxLines === undefined;
+type FixedTextField = { readonly state: TableColumnRenderState; readonly styled: boolean };
+
+/**
+ * Splits text columns around their row headers, so that a row renders each part
+ * without choosing an element per cell. Pinning can move data in front of the
+ * headers. Data between two headers has no such split and returns `null`.
+ */
+export const planFixedText = <Field extends FixedTextField>(
+  fields: readonly Field[]
+): { leading: Field[]; headers: Field[]; data: Field[]; styled: boolean } | null => {
+  const start = Math.max(
+    fields.findIndex(({ state }) => state.rowHeader),
+    0
+  );
+  const size = fields.slice(start).findIndex(({ state }) => !state.rowHeader);
+  const end = size < 0 ? fields.length : start + size;
+
+  if (fields.slice(end).some(({ state }) => state.rowHeader)) return null;
+
+  return {
+    leading: fields.slice(0, start),
+    headers: fields.slice(start, end),
+    data: fields.slice(end),
+    // The template without styles starts with the headers and has no activation attribute.
+    styled: start > 0 || fields.some(({ state, styled }) => styled || state.rowActivationAttribute !== null)
+  };
+};

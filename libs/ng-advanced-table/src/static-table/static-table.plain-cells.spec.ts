@@ -137,8 +137,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         host.state.set({ columnPinning: { start: ['amount'], end: [] } });
         await fixture.whenStable();
         expect(isolated()).toStrictEqual([false, false]);
-        expect(cells('amount')[0].style.insetInlineStart).toBe('0px');
-        expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
+        expect(cells('amount').map((cell) => cell.style.insetInlineStart)).toStrictEqual(['0px', '0px']);
+        expect(cells('amount').map((cell) => cell.classList.contains('is-plain'))).toStrictEqual([true, false]);
 
         host.state.set({ columnPinning: { start: [], end: [] } });
         await fixture.whenStable();
@@ -148,8 +148,8 @@ describe('FEATURE: Plain NatTable fields', () => {
         host.sizing.set('fill');
         await fixture.whenStable();
         expect(isolated()).toStrictEqual([false, false]);
-        expect(cells('amount')[0].classList.contains('is-plain')).toBe(false);
-        expect(cells('amount')[0].style.width).toBe('96px');
+        expect(cells('amount').map((cell) => cell.classList.contains('is-plain'))).toStrictEqual([true, false]);
+        expect(cells('amount').map((cell) => cell.style.width)).toStrictEqual(['96px', '96px']);
       });
     });
 

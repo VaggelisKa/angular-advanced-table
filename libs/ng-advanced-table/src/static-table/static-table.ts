@@ -46,18 +46,21 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
-import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
+import { NatStaticBody, NatStaticCells, NatStaticStyledText, NatStaticTemplate } from './static-body.component';
+import { NatStaticCellStyle } from './static-cell-style.directive';
+import { cellStyle, needsCellStyle } from './static-cell-style.util';
 import {
   isCallbackField,
   isPlainField,
   needsComponentRow,
+  planFixedText,
   readField,
   readStaticCell,
-  staticValueComponent,
-  usesColgroupOnly
+  staticValueComponent
 } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticRow } from './static-row.directive';
+import { NatStaticScroll } from './static-scroll.directive';
 import { NatStaticValue } from './static-value.directive';
 
 /**
@@ -84,9 +87,12 @@ import { NatStaticValue } from './static-value.directive';
     FlexRender,
     NatStaticBody,
     NatStaticCells,
+    NatStaticCellStyle,
     NatStaticContent,
     NatStaticTemplate,
     NatStaticRow,
+    NatStaticScroll,
+    NatStaticStyledText,
     NatMovedFocus,
     NatStaticValue,
     NatTableBodyCellLayout,
@@ -302,14 +308,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly bodyColumns = computed(() => {
     const templates = this.cellTemplates();
     const states = this.columnRenderStates();
-    const fixed = this.usesAuthoritativeLayout();
+    const hasColgroup = this.usesAuthoritativeLayout();
 
     return this.visibleColumns().map((column, index) => {
       const { id } = column;
       const template = templates.get(id);
       const state = states[id];
 
-      const colgroupOnly = fixed && usesColgroupOnly(state, column.columnDef.meta);
+      const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
       const component = template ? undefined : staticValueComponent(column);
       const direct = !template && isPlainField(column);
 
@@ -325,8 +331,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         plain: direct && !component,
         state,
         classes: `${state.cellClassMap} is-plain`,
-        renderedClasses: `${state.cellClassMap} rendered-cell${colgroupOnly ? ' is-column-sized' : ''}`,
-        colgroupOnly,
+        renderedClasses: `${state.cellClassMap} rendered-cell${styled ? '' : ' is-column-sized'}`,
+        styled,
+        style: styled ? cellStyle(state) : null,
         tone: column.columnDef.meta?.cellTone
       };
     });
@@ -344,15 +351,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       // Only component rows can skip their template and still reach custom cells.
       if (!fields.every((field) => field.direct || (components && field.custom))) return null;
 
-      // Fixed text with leading row headers can render directly from the
-      // compared values. Mixed layouts keep the general cell template.
-      const firstData = fields.findIndex((field) => !field.state.rowHeader);
-      const split = firstData < 0 ? fields.length : firstData;
-      const fixed =
-        !components &&
-        fields.every((field, i) => field.colgroupOnly && !field.state.rowActivationAttribute && (i < split || !field.state.rowHeader))
-          ? { headers: fields.slice(0, split), data: fields.slice(split) }
-          : null;
+      const fixed = components ? null : planFixedText(fields);
 
       if (!immutable && !components && !fixed) return null;
 
@@ -368,14 +367,14 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
         return (
           a.immutable === b.immutable &&
-          !!a.fixed === !!b.fixed &&
+          a.fixed?.styled === b.fixed?.styled &&
           a.locale === b.locale &&
           a.fields.length === b.fields.length &&
           // New column definitions also bring new states.
           a.fields.every(
-            ({ state, colgroupOnly, component, custom }, i) =>
+            ({ state, styled, component, custom }, i) =>
               state === b.fields[i].state &&
-              colgroupOnly === b.fields[i].colgroupOnly &&
+              styled === b.fields[i].styled &&
               component === b.fields[i].component &&
               custom === b.fields[i].custom
           )
@@ -383,6 +382,28 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       }
     }
   );
+
+  /**
+   * Changes when columns appear, disappear, move or pick other markup for their
+   * cells, which can replace the cells of every row. Edited records keep it.
+   */
+  protected readonly cellLayoutKey = computed(() => {
+    if (this.bodyState() !== 'rows') return '';
+
+    return JSON.stringify([
+      this.hasComponentRows(),
+      ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom }) => [
+        id,
+        state.rowHeader,
+        state.rowActivationAttribute,
+        styled,
+        !!template,
+        !!component,
+        direct,
+        custom
+      ])
+    ]);
+  });
 
   protected readonly readValue = readField<TData>;
   protected readonly readCell = readStaticCell<TData>;

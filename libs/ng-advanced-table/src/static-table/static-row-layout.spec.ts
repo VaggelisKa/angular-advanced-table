@@ -63,7 +63,7 @@ describe('FEATURE: Static row layout', () => {
     });
 
     describe('WHEN: a skipped row gains and loses a pinned column', () => {
-      it('THEN: it switches the row header between plain clipping and sticky layout without replacing the record', async () => {
+      it('THEN: it adds and removes the sticky layout of the row header without replacing the record', async () => {
         const header = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-cell-id"]');
 
         host.rows.update((rows) => [...rows]);
@@ -72,13 +72,13 @@ describe('FEATURE: Static row layout', () => {
 
         host.state.set({ columnPinning: { start: ['id'], end: [] } });
         await fixture.whenStable();
-        expect(header().classList.contains('is-plain')).toBe(false);
+        expect(header().classList.contains('is-pinned-left')).toBe(true);
         expect(header().style.insetInlineStart).toBe('0px');
 
         host.state.set({ columnPinning: { start: [], end: [] } });
         await fixture.whenStable();
-        expect(header().classList.contains('is-plain')).toBe(true);
-        expect(header().style.insetInlineStart).toBe('');
+        expect(header().classList.contains('is-pinned-left')).toBe(false);
+        expect(header().hasAttribute('style')).toBe(false);
       });
     });
   });
