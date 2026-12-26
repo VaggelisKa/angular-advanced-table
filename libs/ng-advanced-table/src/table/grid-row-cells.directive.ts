@@ -10,6 +10,7 @@ import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.se
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { PlainValue } from '../static-table/static-cell.type';
 import { readStaticCell } from '../static-table/static-cell.util';
+import { matchCells, placeView } from '../utils/cell-views.util';
 
 /** What a body column contributes to its cells. A new object means that every cell in the column needs a check. */
 export type NatGridField<TData extends RowData> = {
@@ -176,41 +177,18 @@ export class NatGridRowCells<TData extends RowData> implements DoCheck {
     for (const [index, cell] of this.cells.entries()) cell.update(row, fields[index], this.container);
   }
 
-  /** Matches the views to the columns. Detaching a view blurs a control in it, so views that keep their place stay put. */
   private arrange(fields: readonly NatGridField<TData>[]): void {
-    // Each cell is used once, even if two column definitions share an id.
-    const unused = new Set(this.cells);
-    const cells = fields.map((field) => {
-      for (const cell of unused) {
-        if (cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader) {
-          unused.delete(cell);
-
-          return cell;
-        }
-      }
-
-      return new NatGridCell(field);
-    });
+    const { cells, unused } = matchCells(fields, this.cells, (field) => new NatGridCell(field));
 
     for (const { view } of unused) view?.destroy();
 
     this.cells = cells;
     cells.forEach((cell, index) => {
-      const { view } = cell;
-
-      if (!view) {
+      if (!cell.view) {
         const template = cell.field.state.rowHeader ? this.rowHeader() : this.template;
 
         cell.view = this.container.createEmbeddedView(template, { $implicit: cell }, { index });
-
-        return;
-      }
-
-      // The cell in this place moved back. Take it out instead of moving every cell after it.
-      if (this.container.get(index + 1) === view) this.container.detach(index);
-
-      if (this.container.get(index) !== view) {
-        this.container.insert(view, index);
+      } else if (placeView(this.container, cell.view, index)) {
         // Angular checks an inserted view again.
         cell.skipped = false;
       }
