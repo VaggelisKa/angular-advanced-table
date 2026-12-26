@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 
 import type { ColumnDef } from 'ng-advanced-table';
@@ -63,10 +63,35 @@ class StaticTableFixture {
   }));
 }
 
+@Component({
+  selector: 'app-root',
+  imports: [NatTable, NatTableSurface],
+  template: `
+    <button data-testid="longer" type="button" (click)="longer.set(true)">Longer values</button>
+    <nat-table-surface [state]="{ columnPinning: { start: ['field0', 'field1'], end: ['field6', 'field7'] } }">
+      <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" />
+    </nat-table-surface>
+  `
+})
+class PinnedColumnsFixture {
+  protected readonly longer = signal(false);
+  protected readonly rows = computed(() =>
+    Array.from({ length: 5 }, (_, id) => ({ id, text: this.longer() ? 'longervalue' : 'text' }))
+  );
+
+  protected readonly columns: ColumnDef<{ id: number; text: string }, unknown>[] = Array.from({ length: 8 }, (_, index) => ({
+    id: `field${index}`,
+    header: `F${index}`,
+    accessorFn: ({ id, text }) => (index > 1 && index < 6 ? 'x'.repeat(40) : `${text}${id}`)
+  }));
+}
+
 // Only the Playwright server builds this entry point.
 if (location.search === '?fixture=static-table') {
   document.documentElement.setAttribute('data-testid', 'document-root');
   void bootstrapApplication(StaticTableFixture);
+} else if (location.search === '?fixture=pinned-columns') {
+  void bootstrapApplication(PinnedColumnsFixture);
 } else {
   void import('./main');
 }

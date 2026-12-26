@@ -38,6 +38,7 @@ import type {
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { observePinnedWidths } from '../domain-logic/table-pinned-widths';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
@@ -555,6 +556,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     // They come before any effect that reads the table.
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
+
+    observePinnedWidths(this.state, this.tableScrollContainer);
 
     this.destroyRef.onDestroy(() => {
       this.natTableService.clearController(this);
