@@ -38,6 +38,11 @@ export { NAT_TABLE_HEADER_SCROLLER } from './header-scroller.type';
 
 export type { NatTableHeaderScroller } from './header-scroller.type';
 
+// Internal: only `ng-advanced-table/virtualization` may use these. They can change in any release.
+export { NAT_TABLE_ROW_STEPS as ɵNAT_TABLE_ROW_STEPS } from './row-steps.type';
+
+export type { NatTableRowSteps as ɵNatTableRowSteps, NatTableRowStepsBody as ɵNatTableRowStepsBody } from './row-steps.type';
+
 export { NAT_TABLE_ROW_WINDOW_HOST } from './row-window-host.type';
 
 export type { NatTableRowWindowHost } from './row-window-host.type';

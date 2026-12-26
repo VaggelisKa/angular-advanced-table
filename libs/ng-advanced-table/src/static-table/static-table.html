@@ -13,12 +13,17 @@
   }
 
   @let renderedState = bodyState();
-  @let rows = renderedState === 'rows' ? bodyRows() : [];
+  @if (rowSteps?.undrawnHeight(); as height) {
+    <div [natTablePxHeight]="height" class="undrawn-rows" data-testid="nat-table-undrawn-rows"></div>
+  }
+
+  @let rows = renderedState === 'rows' ? (rowSteps?.drawnRows() ?? bodyRows()) : [];
   <table
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
     [attr.aria-label]="tableAriaLabel()"
     [attr.aria-labelledby]="tableAriaLabelledBy()"
+    [attr.aria-rowcount]="rowSteps?.rowCount()"
     [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"

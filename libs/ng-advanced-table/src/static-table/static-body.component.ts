@@ -4,6 +4,7 @@ import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, 
 
 import type { RowData } from '@tanstack/angular-table';
 
+import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
 import type { Row } from '../common/table-features.type';
 import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
@@ -30,16 +31,25 @@ export class NatStaticTemplate implements OnInit {
   private readonly template = inject(TemplateRef);
   private readonly injector = inject(Injector);
   private readonly state = inject(NatTableState);
+  private readonly rowSteps = inject(NAT_TABLE_ROW_STEPS, { optional: true });
   private texts?: StaticTextWatch;
 
   public get watch(): StaticTextWatch {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
+  /** Tells that a row shows more than fixed text. */
+  public keepRows(): void {
+    this.rowSteps?.keepRows();
+  }
+
   public ngOnInit(): void {
     // Keep this repeater for the body's lifetime. Replacing it when a
     // neighboring column changes would discard focused controls and drafts.
     this.componentRows = this.natStaticTemplate();
+
+    if (this.componentRows) this.keepRows();
+
     this.container.createEmbeddedView(this.template).detach();
   }
 }

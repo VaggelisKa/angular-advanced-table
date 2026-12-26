@@ -22,6 +22,8 @@ import type { RowData, Updater } from '@tanstack/angular-table';
 import { FlexRender } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
+import { NAT_TABLE_ROW_STEPS } from '../common/row-steps.type';
+import type { NatTableRowSteps } from '../common/row-steps.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
@@ -42,7 +44,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxWidth } from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTablePxWidth } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
@@ -96,6 +98,7 @@ import { NatStaticScroll } from './static-scroll.directive';
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
+    NatTablePxHeight,
     NatTablePxWidth,
     NgTemplateOutlet
   ],
@@ -176,6 +179,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  /** Draws the rows in steps for `natTableFirstRows`. */
+  protected readonly rowSteps = inject<NatTableRowSteps<TData>>(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   // ─── NatTableUiController contract ───
 
@@ -198,6 +203,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   protected readonly headerGroups = this.state.headerGroups;
   protected readonly bodyRows = this.state.bodyRows;
+
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
   protected readonly resolvedCaption = this.state.resolvedCaption;
@@ -411,13 +417,15 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   /**
    * Changes when columns appear, disappear, move or pick other markup for their
-   * cells, which can replace the cells of every row. Edited records keep it.
+   * cells, or when rows are drawn again. Either can replace the cells of every
+   * row. Edited records keep it.
    */
   protected readonly cellLayoutKey = computed(() => {
     if (this.bodyState() !== 'rows') return '';
 
     return JSON.stringify([
       this.hasComponentRows(),
+      this.rowSteps?.redraws(),
       ...this.bodyColumns().map(({ id, state, styled, template, component, direct, custom, text }) => [
         id,
         state.rowHeader,
@@ -491,6 +499,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   public constructor() {
     this.natTableService.setController(this);
+
+    this.rowSteps?.connect({
+      rows: computed(() => (this.bodyState() === 'rows' ? this.bodyRows() : [])),
+      rowCount: this.state.gridRowCount,
+      region: () => this.tableRegionRef()?.nativeElement,
+      holdsState: () => this.subHeaderTemplateRef() !== null
+    });
 
     // The shared a11y effects (state-change announcements, summaries)
     // self-register in the service constructor; the grid-only and list-only
