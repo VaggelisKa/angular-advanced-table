@@ -245,4 +245,108 @@ describe('FEATURE: Text rows with styled columns', () => {
       });
     });
   });
+
+  describe('GIVEN: mounted text rows with fixed column widths', () => {
+    const activation = (rowActivation?: boolean): ColumnDef<Item>[] => [
+      idColumn,
+      { ...amountColumn, meta: { ...amountColumn.meta, rowActivation } } as ColumnDef<Item>,
+      categoryColumn
+    ];
+    const activations = (): (string | undefined)[] => cells('amount').map((cell) => cell.dataset['natRowActivation']);
+
+    beforeEach(async () => {
+      host.sizing.set('fixed');
+      await fixture.whenStable();
+    });
+
+    describe('WHEN: columns are pinned and released', () => {
+      it('THEN: it moves the pinned styles on the same cells and gives them to rows that arrive later', async () => {
+        const mounted = allCells();
+
+        host.state.set({ columnPinning: { start: ['id', 'amount'], end: [] } });
+        await fixture.whenStable();
+        expect(allCells().every((cell, index) => cell === mounted[index])).toBe(true);
+        expect(cells('id').map(({ style }) => style.insetInlineStart)).toStrictEqual(['0px', '0px', '0px']);
+        expect(cells('category').every((cell) => !cell.hasAttribute('style'))).toBe(true);
+
+        host.items.update((current) => [...current, ...items(5).slice(3)]);
+        await fixture.whenStable();
+        expect(new Set(cells('amount').map((cell) => cell.getAttribute('style'))).size).toBe(1);
+        expect(cells('amount')).toHaveLength(5);
+        expect(cells('amount')[4].style.insetInlineStart).not.toBe('');
+
+        host.state.set({ columnPinning: { start: [], end: [] } });
+        await fixture.whenStable();
+        expect(mounted.every((cell) => allCells().includes(cell))).toBe(true);
+        expect(allCells().every((cell) => !cell.hasAttribute('style'))).toBe(true);
+      });
+    });
+
+    describe('WHEN: a column has no line limit', () => {
+      it('THEN: its cells need no styles, but those of a column with its own limit do', async () => {
+        host.columns.set([
+          idColumn,
+          { ...amountColumn, meta: { cellMaxLines: Infinity } } as ColumnDef<Item>,
+          { ...categoryColumn, meta: { cellMaxLines: 3 } } as ColumnDef<Item>
+        ]);
+        await fixture.whenStable();
+
+        expect(cells('amount').every((cell) => !cell.hasAttribute('style'))).toBe(true);
+        expect(cells('amount').every((cell) => cell.classList.contains('is-cell-clamped'))).toBe(false);
+        expect(cells('category').map((cell) => styleOf(cell)['--nat-table-cell-max-lines'])).toStrictEqual(['3', '3', '3']);
+      });
+    });
+
+    describe.each([
+      ['text', 1],
+      ['a formatted object', { toString: (): string => '1' }]
+    ])('WHEN: a column with %s opts out of row activation and back in', (_kind, amount) => {
+      it('THEN: it marks the same cells and clears them again', async () => {
+        host.items.update((current) => current.with(0, { ...current[0], amount }));
+        await fixture.whenStable();
+
+        const mounted = allCells();
+
+        host.columns.set(activation(false));
+        await fixture.whenStable();
+        expect(activations()).toStrictEqual(['false', 'false', 'false']);
+
+        host.columns.set(activation());
+        await fixture.whenStable();
+        expect(activations()).toStrictEqual([undefined, undefined, undefined]);
+        expect(allCells().every((cell, index) => cell === mounted[index])).toBe(true);
+      });
+    });
+
+    describe('WHEN: a column forces its height with !important', () => {
+      it('THEN: text cells and general cells keep the height and its priority', async () => {
+        host.columns.set([idColumn, { ...amountColumn, meta: { cellHeight: '40px !important' } } as ColumnDef<Item>, categoryColumn]);
+        host.items.update((current) => current.with(0, { ...current[0], amount: { toString: (): string => 'formatted' } }));
+        await fixture.whenStable();
+
+        expect(cells('amount').map(({ style }) => [style.height, style.getPropertyPriority('height')])).toStrictEqual(
+          Array.from({ length: 3 }, () => ['40px', 'important'])
+        );
+      });
+    });
+
+    describe('WHEN: a pinned column becomes the row header', () => {
+      it('THEN: the new header cells get the pinned styles too', async () => {
+        host.state.set({ columnPinning: { start: ['amount'], end: [] } });
+        await fixture.whenStable();
+
+        const styles = cells('amount').map(styleOf);
+
+        host.columns.set([
+          { ...idColumn, meta: { ...idColumn.meta, rowHeader: false } } as ColumnDef<Item>,
+          { ...amountColumn, meta: { ...amountColumn.meta, rowHeader: true } } as ColumnDef<Item>,
+          categoryColumn
+        ]);
+        await fixture.whenStable();
+        expect(cells('amount').map(({ tagName }) => tagName)).toStrictEqual(['TH', 'TH', 'TH']);
+        expect(cells('amount').map(styleOf)).toStrictEqual(styles);
+        expect(cells('id').map(({ tagName }) => tagName)).toStrictEqual(['TD', 'TD', 'TD']);
+      });
+    });
+  });
 });

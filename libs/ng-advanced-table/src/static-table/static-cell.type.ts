@@ -6,6 +6,7 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone, NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column } from '../common/table-features.type';
+import type { StyledFields } from './static-cell-style.util';
 
 export type PlainValue = string | number | boolean | bigint;
 
@@ -21,8 +22,8 @@ export type RowPlan = {
   readonly values: readonly PlannedValue[];
   /** Columns that show the text of their callback. */
   readonly texts: ReadonlySet<Column<RowData>> | null;
-  /** Whether every value can render as fixed text, and whether any of those cells needs its own styles. */
-  readonly fixed: { readonly styled: boolean } | null;
+  /** Set when every value can render as fixed text. `styled` tells whether any of its cells has styles. */
+  readonly fixed: { readonly fields: StyledFields; readonly styled: boolean } | null;
   readonly immutable: boolean;
 };
 

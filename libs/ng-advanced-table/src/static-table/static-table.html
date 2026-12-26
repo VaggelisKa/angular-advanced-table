@@ -98,12 +98,7 @@
           <ng-template #factory="natStaticTemplate" [natStaticTemplate]="useComponents">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
               <ng-template #text let-cell natStaticCell>
-                <td
-                  [attr.class]="cell.classes"
-                  [attr.data-column-id]="cell.field.id"
-                  [attr.data-nat-row-activation]="cell.field.state.rowActivationAttribute"
-                  [attr.data-testid]="cell.field.testId"
-                  [natStaticCellStyle]="cell.field.style">
+                <td [attr.class]="cell.classes" [attr.data-column-id]="cell.field.id" [attr.data-testid]="cell.field.testId">
                   <span class="data-cell-content">{{ cell.text }}</span>
                 </td>
               </ng-template>
@@ -111,9 +106,7 @@
                 <th
                   [attr.class]="cell.classes"
                   [attr.data-column-id]="cell.field.id"
-                  [attr.data-nat-row-activation]="cell.field.state.rowActivationAttribute"
                   [attr.data-testid]="cell.field.testId"
-                  [natStaticCellStyle]="cell.field.style"
                   scope="row">
                   <span class="data-cell-content">{{ cell.text }}</span>
                 </th>
@@ -122,10 +115,8 @@
                 <td
                   [attr.class]="cell.classes"
                   [attr.data-column-id]="cell.field.id"
-                  [attr.data-nat-row-activation]="cell.field.state.rowActivationAttribute"
                   [attr.data-testid]="cell.field.testId"
-                  [attr.data-tone]="cell.tone"
-                  [natStaticCellStyle]="cell.field.style">
+                  [attr.data-tone]="cell.tone">
                   <span class="data-cell-content">
                     <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered>{{
                       rendered
@@ -137,10 +128,8 @@
                 <th
                   [attr.class]="cell.classes"
                   [attr.data-column-id]="cell.field.id"
-                  [attr.data-nat-row-activation]="cell.field.state.rowActivationAttribute"
                   [attr.data-testid]="cell.field.testId"
                   [attr.data-tone]="cell.tone"
-                  [natStaticCellStyle]="cell.field.style"
                   scope="row">
                   <span class="data-cell-content">
                     <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered>{{
@@ -159,39 +148,6 @@
                     untrackedFields: useComponents && !!plan
                   })
                 " />
-            </ng-template>
-            <ng-template let-body="body" natStaticStyledText>
-              @for (field of fixed?.leading; track field.id) {
-                <td
-                  [attr.class]="field.classes"
-                  [attr.data-column-id]="field.id"
-                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                  [attr.data-testid]="field.testId"
-                  [natStaticCellStyle]="field.style">
-                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                </td>
-              }
-              @for (field of fixed?.headers; track field.id) {
-                <th
-                  [attr.class]="field.classes"
-                  [attr.data-column-id]="field.id"
-                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                  [attr.data-testid]="field.testId"
-                  [natStaticCellStyle]="field.style"
-                  scope="row">
-                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                </th>
-              }
-              @for (field of fixed?.data; track field.id) {
-                <td
-                  [attr.class]="field.classes"
-                  [attr.data-column-id]="field.id"
-                  [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                  [attr.data-testid]="field.testId"
-                  [natStaticCellStyle]="field.style">
-                  <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                </td>
-              }
             </ng-template>
           </ng-template>
           <ng-template #groupCells let-subHeader>
@@ -264,13 +220,18 @@
                 "
                 [attr.data-row-id]="
                   isGroup
-                    ? body.bindSubHeader(item.subHeader, groupCells)
+                    ? body.bindSubHeader(item.subHeader, groupCells, factory)
                     : body.bind(item, bindings, rowIndexes?.get(item.id) ?? $index, factory)
                 "
                 [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
                 [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
                 (click)="'subHeader' in item || onRowClick($event, item)">
                 <ng-template #body="natStaticRow" natStaticRow>
+                  @for (field of fixed?.leading; track field.id) {
+                    <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
+                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
+                    </td>
+                  }
                   @for (field of fixed?.headers; track field.id) {
                     <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
                       <span class="data-cell-content">{{ body.values?.[field.index] }}</span>

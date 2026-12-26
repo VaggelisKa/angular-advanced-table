@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import type { OnInit } from '@angular/core';
+import type { AfterContentChecked, DoCheck, OnInit } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -19,11 +19,10 @@ import { StaticTextWatch } from './static-text-watch';
  * declaration view runs. Detach just this declaration, never the components.
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
-export class NatStaticTemplate implements OnInit {
+export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   public readonly natStaticTemplate = input.required<boolean>();
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
-  public styledText!: TemplateRef<unknown>;
   public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
@@ -36,11 +35,48 @@ export class NatStaticTemplate implements OnInit {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
+  /** The row whose text cells need their styles once they exist. The next row or the end of the pass sets them. */
+  public unstyled?: { styleCells(): void };
+  /** An error ended the last pass, so any row can still show what it did before that. */
+  public interrupted = false;
+  private checking = false;
+  private announced = false;
+
+  public ngDoCheck(): void {
+    this.findInterruption();
+    this.checking = true;
+    this.announced = true;
+  }
+
+  /**
+   * Call it for the first row of each pass. After an error in the first pass of
+   * all, Angular leaves out `ngDoCheck` until a pass completes.
+   */
+  public startRows(): void {
+    if (!this.announced) this.findInterruption();
+
+    this.announced = false;
+  }
+
+  public ngAfterContentChecked(): void {
+    this.unstyled?.styleCells();
+    this.unstyled = undefined;
+    this.interrupted = false;
+    this.checking = false;
+  }
+
   public ngOnInit(): void {
     // Keep this repeater for the body's lifetime. Replacing it when a
     // neighboring column changes would discard focused controls and drafts.
     this.componentRows = this.natStaticTemplate();
     this.container.createEmbeddedView(this.template).detach();
+  }
+
+  private findInterruption(): void {
+    if (!this.checking) return;
+
+    this.interrupted = true;
+    this.unstyled = undefined;
   }
 }
 
@@ -60,24 +96,6 @@ export class NatStaticCells<TData extends RowData> {
 
   public constructor() {
     inject(NatStaticTemplate).cells = inject(TemplateRef);
-  }
-}
-
-/** Fixed text in a row where at least one column has its own styles. */
-@Directive({ selector: 'ng-template[natStaticStyledText]' })
-export class NatStaticStyledText {
-  public static ngTemplateContextGuard(
-    _directive: NatStaticStyledText,
-    _context: unknown
-  ): _context is { body: { values: unknown[] | null } } {
-    void _directive;
-    void _context;
-
-    return true;
-  }
-
-  public constructor() {
-    inject(NatStaticTemplate).styledText = inject(TemplateRef);
   }
 }
 
