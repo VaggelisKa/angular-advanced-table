@@ -272,7 +272,7 @@ describe('FEATURE: NatTablePagination page size', () => {
   });
 });
 
-describe('FEATURE: pagination events when a table loads', () => {
+describe('FEATURE: pagination when a table loads', () => {
   const mount = async (setup: (host: ConditionalTableHost) => void): Promise<ComponentFixture<ConditionalTableHost>> => {
     await TestBed.configureTestingModule({
       imports: [ConditionalTableHost],
@@ -313,6 +313,17 @@ describe('FEATURE: pagination events when a table loads', () => {
         expect(fixture.componentInstance.pages).toStrictEqual([]);
         expect(fixture.componentInstance.proposals).toStrictEqual([]);
         expect(root(fixture).textContent).toContain('Page 3 of 4');
+      });
+    });
+
+    describe('WHEN: the table starts with a page size that is not the first option', () => {
+      it('THEN: it shows that page size', async () => {
+        const fixture = await mount((host) => {
+          host.initialState = { pagination: { pageIndex: 0, pageSize: 50 } };
+        });
+        const select = root(fixture).querySelector<HTMLSelectElement>('[data-testid="nat-table-pagination-page-size"]');
+
+        expect(select?.value).toBe('50');
       });
     });
 
