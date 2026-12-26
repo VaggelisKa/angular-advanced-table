@@ -8,13 +8,14 @@ Use custom cells for formatting, links, controls, status indicators, menus, and 
 - Use `ColumnDef<TData, TValue>` from `ng-advanced-table`.
 - Put table metadata in `meta`, especially `meta.label`, `meta.rowHeader`, `meta.align`, and export behavior.
 - Use simple `cell` callbacks only for pure formatting.
-- Use `flexRenderComponent(...)` from `ng-advanced-table` for Angular cell components.
+- Show Angular components in a projected `natTableCell` template. Large tables open faster that way than with `flexRenderComponent(...)`, most of all `<nat-table>` with several component columns.
+- Use `flexRenderComponent(...)` from `ng-advanced-table` when the column definition itself has to render the component.
 - Pass only the row/context data the cell needs.
 - Emit events to the host for navigation, dialogs, API calls, and state changes.
 
 ## Cell Templates
 
-Prefer a projected `natTableCell` template when the cell markup belongs to one screen and needs the host component's state or methods. Import `NatTableCellTemplate` from `ng-advanced-table`.
+Prefer a projected `natTableCell` template for Angular components in cells, and for markup that needs the host component's state or methods. Import `NatTableCellTemplate` from `ng-advanced-table`.
 
 ```html
 <nat-grid [columns]="columns" [data]="invoices()" accessibleName="Invoices">
@@ -31,7 +32,7 @@ Prefer a projected `natTableCell` template when the cell markup belongs to one s
 - Keep accessor, sorting, filtering, export, and `meta` on the column definition; the template only replaces the cell content.
 - The template wins over the column's `cell`.
 - The same directive works in `<nat-table>` and `<nat-list>`; declare it inside each renderer. Templates there cannot use `ngGridCellWidget`, which needs the `<nat-grid>` grid.
-- Use `flexRenderComponent(...)` instead when the column definitions are shared across screens.
+- Use `flexRenderComponent(...)` instead when column definitions that render components are shared across screens.
 
 ## List Item Templates
 
@@ -69,7 +70,7 @@ readonly columns: ColumnDef<InvoiceRow, unknown>[] = [
 
 ## Angular Cell Components
 
-Use `flexRenderComponent` for Angular cell components. Import it from `ng-advanced-table`.
+Use `flexRenderComponent` when a shared column definition has to render an Angular component itself. Import it from `ng-advanced-table`. Otherwise prefer a cell template.
 
 ```ts
 import { type ColumnDef, flexRenderComponent } from 'ng-advanced-table';

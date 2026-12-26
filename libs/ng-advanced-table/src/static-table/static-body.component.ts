@@ -7,7 +7,9 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Row } from '../common/table-features.type';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
-import { StaticContents } from './static-content.directive';
+import { StaticContents } from './static-contents';
+import type { StaticRow } from './static-row-cell';
+import { NatStaticScroll } from './static-scroll.directive';
 
 /**
  * Keep a single cell template in the table's style and injection scope.
@@ -20,6 +22,7 @@ export class NatStaticTemplate implements OnInit {
   public componentRows = false;
   public cells!: TemplateRef<unknown>;
   public styledText!: TemplateRef<unknown>;
+  public readonly scroll = inject(NatStaticScroll);
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
@@ -39,7 +42,7 @@ export class NatStaticCells<TData extends RowData> {
   public static ngTemplateContextGuard<TData extends RowData>(
     _directive: NatStaticCells<TData>,
     _context: unknown
-  ): _context is { $implicit: Row<TData>; rowIndex: number; body: { contents: StaticContents; liveContext<T>(context: T): T } } {
+  ): _context is { $implicit: Row<TData>; rowIndex: number; body: StaticRow } {
     void _directive;
     void _context;
 

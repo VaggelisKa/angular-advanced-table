@@ -1,0 +1,56 @@
+import type { Injector } from '@angular/core';
+import { effect, signal, untracked } from '@angular/core';
+
+import type { Row } from '../common/table-features.type';
+import type { NatStaticContent } from './static-content.directive';
+
+/**
+ * The custom cells of one row. A single effect follows the signals that their
+ * callbacks read, and each cell only renders when its own content changed.
+ */
+export class StaticContents {
+  private readonly cells = new Set<NatStaticContent>();
+  private readonly version = signal(0);
+  private watching = false;
+
+  /** The injector places the effect in the row's view, ahead of its cells. */
+  public constructor(public readonly injector: Injector) {}
+
+  public add(cell: NatStaticContent): void {
+    this.cells.add(cell);
+
+    if (this.watching) {
+      this.refresh();
+
+      return;
+    }
+
+    this.watching = true;
+    effect(
+      () => {
+        this.version();
+
+        for (const content of this.cells) content.refresh();
+      },
+      { injector: this.injector }
+    );
+  }
+
+  public delete(cell: NatStaticContent): void {
+    this.cells.delete(cell);
+  }
+
+  /** Hand over a new row without a template pass. */
+  public update(row: Row): void {
+    if (!this.cells.size) return;
+
+    for (const cell of this.cells) cell.setRow(row);
+
+    this.refresh();
+  }
+
+  /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
+  public refresh(): void {
+    untracked(() => this.version.update((version) => version + 1));
+  }
+}
