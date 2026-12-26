@@ -4,13 +4,14 @@ import { computed, runInInjectionContext, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
+import { takeResult } from './static-callback-result';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 
 /** There is nothing new to show, so a cell keeps its content. */
 export const unavailable = Symbol('unavailable');
 
-const isShown = (column: Column<RowData>): boolean =>
+export const isShown = (column: Column<RowData>): boolean =>
   untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
 
 /** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
@@ -56,7 +57,15 @@ export class StaticContentSource {
 
     // A signal can change together with the columns. An effect may then run before the
     // cells of a replaced or hidden column are gone. Do not call their callbacks again.
-    return isShown(this.column) ? runInInjectionContext(this.injector, () => cell(this.context) as unknown) : unavailable;
+    if (!isShown(this.column)) return unavailable;
+
+    const known = takeResult(this.row, this.column);
+
+    if (!known) return runInInjectionContext(this.injector, () => cell(this.context) as unknown);
+
+    if (known.failure) throw known.failure.error;
+
+    return known.content;
   }
 }
 

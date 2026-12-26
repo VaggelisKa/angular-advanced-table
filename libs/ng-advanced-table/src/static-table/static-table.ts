@@ -299,9 +299,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
   // Hiding the last component column must not replace the row or a focused sibling, so this counts hidden columns.
   private readonly rowKind = linkedSignal<RowKindSource<TData>, RowKind<TData>>({
-    source: () => ({ columns: this.state.allLeafColumns(), shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows }),
-    computation: ({ columns, shown }, previous) =>
-      resolveRowKind(columns, shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
+    source: () => ({
+      columns: this.state.allLeafColumns(),
+      visible: this.visibleColumns(),
+      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
+    }),
+    computation: (source, previous) =>
+      resolveRowKind(source, source.shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
   });
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
@@ -333,9 +337,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
         text: texts.has(column),
         plain: direct && !component,
         state,
-        classes: `${state.cellClassMap} is-plain`,
+        classes: `${state.cellClassMap} ${texts.has(column) ? 'rendered-cell is-plain' : 'is-plain'}`,
         renderedClasses: `${state.cellClassMap} rendered-cell`,
         styled,
+        // Unused here. A class that extends the table can read it.
+        colgroupOnly: !styled,
         style: styled ? cellStyle(state) : null,
         tone: column.columnDef.meta?.cellTone
       };
@@ -358,11 +364,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
       if (!immutable && !components && !fixed) return null;
 
-      const values = fields.filter((field) => field.direct || field.text) as unknown as RowPlan['values'];
+      const values = fields.filter((field) => field.direct || field.text) as typeof fields & RowPlan['values'];
 
       // A custom cell can show a record that changed in place, so keep reading
       // its plain neighbors too.
-      const texts = values.filter(({ text }) => text).map(({ column }) => column);
+      const texts = (values as RowPlan['values']).filter(({ text }) => text).map(({ column }) => column);
 
       return {
         fields,

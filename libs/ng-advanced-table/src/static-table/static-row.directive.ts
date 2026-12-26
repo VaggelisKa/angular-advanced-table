@@ -75,7 +75,7 @@ export class NatStaticRow implements OnDestroy {
   }
 
   public ngOnDestroy(): void {
-    this.texts?.keep(null);
+    this.texts?.destroy();
   }
 
   private canReuse(plan: RowPlan, record: unknown): boolean {
