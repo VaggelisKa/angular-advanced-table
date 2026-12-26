@@ -16,6 +16,7 @@ import {
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
+import { reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 import type { StaticContentHost, StaticContentView } from './static-content-view';
@@ -31,7 +32,7 @@ export class StaticContents {
   private watching = false;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
-  public constructor(private readonly injector: Injector) {}
+  public constructor(public readonly injector: Injector) {}
 
   public add(cell: NatStaticContent): void {
     this.cells.add(cell);
@@ -46,7 +47,8 @@ export class StaticContents {
     effect(
       () => {
         this.version();
-        this.refreshCells();
+
+        for (const content of this.cells) content.refresh();
       },
       { injector: this.injector }
     );
@@ -68,21 +70,6 @@ export class StaticContents {
   /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
   public refresh(): void {
     untracked(() => this.version.update((version) => version + 1));
-  }
-
-  /** A callback that throws must not stop the row's other cells from following their signals. */
-  private refreshCells(): void {
-    const errors: unknown[] = [];
-
-    for (const cell of this.cells) {
-      try {
-        cell.refresh();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-
-    if (errors.length) throw errors[0];
   }
 }
 
@@ -117,7 +104,6 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   private source?: { readonly context: StaticCellContext; readonly read: () => unknown };
   private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
   private view: StaticContentView | null = null;
-  private failure?: { readonly error: unknown };
 
   public bind<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
     const { bound } = this;
@@ -153,14 +139,14 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.source = undefined;
   }
 
-  /** Reads the callback in the caller's reactive context and renders outside it. */
+  /**
+   * Reads the callback in the caller's reactive context and renders outside it.
+   * A cell that fails stays blank, so that the other cells still update.
+   */
   public refresh(): void {
     if (!this.bound) return;
 
-    if (!this.source) {
-      this.source = this.createSource(this.bound);
-      this.failure = undefined;
-    }
+    this.source ??= this.createSource(this.bound);
 
     const { context, read } = this.source;
     const { rendered } = this;
@@ -169,12 +155,8 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     try {
       content = read();
     } catch (error) {
-      // A neighbor's signal visits this cell too. Report each failure once.
-      if (this.failure && Object.is(this.failure.error, error)) return;
-
-      this.failure = { error };
-
-      throw error;
+      this.report(error);
+      content = null;
     }
 
     if (content === outdated) return;
@@ -183,11 +165,20 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
     this.rendered = { context, content };
     untracked(() => {
-      if (this.view?.update(content, context)) return;
+      try {
+        if (this.view?.update(content, context)) return;
 
-      this.clear();
-      this.view = createStaticContentView(this, content, context);
+        this.clear();
+        this.view = createStaticContentView(this, content, context);
+      } catch (error) {
+        this.report(error);
+        this.clear();
+      }
     });
+  }
+
+  private report(error: unknown): void {
+    if (this.bound) reportCellError(this, this.bound.row, this.bound.column.id, error);
   }
 
   private clear(): void {
