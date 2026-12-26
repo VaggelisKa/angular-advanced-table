@@ -10,11 +10,14 @@ describe('FEATURE: Scroll position when columns change', () => {
   let host: PlainTableHost;
   let reset: boolean;
   let anchoring: boolean;
+  let apple: boolean;
+
+  const hidden = (): boolean => queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
 
   /** Plays WebKit, which moves a scrolled element to the start when a column goes away. */
   const scrolled = (element: HTMLElement, left: number, top: number): ReturnType<typeof vi.fn> => {
     const scrollTo = vi.fn();
-    const moved = (): boolean => reset && queryAll(fixture, '[data-testid="nat-table-cell-category"]').length === 0;
+    const moved = (): boolean => reset && hidden();
 
     Object.defineProperties(element, {
       scrollLeft: { configurable: true, get: () => (moved() ? 0 : left) },
@@ -27,13 +30,22 @@ describe('FEATURE: Scroll position when columns change', () => {
 
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-static-region"]');
 
+  /** Places an element 40 pixels high, before and after the column goes away. */
+  const placed = (element: HTMLElement, before: number, after: number): void => {
+    vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, hidden() ? after : before, 100, 40));
+  };
+
   beforeEach(async () => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
     fixture = TestBed.createComponent(PlainTableHost);
     host = fixture.componentInstance;
     reset = true;
     anchoring = false;
-    vi.stubGlobal('CSS', { supports: (property: string) => property === 'overflow-anchor' && anchoring });
+    apple = false;
+    vi.stubGlobal('CSS', {
+      supports: (property: string, value: string) =>
+        (property === 'overflow-anchor' && anchoring) || (property === 'font' && value === '-apple-system-body' && apple)
+    });
     await fixture.whenStable();
   });
 
@@ -82,6 +94,34 @@ describe('FEATURE: Scroll position when columns change', () => {
 
         expect(inner).not.toHaveBeenCalled();
         expect(outer).not.toHaveBeenCalled();
+      });
+    });
+
+    describe.each([
+      { kind: 'moves the first visible row away', table: 0, row: [-10, 110], next: ['one', 'two'], expected: { left: -30, top: 120 } },
+      { kind: 'replaces the first visible row', table: 0, row: [-10, 20], next: ['three'], expected: { left: -30, top: 120 } },
+      { kind: 'keeps the first visible row in place', table: 0, row: [-10, 20], next: ['one', 'two'], expected: { left: -30 } },
+      { kind: 'shows what comes after the table', table: -500, row: [-10, 110], next: ['one', 'two'], expected: { left: -30 } }
+    ])('WHEN: Safari 27, which anchors the content, $kind', ({ table, row, next, expected }) => {
+      it('THEN: it only returns the offsets that were lost', async () => {
+        const items = (ids: string[]): void => host.items.set(ids.map((id) => ({ id, amount: 1, category: 'A' })));
+
+        items(['one', 'two']);
+        await fixture.whenStable();
+
+        const inner = scrolled(region(), -30, 120);
+        const [above, visible] = queryAll(fixture, '[data-testid="nat-table-row"]');
+
+        anchoring = true;
+        apple = true;
+        placed(region(), table, table);
+        placed(above, -50, -50);
+        placed(visible, row[0], row[1]);
+        items(next);
+        host.state.set({ columnVisibility: { category: false } });
+        await fixture.whenStable();
+
+        expect(inner.mock.calls).toStrictEqual([[{ ...expected, behavior: 'instant' }]]);
       });
     });
 
