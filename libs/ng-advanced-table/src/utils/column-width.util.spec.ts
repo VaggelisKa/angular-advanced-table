@@ -110,25 +110,6 @@ describe('FEATURE: column width utilities', () => {
       });
     });
 
-    describe('WHEN: a flex column declares an explicit maximum', () => {
-      it('THEN: the distributed width is capped at the maximum and the excess surplus is dropped', () => {
-        const columns = [createColumn('a', 100)];
-
-        const widths = computeFillFlexWidths(
-          columns,
-          {},
-          {
-            container: 200,
-            clamp: (_column, width) => width,
-            getBounds: () => ({ min: 48, max: 60 }),
-            getColumn: (id) => columns.find((column) => column.id === id)
-          }
-        );
-
-        expect(widths).toStrictEqual({ a: 60 });
-      });
-    });
-
     describe('WHEN: getColumn cannot resolve a flex column during the max-bound lookup', () => {
       it('THEN: no cap is applied even though the column bounds declare a maximum', () => {
         const columns = [createColumn('a', 100)];

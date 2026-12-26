@@ -28,6 +28,55 @@ type IntrinsicWidthDeps<TData extends RowData> = {
   readonly clamp: ClampWidthFn<TData>;
 };
 
+type FlexColumn = {
+  readonly id: string;
+  readonly weight: number;
+  readonly min: number;
+  readonly max: number | null;
+};
+
+/**
+ * Shares `surplus` by weight on top of each column's minimum. A column that
+ * reaches its maximum stays there, and what it could not take is shared again
+ * among the others, so space is left over only when every column is at its maximum.
+ */
+const distributeFlexSurplus = (flex: readonly FlexColumn[], surplus: number): Map<string, number> => {
+  const widths = new Map<string, number>();
+  let open = flex;
+  let remaining = surplus;
+
+  while (open.length > 0) {
+    const totalWeight = open.reduce((total, { weight }) => total + weight, 0);
+    const uncapped: FlexColumn[] = [];
+    let distributed = 0;
+    let taken = 0;
+
+    for (const [index, column] of open.entries()) {
+      const { id, weight, min, max } = column;
+      const extra = index === open.length - 1 ? remaining - distributed : Math.floor((remaining * weight) / totalWeight);
+
+      distributed += extra;
+
+      if (max !== null && min + extra > max) {
+        widths.set(id, max);
+        taken += Math.max(0, max - min);
+      } else {
+        widths.set(id, min + extra);
+        uncapped.push(column);
+      }
+    }
+
+    if (uncapped.length === open.length) {
+      break;
+    }
+
+    open = uncapped;
+    remaining -= taken;
+  }
+
+  return widths;
+};
+
 /**
  * Fill-flex widths: resized columns keep their clamped width, unresized columns
  * share the remaining region surplus weighted by their intrinsic size.
@@ -39,9 +88,8 @@ export const computeFillFlexWidths = <TData extends RowData>(
 ): Record<string, number> => {
   const { container, clamp, getBounds, getColumn } = deps;
   const widths: Record<string, number> = {};
-  const flex: { readonly id: string; readonly weight: number; readonly min: number }[] = [];
+  const flex: FlexColumn[] = [];
   let sumPinned = 0;
-  let totalWeight = 0;
   let sumFlexMins = 0;
 
   for (const column of visibleColumns) {
@@ -59,9 +107,10 @@ export const computeFillFlexWidths = <TData extends RowData>(
       // the safe default the maxSize path already guards for with `Number.isFinite`.
       const weight = Number.isFinite(rawSize) ? Math.max(Math.round(rawSize), 1) : 1;
       const min = getBounds(column).min;
+      const flexColumn = getColumn(column.id);
+      const max = flexColumn ? getBounds(flexColumn).max : null;
 
-      flex.push({ id: column.id, weight, min });
-      totalWeight += weight;
+      flex.push({ id: column.id, weight, min, max });
       sumFlexMins += min;
     }
   }
@@ -71,18 +120,10 @@ export const computeFillFlexWidths = <TData extends RowData>(
   }
 
   const surplus = Math.max(0, container - sumPinned - sumFlexMins);
-  let distributedSurplus = 0;
 
-  flex.forEach(({ id, weight, min }, index) => {
-    const extra = index === flex.length - 1 ? surplus - distributedSurplus : Math.floor((surplus * weight) / totalWeight);
-
-    distributedSurplus += extra;
-    const flexColumn = getColumn(id);
-    const flexMax = flexColumn ? getBounds(flexColumn).max : null;
-    const width = min + Math.max(0, extra);
-
-    widths[id] = flexMax !== null ? Math.min(width, flexMax) : width;
-  });
+  for (const [id, width] of distributeFlexSurplus(flex, surplus)) {
+    widths[id] = width;
+  }
 
   return widths;
 };
