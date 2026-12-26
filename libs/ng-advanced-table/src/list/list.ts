@@ -581,7 +581,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       );
     });
 
-    // Seed and options sync come before any effect that reads the table.
+    // They come before any effect that reads the table.
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
 

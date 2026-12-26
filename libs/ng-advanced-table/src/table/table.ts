@@ -546,8 +546,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // ── Wire table region ref to state (read by all services) ──
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
 
-    // ── Lifecycle effects (seed + options sync delegated to state) ──
-    // Seed and options sync come right after the input bridges and before any
+    // ── Lifecycle effects (delegated to state) ──
+    // They come right after the input bridges and before any
     // effect that reads the table, so those reads see the current options.
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
