@@ -15,7 +15,7 @@ type Renderer = 'NatGrid' | 'NatList';
 @Component({
   selector: 'test-shadow-button',
   encapsulation: ViewEncapsulation.ShadowDom,
-  template: '<button type="button">Archive</button>'
+  template: '<button data-testid="archive" type="button">Archive</button>'
 })
 class ShadowButton {}
 
@@ -54,7 +54,7 @@ describe('FEATURE: a control with shadow DOM in a cell', () => {
 
     const host = shadowButtons()[row];
 
-    host.shadowRoot?.querySelector('button')?.focus();
+    host.shadowRoot?.querySelector<HTMLElement>('[data-testid="archive"]')?.focus();
     await fixture.whenStable();
     expect(document.activeElement).toBe(host);
 
@@ -90,13 +90,12 @@ describe('FEATURE: a control with shadow DOM in a cell', () => {
 
     describe('WHEN: the reader goes to the next cell and back', () => {
       it('THEN: the cell itself gets focus', async () => {
-        const host = await focusButton('NatGrid', 1);
-
+        await focusButton('NatGrid', 1);
         await press('ArrowDown');
         document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
         await fixture.whenStable();
 
-        expect(document.activeElement).toBe(host.closest('td'));
+        expect(document.activeElement).toBe(queryAll(fixture, '[data-testid="nat-table-cell-region"]')[1]);
       });
     });
 
@@ -107,8 +106,27 @@ describe('FEATURE: a control with shadow DOM in a cell', () => {
         fixture.componentInstance.state.set({ columnOrder: ['region', 'name'] });
         await fixture.whenStable();
 
-        expect(host.closest('td')?.previousElementSibling).toBeNull();
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-region"]')[1].previousElementSibling).toBeNull();
         expect(document.activeElement).toBe(host);
+      });
+    });
+  });
+
+  describe.each<Renderer>(['NatGrid', 'NatList'])('GIVEN: an app that listens for focus events around a %s', (renderer) => {
+    describe('WHEN: the control gets and loses focus', () => {
+      it('THEN: the app sees the control inside the shadow root as the origin', async () => {
+        const origins: (EventTarget | undefined)[] = [];
+        const listener = (event: FocusEvent): void => void origins.push(event.composedPath()[0]);
+        const surface = fixture.nativeElement as HTMLElement;
+
+        surface.addEventListener('focusin', listener);
+        surface.addEventListener('focusout', listener);
+
+        const button = (await focusButton(renderer, 1)).shadowRoot?.querySelector<HTMLElement>('[data-testid="archive"]');
+
+        button?.blur();
+
+        expect(origins).toStrictEqual([button, button]);
       });
     });
   });

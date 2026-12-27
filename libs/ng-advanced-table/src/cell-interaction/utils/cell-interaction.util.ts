@@ -192,11 +192,15 @@ export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteracti
  * `@angular/aria` 22.3.5 looks for the cell from the innermost target of a focus event and never
  * leaves a shadow root. Without this, its active cell stays another one, which it then focuses.
  */
-export const hideShadowTarget = (event: FocusEvent): void => {
+export const hideShadowTargetFromGrid = (event: FocusEvent): void => {
   const { target } = event;
   const path = event.composedPath();
 
-  if (target && path[0] !== target) event.composedPath = (): EventTarget[] => path.slice(path.indexOf(target));
+  if (!(target instanceof Element) || path[0] === target) return;
+
+  event.composedPath = (): EventTarget[] => path.slice(path.indexOf(target));
+  // Runs after the listener of the grid itself, so that listeners of the app see the real path.
+  target.closest('[ngGrid]')?.addEventListener(event.type, () => Reflect.deleteProperty(event, 'composedPath'), { once: true });
 };
 
 /** Returns `true` when it redirected focus. */
