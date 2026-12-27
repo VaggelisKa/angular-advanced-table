@@ -186,6 +186,9 @@ const SHADOW_FIELD = '<button data-testid="clear">Clear</button><input aria-labe
         @case ('recreated') {
           <e2e-recreated-field data-testid="field" />
         }
+        @case ('refocusing') {
+          <e2e-refocusing-field data-testid="field" />
+        }
         @default {
           <e2e-shadow-field data-testid="field" />
         }
@@ -211,6 +214,11 @@ class ShadowFocusFixture {
     defineShadowField('e2e-nested-field', { mode: 'open' }, '<e2e-shadow-field></e2e-shadow-field>');
     defineShadowField('e2e-delegating-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD);
     defineShadowField('e2e-recreated-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD, true);
+    defineShadowField(
+      'e2e-refocusing-field',
+      { mode: 'open' },
+      SHADOW_FIELD.replace('<button', '<button onclick="this.nextElementSibling.focus()"')
+    );
   }
 
   protected reverse(): void {

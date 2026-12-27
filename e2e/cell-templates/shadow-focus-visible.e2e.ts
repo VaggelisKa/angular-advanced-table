@@ -67,7 +67,35 @@ test.describe('FEATURE: Visible focus inside a web component in a cell', () => {
             await expect(page.getByTestId('nat-table-row').first()).not.toHaveCSS('background-color', FOCUSED_ROW);
           });
         });
+
+        test.describe('WHEN: the reader presses the mouse on the button and releases it elsewhere', () => {
+          test('THEN: the visible focus of the field goes away', async ({ page }) => {
+            await page.getByTestId('note').first().focus();
+            await expectVisibleFocus(page, true);
+
+            await page.getByTestId('clear').first().hover();
+            await page.mouse.down();
+            await page.getByTestId('move').hover();
+            await page.mouse.up();
+
+            await expect(page.getByTestId('clear').first()).toBeFocused();
+            await expectVisibleFocus(page, false);
+          });
+        });
       });
     }
+
+    test.describe(`GIVEN: a web component in a ${renderer} cell with a button that moves focus to its field`, () => {
+      test.describe('WHEN: the reader clicks the button', () => {
+        test('THEN: the visible focus of the field shows', async ({ page }) => {
+          await page.goto(`/?fixture=shadow-focus&renderer=${renderer}&kind=refocusing`);
+          await expectVisibleFocus(page, false);
+          await page.getByTestId('clear').first().click();
+
+          await expect(page.getByTestId('note').first()).toBeFocused();
+          await expectVisibleFocus(page, true);
+        });
+      });
+    });
   }
 });
