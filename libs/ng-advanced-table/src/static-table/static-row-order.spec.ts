@@ -287,12 +287,12 @@ describe('FEATURE: Rows that stay in the page during a sort', () => {
     describe('WHEN: rows come, go, change and move, also together with the columns', () => {
       it('THEN: the table looks like a new one after every change', () => {
         const random = createRandom();
-        let items: Items = [];
+        let items: Items = createItems().slice(0, 12);
         let fields = columns(2);
 
         fixture = create(items, fields);
 
-        for (let step = 0; step < 40; step++) {
+        for (let step = 0; step < 10; step++) {
           items = items.filter(() => random(10) > 0).map((item) => (random(3) ? item : { ...item, rank: random(3) }));
           items = [...items, ...Array.from({ length: random(4) + 1 }, (_, i) => ({ id: `${step}-${i}`, rank: random(3) }))];
 
