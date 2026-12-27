@@ -19,7 +19,6 @@ type RowTemplates = {
   readonly scroll: NatStaticScroll;
   unstyled?: { styleCells(): void };
   readonly interrupted: boolean;
-  startRows(): void;
 };
 
 /** Runs when the next item binds, because the cells of the previous row exist by then. */
@@ -62,8 +61,6 @@ export class NatStaticRow {
     }
 
     this.scroll = templates.scroll;
-
-    if (index === 0) templates.startRows();
 
     stylePreviousRow(templates);
 
