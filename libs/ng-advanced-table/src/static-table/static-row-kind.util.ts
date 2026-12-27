@@ -8,6 +8,7 @@ import { hasDefaultCell, isCallbackField, isPlainField, isPlainValue, needsCompo
 
 export type RowKindSource<TData extends RowData> = {
   readonly columns: readonly Column<TData>[];
+  /** Visible columns that show their callback. The others must not call it. */
   readonly called: readonly Column<TData>[];
   readonly shown: boolean;
 };

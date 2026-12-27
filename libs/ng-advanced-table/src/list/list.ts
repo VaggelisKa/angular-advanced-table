@@ -135,8 +135,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
    */
   public readonly subHeaderOrder = input<readonly unknown[] | undefined>(undefined);
   /**
-   * Set to `false` to ignore `subHeaderColumn`/`subHeaderOrder` on this list only, for example when
-   * the same bound config drives another renderer that should keep its groups.
+   * On by default. Set to `false` to ignore `subHeaderColumn`/`subHeaderOrder` on this list only, for
+   * example when the same bound config drives another renderer that should keep its groups.
    */
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
   /**
