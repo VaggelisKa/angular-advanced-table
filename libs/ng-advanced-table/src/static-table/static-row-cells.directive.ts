@@ -77,10 +77,7 @@ export class NatStaticRowCells {
 
       const shown = cell.styled;
 
-      if (
-        (shown?.style ?? null) !== field.style ||
-        (shown?.state.rowActivationAttribute ?? null) !== field.state.rowActivationAttribute
-      ) {
+      if (shown?.style !== field.style || shown.state.rowActivationAttribute !== field.state.rowActivationAttribute) {
         styleCell(cell.view?.rootNodes[0] as HTMLElement, field, shown?.style);
       }
 

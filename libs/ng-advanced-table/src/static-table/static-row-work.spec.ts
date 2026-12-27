@@ -9,14 +9,12 @@ describe('FEATURE: Work per static row with component cells', () => {
 
   describe('GIVEN: a component between two plain fields', () => {
     describe('WHEN: the table opens and its records are replaced in reverse order', () => {
-      it('THEN: each row styles only cells that need it and reads each plain value once per replacement', async () => {
+      it('THEN: each replacement reads plain values once and keeps the activation attributes unchanged', async () => {
         TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
         const fixture = TestBed.createComponent(ContentHost);
         const host = fixture.componentInstance;
         const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
         const buttons = (): HTMLElement[] => queryAll(fixture, '[data-testid="owner"]');
-
-        const remove = vi.spyOn(Element.prototype, 'removeAttribute');
 
         host.sizing.set('fixed');
         host.columns.set([idColumn, custom(ownerColumn, owner), doneColumn]);
@@ -27,13 +25,14 @@ describe('FEATURE: Work per static row with component cells', () => {
         const controls = buttons();
         const sample = host.table().table.getRowModel().rows[0];
         const read = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
+        const remove = vi.spyOn(Element.prototype, 'removeAttribute');
 
         expect(controls).toHaveLength(80);
-        expect.soft(remove).not.toHaveBeenCalledWith('data-nat-row-activation');
         host.rows.update((records) => records.toReversed().map((record) => ({ ...record, done: record.done + 1 })));
         await fixture.whenStable();
 
         expect(read).toHaveBeenCalledTimes(mounted.length * 2);
+        expect(remove).not.toHaveBeenCalledWith('data-nat-row-activation');
         expect(rows().every((row, i) => row === mounted.at(-1 - i))).toBe(true);
         expect(buttons().every((button, i) => button === controls.at(-1 - i))).toBe(true);
         expect(queryAll(fixture, '[data-testid="nat-table-cell-done"]').map((node) => node.textContent)).toStrictEqual(

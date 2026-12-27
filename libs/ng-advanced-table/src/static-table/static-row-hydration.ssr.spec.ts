@@ -2,11 +2,14 @@
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "https://example.test/mixed-rows" }
 
+import { isPlatformServer } from '@angular/common';
 import type { ApplicationConfig, ApplicationRef } from '@angular/core';
 import {
   Component,
   ErrorHandler,
+  PLATFORM_ID,
   destroyPlatform,
+  inject,
   mergeApplicationConfig,
   provideZonelessChangeDetection,
   signal
@@ -23,12 +26,19 @@ import { NatTable } from './static-table';
   imports: [NatTable, TestTableSurface],
   template: `
     <nat-table-surface columnSizingMode="fixed">
-      <nat-table [columns]="columns" [data]="rows()" accessibleName="Tasks" />
+      <nat-table [columns]="columns" [data]="rows()" accessibleName="Tasks" (rowActivate)="activated.push($event.rowData.id)" />
     </nat-table-surface>
   `
 })
 class MixedRows {
-  protected readonly columns = [idColumn, custom({ ...ownerColumn, meta: { rowHeader: true } }, owner), doneColumn];
+  private readonly meta = isPlatformServer(inject(PLATFORM_ID)) ? { rowActivation: false } : undefined;
+  protected readonly columns = [
+    { ...idColumn, meta: this.meta },
+    custom({ ...ownerColumn, meta: { ...this.meta, rowHeader: true } }, owner),
+    doneColumn
+  ];
+
+  public readonly activated: string[] = [];
   public readonly rows = signal(Array.from({ length: 65 }, (_, done) => ({ id: String(done), done, owner: { name: `u${done}` } })));
 }
 
@@ -41,7 +51,7 @@ const config: ApplicationConfig = {
   ]
 };
 const editors = (): HTMLButtonElement[] => Array.from(document.querySelectorAll<HTMLButtonElement>('[data-testid="owner"]'));
-const cells = (): Element[] => Array.from(document.querySelectorAll('[data-testid^="nat-table-cell-"]'));
+const cells = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]'));
 
 describe('FEATURE: Hydration of component rows with plain neighbors', () => {
   let app: ApplicationRef | undefined;
@@ -51,12 +61,14 @@ describe('FEATURE: Hydration of component rows with plain neighbors', () => {
   afterEach(() => {
     app?.destroy();
     destroyPlatform();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  describe('GIVEN: a table with row headers and editors rendered on the server', () => {
+  describe('GIVEN: a server-rendered table with activation off for two columns', () => {
     describe('WHEN: the client takes over, reorders and adds rows', () => {
-      it('THEN: the same cells update in place alongside new cells', async () => {
+      it('THEN: the same cells allow activation on the client and update in place', async () => {
+        const clientElement = Element;
         const log = vi.spyOn(console, 'error');
         const html = await renderApplication(
           async (context) =>
@@ -67,6 +79,9 @@ describe('FEATURE: Hydration of component rows with plain neighbors', () => {
             url: 'https://example.test/mixed-rows'
           }
         );
+
+        // Restore the client constructor after the server installs its own DOM globals.
+        vi.stubGlobal('Element', clientElement);
         const page = new DOMParser().parseFromString(html, 'text/html');
 
         document.head.innerHTML = page.head.innerHTML;
@@ -74,8 +89,17 @@ describe('FEATURE: Hydration of component rows with plain neighbors', () => {
         const served = cells();
         const controls = editors();
 
+        expect(served[0]).toBeInstanceOf(Element);
+
         expect(served).toHaveLength(195);
         expect(controls).toHaveLength(65);
+        const first = served.slice(0, 2);
+
+        for (const cell of first) {
+          expect(cell.hasAttribute('style')).toBe(false);
+          expect(cell.getAttribute('data-nat-row-activation')).toBe('false');
+        }
+
         app = await bootstrapApplication(MixedRows, config);
         await app.whenStable();
 
@@ -89,6 +113,12 @@ describe('FEATURE: Hydration of component rows with plain neighbors', () => {
         await app.whenStable();
         const host = app.components[0].instance as MixedRows;
 
+        for (const cell of first) {
+          expect(cell.hasAttribute('data-nat-row-activation')).toBe(false);
+          cell.click();
+        }
+
+        expect(host.activated).toStrictEqual(['0', '0']);
         host.rows.update((rows) => [{ id: 'new', done: -1, owner: { name: 'new' } }, ...rows.toReversed()]);
         await app.whenStable();
         expect(cells()).toHaveLength(198);
