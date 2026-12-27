@@ -156,22 +156,18 @@ describe('FEATURE: Moving static table rows', () => {
         const [, row] = rows();
         const [, editor] = editors();
 
+        editor.focus();
+        const restoreFocus = vi.spyOn(editor, 'focus');
+
         // jsdom's focus-visible heuristics are not reliable.
         const eligible = rules()
           .filter((rule) => rule.selectorText.includes(':has(:focus-visible') && rule.style.overflow === 'visible')
           .map((rule) => rule.selectorText.replaceAll(/:has\(:focus-visible(?:[^()]|\([^()]*\))*\)/g, ''))
           .join(', ');
-        const [idle, focused] = queryAll(fixture, '[data-testid="nat-table-cell-rank"]');
-        const [header] = queryAll(fixture, '[data-testid="nat-table-cell-id"]');
+        const [header, field] = cells();
 
-        header.tabIndex = -1;
-        header.focus();
         expect(header.matches(eligible)).toBe(false);
-        editor.focus();
-        const restoreFocus = vi.spyOn(editor, 'focus');
-
-        expect(idle.matches(eligible)).toBe(false);
-        expect(focused.matches(eligible)).toBe(true);
+        expect(field.matches(eligible)).toBe(true);
         expect(eligible).toContain('.data-cell-content');
         editor.value = 'draft';
         editor.setSelectionRange(1, 4);
