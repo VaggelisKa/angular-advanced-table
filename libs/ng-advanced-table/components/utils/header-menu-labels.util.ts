@@ -7,9 +7,6 @@ import type {
 
 import type { NatTablePinSide } from '../common/header-menu.type';
 
-// Only the lazy column menu may import this file, or its code moves back into the bundle of every
-// table.
-
 const buildPinContext = (
   label: string,
   side: NatTablePinSide,

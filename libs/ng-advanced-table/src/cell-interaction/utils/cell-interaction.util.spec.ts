@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- dense ARIA cell-interaction keyboard matrix */
+import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../../common/interaction.const';
 import type { NatTableKeyboard } from '../../hotkey-a11y/common/keybindings.type';
-import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
+import { DELEGATED_CONTROL_SELECTOR, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './cell-interaction.util';
 
 const cellInteraction: NatTableKeyboard['cellInteraction'] = {
@@ -61,6 +62,17 @@ const fireFocusIn = (listenElement: HTMLElement, dispatchTarget: HTMLElement, re
 describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  describe('GIVEN: the controls a cell can delegate focus to', () => {
+    describe('WHEN: they are compared to the controls the grid can reach', () => {
+      it.each(DELEGATED_CONTROL_SELECTOR.split(', '))('THEN: %s is reachable', (selector) => {
+        const reachable = ROW_ACTIVATE_INTERACTIVE_SELECTOR.split(', ');
+        const anyOfItsTag = selector.replace(/\[.*$/u, '');
+
+        expect(reachable.includes(selector) || reachable.includes(anyOfItsTag)).toBe(true);
+      });
+    });
   });
 
   describe('GIVEN: Enter steps into a cell first control', () => {

@@ -10,18 +10,9 @@
 
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../../common/interaction.const';
 import type { NatTableKeyboard } from '../../hotkey-a11y/common/keybindings.type';
-import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
+import { DELEGATED_CONTROL_SELECTOR, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
 
 const GRID_CELL_SELECTOR = '[role="gridcell"], [role="columnheader"], [role="rowheader"]';
-
-/**
- * Controls that operate without arrow keys or typing. Must stay a subset of {@link
- * ROW_ACTIVATE_INTERACTIVE_SELECTOR}: a control has to be reachable before it can be delegated to.
- */
-const DELEGATED_CONTROL_SELECTOR =
-  'a[href], button, summary, input[type="checkbox"], input[type="button"], ' +
-  'input[type="submit"], input[type="reset"], ' +
-  '[role="button"], [role="link"], [role="checkbox"], [role="switch"]';
 
 /** A role counts on any element, such as a combobox button. */
 const ARROW_CONTROL_SELECTOR =
