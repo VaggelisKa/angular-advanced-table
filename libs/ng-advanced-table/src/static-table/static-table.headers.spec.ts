@@ -36,7 +36,7 @@ describe('FEATURE: NatTable text headers', () => {
 
   describe('GIVEN: one column with a text header and one whose header function returns the same text', () => {
     describe('WHEN: the table renders them', () => {
-      // Text headers skip FlexRender (static-table.plain-cells.spec.ts counts it) and function headers use it, so both have to agree.
+      // Text headers skip FlexRender and function headers use it, so both have to agree.
       it.each([
         ['plain text', 'Code'],
         ['no text', ''],

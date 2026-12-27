@@ -7,7 +7,6 @@ import type {
 import type { ColumnReorderZone } from '../common/column-render.type';
 import type { FormatAccessibilityNumber } from '../common/table-a11y.type';
 
-/** Live signal reads captured by the service before building the table summary. */
 type TableSummarySnapshot = {
   readonly visibleRows: number;
   readonly totalRows: number;
@@ -18,7 +17,6 @@ type TableSummarySnapshot = {
   readonly paginationEnabled: boolean;
 };
 
-/** Captured inputs for a column-reorder announcement context. */
 type ColumnReorderContextInput = {
   readonly columnId: string;
   readonly label: string;
@@ -27,7 +25,6 @@ type ColumnReorderContextInput = {
   readonly totalValue: number;
 };
 
-/** Captured inputs for a column-resize announcement context. */
 type ColumnResizeContextInput = {
   readonly columnId: string;
   readonly label: string;
@@ -36,7 +33,6 @@ type ColumnResizeContextInput = {
   readonly max: number | null;
 };
 
-/** Builds the `aria-describedby` summary context from captured summary state. */
 export const getSummaryContext = (
   snapshot: TableSummarySnapshot,
   formatNumber: FormatAccessibilityNumber
@@ -60,7 +56,6 @@ export const getSummaryContext = (
   };
 };
 
-/** Builds the column-reorder announcement context from captured reorder state. */
 export const buildColumnReorderContext = (
   input: ColumnReorderContextInput,
   formatNumber: FormatAccessibilityNumber
@@ -74,7 +69,6 @@ export const buildColumnReorderContext = (
   totalText: formatNumber(input.totalValue)
 });
 
-/** Builds the column-resize announcement context from captured resize state. */
 export const buildColumnResizeContext = (
   input: ColumnResizeContextInput,
   formatNumber: FormatAccessibilityNumber

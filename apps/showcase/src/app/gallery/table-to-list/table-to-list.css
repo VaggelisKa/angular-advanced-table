@@ -10,8 +10,8 @@ main > section {
   margin: 0 22px;
 }
 
-/* The global .sc-demo-page zeroes the .showcase-page padding and caps the
-   width at 600px; this demo needs room for the controls and code block. */
+/* The global .sc-demo-page zeroes the .showcase-page padding and caps the width at 600px; this demo
+   needs room for the controls and code block. */
 .sc-demo-page {
   --sc-demo-width: 960px;
 

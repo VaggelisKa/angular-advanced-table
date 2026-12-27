@@ -7,7 +7,6 @@ export const isUnavailableRequiredInputError = (error: unknown): error is Error 
   return error instanceof Error && Math.abs((error as { readonly code?: number }).code ?? 0) === 950;
 };
 
-/** Resolves a TanStack `Updater<T>` (value or function) against the current value. */
 export const resolveUpdater = <T>(currentValue: T, updater: Updater<T> | undefined): T => {
   if (updater === undefined) {
     return currentValue;
@@ -16,16 +15,12 @@ export const resolveUpdater = <T>(currentValue: T, updater: Updater<T> | undefin
   return updater instanceof Function ? updater(currentValue) : updater;
 };
 
-/** Resets pagination to the first page while preserving page size. */
 export const firstPageUpdater: Updater<PaginationState> = (currentPagination) => ({
   ...currentPagination,
   pageIndex: 0
 });
 
-/**
- * Reads a required signal input, returning `fallback` while the input is still
- * unavailable (Angular throws NG0950 before the first binding). Re-throws anything else.
- */
+/** `fallback` while the input is still unavailable: Angular throws NG0950 before the first binding. */
 export const readRequiredInput = <T>(reader: () => T, fallback: T): T => {
   try {
     return reader();
@@ -38,13 +33,8 @@ export const readRequiredInput = <T>(reader: () => T, fallback: T): T => {
   }
 };
 
-/** Returns `value` when defined, otherwise `fallback` (kept as a call so callers stay `??`-free). */
 const orDefault = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
 
-/**
- * Fills every slice of a partial initial state from `defaults`, leaving the caller to
- * apply `this`-dependent normalization (sorting/selection) and the globalFilter gate.
- */
 export const resolveSeedState = (initialState: Partial<NatTableUserState>, defaults: NatTableUserState): NatTableUserState => ({
   sorting: orDefault(initialState.sorting, defaults.sorting),
   globalFilter: orDefault(initialState.globalFilter, defaults.globalFilter),
@@ -62,7 +52,6 @@ export const resolveSeedState = (initialState: Partial<NatTableUserState>, defau
 
 const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
 
-/** Overlays every defined controlled slice onto the owned state; keeps `owned` when nothing is controlled. */
 export const resolveControlledState = (controlled: Partial<NatTableUserState>, owned: NatTableUserState): NatTableUserState => {
   let resolved: Record<string, unknown> | null = null;
 
@@ -75,7 +64,7 @@ export const resolveControlledState = (controlled: Partial<NatTableUserState>, o
   return (resolved as NatTableUserState | null) ?? owned;
 };
 
-/** Copies the slices of `next` the consumer does not control into `owned`; controlled slices keep their owned value. */
+/** Controlled slices keep their owned value. */
 export const mergeUncontrolledState = (
   owned: NatTableUserState,
   next: NatTableUserState,
@@ -92,7 +81,6 @@ export const mergeUncontrolledState = (
   return merged as NatTableUserState;
 };
 
-/** `next` with every slice that has no updater replaced by its `stored` value. */
 export const keepUntouchedSlices = (
   next: NatTableUserState,
   stored: NatTableUserState,

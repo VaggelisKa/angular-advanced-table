@@ -109,7 +109,7 @@ describe('FEATURE: sub-headers that keep their content', () => {
 
   const inputOf = (group: string): HTMLInputElement => queryRequired(fixture, `[data-testid="draft"][aria-label="${group}"]`);
 
-  /** Every sub-header in display order: its group, the first row it was given, and the text in its input. */
+  /** Its group, the first row it was given, and the text in its input. */
   const subHeaders = (): string[] =>
     queryAll<HTMLInputElement>(fixture, '[data-testid="draft"]').map(
       (draft) => `${draft.ariaLabel ?? ''} ${draft.dataset['firstRow'] ?? ''} ${draft.value}`
@@ -118,7 +118,6 @@ describe('FEATURE: sub-headers that keep their content', () => {
   const rowElements = (): HTMLElement[] => queryAll(fixture, '[data-row-id]');
   const rowIds = (): (string | undefined)[] => rowElements().map(({ dataset }) => dataset['rowId']);
 
-  /** What a cell template got as the position of its row. */
   const rowIndexes = (): (string | undefined)[] => rowElements().map((element) => /\d+$/u.exec(element.textContent.trim())?.[0]);
 
   const draft = (group: string): HTMLInputElement => {

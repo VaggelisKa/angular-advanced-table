@@ -10,8 +10,7 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(42);
 
-// The row-actions column renders an `ngGridCellWidget` cell, which requires
-// the table's Aria grid context and cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- The pagination companion resolves the list as its controller and pages it. -->
@@ -25,12 +24,6 @@ const EXAMPLE_TS = `// component.ts — nothing list-specific: mounting the pagi
 // registers pagination on the surface, and the engine pages the rows.
 protected readonly query = signal<Partial<NatTableQueryState>>({});`;
 
-/**
- * SPIKE demo: a paginated list. The `nat-table-pagination` companion resolves
- * whichever renderer the surface hosts — mounting it registers pagination on
- * the shared engine, which then pages the list rows exactly as it pages
- * table rows.
- */
 @Component({
   selector: 'app-table-to-list-pagination',
   imports: [DemoCode, NatList, NatTablePagination, NatTableSurface],

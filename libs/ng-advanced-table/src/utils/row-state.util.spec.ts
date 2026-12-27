@@ -42,8 +42,8 @@ describe('FEATURE: row-state utilities', () => {
 
     describe('WHEN: multi-select is disabled and multiple rows are selected', () => {
       it('THEN: it collapses the selection to the alphabetically first selected id', () => {
-        // v9 types RowSelectionState as `Record<string, true>`; stored `false` entries
-        // can still arrive from consumer state, so the normalizer keeps handling them.
+        // v9 types RowSelectionState as `Record<string, true>`, but stored `false` entries can
+        // still arrive from consumer state.
         const selection = { c: true, a: true, b: false } as unknown as RowSelectionState;
 
         expect(normalizeRowSelection(selection, false)).toStrictEqual({ a: true });
@@ -54,8 +54,8 @@ describe('FEATURE: row-state utilities', () => {
   describe('GIVEN: serializeRowSelection', () => {
     describe('WHEN: multiple rows are selected', () => {
       it('THEN: it joins the selected ids in sorted order', () => {
-        // v9 types RowSelectionState as `Record<string, true>`; stored `false` entries
-        // can still arrive from consumer state, so the normalizer keeps handling them.
+        // v9 types RowSelectionState as `Record<string, true>`, but stored `false` entries can
+        // still arrive from consumer state.
         const selection = { c: true, a: true, b: false } as unknown as RowSelectionState;
 
         expect(serializeRowSelection(selection)).toBe('a|c');

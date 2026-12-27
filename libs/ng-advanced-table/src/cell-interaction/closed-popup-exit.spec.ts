@@ -13,7 +13,7 @@ type MenuButtonOptions = {
   readonly usesKey?: boolean;
 };
 
-/** Adds a button that keeps Escape to itself, as `ngMenuTrigger` does. */
+/** Keeps Escape to itself, as `ngMenuTrigger` does. */
 const addMenuButton = (parent: HTMLElement, { expanded = false, role, usesKey = false }: MenuButtonOptions = {}): HTMLElement => {
   const button = document.createElement('button');
 

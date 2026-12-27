@@ -1,8 +1,8 @@
 import type { NgZone } from '@angular/core';
 
 /**
- * Runs `callback` once the browser has painted, or right away while the page is
- * hidden, because a hidden page has no frames. Returns a function that cancels it.
+ * Right away while the page is hidden, because a hidden page has no frames. Returns a function that
+ * cancels it.
  */
 export const runAfterPaint = (document: Document, zone: NgZone, callback: () => void): (() => void) =>
   // Waiting is no work for the app, but what it draws has to belong to its zone.

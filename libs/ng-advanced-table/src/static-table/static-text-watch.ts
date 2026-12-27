@@ -4,18 +4,16 @@ import { DestroyRef, NgZone, afterNextRender, effect, signal, untracked } from '
 import type { Row } from '../common/table-features.type';
 
 type WatchedRow = {
-  /** The row whose callbacks ran last. */
   readonly row: Row | undefined;
-  /** Called once, after a signal that the row read has changed. */
   follow(): void;
 };
 
 /**
- * Most callbacks only format a value and never read a signal. Finds the rows
- * whose callbacks do, with one effect for the table instead of one per row.
+ * Most callbacks only format a value and never read a signal, so one effect for the table finds the
+ * rows whose callbacks do.
  */
 export class StaticTextWatch {
-  /** Whether any callback turned out to read signals. New rows then expect it. */
+  /** New rows expect it once any callback turned out to read signals. */
   public found = false;
 
   private readonly rows = new Map<WatchedRow, () => boolean>();
@@ -25,9 +23,7 @@ export class StaticTextWatch {
   private readonly zone: NgZone;
   private readonly destroyRef: DestroyRef;
   private effect: EffectRef;
-  /** Whether some rows wait for the table to replace or remove them. */
   private waiting = false;
-  /** Whether that pass over the table is over. */
   private waited = false;
 
   public constructor(
@@ -68,8 +64,8 @@ export class StaticTextWatch {
   }
 
   /**
-   * An error anywhere on the page can end change detection before the effect ran.
-   * It then follows no new row, and no signal wakes it up. A new effect asks for another run.
+   * An error anywhere on the page can end change detection before the effect ran. It then follows
+   * no new row, and no signal wakes it up.
    */
   private recover(): void {
     if (!this.queued || this.destroyRef.destroyed) return;

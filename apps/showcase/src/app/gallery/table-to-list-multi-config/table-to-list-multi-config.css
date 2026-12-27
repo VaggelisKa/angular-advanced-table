@@ -65,7 +65,6 @@
   background: var(--sc-accent-soft);
 }
 
-/* Card layout for the condensed list config. */
 .sc-demo-list {
   --nat-list-item-columns: minmax(0, 1fr) auto;
   --nat-list-item-areas: 'id status' 'customer total';

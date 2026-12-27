@@ -4,9 +4,8 @@ import type { NatTableSubHeaderGroup, NatTableSubHeaderItem, NatTableSubHeaderIt
 import type { Row, SortingFn } from '../common/table-features.type';
 
 /**
- * Prepends the forced ascending sub-header entry to the user sorting. Returns
- * the input unchanged (same reference) when no sub-header column is active.
- * A user entry for the same column is dropped so the forced entry stays primary.
+ * A user entry for the same column is dropped, so that the forced entry stays primary. Returns the
+ * same reference when no sub-header column is active.
  */
 export const prependForcedSortingEntry = (userSorting: SortingState, columnId: string | null): SortingState => {
   if (columnId === null) {
@@ -16,11 +15,7 @@ export const prependForcedSortingEntry = (userSorting: SortingState, columnId: s
   return [{ id: columnId, desc: false }, ...userSorting.filter((entry) => entry.id !== columnId)];
 };
 
-/**
- * Removes the forced sub-header entry from a TanStack-facing sorting state,
- * yielding the user-visible sorting. Preserves the input reference when the
- * forced entry is absent.
- */
+/** Returns the same reference when the forced entry is absent. */
 export const stripNatTableSubHeaderSorting = (sorting: SortingState, columnId: string | null): SortingState => {
   if (columnId === null) {
     return sorting;
@@ -31,7 +26,6 @@ export const stripNatTableSubHeaderSorting = (sorting: SortingState, columnId: s
   return stripped.length === sorting.length ? sorting : stripped;
 };
 
-/** Numeric ascending compare with NaN sorted last. */
 const compareNumbersAscending = (a: number, b: number): number => {
   if (Number.isNaN(a)) {
     return Number.isNaN(b) ? 0 : 1;
@@ -48,10 +42,6 @@ const compareNumbersAscending = (a: number, b: number): number => {
   return a > b ? 1 : -1;
 };
 
-/**
- * Natural ascending compare used for values outside the configured order:
- * numbers compare numerically, everything else by case-insensitive string.
- */
 const compareNaturalAscending = (a: unknown, b: unknown): number => {
   if (typeof a === 'number' && typeof b === 'number') {
     return compareNumbersAscending(a, b);
@@ -67,7 +57,6 @@ const compareNaturalAscending = (a: unknown, b: unknown): number => {
   return aText > bText ? 1 : -1;
 };
 
-/** Rank of a value in the configured order; unlisted values rank after every listed one. */
 const resolveOrderRank = (order: readonly unknown[], value: unknown): number => {
   // findIndex + Object.is instead of indexOf, so a listed NaN still matches.
   const rank = order.findIndex((candidate) => Object.is(candidate, value));
@@ -76,10 +65,8 @@ const resolveOrderRank = (order: readonly unknown[], value: unknown): number => 
 };
 
 /**
- * Builds the TanStack sorting function for a consumer-supplied sub-header
- * value order. Listed values sort in array order; unlisted values sort after
- * all listed ones in natural ascending order. Equal listed ranks compare as
- * equal so secondary user sort entries decide the order within a group.
+ * Unlisted values sort after all listed ones in natural ascending order. Equal ranks compare as
+ * equal, so that secondary user sort entries decide the order within a group.
  */
 export const createSubHeaderOrderSortingFn = <TData extends RowData>(order: readonly unknown[]): SortingFn<TData> => {
   return (rowA, rowB, columnId) => {
@@ -97,11 +84,8 @@ export const createSubHeaderOrderSortingFn = <TData extends RowData>(order: read
 };
 
 /**
- * Maps each page row that starts a sub-header group segment (the first page
- * row, or any row whose sub-header value differs from the previous row) to its
- * group. Keyed by the starting row's id so the template can look segments up
- * during row iteration. Group row counts come from the pre-pagination rows so
- * a group spanning pages reports its full size.
+ * Keyed by the id of the row that starts each group segment on the page. Row counts come from the
+ * pre-pagination rows, so that a group spanning pages reports its full size.
  */
 export const buildSubHeaderRowGroups = <TData extends RowData>(
   pageRows: readonly Row<TData>[],
@@ -140,14 +124,12 @@ export const buildSubHeaderRowGroups = <TData extends RowData>(
   return groups;
 };
 
-/** Human-readable text for a sub-header group value used in generated announcement copy. */
 export const resolveSubHeaderValueText = (value: unknown): string => (value == null ? '' : String(value));
 
 /**
- * Prefix sum of sub-header rows rendered at or before each page row, by page
- * index; see `NatTableRowWindowHost.subHeaderRowOffsets` for why the offsets
- * cannot come from the DOM. Empty when no sub-header renders, so the common
- * case allocates nothing per row model.
+ * Sub-header rows at or before each page row; see `NatTableRowWindowHost.subHeaderRowOffsets` for
+ * why the offsets cannot come from the DOM. Empty when no sub-header renders, so that the common
+ * case allocates nothing.
  */
 export const buildSubHeaderRowOffsets = <TData extends RowData>(
   pageRows: readonly Row<TData>[],
@@ -169,22 +151,19 @@ export const buildSubHeaderRowOffsets = <TData extends RowData>(
 };
 
 /**
- * Gives every group an id that stays the same while the group is on screen. A
- * sub-header that keeps its id keeps its view, and with it the text and focus
- * of an input in its template.
+ * A sub-header that keeps its id keeps its view, and with it the text and focus of an input in its
+ * template.
  *
- * A group is recognized by its value, because a sort changes its first row.
- * With manual sorting a value can start several groups. Those with the same
- * first row are matched first, the others in display order. A group with a new
- * value takes over the id of the group that had its first row, so that a group
- * can be renamed from an input in its own sub-header.
+ * A group is recognized by its value, because a sort changes its first row. With manual sorting a
+ * value can start several groups: those with the same first row are matched first, the others in
+ * display order. A group with a new value takes over the id of the group that had its first row, so
+ * that a group can be renamed from an input in its own sub-header.
  */
 export const identifySubHeaders = <TData extends RowData>(
   groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>>,
   previous?: NatTableSubHeaderItems<TData>
 ): NatTableSubHeaderItems<TData> => {
   const ids = new Map<string, symbol>();
-  /** Previous sub-headers that no group has taken yet. */
   const free = new Map(previous);
 
   for (const [rowId, { value }] of groups) {
@@ -196,7 +175,6 @@ export const identifySubHeaders = <TData extends RowData>(
     }
   }
 
-  /** The free ones by value, in display order. */
   const byValue = new Map<unknown, [string, NatTableSubHeaderItem<TData>][]>();
 
   for (const entry of free) {

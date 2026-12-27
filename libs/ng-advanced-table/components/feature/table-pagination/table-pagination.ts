@@ -28,13 +28,9 @@ type PageSizeOption = {
 };
 
 /**
- * Bundled page-size + pager control row.
- *
- * Deliberately **not** a `<nat-table-toolbar>`: the two controls are ordinary
- * tab stops. A roving tabindex would collapse the select and both pager
- * buttons into one Tab stop — unexpected for a pager — and projecting this
- * component into a consumer toolbar nested `role="toolbar"` inside
- * `role="toolbar"`. Compose it beside `<nat-table-toolbar>`, not inside it.
+ * Deliberately **not** a `<nat-table-toolbar>`: a roving tabindex would collapse the select and
+ * both pager buttons into one Tab stop, and inside a consumer toolbar it would nest
+ * `role="toolbar"` in `role="toolbar"`. Compose it beside `<nat-table-toolbar>`, not inside it.
  */
 @Component({
   selector: 'nat-table-pagination',
@@ -64,19 +60,17 @@ export class NatTablePagination<TData extends RowData = RowData> {
     });
     keepNatPagerFocusOnBoundary(this.previousButton, this.nextButton, () => [this.canPreviousPage(), this.canNextPage()]);
 
-    // Ensure we have a valid page size selected from the available options.
     effect(() => {
-      // Until the table has its starting state it uses the default page size. Correcting
-      // that would make the starting page look like a change.
+      // Until the table has its starting state it uses the default page size. Correcting that would
+      // make the starting page look like a change.
       if (!this.natTableService.hasSeededState()) {
         return;
       }
 
       const options = this.resolvedPageSizeOptions();
 
-      // This effect can run before the table's own sync in the same pass (a
-      // control placed before <nat-grid>), so apply pending state first or a
-      // controlled page size that just changed reads as the old one.
+      // This effect can run before the table's own sync in the same pass, so apply pending state
+      // first, or a controlled page size that just changed reads as the old one.
       this.controller()?.flushTableOptions?.();
 
       const selected = this.selectedPageSize();
@@ -95,7 +89,6 @@ export class NatTablePagination<TData extends RowData = RowData> {
   protected readonly table = computed(() => this.controller()?.table);
   protected readonly tableElementId = computed(() => this.controller()?.tableElementId() ?? '');
 
-  // Page Size Logic
   protected readonly selectedPageSize = computed(() => this.table()?.atoms.pagination.get().pageSize ?? 0);
 
   private readonly resolvedPageSizeAccessibilityLabels = computed(() =>
@@ -141,7 +134,6 @@ export class NatTablePagination<TData extends RowData = RowData> {
     });
   }
 
-  // Pager Logic
   protected readonly pageIndex = computed(() => this.table()?.atoms.pagination.get().pageIndex ?? 0);
   protected readonly pageCount = computed(() => Math.max(1, this.table()?.getPageCount() ?? 0));
   protected readonly currentPage = computed(() => this.pageIndex() + 1);

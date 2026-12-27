@@ -12,14 +12,11 @@ const mockOrderRows = generateMockOrderRows(8);
 
 const SELECTION_COLUMN_ID = 'select';
 
-// The row-actions column renders an `ngGridCellWidget` cell, which requires
-// the table's Aria grid context and cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const baseColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
-// The selection column's header is the select-all checkbox component. A list
-// renders a column's header def as its field label when no static label
-// exists, which would repeat that select-all checkbox in every item — so give
-// the column a screen-reader-only label and keep just the row checkbox.
+// A list renders the header of a column without a static label as its field label, which would
+// repeat the select-all checkbox in every item. Give the column a screen-reader-only label instead.
 const selectionColumns = withNatTableSelectionColumn(baseColumns, { columnId: SELECTION_COLUMN_ID }).map((column) =>
   column.id === SELECTION_COLUMN_ID ? { ...column, meta: { ...column.meta, hiddenHeaderLabel: 'Select order' } } : column
 );
@@ -46,11 +43,6 @@ protected readonly selectedCount = computed(() => Object.values(this.state().row
 const EXAMPLE_CSS = `/* Selected items expose data-selected for styling. */
 nat-list { --nat-list-item-background-selected: color-mix(in srgb, currentcolor 8%, transparent); }`;
 
-/**
- * SPIKE demo: row selection on the list uses the same engine slice and the
- * same `withNatTableSelectionColumn` companion as the table — the generated
- * checkbox is plain DOM, so it renders in list items unchanged.
- */
 @Component({
   selector: 'app-table-to-list-row-selection',
   imports: [DemoCode, NatList, NatTableSurface],

@@ -20,7 +20,6 @@ type SharedInput =
 
 type ReadOnlySignal<T> = T extends Signal<infer V> ? Signal<V> : never;
 
-/** The inputs that `NatGrid`, `NatTable` and `NatList` have in common. */
 type RendererInputs<TData extends RowData> = {
   readonly [K in SharedInput]: ReadOnlySignal<NatTableState<TData>[K]>;
 } & {

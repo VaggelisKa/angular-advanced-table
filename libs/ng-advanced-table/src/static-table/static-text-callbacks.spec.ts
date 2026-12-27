@@ -34,7 +34,6 @@ describe.each(['fill', 'fixed'] as const)('FEATURE: Callbacks that return text w
   const cells = (id: string): string[] => nodes(`nat-table-cell-${id}`).map((node) => node.textContent.trim());
   const count = (type: typeof NatStaticBody | typeof NatStaticContent): number =>
     fixture.debugElement.queryAll(By.directive(type)).length;
-  /** Whether each row shows its cells as plain text. */
   const plain = (): boolean[] =>
     nodes('nat-table-row').map((row) => [...row.children].every((cell) => cell.classList.contains('is-plain')));
   const show = async (...columns: ColumnDef<Task>[]): Promise<void> => {

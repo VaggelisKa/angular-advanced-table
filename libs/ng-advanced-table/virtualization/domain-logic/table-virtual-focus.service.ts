@@ -35,11 +35,10 @@ type RetainedCellPosition = {
 
 type RetainedSubHeader = {
   readonly id: symbol;
-  /** The cell, or the control inside it, that has focus. `null` after focus went to nothing, such as an empty spot. */
+  /** The cell, or the control inside it. `null` after focus went to nothing, such as an empty spot. */
   readonly target: HTMLElement | null;
 };
 
-/** Keeps roving grid focus stable while body rows enter and leave the DOM. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one instance is scoped to NatTableVirtualize.
 @Injectable()
 export class NatTableVirtualFocusService<TData extends RowData = RowData> {
@@ -49,19 +48,15 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly destroyRef = inject(DestroyRef);
   private readonly controller = signal<NatTableVirtualizerController | null>(null);
   /**
-   * Last body row the grid's roving tabstop landed on, kept while focus stays
-   * anywhere inside the table host. It survives focus moving to in-table
-   * chrome (header cells, in-cell controls), so the Aria grid's remembered
-   * cell is still in the DOM when focus returns.
+   * Kept while focus stays anywhere inside the table host, also on a header cell or an in-cell
+   * control, so that the cell Angular Aria remembers is still in the DOM when focus returns.
    */
   private readonly retainedRowId = signal<string | null>(null);
   /**
-   * Logical position of the body cell the roving tabstop last landed on —
-   * placeholder or loaded row alike. Placeholder rows have no row id, so this
-   * is their only retention; for loaded rows it is the fallback when a remote
-   * window fill removes the retained row id from the model. Either way it lets
-   * the pending-focus effect put focus back on the same logical slot when a
-   * fill replaces the focused cell's DOM node.
+   * Logical position of the last focused body cell. It is the only retention for a placeholder,
+   * which has no row id, and the fallback for a loaded row that a remote window fill removes. Lets
+   * the pending-focus effect put focus back on the same slot when a fill replaces the cell's DOM
+   * node.
    */
   private readonly retainedCellPosition = signal<RetainedCellPosition | null>(null);
   /**
@@ -72,10 +67,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly pendingFocus = signal<PendingVirtualFocus | null>(null);
 
   /**
-   * Logical index by row id, rebuilt only when the row model changes. Lazy:
-   * `focusedLogicalIndex` reads it only while a row is focused, so a table the
-   * user never focuses never builds the map — and each focus move while
-   * navigating costs one lookup instead of an O(n) scan.
+   * Lazy, so that a table the user never focuses never builds the map, and one lookup per focus
+   * move instead of an O(n) scan.
    */
   private readonly rowIndexById = computed(() => {
     const indexById = new Map<string, number>();
@@ -85,7 +78,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return indexById;
   });
 
-  /** Id of the row that opens the group of the retained sub-header now, which a sort can change. */
+  /** A sort can change it. */
   private readonly retainedSubHeaderRowId = computed(() => {
     const retained = this.retainedSubHeader();
 
@@ -102,11 +95,10 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return null;
   });
 
-  /** Logical index of the retained row — offset into remote coordinates under remote windowing. */
+  /** In remote coordinates under remote windowing. */
   public readonly focusedLogicalIndex = computed(() => {
-    // The row id follows the row through reorders and appends, so it wins
-    // whenever it still resolves; the static logical position covers the rows
-    // an id cannot: placeholders, and loaded rows a window fill removed.
+    // The row id follows the row through reorders and appends, so it wins whenever it still
+    // resolves. The position covers placeholders, and loaded rows a window fill removed.
     const retainedRowId = this.retainedRowId() ?? this.retainedSubHeaderRowId();
     const loadedIndex = retainedRowId === null ? undefined : this.rowIndexById().get(retainedRowId);
 
@@ -142,7 +134,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     this.controller.set(controller);
   }
 
-  /** Captures body focus before a row-model or state-row transition. Returns a logical row index. */
+  /** Returns a logical row index. */
   public prepareRowModelReset(): number | null {
     const controller = this.controller();
 
@@ -157,8 +149,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     this.retainedSubHeader.set(null);
 
     const activeFocus = readNatTableActiveBodyFocus(this.elementRef.nativeElement, this.state.visibleColumns().at(0)?.id);
-    // A focused placeholder has no row id to follow through the reset; it
-    // falls back to the first surviving row in the same column.
+    // A focused placeholder has no row id to follow through the reset, so it falls back to the
+    // first surviving row in the same column.
     const placeholderFocus = this.readActivePlaceholderFocus();
 
     this.retainedCellPosition.set(null);
@@ -180,7 +172,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return logicalTargetIndex;
   }
 
-  /** Row that opens the group of the focused sub-header. The sub-header itself stays mounted, and focus with it. */
+  /** The sub-header itself stays mounted, and focus with it. */
   private resolveFocusedSubHeaderIndex(): number | null {
     const target = this.retainedSubHeader()?.target;
     const isFocused = target === this.elementRef.nativeElement.ownerDocument.activeElement;
@@ -188,7 +180,6 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return target && isFocused && this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.focusedLogicalIndex() : null;
   }
 
-  /** The focused placeholder cell, when document focus currently sits inside one. */
   private readActivePlaceholderFocus(): RetainedCellPosition | null {
     const host = this.elementRef.nativeElement;
     const target = host.ownerDocument.activeElement;
@@ -229,9 +220,6 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
     this.retainedSubHeader.set(null);
 
-    // Loaded rows retain by id (which follows the row through the model) and
-    // by logical position (which survives the id vanishing in a window fill);
-    // placeholder rows have only the position.
     this.retainedRowId.set(bodyRow.dataset['rowId'] ?? null);
 
     const logicalIndex = Number(bodyRow.dataset['rowIndex']);
@@ -261,28 +249,27 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
     const { target, relatedTarget } = event;
 
-    // Chromium dispatches this focusout while a cell being removed is still
-    // connected, indistinguishable at event time from the reader leaving the
-    // table. Decide after the DOM update settles: a detached target was a
-    // removal (a window fill swapping the focused cell's row) and retention
-    // must survive for the recovery effect; anything else genuinely departed.
+    // Chromium also dispatches this focusout while a cell being removed is still connected. Decide
+    // after the DOM update settles: a detached target was a removal, so the retention must survive
+    // for the recovery effect.
     queueMicrotask(() => {
       if (target instanceof Node && !target.isConnected) {
         return;
       }
 
-      // Focus can leave and return in one task: a long scroll moves the focused row in the
-      // DOM, which drops its focus until the recovery effect restores it, and scripts do it
-      // too. The reader is still in the table then, and the focused row has to stay mounted.
+      // Focus can leave and return in one task: a long scroll moves the focused row in the DOM,
+      // which drops its focus until the recovery effect restores it. The reader is still in the
+      // table then, and the focused row has to stay mounted.
       const host = this.elementRef.nativeElement;
 
       if (host.contains(host.ownerDocument.activeElement)) {
         return;
       }
 
-      // After focus went to nothing (no `relatedTarget`; while the reader tabs or clicks to
-      // another control, `activeElement` is still the body here), Angular Aria still focuses another cell, and scrolls to it,
-      // if the row or sub-header unmounts now. Safari reports a click on a button this way too.
+      // After focus went to nothing, Angular Aria still focuses another cell, and scrolls to it, if
+      // the row or sub-header unmounts now. Safari reports a click on a button this way too. Only
+      // `relatedTarget` tells: while the reader tabs or clicks to another control, `activeElement`
+      // is still the body here.
       if (relatedTarget === null) {
         this.retainedCellPosition.update((retained) => retained && { ...retained, isFocused: false });
         this.retainedSubHeader.update((retained) => retained && { ...retained, target: null });
@@ -313,12 +300,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return;
     }
 
-    // Ownership-scoped: a bare `closest` walks straight out of this table when
-    // the focused cell sits in the header, and an enclosing table's data row
-    // would hand the header cell that row's index instead of `null`. Loaded
-    // and placeholder rows both carry the logical `data-row-index`, so arrow
-    // and page navigation work identically from an unfetched slot.
-    // A sub-header is placed by the row that opens its group.
+    // Ownership-scoped: with the focused cell in the header, a bare `closest` would find an
+    // enclosing table's data row. A sub-header is placed by the row that opens its group.
     const row = findOwnedNatTableBodyRow(this.elementRef.nativeElement, subHeaderCell?.closest('tr')?.nextElementSibling ?? cell);
     const rowIndexValue = row?.dataset['rowIndex'];
     const currentRowIndex = rowIndexValue === undefined ? null : Number(rowIndexValue);
@@ -366,9 +349,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   }
 
   /**
-   * A changed window or row order can move the focused sub-header in the DOM,
-   * which drops its focus. Runs before Angular Aria, which would focus the cell
-   * and not the control inside it.
+   * A changed window or row order can move the focused sub-header in the DOM, which drops its
+   * focus. Runs before Angular Aria, which would focus the cell and not the control inside it.
    */
   private registerSubHeaderFocusEffect(): void {
     afterRenderEffect({
@@ -398,8 +380,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       const pendingFocus = this.pendingFocus();
 
       controller?.items();
-      // A window fill swaps a placeholder row's DOM node for the fetched row,
-      // so the row model is a focus-recovery trigger too.
+      // A window fill swaps a placeholder row's DOM node for the fetched row, so the row model
+      // triggers focus recovery too.
       this.state.bodyRows();
 
       const request = pendingFocus ?? this.resolveDroppedBodyFocus();
@@ -425,12 +407,9 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   }
 
   /**
-   * Focus dropped by a window fill: the reader was on a body cell — a
-   * placeholder, or a loaded row the fill removed — its node was replaced, and
-   * browsers move focus to the body without a focusout (which would have
-   * cleared the retained position). Anywhere else focus could legitimately be —
-   * still inside the table, or moved away through a real focusout — this stays
-   * `null` so focus is never stolen.
+   * Browsers move focus to the body without a focusout when a window fill replaces the focused
+   * node. A real focusout clears the retained position, and then this stays `null`, so that focus
+   * is never stolen.
    */
   private resolveDroppedBodyFocus(): PendingVirtualFocus | null {
     const retainedPosition = this.retainedCellPosition();
@@ -447,9 +426,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return null;
     }
 
-    // One-shot: a successful recovery re-arms the position through its own
-    // focusin, and a failed one must not leave a stale position behind that a
-    // later row-model change could use to steal focus from the page.
+    // One-shot: a successful recovery re-arms the position through its own focusin, and a stale one
+    // could steal focus from the page on a later row-model change.
     this.retainedCellPosition.set(null);
 
     return { rowIndex: retainedPosition.logicalIndex, columnId: retainedPosition.columnId };

@@ -149,7 +149,7 @@ describe('FEATURE: NatGrid sub-headers', () => {
       });
 
       it('THEN: aria row indexes run unbroken across sub-header and data rows', () => {
-        // One header row, then 3 groups of 2 rows: group, row, row, group, …
+        // One header row, then 3 groups of 2 rows.
         expect(bodyRowIndexes(fixture)).toStrictEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10']);
       });
 
@@ -166,8 +166,6 @@ describe('FEATURE: NatGrid sub-headers', () => {
         );
         const cssText = subHeaderCellRule?.cssText ?? '';
 
-        // The border is its own token pair (default none/0) so a theme can draw
-        // a sub-header frame without touching the data-cell separator tokens.
         expect(cssText).toContain('--nat-table-sub-header-border');
         expect(cssText).toContain('--nat-table-sub-header-border-width');
         expect(cssText).toContain('--nat-table-sub-header-background');
@@ -297,8 +295,7 @@ describe('FEATURE: NatGrid sub-header templates and pagination', () => {
   describe('GIVEN: a paginated table with a custom sub-header template', () => {
     describe('WHEN: the second page starts inside a group', () => {
       it('THEN: the page-start row repeats the sub-header with the whole-group count', () => {
-        // Sorted groups: Alert (Gamma, Zeta), Healthy (Alpha, Delta), Pending (Beta, Epsilon).
-        // Page size 3 → page 2 renders Delta (Healthy, continued), Beta, Epsilon.
+        // Page 2 of the sorted groups renders Delta (Healthy, continued), Beta and Epsilon.
         expect(bodyRowKinds(fixture)).toStrictEqual([
           'group:Healthy (2) first=svc-00004',
           'row',

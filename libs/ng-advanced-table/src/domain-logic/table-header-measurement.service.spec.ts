@@ -12,11 +12,8 @@ import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatTableState } from './table.state';
 
 /**
- * jsdom ships no `ResizeObserver`, so the production guard
- * (`typeof ResizeObserver === 'undefined'`) short-circuits the whole measurement
- * path under test unless we install one. This fake records what it observes and
- * exposes a manual `trigger()` so a spec can drive a resize deterministically
- * instead of waiting on layout that jsdom never performs.
+ * jsdom ships no `ResizeObserver`, which would skip the whole measurement path under test.
+ * `trigger()` drives a resize without layout.
  */
 class FakeResizeObserver {
   public static instances: FakeResizeObserver[] = [];
@@ -46,7 +43,7 @@ class FakeResizeObserver {
   }
 }
 
-/** jsdom returns 0 for every box measurement; pin a real width onto one cell. */
+/** jsdom returns 0 for every box measurement. */
 const stubCellWidth = (cell: HTMLElement, width: number): void => {
   vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
 };

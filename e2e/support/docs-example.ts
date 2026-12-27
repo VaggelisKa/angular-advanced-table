@@ -4,11 +4,8 @@ import type { Page } from '@playwright/test';
 import { waitForHydration } from './hydration';
 
 /**
- * Brings a docs topic example into view and waits for its `@defer (on viewport)`
- * preview to replace the placeholder. Hydration or scroll restoration can move
- * the page after a single scroll, leaving the panel outside the viewport so the
- * deferred block never triggers; scrolling again until the preview renders
- * removes that race.
+ * Hydration or scroll restoration can move the page after a single scroll, leaving the panel
+ * outside the viewport, so that its `@defer (on viewport)` preview never triggers.
  */
 export async function loadDocsExamplePreview(page: Page, exampleId: string, heading: string): Promise<void> {
   const exampleHeading = page.getByTestId(`docs-example-${exampleId}-title`);

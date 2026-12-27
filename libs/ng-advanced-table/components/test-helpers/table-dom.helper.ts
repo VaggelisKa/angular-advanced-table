@@ -45,8 +45,7 @@ export const getHeaderColumnIds = (fixture: ComponentFixture<unknown>): string[]
     (header) => header.dataset['columnId'] ?? ''
   );
 
-// The open .column-menu panel renders in a cdkConnectedOverlay outside the
-// fixture root, so harness lookups must go through the document-root loader.
+// The open menu renders in an overlay outside the fixture root.
 export const getOpenMenuHarness = async (fixture: ComponentFixture<unknown>): Promise<MenuHarness> =>
   TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MenuHarness);
 

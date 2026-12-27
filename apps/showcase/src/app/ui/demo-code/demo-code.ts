@@ -12,25 +12,15 @@ type DemoSnippet = {
 
 let nextDemoExampleId = 0;
 
-/**
- * Preview/Code tabs for gallery demo pages, mirroring the docs example tabs.
- *
- * The live demo is projected content shown in the Preview panel — it stays in
- * the DOM while hidden, so demo state survives toggling. The Code panel
- * renders one Prism-highlighted block per part behind HTML / TS / Styles
- * tabs; each part is optional.
- */
+/** The demo stays in the DOM while hidden, so that its state survives toggling. */
 @Component({
   selector: 'app-demo-code',
   templateUrl: './demo-code.html',
   styleUrl: './demo-code.css'
 })
 export class DemoCode {
-  /** Template/markup part of the example. */
   public readonly markup = input('');
-  /** TypeScript part of the example. */
   public readonly typescript = input('');
-  /** CSS part of the example. */
   public readonly css = input('');
 
   protected readonly demoId = `demo-example-${nextDemoExampleId++}`;
@@ -56,7 +46,7 @@ export class DemoCode {
   private readonly codeElements = viewChildren<ElementRef<HTMLElement>>('codeEl');
 
   public constructor() {
-    // Re-highlight whenever the inputs change, after Angular writes textContent.
+    // Tracked, because Prism has to run again after Angular writes textContent.
     afterRenderEffect(() => {
       this.snippets();
 

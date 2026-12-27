@@ -32,10 +32,9 @@ export const tokenizeDocsSearchQuery = (query: string): readonly string[] => {
 };
 
 /**
- * Case-insensitive substring score for one query token against one entry.
- * Weighting follows title > heading > field definition > description > prose. A section entry
- * matches its topic title only at a low secondary weight so topic-level
- * results outrank their own sections on pure title queries.
+ * Weights: title > heading > field definition > description > prose. A section entry matches its
+ * topic title only at a low secondary weight, so that topic-level results outrank their own
+ * sections on pure title queries.
  */
 const getTokenScore = (entry: DocsSearchCorpusEntry, token: string): number => {
   // Prefer a concrete Angular field example over a passing mention in prose.
@@ -50,7 +49,7 @@ const getTokenScore = (entry: DocsSearchCorpusEntry, token: string): number => {
   );
 };
 
-/** AND semantics: zero when any token matches nowhere; otherwise the per-token score sum. */
+/** Zero when any token matches nowhere. */
 const getEntryScore = (entry: DocsSearchCorpusEntry, tokens: readonly string[]): number => {
   let total = 0;
 
@@ -87,11 +86,7 @@ const mergeMatchRanges = (ranges: readonly DocsSearchMatchRange[]): readonly Doc
   return merged;
 };
 
-/**
- * Builds a short plain-text window around the first token match, with the
- * matched substrings returned as offsets so the component can render the
- * highlight from template bindings instead of HTML.
- */
+/** Returns the matches as offsets, so that the component can render the highlight without innerHTML. */
 const buildSnippet = (source: string, tokens: readonly string[]): DocsSearchSnippet | null => {
   if (source.length === 0) {
     return null;
@@ -143,9 +138,8 @@ const toSearchResult = (entry: DocsSearchCorpusEntry, tokens: readonly string[])
 });
 
 /**
- * Exact topic titles come first. Other matches require every token, ranked by
- * total score with navigation order breaking ties. Offer corrections only
- * when a single substantial word has no direct results.
+ * Exact topic titles come first, then the total score with navigation order breaking ties. Offers
+ * corrections only when a single substantial word has no direct results.
  */
 export const searchDocsCorpus = (
   corpus: readonly DocsSearchCorpusEntry[],
@@ -181,9 +175,8 @@ export const searchDocsCorpus = (
 };
 
 /**
- * Groups flat results for display: docs group under their topic label,
- * examples under one shared "Examples" group. Group order follows the first
- * result of each group; results keep their relative order within a group.
+ * Docs group under their topic label, examples under one shared "Examples" group. Group order
+ * follows the first result of each group.
  */
 export const groupDocsSearchResults = (results: readonly DocsSearchResult[]): readonly DocsSearchResultGroup[] => {
   const groups: { label: string; results: DocsSearchResult[] }[] = [];

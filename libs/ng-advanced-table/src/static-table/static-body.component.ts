@@ -14,9 +14,8 @@ import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
 /**
- * Keep a single cell template in the table's style and injection scope.
- * Angular refreshes templates rendered in other components whenever their
- * declaration view runs. Detach just this declaration, never the components.
+ * Angular refreshes templates rendered in other components whenever their declaration view runs, so
+ * detach this declaration, never the components.
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
 export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
@@ -35,9 +34,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
-  /** The row whose text cells need their styles once they exist. The next row or the end of the pass sets them. */
   public unstyled?: { styleCells(): void };
-  /** An error ended the last pass, so any row can still show what it did before that. */
   public interrupted = false;
   private checking = false;
   private announced = false;
@@ -49,8 +46,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   }
 
   /**
-   * Call it for the first row of each pass. After an error in the first pass of
-   * all, Angular leaves out `ngDoCheck` until a pass completes.
+   * Not `ngDoCheck`: after an error in the very first pass, Angular leaves that hook out until a
+   * pass completes.
    */
   public startRows(): void {
     if (!this.announced) this.findInterruption();
@@ -66,8 +63,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   }
 
   public ngOnInit(): void {
-    // Keep this repeater for the body's lifetime. Replacing it when a
-    // neighboring column changes would discard focused controls and drafts.
+    // Keep this repeater: replacing it when a neighboring column changes would discard focused
+    // controls and drafts.
     this.componentRows = this.natStaticTemplate();
     this.container.createEmbeddedView(this.template).detach();
   }
@@ -115,14 +112,12 @@ export class NatStaticBody {
     body: this
   };
 
-  /** Custom cells of this row. A new row reaches them even when its other values match. */
   public readonly contents = new StaticContents(inject(Injector));
 
   private live = false;
   private bound?: { row: Row; plan: RowPlan | null };
   private mutable?: { plan: RowPlan; values: unknown[] | null; version: number };
 
-  /** Refresh on any context change for callbacks and non-primitive plain fields. */
   public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
     this.context.$implicit = row;
     this.context.rowIndex = index;
@@ -138,7 +133,6 @@ export class NatStaticBody {
     return plan && !live ? row.original : { row };
   }
 
-  /** Shows a sub-header instead of a row. An item of the body never changes from one to the other. */
   public bindSubHeader(subHeader: object): object {
     this.context.$implicit = subHeader;
 
@@ -146,7 +140,6 @@ export class NatStaticBody {
     return {};
   }
 
-  /** Whether this row and plan are already bound. A new plan renders the row and binds its cells there. */
   private updateContents(row: Row, plan: RowPlan | null): boolean {
     const { bound } = this;
 
@@ -159,10 +152,7 @@ export class NatStaticBody {
     return false;
   }
 
-  /**
-   * A republished mutable row needs fresh accessor reads even if the record is
-   * identical. Leave child signals attached between changes.
-   */
+  /** A republished mutable row needs fresh accessor reads even if the record is identical. */
   private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
     if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
 

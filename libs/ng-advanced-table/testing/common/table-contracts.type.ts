@@ -15,9 +15,8 @@ import type {
 import type { CellContext, Column, NatTableValueComponent, Row, Table, VisibilityState } from 'ng-advanced-table';
 
 /**
- * Internal source of truth for normalized table state shared by the published
- * packages. Published entry points must expose local public interfaces so
- * package declarations do not reference this private library.
+ * Published entry points must expose their own public types, so that package declarations do not
+ * reference this private library.
  */
 export type NatTableUserState = {
   readonly sorting: SortingState;
@@ -31,13 +30,10 @@ export type NatTableUserState = {
   readonly pagination: PaginationState;
 };
 
-/** Semantic tone that can be applied to a rendered body cell. */
 type NatTableCellTone = 'positive' | 'negative' | 'neutral' | 'warning';
 
-/** Current sort direction for a header cell. */
 type NatTableSortDirection = 'asc' | 'desc' | false;
 
-/** Context passed to companion sort-indicator renderers. */
 export type NatTableSortIndicatorContext<TData extends RowData = RowData> = {
   readonly $implicit: NatTableSortDirection;
   readonly sortState: NatTableSortDirection;
@@ -46,33 +42,25 @@ export type NatTableSortIndicatorContext<TData extends RowData = RowData> = {
   readonly label: string;
 };
 
-/** Value returned by table export metadata before format-specific normalization. */
 type NatTableColumnExportValue = unknown;
 
-/** Context passed to column export value callbacks. */
 type NatTableColumnExportValueContext<TData extends RowData = RowData, TValue = unknown> = {
   readonly row: Row<TData>;
   readonly column: Column<TData, TValue>;
   readonly value: TValue;
 };
 
-/** Export behavior attached to a table column definition. */
 type NatTableColumnExportOptions<TData extends RowData = RowData, TValue = unknown> = {
   readonly enabled?: boolean;
   readonly header?: string;
   readonly value?: (context: NatTableColumnExportValueContext<TData, TValue>) => NatTableColumnExportValue;
 };
 
-/**
- * Shared canonical metadata contract understood by the table, companion UI,
- * and optional utilities.
- */
 export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown> = {
   readonly label?: string;
   readonly hiddenHeaderLabel?: string;
   readonly align?: 'start' | 'end';
   readonly rowHeader?: boolean;
-  /** Static table only. Bind the accessor to a component's unaliased `value` input. Explicit cell renderers and templates take precedence. */
   readonly staticValueComponent?: NatTableValueComponent<TValue>;
   readonly reorderable?: boolean;
   readonly rowActivation?: boolean;
@@ -85,9 +73,6 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly export?: NatTableColumnExportOptions<TData, TValue>;
 };
 
-/**
- * Minimal table-controller contract consumed by render-metrics helpers.
- */
 export type NatTableRenderMetricsController<TData extends RowData = RowData> = {
   readonly table: Table<TData>;
   readonly localeId?: Signal<string>;
@@ -98,15 +83,12 @@ export type NatTableRenderMetricsController<TData extends RowData = RowData> = {
   ): void;
 };
 
-/**
- * Minimal table-controller contract consumed by UI companion controls.
- */
 export type NatTableUiController<TData extends RowData = RowData> = {
   readonly table: Table<TData>;
   /**
-   * Applies pending state to `table` now. A companion that writes state from an
-   * effect calls it before reading `table.atoms`, since the renderer otherwise
-   * applies changes only in its own change-detection pass.
+   * Applies pending state to `table` now. A companion that writes state from an effect calls it
+   * before reading `table.atoms`, since the renderer otherwise applies changes only in its own
+   * change-detection pass.
    */
   flushTableOptions?(): void;
   enableGlobalFilter(): boolean;

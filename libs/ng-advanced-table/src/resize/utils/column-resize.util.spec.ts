@@ -7,7 +7,6 @@ import { clampColumnSizingWidths, clampWidth, computeKeyboardResizeWidth, getCol
 
 type FixtureRow = Record<string, unknown>;
 
-/** Minimal Column stub exposing only `id` and `columnDef.{minSize,maxSize}`, the only properties these utils read. */
 const createColumn = (
   id: string,
   columnDef: { readonly minSize?: number; readonly maxSize?: number } = {}
@@ -113,8 +112,6 @@ describe('FEATURE: column resize utilities', () => {
 
     describe('WHEN: the explicit minSize is NaN', () => {
       it('THEN: it falls back to the safe default minimum width instead of leaking NaN through', () => {
-        // A NaN minSize is guarded with `Number.isFinite` (matching the maxSize path)
-        // so it falls back to the default minimum width rather than producing `min: NaN`.
         const column = createColumn('price', { minSize: NaN });
         const userColumnSizing: Record<string, TableColumnSizingState> = {
           price: { hasSize: false, hasMinSize: true, hasMaxSize: false }
@@ -164,18 +161,12 @@ describe('FEATURE: column resize utilities', () => {
 
     describe('WHEN: the bounds minimum exceeds the bounds maximum', () => {
       it('THEN: it resolves to the minimum, silently ignoring the smaller maximum', () => {
-        // NOTE: a misconfigured `min > max` bound pair always resolves to `min`
-        // regardless of `width`, because `Math.min(max, width)` is clamped a second
-        // time by the outer `Math.max(min, ...)`. Locked as-is; callers are expected
-        // to never construct bounds where min exceeds max.
         expect(clampWidth(70, { min: 100, max: 50 })).toBe(100);
       });
     });
 
     describe('WHEN: the bounds minimum is NaN', () => {
       it('THEN: it ignores the NaN lower bound and returns the width floored at one', () => {
-        // A NaN min is treated as "no lower bound", so the width passes through and the
-        // universal floor-at-one applies instead of propagating NaN.
         expect(clampWidth(100, { min: NaN, max: null })).toBe(100);
       });
     });

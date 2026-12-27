@@ -8,20 +8,15 @@ import type { NatTableUiController } from 'ng-advanced-table';
 
 type InjectNatTableUiControllerOptions = {
   /**
-   * When true, suppresses the dev-mode "no controller resolved" warning.
-   * Use only for components that render client-supplied content and work
+   * Suppresses the dev-mode "no controller resolved" warning. Only for components that work
    * correctly without a controller (e.g. nat-toolbar-actions).
    */
   readonly optionalUsage?: boolean;
 };
 
 /**
- * THE single controller-resolution path for the toolbar and its built-ins.
- * Must be called from an injection context (constructor / field initializer).
- *
- * Resolution order: explicit `for` input ?? `NatTableService` controller
- * (provided by `nat-table-surface`) ?? null (+ one dev-mode warning).
- * Do NOT add fallback logic at call sites.
+ * The single controller-resolution path: explicit `for` input, then the `NatTableService`
+ * controller, then null with one dev-mode warning. Do NOT add fallback logic at call sites.
  */
 export const injectNatTableUiController = <TData extends RowData = RowData>(
   forInput: Signal<NatTableUiController<TData> | undefined>,

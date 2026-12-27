@@ -73,7 +73,7 @@ const bodyCells = (fixture: ComponentFixture<MovableRowWindowHost>, columnId: st
 
 const rowIdsOf = (indexes: readonly number[]): string[] => indexes.map((index) => `row-${index}`);
 
-/** Row nodes removed from the body while `render` runs, including moves. */
+/** Includes moves. */
 const removedRowsDuring = async (fixture: ComponentFixture<MovableRowWindowHost>, render: () => Promise<void>): Promise<Node[]> => {
   const removedNodes: Node[] = [];
   const observer = new MutationObserver((records) => records.forEach((record) => removedNodes.push(...record.removedNodes)));
@@ -174,7 +174,8 @@ describe('FEATURE: windowed body row reuse', () => {
           const removedNodes = await removedRowsDuring(fixture, async () => renderWindow(fixture, indexes));
 
           expect(bodyRows(fixture).map((row) => row.dataset['rowId'])).toStrictEqual(rowIdsOf(indexes));
-          // A single row that goes from last to first is moved by `@for` itself, as with id tracking.
+          // A single row that goes from last to first is moved by `@for` itself, as with id
+          // tracking.
           expect(removedNodes.filter((node) => keptRows.length > 1 && keptRows.includes(node as HTMLTableRowElement))).toStrictEqual(
             []
           );
@@ -186,8 +187,8 @@ describe('FEATURE: windowed body row reuse', () => {
       it('THEN: it never detaches the focused row', async () => {
         const focusedRow = bodyRows(fixture)[2];
 
-        // Handing the freed slots out first-come would give row-4 the slot freed
-        // before row-2, which makes `@for` detach row-2 to reach it.
+        // Handing the freed slots out first-come would give row-4 the slot freed before row-2,
+        // which makes `@for` detach row-2 to reach it.
         const removedNodes = await removedRowsDuring(fixture, async () => renderWindow(fixture, [2, 4, 5, 6]));
 
         expect(bodyRows(fixture).map((row) => row.dataset['rowId'])).toStrictEqual(rowIdsOf([2, 4, 5, 6]));
@@ -201,8 +202,8 @@ describe('FEATURE: windowed body row reuse', () => {
         await renderWindow(fixture, [5, 6, 7, 8]);
         const keptRow = bodyRows(fixture)[0];
 
-        // Freed slots handed out first-come, or the bottom slots borrowed last
-        // first, would make `@for` detach or swap row-5 to put rows above it.
+        // Freed slots handed out first-come, or the bottom slots borrowed last first, would make
+        // `@for` detach or swap row-5 to put rows above it.
         const removedNodes = await removedRowsDuring(fixture, async () => renderWindow(fixture, [2, 3, 4, 5]));
 
         expect(bodyRows(fixture).map((row) => row.dataset['rowId'])).toStrictEqual(rowIdsOf([2, 3, 4, 5]));

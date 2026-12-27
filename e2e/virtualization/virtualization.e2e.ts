@@ -189,8 +189,7 @@ test.describe('FEATURE: Row virtualization', () => {
         });
 
         await test.step('THEN: sorting resets to the first logical window without changing the renderer', async () => {
-          // Release the roving-tabstop retention first: while focus stays
-          // inside the table, the engine deliberately keeps that row mounted.
+          // While focus stays inside the table, the engine deliberately keeps that row mounted.
           await page.getByRole('link').first().focus();
           await expect(table.locator(`tbody tr[data-row-index="${retainedRowIndex}"]`)).toHaveCount(0);
 
@@ -215,7 +214,8 @@ test.describe('FEATURE: Row virtualization', () => {
         await clickedCell.click();
         await expect(clickedCell).toBeFocused();
 
-        // Each wheel step is longer than the mounted window, so the clicked row changes place in the DOM.
+        // Each wheel step is longer than the mounted window, so the clicked row changes place in
+        // the DOM.
         for (const step of ['away', 'back', 'away', 'back'] as const) {
           await test.step(`THEN: it is focused after scrolling ${step}`, async () => {
             await wheelRegion(region, (step === 'away' ? -200 : 200) * 44);
@@ -228,8 +228,8 @@ test.describe('FEATURE: Row virtualization', () => {
     });
 
     test.describe('WHEN: a layout runs while the rows are missing at the end of the grid', () => {
-      // WebKit does this on its own when rows are swapped; CI only runs Chrome,
-      // so the test forces that layout.
+      // WebKit does this on its own when rows are swapped; CI only runs Chrome, so the test forces
+      // that layout.
       test('THEN: the region keeps its scroll position and height', async ({ page }) => {
         const region = page.getByTestId('virtualization-table').getByTestId('nat-table-region');
         const body = region.getByTestId('nat-table-body');
@@ -268,17 +268,15 @@ test.describe('FEATURE: Row virtualization', () => {
         });
 
         await expect.poll(async () => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(200);
-        // The sticky state-row pattern clamps the label to the region's left
-        // edge, and the label carries its own padding, so it must not move.
+        // The label carries its own padding inside the sticky state row, so it must not move.
         await expect.poll(async () => Math.abs(((await label.boundingBox())?.x ?? Number.NaN) - initialLeft)).toBeLessThanOrEqual(2);
       });
     });
 
     test.describe('WHEN: the region scrolls in sub-overscan and multi-row steps', () => {
       test('THEN: it keeps the mounted window through small scrolls and remounts in overscan batches', async ({ page }) => {
-        // The demo mounts rowHeight 44 with the default overscan of 5, so the
-        // engine keeps the window while at least floor(5 / 2) = 2 overscan rows
-        // remain beyond the scrolled-toward edge and remounts in batches.
+        // rowHeight 44 with the default overscan of 5: the engine keeps the window while at least
+        // floor(5 / 2) = 2 overscan rows remain beyond the scrolled-toward edge.
         const rowHeight = 44;
         const demo = page.getByTestId('virtualization-demo');
         const tableHost = demo.getByTestId('virtualization-table');

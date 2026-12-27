@@ -13,41 +13,22 @@ import {
 } from '../../utils/toolbar-focus-target.util';
 
 /**
- * Marks an interactive element (a `<button>`, `<input>`, …) as a toolbar item,
- * so it joins the toolbar's roving keyboard focus (Left/Right, Home/End) and
- * matches screen-reader order.
+ * Marks an interactive element as a toolbar item, so that it joins the roving keyboard focus
+ * (Left/Right, Home/End) of the surrounding `<nat-table-toolbar>`.
  *
- * Any interactive element needs nothing more than the bare attribute:
- * ```html
- * <button natToolbarItem natToolbarItemPosition="start">Export</button>
- * ```
+ * `natToolbarItemPosition="start" | "center" | "end"` (default `start`) picks the toolbar slot. It
+ * MUST be a static attribute: a binding always lands in the start slot.
  *
- * `natToolbarItemPosition="start" | "center" | "end"` (default `start`) picks
- * the toolbar slot. It MUST be a static attribute — a binding
- * (`[natToolbarItemPosition]="expr"`) always lands in the start slot.
- *
- * When the item is a wrapper rather than the control itself — an Angular
- * component host, a Stencil custom element, any design-system button — focus
- * is forwarded to the first focusable descendant (an open shadow root is
- * searched before light DOM), so a bare marker is enough:
- * ```html
- * <my-button natToolbarItem>Filters</my-button>
- * ```
- *
- * `natToolbarItemFocusTarget` overrides that choice with a CSS selector when a
- * wrapper renders more than one control, or the first one is not the one that
- * should own focus:
- * ```html
- * <my-split-button natToolbarItem natToolbarItemFocusTarget=".primary">Filters</my-split-button>
- * ```
- *
- * Items only work inside a `<nat-table-toolbar>`.
+ * On a wrapper (an Angular component host, a custom element, any design-system button) focus is
+ * forwarded to the first focusable descendant. `natToolbarItemFocusTarget` overrides that choice
+ * with a CSS selector.
  *
  * @example
  * ```html
  * <nat-table-toolbar>
  *   <button natToolbarItem natToolbarItemPosition="start">Export</button>
  *   <input natToolbarItem type="search" aria-label="Filter" />
+ *   <my-split-button natToolbarItem natToolbarItemFocusTarget=".primary">Filters</my-split-button>
  * </nat-table-toolbar>
  * ```
  */
@@ -63,46 +44,35 @@ export class NatToolbarItem implements NatToolbarItemRef {
   public readonly natToolbarItemPosition = input<NatToolbarItemPosition>('start');
 
   /**
-   * CSS selector for the descendant that should receive focus instead of this
-   * host — for items that wrap their real control rather than being it.
+   * CSS selector for the descendant that should receive focus instead of this host. Set it when the
+   * default, the first focusable descendant, picks the wrong control. An open shadow root is
+   * searched before light DOM.
    *
-   * Optional: a wrapper host with no selector forwards focus to its first
-   * focusable descendant. Set it when that default picks the wrong control.
-   *
-   * An open shadow root is searched before light DOM, so a custom element
-   * resolves without the consumer knowing where its boundary is. The resolved
-   * element is pulled out of the sequential tab order (`tabindex="-1"`) so the
-   * toolbar keeps exactly one Tab stop.
-   *
-   * Registration and hit-testing deliberately stay on the host: Aria resolves
-   * events with `item.element().contains(target)`, and shadow-DOM events
-   * retarget to the host — so repointing the widget element itself would break
-   * click, focusin and keydown routing.
+   * The resolved element gets `tabindex="-1"`, so that the toolbar keeps exactly one Tab stop.
+   * Registration and hit-testing stay on the host: Aria resolves events with
+   * `item.element().contains(target)`, and shadow-DOM events retarget to the host.
    */
   public readonly natToolbarItemFocusTarget = input<string | undefined>(undefined);
 
   private readonly widget = inject(ToolbarWidget, { self: true });
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Re-applies the tab-stop suppression when the wrapper re-renders its control away. */
   private observer: MutationObserver | null = null;
 
-  /** Root the observer is attached to — a shadow root may appear after the first pass. */
+  /** A shadow root may appear after the first pass. */
   private observedRoot: Node | null = null;
 
-  /** One warning per item — a mis-typed selector should not spam every focus. */
+  /** One warning per item, so that a mistyped selector does not spam every focus. */
   private hasWarnedUnresolved = false;
 
-  /** One warning per item for a sealed wrapper nothing can be resolved inside of. */
   private hasWarnedSealed = false;
 
   /** Guards against queueing a `whenDefined` continuation on every observer tick. */
   private isAwaitingUpgrade = false;
 
-  /** The control currently pulled out of the tab order, so a selector change or clear can restore it. */
   private suppressedTarget: HTMLElement | null = null;
 
-  /** The `tabindex` attribute the suppressed control carried beforehand (`null` = none). */
+  /** `null` when it carried none. */
   private suppressedTargetPriorTabIndex: string | null = null;
 
   private isDestroyed = false;
@@ -129,8 +99,8 @@ export class NatToolbarItem implements NatToolbarItemRef {
   }
 
   /**
-   * Host element — the widget's identity for Aria registration and hit-testing,
-   * never the nominated focus target. See `natToolbarItemFocusTarget`.
+   * The widget's identity for Aria registration and hit-testing, never the nominated focus target.
+   * See `natToolbarItemFocusTarget`.
    */
   public get element(): HTMLElement {
     return this.widget.element;
@@ -143,11 +113,8 @@ export class NatToolbarItem implements NatToolbarItemRef {
   }
 
   /**
-   * Forwards focus from the wrapper host to the nominated control.
-   *
-   * `focus` does not bubble, so this fires only when the host itself is
-   * focused — no redirect loop when the target below it takes over. It covers
-   * every path Aria uses, since all of them end in `element.focus()`.
+   * `focus` does not bubble, so this fires only when the host itself is focused, which covers every
+   * path Aria uses.
    */
   protected redirectFocusToTarget(event: FocusEvent): void {
     if (event.target !== this.element) return;
@@ -156,32 +123,22 @@ export class NatToolbarItem implements NatToolbarItemRef {
 
     if (!target || target === this.element) return;
 
-    // Shift+Tab out of the control lands on the host, because the host carries
-    // the roving tabindex and precedes the control in sequential order.
-    // Redirecting there would throw focus straight back in and trap the user —
-    // the exact failure this input exists to prevent, in reverse. `relatedTarget`
-    // on `focus` is the element being left, so an arrival *from* the target is
-    // a backward exit and must be allowed through.
+    // Shift+Tab out of the control lands on the host, which precedes it in sequential order.
+    // Redirecting there would throw focus straight back in and trap the user.
     if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return;
 
     this.suppressTargetTabStop(target);
     target.focus();
   }
 
-  /**
-   * True when this item forwards focus somewhere below its host: either a
-   * selector is set, or the host is a wrapper (not itself an interactive
-   * element) whose control is resolved implicitly. A plain `<button>` or
-   * `<input>` item is the control and skips all target bookkeeping.
-   */
+  /** A plain `<button>` or `<input>` item is the control itself. */
   private get forwardsFocus(): boolean {
     return this.natToolbarItemFocusTarget() !== undefined || !isNatToolbarIntrinsicControl(this.element);
   }
 
   /**
-   * Resolves the target — nominated by selector, or the first focusable
-   * descendant of a wrapper host — warning once in dev mode when a selector
-   * cannot be satisfied, or a sealed wrapper hides its control entirely.
+   * Warns once in dev mode when a selector cannot be satisfied, or a sealed wrapper hides its
+   * control entirely.
    */
   private resolveFocusTarget(): HTMLElement | null {
     const selector = this.natToolbarItemFocusTarget();
@@ -219,14 +176,7 @@ export class NatToolbarItem implements NatToolbarItemRef {
     return target;
   }
 
-  /**
-   * Applies tab-stop suppression to the currently resolved target, and keeps
-   * the re-render watch pointed at the right root.
-   *
-   * Suppression has to land before the user first reaches the toolbar — an
-   * un-suppressed inner control is a second Tab stop, which is exactly the
-   * failure this input exists to remove — so it cannot wait for first focus.
-   */
+  /** Cannot wait for first focus: an un-suppressed inner control is a second Tab stop from the start. */
   private syncFocusTarget(): void {
     if (this.isDestroyed) return;
 
@@ -255,9 +205,8 @@ export class NatToolbarItem implements NatToolbarItemRef {
   }
 
   /**
-   * Suppresses `target`, first restoring any previously suppressed control so
-   * a selector change never leaves the former target out of the tab order.
-   * Re-suppressing the same element keeps its original tabindex record.
+   * Restores any previously suppressed control first. Re-suppressing the same element keeps its
+   * original tabindex record.
    */
   private suppressTargetTabStop(target: HTMLElement): void {
     if (this.suppressedTarget !== target) {
@@ -269,7 +218,6 @@ export class NatToolbarItem implements NatToolbarItemRef {
     suppressNatToolbarFocusTargetTabStop(target);
   }
 
-  /** Returns the previously suppressed control to the tab order it had before. */
   private restoreSuppressedTarget(): void {
     const target = this.suppressedTarget;
 
@@ -281,12 +229,9 @@ export class NatToolbarItem implements NatToolbarItemRef {
   }
 
   /**
-   * Watches the wrapper for re-renders. A component that rebuilds its control
-   * drops the `tabindex="-1"` we set, which would silently restore the second
-   * Tab stop. Re-attaches when a shadow root appears after the first pass.
-   *
-   * Only `childList` is observed, so writing the attribute back cannot feed
-   * the observer its own mutation.
+   * A component that rebuilds its control drops the `tabindex="-1"` we set, which would silently
+   * restore the second Tab stop. Only `childList` is observed, so writing the attribute back cannot
+   * feed the observer its own mutation.
    */
   private observeFocusTarget(): void {
     const mutationObserverCtor = globalThis.MutationObserver;
@@ -304,17 +249,13 @@ export class NatToolbarItem implements NatToolbarItemRef {
     this.observedRoot = root;
   }
 
-  /**
-   * Re-syncs once a not-yet-upgraded custom element defines itself. Until then
-   * it has neither a shadow root nor rendered children, so nothing to resolve.
-   */
+  /** A custom element that is not yet upgraded has neither a shadow root nor rendered children. */
   private awaitCustomElementUpgrade(): void {
     const host = this.element;
     const tagName = host.tagName.toLowerCase();
     const registry = globalThis.customElements;
 
-    // `typeof` rather than a falsy check: the DOM lib types the registry as
-    // always present, but it is absent on the server.
+    // The DOM lib types the registry as always present, but it is absent on the server.
     if (typeof registry === 'undefined') return;
 
     if (this.isAwaitingUpgrade || !tagName.includes('-') || registry.get(tagName)) return;

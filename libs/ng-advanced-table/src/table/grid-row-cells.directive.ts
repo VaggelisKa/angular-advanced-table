@@ -12,18 +12,14 @@ import type { PlainValue } from '../static-table/static-cell.type';
 import { readStaticCell } from '../static-table/static-cell.util';
 import { matchCells, placeView } from '../utils/cell-views.util';
 
-/** What a body column contributes to its cells. A new object means that every cell in the column needs a check. */
+/** A new object means that every cell in the column needs a check. */
 export type NatGridField<TData extends RowData> = {
   readonly id: string;
   readonly testId: string;
   readonly state: TableColumnRenderState;
-  /** Projected `natTableCell` template, or `undefined` for the column definition's own cell. */
   readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
-  /** Primitive values render as text, with no cell renderer. */
   readonly plain: boolean;
-  /** The column definition's own cell. */
   readonly cell: ColumnDef<TData>['cell'];
-  /** What draws `cell`, without letting its errors out. */
   readonly renderer: ColumnDef<TData>['cell'];
 };
 
@@ -45,9 +41,8 @@ export const guardCellRenderer = <TData extends RowData>(
     : cell;
 
 /**
- * Keeps the previous object of every column that looks the same, and the
- * previous array when all of them do. The renderer lasts as long as the cell
- * definition: `flexRender` replaces the content of a cell that gets another one.
+ * The renderer lasts as long as the cell definition: `flexRender` replaces the content of a cell
+ * that gets another one.
  */
 export const reuseGridFields = <TData extends RowData>(
   fields: readonly NatGridField<TData>[],
@@ -68,19 +63,17 @@ export const reuseGridFields = <TData extends RowData>(
 };
 
 /**
- * One body cell and its view. Change detection skips a text cell while its
- * value and column stay the same. It always checks a cell with a renderer,
- * because a renderer can read anything. Focus and `aria-*` state come from the
- * Aria directives' own render effects, which also run for a skipped view.
+ * A cell with a renderer is always checked, because a renderer can read anything. Focus and
+ * `aria-*` state come from the Aria directives' own render effects, which also run for a skipped
+ * view.
  */
 export class NatGridCell<TData extends RowData> {
-  /** Context for the cell's renderer, or `null` for a text cell. */
   public context: CellContext<TData> | null = null;
   public view?: EmbeddedViewRef<unknown>;
   public skipped = false;
 
   private text: PlainValue = '';
-  /** Text that the view last rendered. A pass that fails before it reaches the view leaves this unset. */
+  /** A pass that fails before it reaches the view leaves this unset. */
   private rendered: PlainValue | null = null;
 
   public constructor(public field: NatGridField<TData>) {}
@@ -113,8 +106,8 @@ export class NatGridCell<TData extends RowData> {
   }
 
   /**
-   * Reads the text for the cell's own view, and only there: the cell counts as
-   * rendered from then on. The spaces match the output of a text renderer.
+   * Call it from the cell's own view only: the cell counts as rendered from then on. The spaces
+   * match the output of a text renderer.
    */
   public renderText(): string {
     if (this.context) return '';
@@ -125,10 +118,8 @@ export class NatGridCell<TData extends RowData> {
   }
 }
 
-/** Context of the templates that render a body cell. */
 type NatGridCellTemplateContext<TData extends RowData> = { $implicit: NatGridCell<TData> };
 
-/** Types the template of a row header cell, which `NatGridRowCells` renders. */
 @Directive({ selector: 'ng-template[natGridRowHeader]' })
 export class NatGridRowHeader<TData extends RowData> {
   public readonly natGridRowHeader = input.required<Row<TData>>();
@@ -145,15 +136,13 @@ export class NatGridRowHeader<TData extends RowData> {
 }
 
 /**
- * Renders the cells of one grid row, each in a single view. `@for` around an
- * `@if` for the row header would add a view and an anchor node to every cell,
- * and would check all of them whenever the row is checked.
+ * Each cell is a single view: `@for` around an `@if` for the row header would add a view and an
+ * anchor node to every cell.
  */
 @Directive({ selector: 'ng-template[natGridRowCells]' })
 export class NatGridRowCells<TData extends RowData> implements DoCheck {
   public readonly natGridRowCells = input.required<Row<TData>>();
   public readonly fields = input.required<readonly NatGridField<TData>[]>();
-  /** Template for row header cells. The directive's own template renders the data cells. */
   public readonly rowHeader = input.required<TemplateRef<NatGridCellTemplateContext<TData>>>();
 
   private readonly container = inject(ViewContainerRef);

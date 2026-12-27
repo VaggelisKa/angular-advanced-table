@@ -4,9 +4,8 @@ import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellCo
 const buildButton = (): HTMLButtonElement => document.createElement('button');
 
 /**
- * Attributes that change interactive-selector eligibility, preparation guards,
- * or managed tabindex. The MutationObserver filter must stay an exact match so
- * attribute flips cannot bypass preparation.
+ * Attributes that change interactive-selector eligibility, preparation guards or managed tabindex.
+ * The MutationObserver filter must match exactly, or an attribute flip bypasses preparation.
  */
 const PREPARATION_RELEVANT_ATTRIBUTES = ['contenteditable', 'disabled', 'href', 'nggridcellwidget', 'role', 'tabindex'] as const;
 

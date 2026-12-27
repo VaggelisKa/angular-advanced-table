@@ -3,20 +3,13 @@ import { Directive, ElementRef, Renderer2, afterRenderEffect, inject, input } fr
 
 import type { TableColumnRenderState } from '../common/column-render.type';
 
-/** Resize-guide geometry consumed by {@link NatTableResizeGuide}. */
 type NatTableResizeGuideGeometry = {
   readonly left: number;
   readonly offset: number;
 };
 
-/**
- * Host-styles a header cell's pinned offsets and width bounds. Moving these
- * runtime values into `host` (instead of template `[style.*]` bindings) keeps
- * the template free of inline styles while rendering identically. The input
- * alias equals the selector, so `no-input-rename` permits it without a rename.
- */
-// Pinned offsets use logical insets: the start zone (`left` in the render
-// state) sticks to the inline start, which is the right edge in RTL.
+// Logical insets: the start zone (`left` in the render state) sticks to the inline start, which is
+// the right edge in RTL.
 @Directive({
   selector: 'th[natTableHeaderCellLayout]',
   host: {
@@ -33,11 +26,6 @@ export class NatTableHeaderCellLayout {
   });
 }
 
-/**
- * Host-styles a body cell's pinned offsets, width bounds, height, and the
- * `--nat-table-cell-max-lines` clamp custom property. Applied to both the
- * row-header `<th>` and the data `<td>`.
- */
 @Directive({
   selector: '[natTableBodyCellLayout]',
   host: {
@@ -56,11 +44,6 @@ export class NatTableBodyCellLayout {
   });
 }
 
-/**
- * Host-styles an element's pixel width from a runtime value. Used for both the
- * authoritative-layout `<table>` width and each `<col>` width; a `null`/absent
- * value clears the inline width exactly as the previous binding did.
- */
 @Directive({
   selector: '[natTablePxWidth]',
   host: {
@@ -71,7 +54,6 @@ export class NatTablePxWidth {
   public readonly natTablePxWidth = input.required<number | null | undefined>();
 }
 
-/** Host-styles an element's pixel height from a runtime layout value. */
 @Directive({
   selector: '[natTablePxHeight]',
   host: {
@@ -83,14 +65,8 @@ export class NatTablePxHeight {
 }
 
 /**
- * Positions the column-resize drag guide: its left anchor plus the live
- * `translateX` that follows the pointer during a drag, hidden while the
- * geometry is `null`.
- *
- * Takes the geometry *signal* and applies it from an `afterRenderEffect`, so a
- * pointer move only restyles this element. Reading the geometry in the table
- * template (or in host bindings, which run in the parent view) would re-check
- * every rendered row and cell on every pointer move.
+ * Takes the geometry *signal* and applies it from an `afterRenderEffect`: reading it in the table
+ * template or in host bindings would re-check every rendered row and cell on every pointer move.
  */
 @Directive({
   selector: '[natTableResizeGuide]'

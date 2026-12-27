@@ -5,7 +5,7 @@ test.use({ viewport: { width: 640, height: 900 } });
 
 const DEFAULT_BUILDER_COLUMN_ORDER = ['name', 'category', 'status', 'owner', 'value'] as const;
 const SWAPPED_PINNED_BUILDER_COLUMN_ORDER = ['category', 'name', 'status', 'owner', 'value'] as const;
-/** Yields one animation frame, pacing synthetic input to the render loop. */
+/** Paces synthetic input to the render loop. */
 const nextFrame = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
@@ -14,7 +14,6 @@ const nextFrame = async (page: Page): Promise<void> => {
   });
 };
 
-/** Bounding box of `locator`, throwing if it is not laid out. */
 const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
   const box = await locator.boundingBox();
 
@@ -23,7 +22,6 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
   return box;
 };
 
-/** Left-to-right visible order of the leaf header cells, by column id (single DOM pass). */
 const geometricColumnOrder = async (grid: Locator): Promise<string[]> =>
   grid.locator('thead th[data-column-id]').evaluateAll((cells) =>
     cells
@@ -32,18 +30,15 @@ const geometricColumnOrder = async (grid: Locator): Promise<string[]> =>
       .map((entry) => entry.id)
   );
 
-/** Document (source) order of the leaf header cells, by column id. */
 const documentColumnOrder = async (grid: Locator): Promise<string[]> =>
   grid.locator('thead th[data-column-id]').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('data-column-id') ?? ''));
 
-/** Drags the header cell for `columnId` horizontally to `targetClientX` via a real pointer sequence. */
 const pointerReorder = async (page: Page, grid: Locator, columnId: string, targetClientX: number): Promise<void> => {
   const source = grid.locator(`thead th[data-column-id="${columnId}"]`);
 
-  // Raw page.mouse does not auto-scroll, and on Linux CI the grid header's center
-  // sits just past the viewport fold — the mousedown would land outside the viewport
-  // and the drag would silently never start. Centering the cell also keeps the pointer
-  // clear of CDK's window auto-scroll band at the viewport bottom.
+  // Raw page.mouse does not auto-scroll, and on Linux CI the header's center sits just past the
+  // viewport fold, so the drag would silently never start. Centering also keeps the pointer clear
+  // of CDK's window auto-scroll band.
   await source.evaluate((cell) => cell.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await nextFrame(page);
 
@@ -53,8 +48,8 @@ const pointerReorder = async (page: Page, grid: Locator, columnId: string, targe
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  // A first small move triggers CDK's drag start; then interpolate to the target in
-  // several frame-paced steps so CDK's sort predicate re-evaluates on each.
+  // A first small move triggers CDK's drag start; the frame-paced steps let CDK's sort predicate
+  // re-evaluate on each.
   await page.mouse.move(startX - 8, startY);
   await nextFrame(page);
 
@@ -65,7 +60,7 @@ const pointerReorder = async (page: Page, grid: Locator, columnId: string, targe
     await nextFrame(page);
   }
 
-  // Settle at the target before releasing so CDK commits the final slot.
+  // Settle at the target before releasing, so that CDK commits the final slot.
   await page.mouse.move(targetClientX, startY, { steps: 3 });
   await nextFrame(page);
   await nextFrame(page);
@@ -73,9 +68,9 @@ const pointerReorder = async (page: Page, grid: Locator, columnId: string, targe
   await nextFrame(page);
 };
 
-/** Drags the resize edge that sits under the right border of `cell` by `deltaX` px, targeting whatever header owns that pixel. */
+/** Targets whatever header owns the pixel under the right border of `cell`. */
 const dragResizeEdge = async (page: Page, cell: Locator, deltaX: number): Promise<void> => {
-  // Same fold guard as pointerReorder: ensure the cell is inside the viewport before raw mouse math.
+  // Raw page.mouse does not auto-scroll.
   await cell.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await nextFrame(page);
 
@@ -85,9 +80,8 @@ const dragResizeEdge = async (page: Page, cell: Locator, deltaX: number): Promis
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  // Seed-then-drag pacing: the resize handler seeds column sizing on mousedown
-  // and needs a frame for that reactive update to settle before it accumulates
-  // a delta (mirrors the resizing spec's helper).
+  // The resize handler seeds column sizing on mousedown and needs a frame for that update to settle
+  // before it accumulates a delta.
   await nextFrame(page);
   await nextFrame(page);
   await page.mouse.move(startX + deltaX / 2, startY);
@@ -98,7 +92,6 @@ const dragResizeEdge = async (page: Page, cell: Locator, deltaX: number): Promis
   await nextFrame(page);
 };
 
-/** Configures the live Table Builder preview through its public controls. */
 const configureBuilder = async (page: Page): Promise<Locator> => {
   await page.goto('/examples/builder');
 
@@ -115,8 +108,8 @@ const configureBuilder = async (page: Page): Promise<Locator> => {
 
   await grid.getByTestId('nat-table-header-actions-menu-category').click();
   await page.getByTestId('nat-table-header-pin-left-category').click();
-  // Pinning the second column leaves DOM order unchanged. Wait for its offset
-  // before checking restored focus, which the menu also sets during dismissal.
+  // Pinning the second column leaves DOM order unchanged. Wait for its offset before checking
+  // restored focus, which the menu also sets during dismissal.
   await expect(grid.getByTestId('nat-table-header-category')).toHaveCSS('inset-inline-start', /^[1-9]\d*(?:\.\d+)?px$/);
   await expect(grid.getByTestId('nat-table-header-actions-menu-category')).toBeFocused();
   await expect.poll(async () => documentColumnOrder(grid)).toEqual(DEFAULT_BUILDER_COLUMN_ORDER);
@@ -218,9 +211,8 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
         const region = page.getByTestId('nat-table-region');
         const nameCell = grid.locator('thead th[data-column-id="name"]');
 
-        // A narrow viewport overflows the four columns so the center pair can be
-        // scrolled deep under the sticky pinned pair — the layout that skews
-        // CDK's clientRect-derived drop index (issue #288).
+        // A narrow viewport overflows the four columns, so that the center pair can be scrolled
+        // deep under the pinned pair, which skews CDK's clientRect-derived drop index (issue #288).
         await page.setViewportSize({ width: 360, height: 900 });
         await nextFrame(page);
 
@@ -238,9 +230,8 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
 
           await pointerReorder(page, grid, 'category', nameBoxBefore.x + 4);
 
-          // Document order is the reorder invariant here; geometric (visual-x)
-          // order is not asserted because while scrolled the sticky pinned pair
-          // visually overlaps the scrolled-under center columns.
+          // Not the geometric order: while scrolled, the pinned pair visually overlaps the center
+          // columns.
           await expect.poll(async () => documentColumnOrder(grid)).toEqual(SWAPPED_PINNED_BUILDER_COLUMN_ORDER);
         });
       });
@@ -258,9 +249,8 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
           await expect.poll(async () => documentColumnOrder(grid)).toEqual(SWAPPED_PINNED_BUILDER_COLUMN_ORDER);
         });
 
-        // The reverse drag used to be rejected as a no-op: the zone-order lookup
-        // read TanStack's pin-agnostic column order, which never reflects a
-        // pinned reorder, so the current order always "equaled" the target.
+        // TanStack's column order never reflects a pinned reorder, so a zone-order lookup that
+        // reads it rejects this drag as a no-op.
         await test.step('THEN: dragging category back right of name restores the original order', async () => {
           const nameBox = await boxOf(nameCell);
 
@@ -285,10 +275,9 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
 
         const categoryXBefore = (await boxOf(categoryCell)).x;
 
-        // Drop category back onto its own slot — a rejected no-op drop. CDK
-        // stomps the dragged header's inline `left` during the drag and restores
-        // it to '', so without an explicit re-apply the header unsticks and
-        // scrolls away with the center columns.
+        // CDK stomps the dragged header's inline `left` during the drag and restores it to '', so
+        // without an explicit re-apply the header unsticks and scrolls away with the center
+        // columns.
         await pointerReorder(page, grid, 'category', categoryXBefore + (await boxOf(categoryCell)).width / 2);
 
         await expect.poll(async () => documentColumnOrder(grid)).toEqual(DEFAULT_BUILDER_COLUMN_ORDER);
@@ -304,8 +293,8 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
         const nameCell = grid.locator('thead th[data-column-id="name"]');
         const guide = page.locator('.column-resize-guide');
 
-        // Region-relative x of the guide line; a pinned (sticky) edge is region-fixed, so this
-        // must not move when only the scroll offset changes mid-drag.
+        // A pinned (sticky) edge is region-fixed, so this must not move when only the scroll offset
+        // changes mid-drag.
         const guideRegionX = async (): Promise<number> => (await boxOf(guide)).x - (await boxOf(region)).x;
 
         await test.step('GIVEN: growing the pinned name column makes the region horizontally scrollable', async () => {
@@ -313,7 +302,6 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
           await expect.poll(async () => region.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(50);
         });
 
-        // Press and hold a fresh resize on name's right edge, nudging just enough to show the guide.
         const startBox = await boxOf(nameCell);
         const startX = startBox.x + startBox.width - 2;
         const startY = startBox.y + startBox.height / 2;
@@ -328,8 +316,7 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
         await expect(guide).toBeVisible();
         const guideXBefore = await guideRegionX();
 
-        // Scroll horizontally WITHOUT moving the pointer — the drift trigger from #289. The
-        // guide recomputes from live scrollLeft, so it must hold its region-relative position.
+        // Without moving the pointer, the drift trigger from #289.
         await region.evaluate((element) => {
           element.scrollLeft = Math.min(150, element.scrollWidth - element.clientWidth);
         });
@@ -338,7 +325,6 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
 
         const guideXAfter = await guideRegionX();
 
-        // Pre-fix: the guide scrolled with content and drifted by ~scrollLeft (~150px).
         expect(Math.abs(guideXAfter - guideXBefore)).toBeLessThanOrEqual(2);
 
         await page.mouse.up();
@@ -353,9 +339,8 @@ test.describe('FEATURE: Pinned column reorder then resize (issue #273)', () => {
         const nameCell = grid.locator('thead th[data-column-id="name"]');
         const categoryCell = grid.locator('thead th[data-column-id="category"]');
 
-        // Drag the leftmost pinned column (name) far wider than the viewport. Pre-fix this let
-        // category's sticky offset exceed the viewport, hiding it until the region scrolled to the
-        // end (an empty band opened on the left, issue #289 follow-up).
+        // Far wider than the viewport, so that category's sticky offset could exceed it and hide
+        // the column (issue #289).
         await dragResizeEdge(page, nameCell, 1400);
         await nextFrame(page);
 

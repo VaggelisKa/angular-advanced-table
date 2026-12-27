@@ -12,20 +12,13 @@ type BuilderColumnFlags = {
   enableRowSelection: boolean;
 };
 
-// Per-column size props, composed in that order — the single source both
-// the live preview and the generated `buildColumns` string mirror. Pinning,
-// resizing, and sorting are surface-level opt-out defaults now, so no
-// per-column `true` flag is emitted for them here.
 const buildColumnFeatureProps = (size: number, flags: BuilderColumnFlags): Partial<ColumnDef<DemoItem, unknown>> => ({
-  // Resizing needs an explicit start width to drag from, so seed `size` for
-  // resizing too — not just pinning (otherwise there is nothing to resize).
+  // Resizing needs an explicit start width to drag from.
   ...(flags.enableColumnPinActions || flags.enableColumnResizing ? { size } : {})
 });
 
 export const buildBuilderColumns = (flags: BuilderColumnFlags, locale: LocalePreview): ColumnDef<DemoItem, unknown>[] => {
   const intl = DEMO_COLUMN_INTL[locale];
-  // Reordering is surface-level opt-out now: columns are reorderable by default when
-  // the surface enables reordering, so no per-column `meta.reorderable` is needed.
   const baseColumns: ColumnDef<DemoItem, unknown>[] = [
     {
       accessorKey: 'name',
@@ -55,9 +48,8 @@ export const buildBuilderColumns = (flags: BuilderColumnFlags, locale: LocalePre
       accessorKey: 'value',
       header: intl.headers.value,
       ...buildColumnFeatureProps(150, flags),
-      // Resizing is enabled globally and on by default, so the last column must opt
-      // OUT explicitly. Non-resizable = the fill sink that absorbs surplus width
-      // instead of letting the table overflow the region.
+      // The last column opts out, so that it absorbs surplus width instead of letting the table
+      // overflow the region.
       ...(flags.enableColumnResizing ? { enableResizing: false } : {}),
       meta: { label: intl.headers.value, align: 'end' },
       cell: (context: CellContext<DemoItem, unknown>): string => `$${context.getValue<number>().toLocaleString()}`
@@ -66,8 +58,7 @@ export const buildBuilderColumns = (flags: BuilderColumnFlags, locale: LocalePre
 
   const columns = flags.enableRowSelection
     ? withNatTableSelectionColumn(baseColumns, {
-        // No explicit `label`: the selection header inherits `selection.columnLabel`
-        // from the active surface locale (Markering in Danish).
+        // No explicit `label`: the selection header inherits it from the active surface locale.
         selectAllAriaLabel: intl.selectAllAriaLabel,
         selectRowAriaLabel: (row) => intl.selectRowAriaLabel(row.original.name)
       })
@@ -79,7 +70,6 @@ export const buildBuilderColumns = (flags: BuilderColumnFlags, locale: LocalePre
   });
 };
 
-/** Maps the builder feature flags to the column-builder flag shape. */
 export const toBuilderColumnFlags = (flags: TableBuilderFlags): BuilderColumnFlags => ({
   enableColumnPinActions: flags.withColumnPinning,
   enableColumnReorderActions: flags.withColumnReorder,
@@ -156,9 +146,7 @@ export const buildTemplateSource = (flags: TableBuilderFlags): string => {
     surfaceAttributes += ' [stickyHeader]="true"';
   }
 
-  // Sorting, pinning, reordering, and resizing are surface-level enablers that default
-  // OFF now, so emit the positive `="true"` binding only when the feature is on and
-  // nothing when it is off — the default already covers the off case.
+  // These surface-level enablers default to off, so nothing is emitted for an off feature.
   if (flags.withSorting) {
     surfaceAttributes += ' [enableSorting]="true"';
   }

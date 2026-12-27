@@ -18,12 +18,8 @@ import { NAT_DA_LOCALE_ID, NAT_FI_LOCALE_ID, NAT_NB_LOCALE_ID, NAT_NO_LOCALE_ID,
 import { NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from '../common/render-metrics.const';
 import type { NatTableRenderMetricsLocalesMap } from '../common/render-metrics.type';
 
-/*
- * Every dictionary the entry point ships: the English default that needs no
- * registration plus the opt-in translations. One fixture for all three domain
- * specs, so a language added to the barrel cannot be covered in one spec and
- * silently skipped in another.
- */
+/* One fixture for all three domain specs, so that a language added to the barrel cannot be covered
+   in one spec and skipped in another. */
 
 export const SHIPPED_TABLE_LOCALES: NatTableLocalesMap = {
   ...NAT_TABLE_BUILT_IN_LOCALES,
@@ -53,9 +49,8 @@ export const SHIPPED_RENDER_METRICS_LOCALES: NatTableRenderMetricsLocalesMap = {
 };
 
 /**
- * Dotted key paths of a dictionary, so a translation can be compared with the
- * English baseline: a key added to English and forgotten in a translation is
- * otherwise invisible until a user reads an English string mid-sentence.
+ * Compares a translation with the English baseline: a key forgotten in a translation is otherwise
+ * invisible until a user reads an English string mid-sentence.
  */
 export const collectKeyPaths = (value: unknown, prefix = ''): string[] => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {

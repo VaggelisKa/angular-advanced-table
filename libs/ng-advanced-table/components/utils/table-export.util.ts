@@ -118,7 +118,6 @@ const resolveNatTableExportCellValue = <TData extends RowData>(
   return normalizeExportCellValue(exportValue);
 };
 
-// ponytail: browser download lives here; promote to a data-access layer only if more I/O appears
 const downloadNatTableExportBlob = (blob: Blob, fileName: string): void => {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -127,8 +126,7 @@ const downloadNatTableExportBlob = (blob: Blob, fileName: string): void => {
   anchor.download = fileName;
   anchor.style.display = 'none';
 
-  // `document.body` is typed non-null but is absent before <body> is parsed or in
-  // non-standard document hosts; query it so the nullable fallback stays type-honest.
+  // Typed non-null, but `document.body` is absent before <body> is parsed.
   const anchorRoot = document.querySelector('body') ?? document.documentElement;
 
   anchorRoot.append(anchor);

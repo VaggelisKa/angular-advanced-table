@@ -17,16 +17,9 @@ import {
 import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 /**
- * Drives the mounted row window from the table region's scroll state, using
- * the library's own overscan windowing algorithm over the existing scroll
- * container.
- *
- * A dedicated virtual-scroll viewport element is deliberately not introduced:
- * a content-wrapper `translateY` offset would put the sticky `<thead>` and
- * sticky pinned cells inside a per-frame-transformed ancestor — the exact
- * geometry native table spacer rows avoid. Scroll events are observed with one
- * passive listener registered outside the Angular zone and coalesced to
- * animation frames, so windowing work never outruns paint.
+ * Deliberately no dedicated virtual-scroll viewport element: its `translateY` offset would put the
+ * sticky `<thead>` and sticky pinned cells inside a per-frame-transformed ancestor, which native
+ * table spacer rows avoid.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one instance is scoped to NatTableVirtualize.
 @Injectable()
@@ -36,21 +29,20 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private options: Signal<Required<NatTableVirtualizationOptions>> | null = null;
-  /** Logical rows the window spans — the remote total under remote windowing, else the row model. */
+  /** The remote total under remote windowing, else the row model. */
   private logicalRowCount: Signal<number> | null = null;
   private observedRegion: HTMLElement | null = null;
   private scrollFrame: number | null = null;
 
   private readonly mountedRange = signal<NatTableVirtualRange>({ start: 0, end: NAT_TABLE_INITIAL_VIRTUAL_ROW_COUNT });
 
-  /** The mounted half-open row-index window. May exceed a shrunken row model until the next update. */
+  /** May exceed a shrunken row model until the next update. */
   public readonly range = this.mountedRange.asReadonly();
 
   public constructor() {
     this.destroyRef.onDestroy(() => this.detachScrollListener());
   }
 
-  /** Wires the engine to the normalized directive options and logical row count and starts tracking. */
   public connect(options: Signal<Required<NatTableVirtualizationOptions>>, logicalRowCount: Signal<number>): void {
     this.options = options;
     this.logicalRowCount = logicalRowCount;
@@ -58,7 +50,6 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
     this.registerRangeUpdateEffect();
   }
 
-  /** Re-measures layout and recomputes the window in one imperative step. */
   public measure(): void {
     this.layout.measure();
     this.updateRange();
@@ -74,8 +65,8 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
 
     const rowHeight = untracked(options).rowHeight;
     const subHeaderOffsets = untracked(this.state.subHeaderRowOffsets);
-    // A group-opening row travels with the sub-header row above it: target the
-    // two-slot block so 'start' reveals the sub-header, not just the data row.
+    // A group-opening row travels with the sub-header row above it, so target the two-slot block:
+    // 'start' then reveals the sub-header too.
     const opensGroup = opensSubHeaderGroup(subHeaderOffsets, index);
     const slot = index + (subHeaderOffsets[index] ?? 0) - (opensGroup ? 1 : 0);
     const target = resolveNatTableScrollTarget({
@@ -88,9 +79,7 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
     });
 
     if (target !== null) {
-      // scrollTop assignment instead of scrollTo(): identical instant-scroll
-      // semantics in browsers, but also safe on server DOMs that implement no
-      // scrolling API.
+      // Not scrollTo(): server DOMs implement no scrolling API.
       region.scrollTop = target;
       this.updateRange();
     }
@@ -117,9 +106,7 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
 
   private registerRangeUpdateEffect(): void {
     effect(() => {
-      // Everything that moves the window besides raw scrolling: the logical
-      // extent (which tracks the row model outside remote windowing), the
-      // sub-header slots, the measured geometry, and the directive options.
+      // Tracks everything that moves the window besides raw scrolling.
       this.logicalRowCount?.();
       this.state.subHeaderRowOffsets();
       this.layout.viewportHeight();
@@ -178,8 +165,8 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
     const rowCount = this.logicalRowCount === null ? untracked(this.state.bodyRows).length : untracked(this.logicalRowCount);
     const viewportSize = untracked(this.layout.viewportHeight);
 
-    // Unmeasured region (first paint, SSR): keep the initial mount instead of
-    // collapsing the window to nothing.
+    // Unmeasured region (first paint, SSR): keep the initial mount instead of collapsing the window
+    // to nothing.
     const next =
       viewportSize <= 0
         ? createInitialVirtualRange(rowCount)

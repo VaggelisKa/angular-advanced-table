@@ -7,24 +7,22 @@ import type { NatTableControlsIntlConfig, NatTableControlsIntlStaticProviderConf
 import { mergeNatTableControlsIntlConfig } from '../utils/controls.util';
 import { createNatTableMergedProvider, mapNatTableProviderConfig } from './provider-factory';
 
-/** Built-in locale defaults used when no components locale provider is configured. */
 const NAT_TABLE_CONTROLS_DEFAULT_INTL: NatTableControlsIntlConfig = {
   locales: NAT_TABLE_BUILT_IN_CONTROLS_LOCALES
 };
 
-/** Injection token backing `provideNatTableControlsLocales(...)`. */
 export const NAT_TABLE_CONTROLS_INTL = new InjectionToken<NatTableControlsIntlConfig>('NAT_TABLE_CONTROLS_INTL', {
   providedIn: 'root',
   factory: (): NatTableControlsIntlConfig => NAT_TABLE_CONTROLS_DEFAULT_INTL
 });
 
 /**
- * Provides default labels and number formatting for the companion controls in `ng-advanced-table/components`.
+ * Default labels and number formatting for the companion controls in
+ * `ng-advanced-table/components`. Takes a static config, a signal, or a factory that returns
+ * either.
  *
- * Static configs, direct signals, and factories returning either are supported.
- * Nested providers merge with parent defaults, so feature-level providers can
- * override a subset of app-level copy without replacing the entire bag. Signal
- * updates flow through that hierarchy without recreating an injector.
+ * Nested providers merge with parent defaults, so a feature-level provider can override a subset of
+ * the app-level copy.
  */
 export const provideNatTableControlsIntl = (intl: NatTableControlsIntlProviderConfig): Provider[] =>
   createNatTableMergedProvider<NatTableControlsIntlConfig, NatTableControlsIntlStaticProviderConfig>(
@@ -35,10 +33,9 @@ export const provideNatTableControlsIntl = (intl: NatTableControlsIntlProviderCo
   );
 
 /**
- * Registers companion-control locale dictionaries on top of built-in English.
- *
- * Pass the dictionaries the application uses — `{ da: NAT_DA_CONTROLS_LOCALE_LABELS }`.
- * Call this only when using `ng-advanced-table/components`.
+ * Registers companion-control locale dictionaries on top of built-in English, such as
+ * `{ da: NAT_DA_CONTROLS_LOCALE_LABELS }`. Call this only when using
+ * `ng-advanced-table/components`.
  */
 export const provideNatTableControlsLocales = (overrides: NatTableControlsLocalesProviderConfig = {}): Provider[] =>
   provideNatTableControlsIntl(mapNatTableProviderConfig(overrides, (locales) => ({ locales })));

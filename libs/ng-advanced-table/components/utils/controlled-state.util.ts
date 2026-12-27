@@ -1,12 +1,9 @@
 import type { NatTableUserState } from 'ng-advanced-table';
 
 /**
- * Slice keys the consumer controls: the keys it gave a value for. When the
- * value is derived from the surface's own echo (it still has every echoed key,
- * as a spread `{ ...echo, sorting }` or `{ ...echo, sorting: undefined }` does),
- * a slice carried over unchanged keeps its previous status, so only the slices
- * the consumer actually set, or already controlled, count, and a slice set to
- * `undefined` is released. Any other value controls every key it defines.
+ * When the value is derived from the surface's own echo, as a spread `{ ...echo, sorting }` is, a
+ * slice carried over unchanged keeps its previous status, and a slice set to `undefined` is
+ * released. Any other value controls every key it defines.
  */
 export const getControlledStateKeys = (
   state: Partial<NatTableUserState>,
@@ -21,13 +18,12 @@ export const getControlledStateKeys = (
   );
 };
 
-/** The controlled slices of `state`, by key. */
 export const pickControlledState = (
   state: Partial<NatTableUserState>,
   keys: readonly (keyof NatTableUserState)[]
 ): Partial<NatTableUserState> => Object.fromEntries(keys.map((key) => [key, state[key]]));
 
-/** Same keys and the same slice references, so an unrelated echo keeps downstream computeds stable. */
+/** Compares slice references, so that an unrelated echo keeps downstream computeds stable. */
 export const hasSameControlledState = (a: Partial<NatTableUserState>, b: Partial<NatTableUserState>): boolean => {
   const keys = Object.keys(a) as (keyof NatTableUserState)[];
 

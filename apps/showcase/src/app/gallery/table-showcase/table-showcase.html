@@ -140,12 +140,6 @@
             placeholder="Try AURA01, NASDAQ, Momentum, or eqt-00042..." />
         </nat-table-toolbar>
 
-        <!--
-          Pagination sits beside the toolbar, never inside it: it is a plain
-          control row whose select and pager buttons are ordinary Tab stops,
-          so nesting it would put role="toolbar" inside role="toolbar" and
-          collapse all three controls behind the toolbar's single Tab stop.
-        -->
         <nat-table-pagination [pageSizeOptions]="pageSizeOptions" class="kitchen-table-pagination" />
 
         <nat-grid

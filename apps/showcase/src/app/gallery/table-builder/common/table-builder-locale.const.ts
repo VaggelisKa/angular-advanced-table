@@ -9,16 +9,11 @@ import {
 
 import type { LocalePreview } from './table-builder.type';
 
-/**
- * Built-in dictionaries are opt-in, so the demo registers the two domains it
- * uses: table announcements and companion-control labels.
- */
 export const DEMO_LOCALE_PROVIDERS: Provider[] = [
   provideNatTableLocales({ da: NAT_DA_LOCALE_LABELS }),
   provideNatTableControlsLocales({ da: NAT_DA_CONTROLS_LOCALE_LABELS })
 ];
 
-/** Locale id used by the builder's localization demo. */
 export const DEMO_LOCALE_ID = 'da';
 
 export const LOCALE_PREVIEWS: { value: LocalePreview; label: string }[] = [
@@ -26,12 +21,7 @@ export const LOCALE_PREVIEWS: { value: LocalePreview; label: string }[] = [
   { value: 'da', label: 'Dansk' }
 ];
 
-/**
- * Data-layer copy for the localization demo: column headers plus the selection
- * column's row-aware aria labels. `provideNatTableControlsLocales` localizes
- * table *controls*, but column headers are your own data — you localize them
- * yourself, which is what this table demonstrates.
- */
+/** `provideNatTableControlsLocales` localizes table controls, but column headers are your own data. */
 export const DEMO_COLUMN_INTL: Record<
   LocalePreview,
   {

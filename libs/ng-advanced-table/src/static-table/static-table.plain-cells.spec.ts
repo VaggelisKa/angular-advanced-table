@@ -31,8 +31,8 @@ describe('FEATURE: Plain NatTable fields', () => {
 
   describe('GIVEN: a table of exact primitive fields', () => {
     describe('WHEN: 500 rows of 12 visible fields render, change, move and unmount', () => {
-      // Creating and walking 6,000 cells in jsdom took 6.7 s on CI. Only the
-      // DOM and model work counts below are performance assertions.
+      // Creating and walking 6,000 cells in jsdom took 6.7 s on CI. Only the counts below guard
+      // performance.
       it('THEN: it updates only changed text without building cell lists, contexts or body outlets', { timeout: 20_000 }, async () => {
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
@@ -57,7 +57,6 @@ describe('FEATURE: Plain NatTable fields', () => {
         expect(table.getAttribute('aria-labelledby')).toBe(table.caption?.id);
         expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
         expect(text('amount')[499]).toBe('499');
-        // Text headers and plain cells need no FlexRender directive.
         expect(count(FlexRenderDirective)).toBe(0);
         expect(count(NatTableBodyCellLayout)).toBe(0);
 

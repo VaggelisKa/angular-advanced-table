@@ -158,10 +158,8 @@ describe('FEATURE: NatTableToolbar keyboard navigation', () => {
   });
 
   describe('GIVEN: a roving toolbar host is rendered with a text input inside the toolbar', () => {
-    // Boundary-aware handoff (#249): a single-line input keeps Left/Right for its
-    // caret while the caret has room to travel, then hands the arrow off to
-    // roving nav once the caret sits at the value edge in the arrow's direction.
-    // Visual order: start-a, text-entry, end-a, end-b.
+    // A single-line input keeps Left/Right while its caret has room to travel, then hands the arrow
+    // off to roving nav (#249). Visual order: start-a, text-entry, end-a, end-b.
     const searchInput = (): HTMLInputElement => element('text-entry') as HTMLInputElement;
 
     describe('WHEN: the caret sits mid-value and an arrow is pressed', () => {
@@ -186,14 +184,12 @@ describe('FEATURE: NatTableToolbar keyboard navigation', () => {
 
         input.value = 'abc';
 
-        // when: caret at the end, ArrowRight advances to the next visual item
         input.setSelectionRange(3, 3);
         const forwardEvent = pressKey(input, 'ArrowRight');
 
         expect(document.activeElement).toBe(element('end-a'));
         expect(forwardEvent.defaultPrevented).toBe(true);
 
-        // when: caret at the start, ArrowLeft steps back to the previous item
         await focusItem('text-entry');
         input.setSelectionRange(0, 0);
         const backwardEvent = pressKey(input, 'ArrowLeft');
@@ -229,8 +225,7 @@ describe('FEATURE: NatTableToolbar keyboard navigation (RTL)', () => {
         provideZonelessChangeDetection(),
         {
           provide: Directionality,
-          // @angular/aria reads valueSignal; the cdk Directionality ctor needs
-          // a document — a plain stub with both shapes is enough here.
+          // @angular/aria reads valueSignal; the cdk Directionality ctor needs a document.
           useValue: {
             value: 'rtl',
             valueSignal: signal<Direction>('rtl')

@@ -7,9 +7,8 @@ export const isNativeDisableableElement = (element: HTMLElement): element is Nat
   element instanceof HTMLTextAreaElement;
 
 /**
- * Disables a native control and returns a function that puts the state it had
- * back. A value the app writes in between wins over the earlier state, even
- * when it is the value the control already has.
+ * Returns a function that puts the previous state back. A value the app writes in between wins,
+ * even when it is the value the control already has.
  */
 export const disableNativeElement = (element: HTMLElement): (() => void) => {
   if (!isNativeDisableableElement(element)) {

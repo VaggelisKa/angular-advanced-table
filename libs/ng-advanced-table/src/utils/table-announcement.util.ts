@@ -14,7 +14,6 @@ import { hasSameColumnVisibility } from './row-state.util';
 import { resolveFilterState, sortDirection } from './sorting.util';
 import { describePageChange, describePageSizeChange } from './table-pagination-announcement.util';
 
-/** Announcement text for a data-lifecycle change captured in the snapshot. */
 export const describeDataStatusChange = (snapshot: TableAccessibilitySnapshot, text: NatTableAccessibilityText): string => {
   if (snapshot.dataStatus === NAT_TABLE_DATA_STATUS.loading) {
     return text.loadingState ?? '';
@@ -31,7 +30,6 @@ export const describeDataStatusChange = (snapshot: TableAccessibilitySnapshot, t
   return '';
 };
 
-/** Announcement text for a sorting change captured in the snapshot. */
 export const describeSortingChange = (snapshot: TableAccessibilitySnapshot, text: NatTableAccessibilityText): string => {
   const sortingState = snapshot.sorting;
   const formatter = text.sortingChange;
@@ -53,7 +51,6 @@ export const describeSortingChange = (snapshot: TableAccessibilitySnapshot, text
   return formatter?.(context) ?? '';
 };
 
-/** Announcement text for a filtering change captured in the snapshot. */
 export const describeFilteringChange = (
   snapshot: TableAccessibilitySnapshot,
   text: NatTableAccessibilityText,
@@ -78,7 +75,6 @@ export const describeFilteringChange = (
   return '';
 };
 
-/** Announcement text for one or more column-visibility changes between snapshots. */
 export const describeColumnVisibilityChange = (
   previous: readonly TableColumnAccessibilityState[],
   next: readonly TableColumnAccessibilityState[],
@@ -89,10 +85,7 @@ export const describeColumnVisibilityChange = (
   const changedColumns = next.reduce<NatTableAccessibilityColumnVisibilityAnnouncementChange[]>((result, column) => {
     const previousColumn = previous.find((candidate) => candidate.id === column.id);
 
-    // Report a column when it is newly added (no `previousColumn`, so the optional
-    // read is `undefined` and never equals a boolean) or when a column present in
-    // both snapshots flipped visibility. An added column announces its arrival with
-    // the `next` visibility state so the change that triggered the diff is never
+    // An added column announces its arrival, so that the change that triggered the diff is never
     // silently dropped.
     if (previousColumn?.visible !== column.visible) {
       result.push({
@@ -130,7 +123,6 @@ export const describeColumnVisibilityChange = (
   return '';
 };
 
-/** Announcement text for a row-selection change captured in the snapshot. */
 export const describeSelectionChange = (
   snapshot: TableAccessibilitySnapshot,
   text: NatTableAccessibilityText,
@@ -150,14 +142,8 @@ export const describeSelectionChange = (
 };
 
 /**
- * Diffs two accessibility snapshots and returns the announcement for the first
- * changed dimension, or `null` when nothing announceable changed. Mirrors the
- * priority order the service applied inline.
- *
- * `resolveText` is a thunk, not a value: it is invoked only inside the matching
- * branch, so the accessibility-text signal stays a *conditional* dependency of
- * the caller's effect — read only when there is an announceable change, exactly
- * as the pre-refactor inline dispatcher did.
+ * `resolveText` is a thunk so that the accessibility-text signal stays a *conditional* dependency
+ * of the caller's effect, read only when there is an announceable change.
  */
 export const describeAccessibilityChange = (
   previous: TableAccessibilitySnapshot,

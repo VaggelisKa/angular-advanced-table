@@ -76,7 +76,6 @@ const mergeSelectionSlice = (parent: NatTableControlsIntl | undefined, override:
   accessibilityLabels: mergeSelectionLabels(parent?.selection?.accessibilityLabels, override.selection?.accessibilityLabels)
 });
 
-/** Merges companion components locale dictionaries, with override values taking precedence. */
 const mergeNatTableControlsIntl = (
   parent: NatTableControlsIntl | undefined,
   override: NatTableControlsIntl
@@ -125,7 +124,6 @@ const normalizeControlsIntlProviderConfig = (config: NatTableControlsIntlStaticP
   };
 };
 
-/** Merges a parent components intl config with a provider override, field by field. */
 export const mergeNatTableControlsIntlConfig = (
   parent: NatTableControlsIntlConfig,
   override: NatTableControlsIntlStaticProviderConfig
@@ -137,7 +135,6 @@ export const mergeNatTableControlsIntlConfig = (
   };
 };
 
-/** Resolves a companion components locale dictionary, falling back to built-in English defaults. */
 export const resolveNatTableControlsIntl = (intl: NatTableControlsIntlConfig, locale: string): NatTableControlsIntl => {
   const englishIntl = intl.locales?.[NAT_EN_LOCALE_ID] ?? NAT_EN_CONTROLS_LOCALE_LABELS;
   const matchedId = matchNatTableLocaleId(intl.locales, locale);

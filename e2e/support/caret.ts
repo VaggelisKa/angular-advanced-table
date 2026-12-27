@@ -1,13 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
-/**
- * Collapses the caret of a focused text field at a known offset.
- *
- * Home/End do not portably move the caret: Playwright maps editing keys to the
- * host platform's commands, and on macOS End is a no-op inside a single-line
- * input. Tests that depend on the caret position set it explicitly instead.
- */
+/** Home/End do not portably move the caret: on macOS End is a no-op inside a single-line input. */
 export const placeCaret = async (field: Locator, position: number | 'end' | 'start'): Promise<void> => {
   const offset = await field.evaluate((element, target) => {
     if (!(element instanceof HTMLInputElement)) throw new Error('placeCaret expects an <input>.');

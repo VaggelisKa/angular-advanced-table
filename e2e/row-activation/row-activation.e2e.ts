@@ -3,20 +3,14 @@ import type { Locator, Page } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
 
-/**
- * The row selection demo is the only showcase example wired to `(rowActivate)`
- * (added alongside this spec — see selection.ts/.html). Its selection checkbox
- * doubles as the interactive-descendant fixture for the "does not activate" case.
- */
+/** The selection checkbox doubles as the interactive descendant that must not activate the row. */
 const table = (page: Page): Locator => page.getByRole('grid', { name: 'Row selection demo table' });
 
-/** A row located by its unique Name-column text — every demo row name is distinct. */
 const rowNamed = (page: Page, name: string): Locator => table(page).locator('tbody tr', { hasText: name });
 
-/** A non-interactive body cell of a row — safe to click/focus without hitting a control. */
+/** Safe to click or focus without hitting a control. */
 const categoryCell = (page: Page, rowName: string): Locator => rowNamed(page, rowName).locator('[data-column-id="category"]');
 
-/** The "Last activated: ..." readout added to the demo for this spec. */
 const lastActivated = (page: Page): Locator => page.getByTestId('last-activated');
 
 test.describe('FEATURE: Row activation', () => {

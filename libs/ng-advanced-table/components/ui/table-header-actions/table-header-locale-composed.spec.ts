@@ -17,7 +17,6 @@ describe('FEATURE: NatGrid UI', () => {
   describe('GIVEN: locale switching configured', () => {
     describe('WHEN: the locale is switched', () => {
       it('THEN: it switches table and companion-control locale labels dynamically', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const localeFixture = TestBed.createComponent(LocaleSwitchingHost);
         const localeHost = localeFixture.componentInstance;
 
@@ -32,7 +31,6 @@ describe('FEATURE: NatGrid UI', () => {
         const pagerLabel = nativeElement.querySelector('nat-table-pager .pager-label') as HTMLElement;
         const nextButton = nativeElement.querySelector('nat-table-pager .pager-button:last-child') as HTMLButtonElement;
 
-        // then: default English labels are rendered
         expect(emptyState.textContent.trim()).toBe('No rows match the current view.');
         expect(tableSummary.textContent.trim()).toBe('No rows shown. 4 visible columns. Page 1 of 1.');
         expect(pageSizeGroup.getAttribute('aria-label')).toBe('Rows per page');
@@ -44,11 +42,9 @@ describe('FEATURE: NatGrid UI', () => {
         expect(pagerLabel.textContent.trim()).toBe('Page 1 of 1');
         expect(nextButton.getAttribute('aria-label')).toBe('Next page');
 
-        // when: locale is switched to Danish
         localeHost.locale.set('da');
         localeFixture.detectChanges();
 
-        // then: Danish labels are rendered
         firstLocaleOption = pageSizeSelect.querySelector('option') as HTMLOptionElement;
         expect(emptyState.textContent.trim()).toBe('Ingen rækker matcher visningen.');
         expect(tableSummary.textContent.trim()).toBe('0 rækker og 4 kolonner.');
@@ -67,7 +63,6 @@ describe('FEATURE: NatGrid UI', () => {
   describe('GIVEN: composed and multi-sort header actions', () => {
     describe('WHEN: composed header actions render', () => {
       it('THEN: it applies header actions idempotently and honors per-column metadata', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const compositionFixture = TestBed.createComponent(HeaderActionCompositionHost);
 
         compositionFixture.detectChanges();
@@ -80,7 +75,6 @@ describe('FEATURE: NatGrid UI', () => {
         const statusSortButton = statusHeader.querySelector('.sort-button') as HTMLButtonElement;
         const nameMenuButton = nameHeader.querySelector('.menu-button') as HTMLButtonElement;
 
-        // then: outermost composition wins; per-column overrides are honored
         expect(nameHeader.querySelectorAll('.header-actions-row')).toHaveLength(1);
         expect(nameHeader.querySelectorAll('.sort-button')).toHaveLength(1);
         expect(textOf(nameHeader, '.header-label')).toBe('Service');
@@ -96,13 +90,11 @@ describe('FEATURE: NatGrid UI', () => {
         expect(textOf(statusHeader, '.sort-icon')).toBe('Column');
         expect(statusSortButton.getAttribute('aria-label')).toBe('Column override for Status');
 
-        // when: the name column menu is opened
         nameMenuButton.click();
         compositionFixture.detectChanges();
         await compositionFixture.whenStable();
         compositionFixture.detectChanges();
 
-        // then: menu label uses outermost composition label
         expect(requireOpenMenu().getAttribute('aria-label')).toBe('Second column menu Service');
 
         compositionFixture.destroy();
@@ -111,7 +103,6 @@ describe('FEATURE: NatGrid UI', () => {
 
     describe('WHEN: a second sort column is shift-clicked', () => {
       it('THEN: it adds a second sort column on shift-click when multi-sort is enabled', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const multiSortFixture = TestBed.createComponent(MultiSortHost);
 
         multiSortFixture.detectChanges();
@@ -119,23 +110,20 @@ describe('FEATURE: NatGrid UI', () => {
         const nameSort = root(multiSortFixture).querySelector('thead th[data-column-id="name"] .sort-button') as HTMLButtonElement;
         const regionSort = root(multiSortFixture).querySelector('thead th[data-column-id="region"] .sort-button') as HTMLButtonElement;
 
-        // when: name column is sorted first
         nameSort.click();
         multiSortFixture.detectChanges();
 
-        // when: region column is shift-clicked to add a second sort
         regionSort.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
         multiSortFixture.detectChanges();
 
-        // then: both columns are sorted and priority badges appear
         expect(multiSortFixture.componentInstance.tableState().sorting).toStrictEqual([
           { id: 'name', desc: false },
           { id: 'region', desc: false }
         ]);
         expect(root(multiSortFixture).querySelectorAll('.sort-priority')).toHaveLength(2);
 
-        // The visible priority badge is aria-hidden, so the ordinal must also reach AT
-        // through the sort button's accessible name.
+        // The visible priority badge is aria-hidden, so the ordinal must also be in the accessible
+        // name.
         expect(nameSort.getAttribute('aria-label')).toContain('1 of 2');
         expect(regionSort.getAttribute('aria-label')).toContain('2 of 2');
 

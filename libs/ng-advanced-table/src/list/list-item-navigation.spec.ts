@@ -153,12 +153,10 @@ describe('FEATURE: NatList composite item navigation', () => {
         fixture.detectChanges();
 
         expect(host.activated()).toHaveLength(2);
-        // Space must not scroll the page.
         expect(spaceEvent.defaultPrevented).toBe(true);
       });
 
       it('THEN: it does not emit for an opted-out field click, nor for Enter / Space / item click once every column opts out', async () => {
-        // sequential flow kept whole — the second half widens the first opt-out to every column
         const optOut = (match: (column: ColumnDef<Row, unknown>) => boolean): void =>
           host.columns.update((current) =>
             current.map((column) => (match(column) ? { ...column, meta: { ...column.meta, rowActivation: false } } : column))
@@ -205,7 +203,6 @@ describe('FEATURE: NatList composite item navigation', () => {
 
     describe('WHEN: an item cell contains interactive controls', () => {
       it('THEN: it steps into the controls with Enter and returns to the cell with Escape', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await render();
 
         const cell = queryAll(fixture, '[data-testid="nat-list-item-cell"]')[0];
@@ -218,27 +215,21 @@ describe('FEATURE: NatList composite item navigation', () => {
         const firstControl = cell.querySelector('button.first-control') as HTMLButtonElement;
         const secondControl = cell.querySelector('button.second-control') as HTMLButtonElement;
 
-        // when: Enter on the cell steps into its first control instead of activating the row.
         cell.focus();
         keydown(cell, 'Enter');
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(firstControl);
         expect(host.activated()).toHaveLength(0);
 
-        // when: Tab walks to the cell's next control.
         keydown(firstControl, 'Tab');
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(secondControl);
 
-        // when: Escape returns focus to the owning cell.
         keydown(secondControl, 'Escape');
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(cell);
       });
     });

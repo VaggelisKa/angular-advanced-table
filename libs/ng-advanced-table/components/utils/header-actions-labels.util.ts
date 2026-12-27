@@ -5,10 +5,8 @@ import type { NatTableAccessibilityHeaderActionLabels, NatTableAccessibilityHead
 
 import type { NatTableSortDirection, NatTableSortIndicatorContext } from '../common/header-actions.type';
 
-/** ARIA sort token corresponding to a TanStack sort direction. */
 export type NatTableAriaSort = 'ascending' | 'descending' | 'none';
 
-/** Sort attributes resolved from the header cell before building a sort label. */
 type SortInfo = {
   readonly ariaSort: NatTableAriaSort;
   readonly sortPriority: number | null;
@@ -28,7 +26,6 @@ export const resolveSortLabel = (labels: NatTableAccessibilityHeaderActionLabels
 export const resolveMenuButtonLabel = (labels: NatTableAccessibilityHeaderActionLabels, label: string): string =>
   labels.menuButton?.({ label }) ?? '';
 
-/** Maps a TanStack sort direction to its ARIA sort token. */
 export const toAriaSort = (sortState: NatTableSortDirection): NatTableAriaSort => {
   if (sortState === 'asc') return 'ascending';
 
@@ -37,7 +34,6 @@ export const toAriaSort = (sortState: NatTableSortDirection): NatTableAriaSort =
   return 'none';
 };
 
-/** Builds the context passed to companion sort-indicator renderers. */
 export const buildSortIndicatorContext = (
   sortState: NatTableSortDirection,
   ariaSort: NatTableAriaSort,

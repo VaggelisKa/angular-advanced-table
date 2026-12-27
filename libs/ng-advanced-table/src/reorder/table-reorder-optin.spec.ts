@@ -11,14 +11,12 @@ import { createDropEvent, getHeaderColumnIds, queryAll, queryRequired } from '..
 import { TableHost, createTableHostFixture, getInternalStore, getInternalTable } from '../test-helpers/table-hosts.helper';
 import type { RecreateHostOptions } from '../test-helpers/table-hosts.helper';
 
-// status opts out with meta.reorderable: false; its center-zone siblings stay reorderable by default.
 const mixedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => {
   const accessorKey = (column as { readonly accessorKey?: unknown }).accessorKey;
 
   return accessorKey === 'status' ? { ...column, meta: { ...column.meta, reorderable: false } } : column;
 });
 
-// surface reordering OFF; region opts IN with meta.reorderable: true, siblings stay non-reorderable.
 const optInColumns: ColumnDef<Row, unknown>[] = columns.map((column) => {
   const accessorKey = (column as { readonly accessorKey?: unknown }).accessorKey;
 
@@ -64,7 +62,6 @@ describe('FEATURE: NatGrid per-column reorder opt-in/out', () => {
 
     describe('WHEN: the reorder hotkey is pressed on each column', () => {
       it('THEN: it ignores the non-reorderable column without consuming the shortcut but still moves an opted-in sibling', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({ enableReordering: true, columns: mixedColumns });
         fixture.detectChanges();
 
@@ -127,9 +124,6 @@ describe('FEATURE: NatGrid per-column reorder opt-in/out', () => {
         expect(store.canMoveColumn('status', 'left')).toBe(false);
         expect(store.canMoveColumn('status', 'right')).toBe(false);
 
-        // The per-column opt-in must cause the drag/drop row infrastructure to render
-        // even though the surface enableReordering flag is off.
-
         const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList));
         const drags = fixture.debugElement.queryAll(By.directive(CdkDrag));
         const reorderableCells = queryAll(fixture, '.header-cell.is-reorderable');
@@ -144,8 +138,6 @@ describe('FEATURE: NatGrid per-column reorder opt-in/out', () => {
       it('THEN: it reorders the opted-in column even though drag/drop is off at the surface', async () => {
         await recreateHost({ enableReordering: false, columns: optInColumns });
         fixture.detectChanges();
-
-        // The opt-in must have activated the full drag row + directives.
 
         const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList));
         const drags = fixture.debugElement.queryAll(By.directive(CdkDrag));
@@ -174,9 +166,6 @@ describe('FEATURE: NatGrid per-column reorder opt-in/out', () => {
       it('THEN: it ignores the drop and leaves the header order unchanged', async () => {
         await recreateHost({ enableReordering: false, columns: optInColumns });
         fixture.detectChanges();
-
-        // The drop list row must still be present (sibling opt-in enables the row),
-        // but the individual non-opted column must be disabled for drag.
 
         const dropLists = fixture.debugElement.queryAll(By.directive(CdkDropList));
         const drags = fixture.debugElement.queryAll(By.directive(CdkDrag));

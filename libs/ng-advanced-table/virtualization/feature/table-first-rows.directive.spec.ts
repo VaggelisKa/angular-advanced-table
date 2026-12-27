@@ -36,7 +36,7 @@ describe('FEATURE: First rows of a large table', () => {
     host = fixture.componentInstance;
   };
 
-  /** Gives rows a height and scrolls the region, as jsdom has no layout. */
+  /** jsdom has no layout. */
   const layOut = (scrollTop: number, regionHeight: number): void => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: HTMLElement) {
       return this.tagName === 'TBODY'

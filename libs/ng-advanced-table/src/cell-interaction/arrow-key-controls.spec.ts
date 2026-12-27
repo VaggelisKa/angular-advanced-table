@@ -68,7 +68,10 @@ class ArrowKeyControlsHost {
 
 const NAVIGATION_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
 
-/** The controls carry their group or row name as suffix: the first sub-header, and the cell in its first row. */
+/**
+ * The controls carry their group or row name as suffix: the first sub-header, and the cell in its
+ * first row.
+ */
 const PLACES = [
   { place: 'a sub-header', suffix: 'Healthy' },
   { place: 'a normal cell', suffix: 'Alpha' }

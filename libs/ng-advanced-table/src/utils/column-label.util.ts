@@ -38,11 +38,10 @@ export const isPrimitiveHeaderContent = <TData extends RowData>(header: ColumnDe
   return typeof header === 'string' || typeof header === 'number';
 };
 
-/** Leaf column ids of a header row, skipping placeholder headers. */
+/** Skips placeholder headers. */
 export const getHeaderRowColumnIds = <TData extends RowData>(headerGroup: HeaderGroup<TData>): string[] =>
   headerGroup.headers.filter((header) => !header.isPlaceholder).map((header) => header.column.id);
 
-/** Whether the primitive header label should be hidden in favour of the screen-reader-only label. */
 export const shouldHidePrimitiveHeaderLabel = <TData extends RowData>(
   header: Header<TData, unknown>,
   columnState: { readonly hiddenHeaderLabel: string | null } | undefined

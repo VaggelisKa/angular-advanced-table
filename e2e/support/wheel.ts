@@ -2,9 +2,8 @@ import { expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 
 /**
- * Scrolls a region by `deltaY` with the mouse wheel. The pointer has to be in
- * the region already. Chrome can drop a wheel event on a busy machine, so what
- * is left of the distance is sent again until the region is there.
+ * The pointer has to be in the region already. Chrome can drop a wheel event on a busy machine, so
+ * the rest of the distance is sent again until the region is there.
  */
 export const wheelRegion = async (region: Locator, deltaY: number): Promise<void> => {
   const readScrollTop = async (): Promise<number> => region.evaluate((element) => element.scrollTop);

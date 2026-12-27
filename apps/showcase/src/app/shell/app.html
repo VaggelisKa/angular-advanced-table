@@ -40,10 +40,8 @@
     </span>
   </header>
 
-  <!-- Desktop sidebar. On phone-width viewports it is display:none and the same
-       nav content is presented through the CDK dialog drawer instead; the
-       content is removed while the drawer is open so test hooks and landmarks
-       exist exactly once. -->
+  <!-- Below the phone breakpoint this is display:none, and the content is removed while the
+       drawer is open, so that test hooks and landmarks exist exactly once. -->
   <aside aria-label="Docs and examples" class="showcase-nav" id="showcase-navigation">
     @if (!mobileNavOpen()) {
       <ng-container [ngTemplateOutlet]="navContent" />

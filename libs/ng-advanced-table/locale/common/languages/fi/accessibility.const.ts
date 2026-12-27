@@ -20,7 +20,6 @@ import {
   visibilityVerb
 } from './text.const';
 
-/** Built-in Finnish table labels shipped with `ng-advanced-table/locale`. */
 export const NAT_FI_LOCALE_LABELS: NatTableIntl = {
   accessibilityText: {
     listKeyboardInstructions,

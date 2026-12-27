@@ -14,10 +14,8 @@ import { isApplePlatform, resolveDialogOpener } from './app.util';
 import { NavTree } from './nav-tree/nav-tree';
 
 /**
- * Dialog result contract for both shell modals: `false` means "close without
- * moving focus" (a result was activated or another modal takes over), while
- * `true` and CDK-initiated closes (Escape, backdrop click → `undefined`)
- * restore focus to the trigger.
+ * `false` closes without moving focus (a result was activated or another modal takes over). `true`
+ * and CDK-initiated closes (`undefined`) restore focus to the trigger.
  */
 type ShellDialogResult = boolean;
 
@@ -45,8 +43,8 @@ export class App {
   private searchRef: DialogRef<ShellDialogResult> | null = null;
 
   protected readonly mobileNavOpen = signal(false);
-  /* SSR-safe platform hint: default to the non-Apple shortcut and refine after
-     the first browser render, because `navigator` must not be read on the server. */
+  /* The non-Apple default until the first browser render, because `navigator` must not be read on
+     the server. */
   protected readonly searchShortcutHint = signal('Ctrl K');
   protected readonly searchAriaKeyshortcuts = signal('Control+K');
   protected readonly theme = this.themeStore.theme;
@@ -86,39 +84,31 @@ export class App {
       return;
     }
 
-    /* Captured before the drawer closes: the drawer's dialog content is
-       destroyed on close, so `activeElement` would already be `body` after. */
+    /* Captured before the drawer closes, which destroys its content and leaves `activeElement` on `body`. */
     const opener = resolveDialogOpener(event?.currentTarget, this.document);
 
-    /* The search dialog is the only modal on screen: a shortcut or drawer
-       trigger press while the mobile nav drawer is open closes the drawer
-       first, without moving focus back to the hamburger. */
+    /* Only one modal at a time. Does not move focus back to the hamburger. */
     this.closeMobileNav(false);
     this.preloadSearch();
 
-    /* CDK owns focus trap, aria-hiding of the page behind, Escape and backdrop
-       dismissal, and (block-strategy) scroll locking. Focus restore stays
-       manual: CDK would restore to the opener even when it is no longer
-       visible (the trigger inside the closed mobile drawer), so the fallback
-       chain below finds the first trigger that actually takes focus. */
+    /* Focus restore stays manual: CDK would restore to the opener even when it is no longer
+       visible, such as the trigger inside the closed mobile drawer. */
     const searchRef = this.dialog.open<ShellDialogResult>(DocsSearchDialog, {
       ariaLabel: 'Search documentation',
       ariaModal: true,
-      /* The dialog component moves focus to its combobox input itself, so the
-         container must not re-capture it. */
+      /* The dialog moves focus to its combobox input itself. */
       autoFocus: false,
       restoreFocus: false,
       panelClass: 'docs-search-overlay-pane',
       backdropClass: 'docs-search-overlay-backdrop'
     });
 
-    /* Stable automation hook on the CDK-owned backdrop. */
     searchRef.overlayRef.backdropElement?.setAttribute('data-testid', 'docs-search-backdrop');
     this.searchRef = searchRef;
 
-    /* Scoped to the component lifetime: when the whole app tears down, the
-       Dialog service force-closes open dialogs and focus restoration must not
-       schedule render hooks on a destroyed injector. */
+    /* Scoped to the component lifetime: when the whole app tears down, the Dialog service
+       force-closes open dialogs, and focus restoration must not schedule render hooks on a
+       destroyed injector. */
     searchRef.closed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((restoreFocus) => {
       this.searchRef = null;
 
@@ -151,9 +141,7 @@ export class App {
       return;
     }
 
-    /* Autofocus targets the close button by selector (matching the previous
-       hand-rolled focus capture) so the capture stays deterministic even where
-       CDK's layout-based tabbable detection cannot run. */
+    /* By selector, because CDK's layout-based tabbable detection cannot run everywhere. */
     const mobileNavRef = this.dialog.open<ShellDialogResult>(this.mobileNavDialog(), {
       ariaLabel: 'Docs and examples',
       ariaModal: true,

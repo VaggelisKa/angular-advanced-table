@@ -24,8 +24,7 @@ test.describe('FEATURE: Row selection accessibility', () => {
         const table = page.getByRole('grid', { name: 'Row selection demo table' });
         const checkbox = table.getByRole('checkbox', { name: 'Select Alpha Searcher' });
         const row = table.locator('tbody tr', { hasText: 'Alpha Searcher' });
-        // The polite live region is a sibling of the <table>, inside the table-region
-        // wrapper — NOT inside the grid — so scope it to the example preview panel.
+        // The live region is a sibling of the <table>, not inside the grid.
         const liveRegion = page.getByTestId('docs-example-row-selection-preview-panel').getByTestId('nat-table-live-region');
 
         await test.step('THEN: the checkbox receives focus via the keyboard', async () => {

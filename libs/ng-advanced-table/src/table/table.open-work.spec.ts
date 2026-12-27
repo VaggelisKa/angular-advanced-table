@@ -30,8 +30,7 @@ describe('FEATURE: Work done to open a large grid', () => {
 
   describe('GIVEN: a grid that renders every row', () => {
     describe('WHEN: it opens', () => {
-      // `@angular/aria` before 22.3.5 sorted every row and cell again each time
-      // one registered. The library must resolve a version that does not.
+      // `@angular/aria` before 22.3.5 sorted every row and cell again each time one registered.
       it('THEN: the position checks grow with the number of cells, not with its square', async () => {
         const compare = vi.spyOn(Node.prototype, 'compareDocumentPosition');
 

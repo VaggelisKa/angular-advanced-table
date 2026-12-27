@@ -30,8 +30,8 @@ const findRequired = <T>(items: T[], predicate: (item: T) => boolean, message: s
   return match;
 };
 
-// afterRenderEffect writes after Angular flushes textContent; cycle detectChanges + whenStable
-// (plus a macrotask) so the after-render phase has a chance to run before we assert.
+// afterRenderEffect writes after Angular flushes textContent, so give the after-render phase a
+// chance to run.
 async function flushRender(fixture: ComponentFixture<unknown>): Promise<void> {
   for (let cycle = 0; cycle < 3; cycle += 1) {
     fixture.detectChanges();
@@ -74,7 +74,6 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         const compiled = fixture.nativeElement as HTMLElement;
         const codeElement = queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code');
 
-        // then: markup language class is applied and Prism highlighted the element at least once
         expect(codeElement.classList.contains('language-markup')).toBe(true);
         expect(codeElement.classList.contains('language-typescript')).toBe(false);
         expect(codeElement.textContent).toContain('nat-grid');
@@ -100,13 +99,11 @@ describe('FEATURE: table builder code snippet highlighting', () => {
 
         const callsBeforeSwitch = highlightCalls;
 
-        // when: the user activates the TypeScript source tab
         tsTab.click();
         await flushRender(fixture);
 
         const codeElement = queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code');
 
-        // then: the language class flips to typescript, content switches, and Prism runs again
         expect(codeElement.classList.contains('language-typescript')).toBe(true);
         expect(codeElement.classList.contains('language-markup')).toBe(false);
         expect(codeElement.textContent).toContain('export class');
@@ -130,13 +127,11 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           throw new Error('Expected the Everything preset button to exist.');
         }
 
-        // when: the user applies the Everything preset (turns every feature on)
         everythingPreset.click();
         await flushRender(fixture);
 
         const htmlCode = queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code');
 
-        // then: the HTML snippet (default tab) reflects export + fixed-width resizing + row selection
         expect(htmlCode.classList.contains('language-markup')).toBe(true);
         expect(htmlCode.textContent).toContain('natTableExport');
         expect(htmlCode.textContent).toContain('columnSizingMode');
@@ -151,13 +146,11 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           throw new Error('Expected the custom-table.ts tab button to exist.');
         }
 
-        // when: the user switches to the TypeScript source tab
         tsTab.click();
         await flushRender(fixture);
 
         const tsCode = queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code');
 
-        // then: the TS snippet wraps the columns with the selection helper
         expect(tsCode.textContent).toContain('withNatTableSelectionColumn');
         expect(tsCode.textContent).toContain('NatTableDataStatus');
       });
@@ -177,7 +170,6 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         );
         const localizationCheckbox = queryRequiredElement<HTMLInputElement>(localizationToggle, 'input.toggle-checkbox');
 
-        // when: the user enables the localization feature
         localizationCheckbox.click();
         await flushRender(fixture);
 
@@ -194,15 +186,12 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           'Expected the Dansk language button to exist.'
         );
 
-        // then: the preview language selector renders with Danish active by default
         expect(danishButton.classList.contains('is-active')).toBe(true);
         expect(englishButton.classList.contains('is-active')).toBe(false);
 
-        // when: the user clicks the English button
         englishButton.click();
         await flushRender(fixture);
 
-        // then: English becomes active and Danish is no longer active
         expect(englishButton.classList.contains('is-active')).toBe(true);
         expect(danishButton.classList.contains('is-active')).toBe(false);
       });
@@ -222,11 +211,9 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         );
         const resizingCheckbox = queryRequiredElement<HTMLInputElement>(resizingToggle, 'input.toggle-checkbox');
 
-        // when: the user enables column resizing
         resizingCheckbox.click();
         await flushRender(fixture);
 
-        // then: resize handles render on the four leading columns, not on the trailing value column
         const handleIds = Array.from(compiled.querySelectorAll<HTMLElement>('.column-resize-handle')).map((handle) =>
           handle.getAttribute('data-testid')
         );
@@ -285,11 +272,9 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           'Expected the custom-table.ts tab button to exist.'
         );
 
-        // when: the user switches to the TypeScript source tab (reordering is on by default)
         tsTab.click();
         await flushRender(fixture);
 
-        // then: the generated columns carry no per-column reorderable flag
         expect(queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code').textContent).not.toContain('reorderable');
 
         const reorderToggle = findRequired(
@@ -298,11 +283,9 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           'Expected the Column Reordering feature toggle to exist.'
         );
 
-        // when: the user disables column reordering
         queryRequiredElement<HTMLInputElement>(reorderToggle, 'input.toggle-checkbox').click();
         await flushRender(fixture);
 
-        // then: the snippet still never mentions reorderable
         expect(queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code').textContent).not.toContain('reorderable');
       });
     });
@@ -320,7 +303,6 @@ describe('FEATURE: table builder code snippet highlighting', () => {
           'Expected the Minimal preset button to exist.'
         );
 
-        // when: the user applies the Minimal preset then enables column resizing
         minimalPreset.click();
         await flushRender(fixture);
 
@@ -333,7 +315,6 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         queryRequiredElement<HTMLInputElement>(resizingToggle, 'input.toggle-checkbox').click();
         await flushRender(fixture);
 
-        // then: the trailing value column still has no resize handle
         const handleIds = Array.from(compiled.querySelectorAll<HTMLElement>('.column-resize-handle')).map((handle) =>
           handle.getAttribute('data-testid')
         );

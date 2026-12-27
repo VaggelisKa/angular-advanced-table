@@ -1,14 +1,10 @@
 #!/usr/bin/env node
-// Guards the published package against two silent regressions that only show up
-// in the built artifact:
+// Guards the published package against two regressions that only show up in the built artifact:
 //
 //   1. Size. Each entry point's FESM bundle has a gzipped ceiling in
 //      tools/package-size-budget.json.
-//   2. Entry-point layering. Cross-entry imports must use the
-//      package specifier so each layer stays separately tree-shakeable. A deep
-//      relative import across an entry-point boundary silently inlines the code
-//      instead — which lint catches in source, but this catches in the artifact
-//      that actually ships.
+//   2. Entry-point layering. A deep relative import across an entry-point
+//      boundary silently inlines the code instead of keeping it tree-shakeable.
 //
 // Usage: node tools/check-package-size.mjs [distDir]
 
@@ -21,17 +17,14 @@ const toolsDir = dirname(fileURLToPath(import.meta.url));
 const distDir = resolve(process.cwd(), process.argv[2] ?? 'dist/libs/ng-advanced-table');
 const budget = JSON.parse(readFileSync(join(toolsDir, 'package-size-budget.json'), 'utf8'));
 
-/** Static `from '<specifier>'` / `import '<specifier>'` targets in a FESM bundle. */
 const STATIC_IMPORT = /(?:from|import)\s*['"]([^'"]+)['"]/g;
 const DYNAMIC_IMPORT = /import\(\s*['"]([^'"]+)['"]/g;
 
 const specifiersIn = (source, pattern) => Array.from(source.matchAll(pattern), (match) => match[1]);
 
 /**
- * Reads an entry point's bundle and the chunks that a dynamic `import()` splits
- * off it. The size and `specifiers` cover all of them. `initialSpecifiers` leaves
- * out what only loads on demand, because an app does not download that with the
- * entry.
+ * Includes the chunks that a dynamic `import()` splits off. `initialSpecifiers` leaves out what
+ * only loads on demand.
  */
 function readEntryPoint(bundlePath) {
   const sources = new Map();

@@ -10,7 +10,7 @@ test.describe('FEATURE: Multiple features accessibility', () => {
   test.describe('GIVEN: the live market tape example is loaded', () => {
     test.describe('WHEN: live tape features are navigated via keyboard', () => {
       test('THEN: it navigates live tape features using keyboard only', async ({ page }) => {
-        test.slow(); // Increase timeout for this heavy test
+        test.slow();
         const toggleBtn = page.getByRole('button', { name: /(Pause feed|Resume feed)/ });
 
         await toggleBtn.focus();
@@ -29,7 +29,7 @@ test.describe('FEATURE: Multiple features accessibility', () => {
           const advancingChip = page.locator('.status-chip[data-status="Advancing"]');
           const countLabel = advancingChip.locator('.filter-pill-count');
 
-          // Wait for the count to be present and non-zero (simulation might need a moment to start/sync)
+          // The simulation might need a moment to start.
           await expect(countLabel).toBeVisible();
           const expectedCountText = await countLabel.textContent();
           const expectedCount = parseInt(expectedCountText?.replace(/,/g, '').trim() ?? '0', 10);
@@ -62,10 +62,8 @@ test.describe('FEATURE: Multiple features accessibility', () => {
     });
 
     test.describe('WHEN: Tab traverses the toolbar and the pagination row', () => {
-      // The toolbar and the pagination row are siblings on purpose. The toolbar
-      // is a WAI-ARIA toolbar (one roving Tab stop, arrows inside); pagination
-      // is a plain control row (three ordinary Tab stops). Nesting them made
-      // Tab stop at the page-size select and skip both pager buttons entirely.
+      // The toolbar has one roving Tab stop and pagination three ordinary ones. Nested, Tab would
+      // stop at the page-size select and skip both pager buttons.
       test('THEN: the toolbar keeps one tab stop while every pagination control gets its own', async ({ page }) => {
         const toolbar = page.getByRole('toolbar', { name: 'Live movers table toolbar' });
         const pager = page.getByRole('group', { name: 'Table pagination' });
@@ -137,9 +135,9 @@ test.describe('FEATURE: Multiple features accessibility', () => {
         });
 
         await test.step('WHEN: Enter delegates the grid cell to its menu trigger and Escape closes the opened menu', async () => {
-          // Enter both focuses and activates the trigger, so the row menu opens;
-          // Escape closes it and keyboard-returns focus to the trigger, which is
-          // the stable focus-visible state the clipping escape hatch targets.
+          // Enter both focuses and activates the trigger, so the row menu opens; Escape closes it
+          // and returns focus to the trigger, which is the stable focus-visible state the clipping
+          // escape hatch targets.
           await actionsCell.click();
           await page.keyboard.press('Enter');
           await page.keyboard.press('Escape');
@@ -167,13 +165,10 @@ test.describe('FEATURE: Multiple features accessibility', () => {
     });
 
     test.describe('WHEN: the multiple features example is scanned with axe-core', () => {
-      // TRACKED DEBT: the bespoke "live market tape" dashboard has pre-existing WCAG AA
-      // color-contrast debt from computed/blended muted colors on tinted backgrounds
-      // (e.g. an effective #899099 on #f3f3f3 ≈ 2.9:1). The shared design tokens
-      // (--text-muted, --warning) were already fixed to AA; the remaining offenders are
-      // opacity/blend-derived in this one demo and need a dedicated showcase-design pass,
-      // not a mechanical token bump. The scan is retained (not deleted) so the fix flips
-      // this back to `test(...)`. Every other a11y demo passes axe.
+      // TRACKED DEBT: the "live market tape" dashboard has WCAG AA contrast debt from muted colors
+      // that are blended through opacity (e.g. an effective #899099 on #f3f3f3 ≈ 2.9:1). It needs a
+      // showcase-design pass, not a token bump. The scan is retained so that the fix flips this
+      // back to `test(...)`. Every other a11y demo passes axe.
       test('THEN: it has no WCAG A/AA violations', async ({ page }) => {
         await expectNoAxeViolations(page, '.demo-surface');
       });

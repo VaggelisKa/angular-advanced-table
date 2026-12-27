@@ -131,7 +131,6 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
 
     describe('WHEN: map cmdOrCtrlKey object property correctly based on platform', () => {
       it('THEN: it normalizes cmdOrCtrlKey for each platform', () => {
-        // Mac
         Object.defineProperty(globalThis, 'navigator', {
           value: {
             userAgent: 'macintosh',
@@ -148,7 +147,6 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           metaKey: true
         });
 
-        // Windows/Linux
         Object.defineProperty(globalThis, 'navigator', {
           value: {
             userAgent: 'windows',
@@ -213,7 +211,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
         const event = new KeyboardEvent('keydown', {
           key: 'ArrowLeft',
           altKey: true,
-          shiftKey: false // missing Shift
+          shiftKey: false
         });
 
         expect(matchShortcut(event, 'Alt+Shift+ArrowLeft')).toBe(false);
@@ -315,7 +313,6 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           metaKey: true
         };
 
-        // Alphabetical order: Alt, Control, Meta, Shift
         expect(serializeShortcutValue(shortcut)).toBe('Alt+Control+Meta+Shift+a');
       });
     });
@@ -376,7 +373,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
         const conflicting: Required<NatTableKeybindings> = {
           ...DEFAULT_NAT_TABLE_KEYBINDINGS,
           columnReorderLeft: 'Alt+Shift+ArrowLeft',
-          columnReorderRight: 'Alt+Shift+ArrowLeft' // conflict!
+          columnReorderRight: 'Alt+Shift+ArrowLeft'
         };
         const warnings = validateKeybindings(conflicting);
 
@@ -392,23 +389,19 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
       it('THEN: it exposes helper functions that match keyboard events', () => {
         const keyboard = createNatTableKeyboard(DEFAULT_NAT_TABLE_KEYBINDINGS);
 
-        // Test enter
         const enterEvent = new KeyboardEvent('keydown', { key: 'Enter' });
         const escapeEvent = new KeyboardEvent('keydown', { key: 'Escape' });
 
         expect(keyboard.cellInteraction.enter(enterEvent)).toBe(true);
         expect(keyboard.cellInteraction.enter(escapeEvent)).toBe(false);
 
-        // Test exit
         expect(keyboard.cellInteraction.exit(escapeEvent)).toBe(true);
 
-        // Test rowActivate
         expect(keyboard.rowActivate(enterEvent)).toBe(true);
         const spaceEvent = new KeyboardEvent('keydown', { key: ' ' });
 
         expect(keyboard.rowActivate(spaceEvent)).toBe(true);
 
-        // Test columnReorderDirection
         const leftVal = DEFAULT_NAT_TABLE_KEYBINDINGS.columnReorderLeft;
         const rightVal = DEFAULT_NAT_TABLE_KEYBINDINGS.columnReorderRight;
         const leftShortcut = normalizeShortcut(Array.isArray(leftVal) ? leftVal[0] : leftVal);

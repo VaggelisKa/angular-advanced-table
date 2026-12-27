@@ -7,7 +7,6 @@ import {
   normalizeShortcutKeyForComparison
 } from './shortcut-parsing.util';
 
-/** Checks if a keyboard event matches a given shortcut. */
 export const matchShortcut = (event: KeyboardEvent, shortcut: string | NatTableShortcut): boolean => {
   const norm = normalizeShortcut(shortcut);
 
@@ -20,7 +19,6 @@ export const matchShortcut = (event: KeyboardEvent, shortcut: string | NatTableS
   );
 };
 
-/** Checks if a keyboard event matches any of the configured shortcut values. */
 export const matchShortcutValue = (event: KeyboardEvent, value: NatTableShortcutValue | undefined): boolean => {
   if (!value) return false;
 
@@ -31,7 +29,6 @@ export const matchShortcutValue = (event: KeyboardEvent, value: NatTableShortcut
   return matchShortcut(event, value);
 };
 
-/** Merges multiple keybindings configurations in priority order, falling back to defaults. */
 export const mergeNatTableKeybindings = (...configs: NatTableKeybindings[]): Required<NatTableKeybindings> => {
   const keys = Object.keys(DEFAULT_NAT_TABLE_KEYBINDINGS) as (keyof NatTableKeybindings)[];
 
@@ -46,7 +43,6 @@ export const mergeNatTableKeybindings = (...configs: NatTableKeybindings[]): Req
   return Object.fromEntries(entries) as Required<NatTableKeybindings>;
 };
 
-/** Serializes one normalized shortcut to its `Alt+Control+...+Key` ARIA representation. */
 const serializeSingleShortcut = (norm: NatTableShortcut): string => {
   const parts: string[] = [];
 
@@ -63,7 +59,6 @@ const serializeSingleShortcut = (norm: NatTableShortcut): string => {
   return parts.join('+');
 };
 
-/** Serializes a keybinding shortcut value to a string representation suitable for ARIA attributes. */
 export const serializeShortcutValue = (value: NatTableShortcutValue | undefined): string => {
   if (!value) return '';
 
@@ -77,7 +72,6 @@ export const serializeShortcutValue = (value: NatTableShortcutValue | undefined)
   return Array.from(serializedSet).filter(Boolean).join(' ');
 };
 
-/** Validates keybindings configuration and returns warning messages for any conflicts. */
 export const validateKeybindings = (bindings: Required<NatTableKeybindings>): string[] => {
   const warnings: string[] = [];
   const keys = Object.keys(bindings) as (keyof NatTableKeybindings)[];
@@ -87,8 +81,7 @@ export const validateKeybindings = (bindings: Required<NatTableKeybindings>): st
       const keyA = keys[i];
       const keyB = keys[j];
 
-      // rowActivate and cellEnterControl operate at different focus contexts (row-level vs inside cell)
-      // and can safely share shortcuts (like 'Enter') by design.
+      // These operate at different focus contexts, so they can share a shortcut like 'Enter'.
       if ((keyA === 'rowActivate' && keyB === 'cellEnterControl') || (keyA === 'cellEnterControl' && keyB === 'rowActivate')) {
         continue;
       }
@@ -102,7 +95,6 @@ export const validateKeybindings = (bindings: Required<NatTableKeybindings>): st
   return warnings;
 };
 
-/** Compiles a functional keyboard shortcuts helper from a keybindings configuration. */
 export const createNatTableKeyboard = (keybindings: Required<NatTableKeybindings>): NatTableKeyboard => ({
   cellInteraction: {
     enter: (event: KeyboardEvent): boolean => matchShortcutValue(event, keybindings.cellEnterControl),

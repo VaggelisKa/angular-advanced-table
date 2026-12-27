@@ -5,17 +5,9 @@ import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 /**
- * Two stand-ins for a design-system control the consumer does not author.
- *
- * Neither component's host element is interactive — each renders a real
- * `<button>` inside itself, which is exactly the shape `natToolbarItem` cannot
- * handle on its own: `@angular/aria` focuses the element carrying the
- * directive, so focus would land on the wrapper shell and the inner button
- * would sit in the tab order as a second stop.
- *
- * `natToolbarItemFocusTarget="button"` is what makes them usable, and the two
- * encapsulation modes cover the two resolution paths — light DOM, and an open
- * shadow root (the shape a Stencil `shadow: true` component ships).
+ * Two stand-ins for a design-system control the consumer does not author: the host is not
+ * interactive, a real `<button>` is inside it. The two encapsulation modes cover both paths of
+ * `natToolbarItemFocusTarget`: light DOM and an open shadow root.
  */
 
 const WRAPPED_BUTTON_STYLES = `
@@ -43,7 +35,6 @@ const WRAPPED_BUTTON_STYLES = `
   }
 `;
 
-/** Wrapper whose control lives in light DOM — the plain component-host case. */
 @Component({
   selector: 'app-wrapped-button',
   template: `
@@ -58,11 +49,6 @@ export class WrappedButton {
   public readonly activate = output();
 }
 
-/**
- * Wrapper whose control lives behind an **open shadow root**, standing in for a
- * Stencil/web-component design system. `natToolbarItemFocusTarget` searches the
- * shadow root before light DOM, so the consumer writes the same selector.
- */
 @Component({
   selector: 'app-shadow-wrapped-button',
   template: `
@@ -91,10 +77,6 @@ const WRAPPED_DEMO_DATA: WrappedDemoItem[] = [
   { id: 'w-3', name: 'Delta Watcher', category: 'Security', value: 3100 }
 ];
 
-/**
- * Example card for `natToolbarItemFocusTarget`, kept in its own component so the
- * shared toolbar demo template stays within the file-length budget.
- */
 @Component({
   selector: 'app-wrapped-toolbar-example',
   imports: [NatGrid, NatTableSurface, NatTableToolbar, NatToolbarItem, ShadowWrappedButton, WrappedButton],

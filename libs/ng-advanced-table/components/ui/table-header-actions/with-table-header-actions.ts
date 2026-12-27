@@ -125,9 +125,8 @@ const wrapColumnHeader = <TData extends RowData>(
   column: ColumnDef<TData, unknown>,
   options: NatTableHeaderActionsOptions
 ): ColumnDef<TData, unknown> => {
-  // A copy asserted back to the input's type: an object spread of the v9
-  // ColumnDef union fails to type-check (an accessor variant requires
-  // `accessorFn`), though the runtime copy is the same as in v8.
+  // An object spread of the v9 ColumnDef union fails to type-check: an accessor variant requires
+  // `accessorFn`.
   const nextColumn = Object.assign({}, column) as ColumnDef<TData, unknown> & {
     columns?: ColumnDef<TData, unknown>[];
   };
@@ -184,33 +183,14 @@ const wrapColumnHeader = <TData extends RowData>(
 };
 
 /**
- * Wraps column headers with the shared sort and column action UI from
- * `ng-advanced-table/components`.
+ * Wraps column headers, recursively for grouped columns, with the shared sort and column action UI.
+ * Applying it repeatedly is safe: wrapped headers are unwrapped first.
  *
- * The helper preserves the original header content, applies the wrapper
- * recursively to grouped columns, and optionally injects custom sort-indicator
- * content through `options.sortIndicator`. Use this composable instead of
- * adding extra header rows or replacing the table header DOM when the design
- * only needs custom sort icons or badges.
+ * Set `column.meta.headerActions` to `false` to opt a column out, or to an object to override the
+ * options for that column.
  *
- * Applying the helper repeatedly is safe. Wrapped headers are unwrapped before
- * the next wrapper is installed, so reactive column builders can compose this
- * helper with other column helpers without nesting the generated controls.
- *
- * Set `column.meta.headerActions` to `false` to opt a column out, or provide an
- * object to override `sortIndicator`, `enableSortActions`, `enableColumnPinActions`,
- * `enableColumnReorderActions`, `sortButtonFill`, or `accessibilityLabels` for that column.
- *
- * For Angular sort indicator components, return `flexRenderComponent(...)`
- * from `sortIndicator`; the generated sort button keeps ownership of sorting,
- * focus, keyboard, accessible-name, multi-sort, and `aria-sort` behavior.
- *
- * Set `enableSortActions: false` to remove the sort button/indicator for wrapped
- * columns while keeping programmatic sorting (`NatGrid.patchState({ sorting })`, or
- * `natTable.table.setSorting(...)` on the underlying TanStack instance) and columnDef-level
- * `enableSorting` working. To toggle this reactively (e.g. per breakpoint), rebuild the
- * columns inside a `computed()` keyed on the breakpoint signal rather than mutating the
- * wrapped columns in place.
+ * To toggle an option reactively (e.g. per breakpoint), rebuild the columns inside a `computed()`
+ * rather than mutating the wrapped columns in place.
  */
 export const withNatTableHeaderActions = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],

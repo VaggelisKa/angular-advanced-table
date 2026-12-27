@@ -78,8 +78,7 @@
   color-scheme: light;
 }
 
-/* The list renderer follows the same ledger palette; the --nat-list-*
-   tokens lay each item out as named field areas (area names are column ids). */
+/* Area names are the column ids. */
 .ledger-list-surface {
   --nat-list-gap: 10px;
   --nat-list-item-areas: 'id total' 'customer status';
@@ -138,12 +137,9 @@
   --nat-list-item-border-color: #30413d;
 }
 
-/* Custom properties are not force-adjusted, so in forced-colors (Windows High
-   Contrast) mode this palette would keep its values while the browser forces
-   backgrounds to the system colours — the light header text would end up
-   near-white on white. Hand the colour tokens back to the system keywords so
-   the forced palette governs; the demo is about token plumbing, not the
-   specific colours. Consumers theming the table should do the same. */
+/* Custom properties are not force-adjusted, so in forced-colors mode this palette would keep its
+   values while the browser forces the backgrounds, and the light header text would end up
+   near-white on white. Consumers theming the table should do the same. */
 @media (forced-colors: active) {
   .ledger-surface,
   [data-theme='dark'] .ledger-surface {

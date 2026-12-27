@@ -18,11 +18,6 @@ const SCENARIO_OPTIONS: readonly DemoToggleOption<DemoDataScenario>[] = [
   { value: 'error', label: 'Error' }
 ];
 
-/**
- * Docs demo: `dataStatus` drives the list's built-in loading, empty, and
- * error items exactly as it drives the table's state rows. Fetching, retry
- * handling, and error classification stay consumer-owned.
- */
 @Component({
   selector: 'app-list-data-states',
   imports: [NatList, NatTableSurface, DemoToggleGroup],

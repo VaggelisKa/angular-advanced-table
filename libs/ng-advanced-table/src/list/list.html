@@ -10,10 +10,7 @@
     <p [id]="tableKeyboardInstructionsId()" class="sr-only">{{ resolvedListKeyboardInstructions() }}</p>
   }
 
-  <!-- One item's fields, shared by the plain and composite branches. The
-       activator label id only exists while the plain branch renders the
-       stretched activator button (`withActivator`); the composite branch has
-       no activator to name. -->
+  <!-- The activator label id only exists while the plain branch renders the activator button. -->
   <ng-template
     #itemFields
     let-headerContexts="headerContexts"
@@ -21,13 +18,9 @@
     let-listColumns="listColumns"
     let-row="row"
     let-withActivator="withActivator">
-    <!-- The fields' own layout box (grid areas, or wrapping flow slots), kept
-         separate from the item so the item's padding, border, and the
-         stretched activator stay out of the layout maths. -->
     @if (itemTemplateRef(); as itemTemplate) {
-      <!-- A projected `natListItem` template replaces the fields outright. The
-           outlet hands the template its element injector, so a
-           `natListItemLabel` inside it can name the activator. -->
+      <!-- The outlet hands the template its element injector, so that a `natListItemLabel`
+           inside it can name the activator. -->
       <div
         #itemOutlet="natListItemOutlet"
         [itemIndex]="itemIndex"
@@ -91,8 +84,6 @@
     }
   </ng-template>
 
-  <!-- One group's sub-header content (sr-only announcement + template or value),
-       shared by both branches. -->
   <ng-template #subHeaderContent let-subHeader="subHeader">
     @if (getSubHeaderAriaText(subHeader); as ariaText) {
       <span class="sr-only">{{ ariaText }}</span>
@@ -104,7 +95,6 @@
     }
   </ng-template>
 
-  <!-- Loading/empty/error item content, shared by both branches. -->
   <ng-template #stateItemContent let-state="state">
     @if (stateTemplateView(); as stateTemplate) {
       <ng-container [ngTemplateOutlet]="stateTemplate.templateRef" [ngTemplateOutletContext]="stateTemplate.context" />
@@ -133,9 +123,6 @@
           @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {
             @if (item.subHeader) {
-              <!-- Sub-headers join the grid as rows with one gridcell, exactly
-                   like the table's sub-header rows, so arrow navigation passes
-                   through them instead of skipping the group boundary. -->
               <li class="list-sub-header" data-testid="nat-list-sub-header" ngGridRow>
                 <div class="list-sub-header-content" natTableCellInteraction ngGridCell>
                   <ng-container [ngTemplateOutlet]="subHeaderContent" [ngTemplateOutletContext]="{ subHeader: item.subHeader }" />
@@ -143,10 +130,8 @@
               </li>
             } @else {
               @let row = item.row;
-              <!-- Activation handlers sit on the row, not the gridcell: the
-                   cell-interaction model on the cell handles Enter/Tab/Escape
-                   first and stops propagation when it does, so only unhandled
-                   events reach the row — same layering as the table. -->
+              <!-- On the row, not the gridcell: the cell-interaction model on the cell handles
+                   Enter/Tab/Escape first and stops propagation when it does. -->
               <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
               <li
                 [attr.aria-selected]="rowAriaSelected(row)"
@@ -194,8 +179,8 @@
       data-testid="nat-list">
       @switch (bodyState()) {
         @case ('rows') {
-          <!-- Iterate the reactive visibleColumns() signal (not row.getVisibleCells())
-               so column order and visibility changes re-render the fields. -->
+          <!-- The visibleColumns() signal, not row.getVisibleCells(), so that column order and
+               visibility changes re-render the fields. -->
           @let listColumns = visibleColumns();
           @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {

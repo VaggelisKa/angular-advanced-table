@@ -11,19 +11,14 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(12);
 
-// Same reason as the toggle demo: the row-actions column renders an
-// `ngGridCellWidget` cell, which requires the table's Aria grid context and
-// cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const tableColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const getColumnConfigId = (column: ColumnDef<MockOrderRow, unknown>): string | undefined =>
   'accessorKey' in column && typeof column.accessorKey === 'string' ? column.accessorKey : column.id;
 
-// The list view renders a condensed column config: same ids as the table
-// columns (so shared sorting state keeps applying), but only the fields
-// worth showing in a compact card — and without visible field labels. Moving
-// the visible label into `meta.hiddenHeaderLabel` keeps it screen-reader-only
-// in the list; the table keeps its headers because it uses its own config.
+// Same ids as the table columns, so that the shared sorting state keeps applying.
+// `meta.hiddenHeaderLabel` keeps the label screen-reader-only in the list.
 const LIST_COLUMN_IDS = new Set(['id', 'customer', 'status', 'total']);
 
 const listColumns = tableColumns
@@ -60,12 +55,6 @@ protected readonly listColumns = orderColumns
 
 type DemoViewMode = 'table' | 'list';
 
-/**
- * SPIKE demo: one `nat-table-surface`, one shared state, but a different
- * column config per renderer — the table shows the full column set while the
- * list renders a condensed card config. Sorting on a column both configs
- * share keeps applying across the swap.
- */
 @Component({
   selector: 'app-table-to-list-multi-config',
   imports: [DemoCode, NatList, NatGrid, NatTableSurface],

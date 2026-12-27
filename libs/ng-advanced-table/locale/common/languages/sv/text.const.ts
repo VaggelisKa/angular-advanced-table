@@ -1,7 +1,5 @@
 import type { RowRenderTone } from '../../render-metrics.type';
 
-/* Shared Swedish (`sv`) wording helpers for the built-in Swedish locale dictionaries. */
-
 export const rows = (count: number): string => (count === 1 ? 'rad' : 'rader');
 
 export const visibleColumns = (count: number): string => (count === 1 ? 'synlig kolumn' : 'synliga kolumner');

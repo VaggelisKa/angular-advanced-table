@@ -5,10 +5,8 @@ import { NAT_TABLE_HOST_SELECTOR } from './cell-interaction.const';
 import { handleCellInteractionKeydown, isNatTableClosedPopupButton } from './utils/cell-interaction.util';
 
 /**
- * Lets the exit key leave a menu button whose menu is closed.
- *
- * Menu triggers such as `ngMenuTrigger` stop Escape from bubbling even when they
- * have nothing to close, so the cell never sees it.
+ * Menu triggers such as `ngMenuTrigger` stop Escape from bubbling even when they have nothing to
+ * close, so the cell never sees it.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-renderer listener, provided by NatGrid and NatList.
 @Injectable()

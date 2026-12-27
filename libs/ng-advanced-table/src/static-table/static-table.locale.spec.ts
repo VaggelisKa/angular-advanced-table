@@ -68,7 +68,6 @@ const setState = async (fixture: ComponentFixture<StaticLocaleHost>, state: Part
   return announcement(fixture);
 };
 
-/** Every screen-reader text of one session that contains a number. */
 const readTexts = async (locale: string, labels: NatTableIntl): Promise<string[]> => {
   const fixture = await render(locale, [provideNatTableLocales({ [locale]: labels })]);
 

@@ -1,6 +1,3 @@
-/* The CDK overlay pane (positioned globally via `panelClass` in styles.css)
-   and dialog container provide the box this panel fills; the backdrop is the
-   CDK-owned element styled by `backdropClass`. */
 :host {
   display: block;
   width: 100%;
@@ -89,8 +86,7 @@
   border-radius: var(--sc-radius-xs);
 }
 
-/* Fullscreen mobile has no backdrop to tap, so this button is the touch
-   equivalent of Escape; hidden on larger viewports where the hint shows. */
+/* Fullscreen mobile has no backdrop to tap, so this button is the touch equivalent of Escape. */
 .docs-search-close {
   display: none;
   flex: 0 0 auto;
@@ -226,8 +222,6 @@
     max-height: none;
     border: 0;
     border-radius: 0;
-
-    /* Fullscreen keeps a plain fade instead of the desktop rise. */
     animation-name: docs-search-fade-in;
   }
 

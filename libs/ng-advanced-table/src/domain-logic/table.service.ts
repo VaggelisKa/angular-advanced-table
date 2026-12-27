@@ -18,28 +18,21 @@ import { hasConfigValueChanged, isManualMode } from '../utils/surface-config.uti
 const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
 
 /**
- * The per-surface state manager. Owns the one copy of the table view state
- * that every renderer under the surface reads and writes, plus the surface
- * configuration and companion-control registrations.
+ * Owns the one copy of the table view state that every renderer under the surface reads and writes,
+ * so that swapping `<nat-grid>` for `<nat-list>` keeps uncontrolled state too.
  *
- * Data flows one way around it:
- * - the initiator (`NatTableSurface`) links its input signals with `connect()`
- *   and listens to `stateChanges` to drive its outputs;
- * - renderers read `state` and the configuration signals, and write user
- *   intent back with `commitState()`.
- *
- * Because the state lives here rather than in a renderer, swapping
- * `<nat-grid>` for `<nat-list>` keeps uncontrolled state too.
+ * - The initiator (`NatTableSurface`) links its input signals with `connect()` and listens to
+ *   `stateChanges` to drive its outputs.
+ * - Renderers read `state` and the configuration signals, and write user intent back with
+ *   `commitState()`.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-surface state, provided by NatTableSurface (providers: [NatTableService]), not root.
 @Injectable()
 export class NatTableService<TData extends RowData = RowData> {
-  // ─── Configuration (linked through `connect`, or set through `configure`) ───
-
   private readonly config = signal<NatTableSurfaceConfig>(DEFAULT_SURFACE_CONFIG);
   private readonly sources = signal<NatTableSurfaceSources>({});
 
-  /** A linked source wins over a configured value; `undefined` from a source falls back to the default. */
+  /** A linked source wins over a configured value. `undefined` from a source falls back to the default. */
   private select<K extends keyof NatTableSurfaceConfig>(key: K): Signal<NatTableSurfaceConfig[K]> {
     return computed(
       () => {
@@ -52,7 +45,10 @@ export class NatTableService<TData extends RowData = RowData> {
     );
   }
 
-  /** Slices the initiator controls through `[(query)]` and `[(state)]`; a slice left `undefined` is owned here. */
+  /**
+   * Slices the initiator controls through `[(query)]` and `[(state)]`. A slice left `undefined` is
+   * owned here.
+   */
   public readonly controlledState = this.select('state');
   /** One-time seed for the slices this service owns. */
   public readonly initialState = this.select('initialState');
@@ -81,12 +77,9 @@ export class NatTableService<TData extends RowData = RowData> {
   public readonly keybindings = computed(() => mergeNatTableKeybindings(this.surfaceKeybindings(), this.globalKeybindings));
   public readonly keyboard = computed(() => createNatTableKeyboard(this.keybindings()));
 
-  // ─── View state ───
-
   /**
-   * The state this service owns. It also takes in every controlled value as it
-   * changes, so a slice the consumer releases keeps its last controlled value
-   * instead of the one owned before control started.
+   * Also takes in every controlled value as it changes, so that a slice the consumer releases keeps
+   * its last controlled value.
    */
   private readonly ownedState = linkedSignal<Partial<NatTableUserState>, NatTableUserState>({
     source: () => this.controlledState(),
@@ -100,35 +93,30 @@ export class NatTableService<TData extends RowData = RowData> {
   private touchedKeys: ReadonlySet<keyof NatTableUserState> = new Set();
 
   /**
-   * The state `seedState` reported. A change made while the renderer mounts
-   * replaces it in `stateChanges` before the initiator reads that.
+   * A change made while the renderer mounts replaces it in `stateChanges` before the initiator
+   * reads that.
    *
    * @internal Initiator-only.
    */
   public seedReport: NatTableUserState | null = null;
 
   /**
-   * The single source of table view state: each slice comes from the
-   * controlled `[(query)]`/`[(state)]` bindings when set, otherwise from the state this
-   * service owns. Renderers apply their own read-time gating (search
-   * registration, selection mode, column normalization) on top.
+   * Each slice comes from the controlled `[(query)]`/`[(state)]` bindings when set, otherwise from
+   * the state this service owns. Renderers apply their own read-time gating (search registration,
+   * selection mode, column normalization) on top.
    */
   public readonly state = computed(() => resolveControlledState(this.controlledState(), this.ownedState()));
 
-  /** @internal Whether the owned state has been seeded from `initialState`. Renderer-only. */
+  /** @internal Renderer-only. */
   public readonly hasSeededState = this.seeded.asReadonly();
 
-  /**
-   * The latest committed (or seed-reported) state, including proposed values for
-   * controlled slices. The initiator diffs it to emit one output per changed slice.
-   */
+  /** The latest committed or seed-reported state, including proposed values for controlled slices. */
   public readonly stateChanges = this.lastCommit.asReadonly();
 
   /**
-   * Returns the slices committed since the last call, then clears them. Commits
-   * batched before the initiator reads `stateChanges` all count, so a request
-   * followed by another commit in the same tick is not lost. Lets the initiator
-   * emit a repeated request for a controlled slice the consumer did not accept.
+   * Returns the slices committed since the last call, then clears them, so that a request followed
+   * by another commit in the same tick is not lost. Lets the initiator emit a repeated request for
+   * a controlled slice the consumer did not accept.
    *
    * @internal Initiator-only.
    */
@@ -140,10 +128,8 @@ export class NatTableService<TData extends RowData = RowData> {
     return touched;
   }
 
-  // ─── Active controller and companion registrations ───
-
   private readonly controllerSignal = signal<NatTableUiController<TData> | null>(null);
-  /** Mounted renderers' controllers, oldest first; the newest is active. */
+  /** Oldest first; the newest is active. */
   private controllers: readonly NatTableUiController<TData>[] = [];
   public readonly controller = this.controllerSignal.asReadonly();
 
@@ -153,21 +139,15 @@ export class NatTableService<TData extends RowData = RowData> {
   private readonly searchRegistrations = signal(0);
   public readonly hasSearch = computed(() => this.searchRegistrations() > 0);
 
-  // ─── Initiator API ───
-
-  /**
-   * Links initiator signals (the surface inputs) so every configuration read
-   * follows them directly, with no effect copying values in between. A linked
-   * key ignores `configure()` for that key.
-   */
+  /** Configuration reads follow the linked signals directly. A linked key ignores `configure()`. */
   public connect(sources: NatTableSurfaceSources): void {
     this.sources.update((current) => ({ ...current, ...sources }));
   }
 
   /**
-   * Sets configuration values, for a host without signals to link. Keys left out of `config` keep their value, and
-   * `undefined` leaves a boolean or mode option unchanged; for
-   * `manualPageCount`, `locale`, and `direction` it is a real value.
+   * For a host without signals to link. Keys left out of `config` keep their value, and `undefined`
+   * leaves a boolean or mode option unchanged; for `manualPageCount`, `locale` and `direction` it
+   * is a real value.
    */
   public configure(config: Partial<NatTableSurfaceConfig>): void {
     const current = this.config();
@@ -190,18 +170,16 @@ export class NatTableService<TData extends RowData = RowData> {
     }
   }
 
-  // ─── Renderer API ───
-
   /**
-   * Seeds the owned state from `initialState` once per service. Returns
-   * `false` when it was already seeded, so a renderer mounting after a swap
-   * keeps the current state instead of resetting it.
+   * Returns `false` when it was already seeded, so that a renderer mounting after a swap keeps the
+   * current state.
    *
-   * `report` gives the renderer's resolved view of the seed, which goes to the
-   * initiator through `stateChanges` but is not stored: owning the expanded
-   * column order would pin the columns seen at mount over later `[columns]`.
+   * `report` gives the renderer's resolved view of the seed, which goes to the initiator through
+   * `stateChanges` but is not stored: owning the expanded column order would pin the columns seen
+   * at mount over later `[columns]`.
    *
-   * @internal Renderer-only; consumers write state through the controller or `[(query)]`/`[(state)]`.
+   * @internal Renderer-only; consumers write state through the controller or
+   * `[(query)]`/`[(state)]`.
    */
   public seedState(report?: () => NatTableUserState): boolean {
     if (this.seeded()) {
@@ -221,13 +199,13 @@ export class NatTableService<TData extends RowData = RowData> {
   }
 
   /**
-   * Commits a fully resolved next state. The uncontrolled slices of `stored`
-   * (defaults to `next`) are kept here; `next` goes to the initiator through
-   * `stateChanges`, which writes controlled slices back through `[(query)]`/`[(state)]`.
-   * With `touched` (the slices the change set), only those report `next`; the
-   * others keep their last reported value (see `resolveReportedState`).
+   * The uncontrolled slices of `stored` (defaults to `next`) are kept here; `next` goes to the
+   * initiator through `stateChanges`, which writes controlled slices back through
+   * `[(query)]`/`[(state)]`. With `touched` (the slices the change set), only those report `next`;
+   * the others keep their last reported value (see `resolveReportedState`).
    *
-   * @internal Renderer-only; consumers write state through the controller or `[(query)]`/`[(state)]`.
+   * @internal Renderer-only; consumers write state through the controller or
+   * `[(query)]`/`[(state)]`.
    */
   public commitState(
     next: NatTableUserState,
@@ -267,8 +245,6 @@ export class NatTableService<TData extends RowData = RowData> {
     // Another renderer still mounted under this service takes over, so scoped controls stay connected.
     this.controllerSignal.update((current) => (current === controller ? (this.controllers.at(-1) ?? null) : current));
   }
-
-  // ─── Companion registrations ───
 
   public registerPagination(): void {
     this.paginationRegistrations.update((count) => count + 1);

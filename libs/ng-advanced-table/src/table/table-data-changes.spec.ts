@@ -8,7 +8,6 @@ import { queryRequired } from '../test-helpers/table-dom.helper';
 import type { TableHost } from '../test-helpers/table-hosts.helper';
 import { createTableHostFixture, getInternalStore } from '../test-helpers/table-hosts.helper';
 
-/** Name and throughput of every rendered row, in order. */
 const renderedRows = (fixture: ComponentFixture<TableHost>): string[] =>
   [...queryRequired<HTMLTableSectionElement>(fixture, '[data-testid="nat-table-body"]').rows].map((row) =>
     ['name', 'throughput'].map((id) => row.querySelector(`[data-testid="nat-table-cell-${id}"]`)?.textContent.trim()).join(' ')

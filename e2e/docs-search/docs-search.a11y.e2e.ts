@@ -4,8 +4,8 @@ import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { waitForHydration } from '../support/hydration';
 
-/* Axe computes color contrast from blended colors, so scanning while the
-   dialog's enter animation is still fading produces false positives. */
+/* Axe computes color contrast from blended colors, so scanning during the dialog's enter animation
+   produces false positives. */
 const waitForDialogEnterAnimations = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await Promise.all(document.getAnimations().map(async (animation) => animation.finished));
@@ -131,8 +131,8 @@ test.describe('FEATURE: Docs search accessibility', () => {
         await page.getByRole('button', { name: 'Open showcase navigation' }).tap();
         await drawerSearchTrigger.tap();
         await expect(page.getByTestId('docs-search-input')).toBeFocused();
-        /* The drawer close transition ends before Escape so the hidden drawer
-           trigger cannot briefly take the restored focus. */
+        /* The drawer close transition ends before Escape, so that the hidden drawer trigger cannot
+           briefly take the restored focus. */
         await expect(drawerSearchTrigger).toBeHidden();
 
         await page.keyboard.press('Escape');

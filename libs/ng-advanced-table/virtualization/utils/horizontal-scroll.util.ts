@@ -1,16 +1,13 @@
-/*
- * Horizontal reveal for cross-window focus recovery, deliberately local rather
- * than shared with core's `scrollElementHorizontallyIntoView`: how much this
- * feature adds to core is its weakest axis.
- */
+/* Deliberately local rather than shared with core's `scrollElementHorizontallyIntoView`, to keep
+   what this feature adds to core small. */
 
 import { queryOwnedNatTableElements } from './table-ownership.util';
 
 type HorizontalBounds = { readonly left: number; readonly right: number };
 
 const resolveUnpinnedBounds = (host: HTMLElement, regionRect: DOMRect): HorizontalBounds | null => {
-  // Ownership-scoped: a bare descendant query finds a nested table's pinned
-  // header when this table has none, revealing against the wrong pin zone.
+  // Ownership-scoped: a bare descendant query finds a nested table's pinned header when this table
+  // has none.
   const pinnedLeft = queryOwnedNatTableElements<HTMLElement>(host, 'thead .has-pinned-edge-left').at(0)?.getBoundingClientRect();
   const pinnedRight = queryOwnedNatTableElements<HTMLElement>(host, 'thead .has-pinned-edge-right').at(0)?.getBoundingClientRect();
   let visibleLeft = regionRect.left;

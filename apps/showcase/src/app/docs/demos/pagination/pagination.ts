@@ -71,7 +71,6 @@ export class Pagination {
     }
   });
 
-  // Mixed Mode State & Computing
   protected readonly manualTableQuery = signal<Partial<NatTableQueryState>>({
     pagination: {
       pageIndex: 0,

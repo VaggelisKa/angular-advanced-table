@@ -3,7 +3,6 @@ import { computeFillFlexWidths } from './column-width.util';
 
 type FixtureRow = Record<string, unknown>;
 
-/** Minimal Column stub exposing only `id` and `getSize()`, the only properties the util reads directly. */
 const createColumn = (id: string, size: number): Column<FixtureRow, unknown> =>
   ({
     id,

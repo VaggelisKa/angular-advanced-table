@@ -7,16 +7,13 @@ import type { NatTableControlledSlices } from '../common/controlled-slices.type'
 import { getControlledStateKeys, hasSameControlledState, pickControlledState } from '../utils/controlled-state.util';
 
 /**
- * Tracks which slices of one bound half the consumer controls. The surface's
- * own echo of a committed change keeps the keys, and so does a consumer value
- * derived from the echo (`{ ...query, sorting }`) for the slices it carries
- * over unchanged, so writing the half back never turns every slice into a
- * controlled one.
+ * Tracks which slices of one bound half the consumer controls. The surface's own echo of a
+ * committed change keeps the keys, and so does a consumer value derived from the echo
+ * (`{ ...query, sorting }`), so writing the half back never turns every slice into a controlled
+ * one.
  *
- * The echo goes out through `emit` (the `queryChange`/`stateChange` output)
- * and never writes `source`: a two-way binding writes it back, while a one-way
- * binding keeps its value, so a consumer that does not accept a proposal keeps
- * the table on its controlled value.
+ * The echo goes out through `emit` and never writes `source`, so that a consumer with a one-way
+ * binding that does not accept a proposal keeps the table on its controlled value.
  */
 export const createControlledSlices = <K extends keyof NatTableUserState>(
   source: Signal<Partial<Pick<NatTableUserState, K>>>,
@@ -42,8 +39,8 @@ export const createControlledSlices = <K extends keyof NatTableUserState>(
         return;
       }
 
-      // Changed slices come from the commit; the others keep the consumer's current value
-      // when it has one, so the echo never writes back a value older than the binding.
+      // The slices that did not change keep the consumer's current value, so that the echo never
+      // writes back a value older than the binding.
       const current = untracked(value);
 
       echoed = Object.fromEntries(

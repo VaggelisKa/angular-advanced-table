@@ -25,12 +25,8 @@ test.describe('FEATURE: Theming inheritance', () => {
       await page.goto('/docs/theming');
       await loadDocsExamplePreview(page, 'theme-example', 'Theme example');
 
-      // The demo themes the surface HOSTs (`.ledger-surface`, and the list
-      // surface adds `.ledger-list-surface`) and gallery pages theme them via
-      // `.showcase-page nat-table-surface`. Tokens declared on or above a host
-      // at elevated specificity legitimately win — but the contract under test
-      // (#243) is the documented ancestor-WRAPPER inheritance path, so strip
-      // all of them and assert against the stock theme.
+      // The demo themes the surface hosts. The contract under test (#243) is inheritance from an
+      // ancestor wrapper, so strip those themes and assert against the stock one.
       await page.locator('nat-table-surface.ledger-surface').evaluateAll((elements) => {
         for (const element of elements) {
           element.classList.remove('ledger-surface', 'ledger-list-surface');
@@ -55,10 +51,7 @@ test.describe('FEATURE: Theming inheritance', () => {
 
     test.describe('WHEN: no consumer tokens or opt-in theme are present', () => {
       test('THEN: the headless surface inherits the ancestor text color', async ({ page }) => {
-        // #245: NatTableSurface ships no built-in stock theme. With no --nat-table-*
-        // tokens and no opt-in theme.css, the table host color falls back to
-        // `inherit`, so table text picks up the surrounding page/ancestor color
-        // rather than a bundled default.
+        // Without tokens and without theme.css the table host color falls back to `inherit` (#245).
         await wrapper(page).evaluate((element) => {
           element.style.color = 'rgb(200, 10, 10)';
         });
@@ -69,9 +62,8 @@ test.describe('FEATURE: Theming inheritance', () => {
 
     test.describe('WHEN: only a palette token is overridden on the wrapper', () => {
       test('THEN: it recomputes derived stock defaults from the overridden palette', async ({ page }) => {
-        // list item borders derive from a color-mix over currentcolor (the
-        // table's stock cell divider is a fixed neutral); overriding only the
-        // palette token must flow into that derived default
+        // List item borders derive from a color-mix over currentcolor, so overriding the palette
+        // token must flow into them.
         const stockBorderColor = await computedStyle(listItem(page), 'border-top-color');
 
         await setWrapperTokens(page, { '--nat-table-color-text': 'rgb(200, 10, 10)' });

@@ -6,7 +6,6 @@ import { computeFillFlexWidths, computeIntrinsicWidths, resolveIntrinsicColumnWi
 
 type FixtureRow = Record<string, unknown>;
 
-/** Minimal Column stub exposing only `id` and `getSize()`, the only properties these utils read directly. */
 const createColumn = (id: string, size: number): Column<FixtureRow, unknown> =>
   ({
     id,
@@ -119,10 +118,8 @@ describe('FEATURE: column width utilities', () => {
 
     describe('WHEN: one flex column reports a NaN size', () => {
       it('THEN: it floors the offending column weight to one so only that column is affected, not every flex column', () => {
-        // A NaN size is guarded to the floor weight of 1, so it no longer poisons the
-        // shared `totalWeight`. The other flex columns distribute the surplus normally:
-        // with weights 1 (a) and 100 (b), min 10 each, and surplus 480, `a` gets its
-        // min plus floor(480/101)=4 and `b` gets its min plus the remainder.
+        // Weights 1 (a) and 100 (b), min 10 each and surplus 480: `a` gets its min plus
+        // floor(480/101)=4 and `b` the remainder.
         const columns = [createColumn('a', NaN), createColumn('b', 100)];
 
         const widths = computeFillFlexWidths(
@@ -167,11 +164,8 @@ describe('FEATURE: column width utilities', () => {
 
     describe('WHEN: layout is not authoritative and a positive measured width exists', () => {
       it('THEN: it returns the raw measured width unrounded', () => {
-        // NOTE: confirmed intentional, not a bug - measuredWidth comes from
-        // `getBoundingClientRect().width` (table-header-measurement.service.ts),
-        // a genuinely subpixel DOM measurement. Preserving the fraction here avoids
-        // rounding-induced ResizeObserver jitter; other branches use integer TanStack
-        // sizing values and round deliberately.
+        // `getBoundingClientRect().width` is subpixel. Keeping the fraction avoids rounding-induced
+        // ResizeObserver jitter.
         const column = createColumn('a', 999);
 
         const width = resolveIntrinsicColumnWidth(
@@ -272,8 +266,6 @@ describe('FEATURE: column width utilities', () => {
 
     describe('WHEN: the column own getSize is NaN', () => {
       it('THEN: the floor-at-one default guards the NaN and resolves to one', () => {
-        // A NaN getSize() is guarded so the "floor at one" safety net still applies
-        // instead of propagating NaN through as the resolved width.
         const column = createColumn('a', NaN);
 
         const width = resolveIntrinsicColumnWidth(

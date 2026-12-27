@@ -4,18 +4,13 @@ import { Component, input } from '@angular/core';
 import type { NatToolbarItemPosition } from '../../common/toolbar.type';
 
 /**
- * Groups related toolbar items, proxying `ngToolbarWidgetGroup` from
- * `@angular/aria/toolbar` and adding what the stock directive leaves out:
- * `role="group"`, an accessible name, slot positioning and flex styling.
+ * Groups related toolbar items with `role="group"` and an accessible name.
  *
- * `natToolbarGroup="start" | "center" | "end"` (default start) picks the
- * toolbar slot, same contract as `natToolbarItem` — static attribute only.
- * Items inside keep their own `natToolbarItem` marker; they are
- * projected with the group, so their own `natToolbarItemPosition` is ignored.
+ * `natToolbarGroup="start" | "center" | "end"` (default start) picks the toolbar slot; it must be a
+ * static attribute. The `natToolbarItemPosition` of the items inside is ignored.
  *
- * Keyboard: Left/Right (and Home/End) traverse all toolbar items linearly;
- * Up/Down cycle within this group (Aria's group navigation). `disabled`
- * (from the stock directive) soft-disables every item in the group.
+ * Left/Right and Home/End traverse all toolbar items; Up/Down cycle within this group. `disabled`
+ * soft-disables every item in the group.
  *
  * @example
  * ```html

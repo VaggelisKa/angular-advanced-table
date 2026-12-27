@@ -1,13 +1,6 @@
 import type { CellContext, ColumnDef } from 'ng-advanced-table';
 import { withNatTableHeaderActions } from 'ng-advanced-table/components';
 
-/**
- * Shared row shape for the table docs demos.
- *
- * Seven demos each carried a byte-identical copy of this type, its rows, and
- * its column defs. One source keeps sample data, value formatting, and column
- * labels identical across every table example.
- */
 export type DemoItem = {
   readonly id: string;
   readonly name: string;
@@ -28,7 +21,6 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
 const CATEGORIES = ['Analytics', 'Infrastructure', 'Data Science', 'Security'] as const;
 const STATUSES = ['Active', 'Paused', 'Alert', 'Halted'] as const;
 
-/** Deterministic filler rows for demos that need a scrollable region. */
 export const buildDemoItems = (count: number): DemoItem[] =>
   Array.from({ length: count }, (_, index) => {
     const id = index + 1;
@@ -48,7 +40,6 @@ const valueFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0
 });
 
-/** Column defs without header actions, for demos that compose their own. */
 export const demoItemBaseColumns: ColumnDef<DemoItem, unknown>[] = [
   {
     id: 'name',
@@ -77,5 +68,4 @@ export const demoItemBaseColumns: ColumnDef<DemoItem, unknown>[] = [
   }
 ];
 
-/** Column defs with the standard header-action menu wired up. */
 export const demoItemColumns: ColumnDef<DemoItem, unknown>[] = withNatTableHeaderActions(demoItemBaseColumns);

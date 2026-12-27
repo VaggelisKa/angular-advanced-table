@@ -3,7 +3,6 @@ import { sortFns } from '@tanstack/angular-table';
 
 import type { NatTableFeatures, SortingFn } from '../common/table-features.type';
 
-/** The value normalizer and comparator that make up one built-in TanStack sorting function. */
 export type KeyedSortingFn<TData extends RowData> = {
   readonly toKey: (value: unknown) => unknown;
   readonly compare: SortFnDef<NatTableFeatures, TData>['sort'];
@@ -18,14 +17,12 @@ const isBuiltInSortingFn = <TData extends RowData>(
 const toValue = (value: unknown): unknown => value;
 
 /**
- * The two halves of a built-in TanStack sorting function, or `null` for any
- * other (consumer) sorting function. Comparing derived keys gives the same
- * order as calling the built-in, but reads and normalizes each value once per
- * sort instead of on every comparison.
+ * `null` for a consumer sorting function. Comparing derived keys gives the same order as calling
+ * the built-in, but reads and normalizes each value once per sort.
  *
- * Both halves come from the installed TanStack version. Do not reimplement
- * them here: TanStack changes the order in patch releases (9.3.6 moved `NaN`
- * and invalid dates last), and a copy silently stops matching it.
+ * Both halves come from the installed TanStack version. Do not reimplement them: TanStack changes
+ * the order in patch releases (9.3.6 moved `NaN` and invalid dates last), and a copy silently stops
+ * matching it.
  */
 export const resolveKeyedSortingFn = <TData extends RowData>(sortingFn: SortingFn<TData>): KeyedSortingFn<TData> | null =>
   isBuiltInSortingFn(sortingFn) ? { toKey: sortingFn.resolveDataValue ?? toValue, compare: sortingFn.sort } : null;

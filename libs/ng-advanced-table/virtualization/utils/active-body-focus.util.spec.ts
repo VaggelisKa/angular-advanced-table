@@ -69,11 +69,9 @@ describe('FEATURE: active virtual table body focus', () => {
         host.append(insideCell);
         document.body.append(host, outsideButton);
 
-        // Focus moved to another element inside the table: retention survives.
         expect(
           shouldClearNatTableFocusRetention({ target: insideCell, relatedTarget: insideCell } as unknown as FocusEvent, host)
         ).toBe(false);
-        // Focus moved outside the table, or nowhere (click on empty space).
         expect(
           shouldClearNatTableFocusRetention({ target: insideCell, relatedTarget: outsideButton } as unknown as FocusEvent, host)
         ).toBe(true);

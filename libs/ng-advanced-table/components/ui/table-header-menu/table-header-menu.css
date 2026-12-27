@@ -59,13 +59,9 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentcolor 22%, transparent);
 }
 
-/*
- * Forced-colors mode forces `box-shadow` to `none` and force-adjusts the
- * `color-mix` background above to the system background, so the focused menu
- * item loses both of its focus affordances and becomes indistinguishable from
- * its siblings. `outline` survives forced colors; the system colour keyword is
- * used because custom properties are not force-adjusted.
- */
+/* Forced colors drop the box-shadow and the background, so the focused item would look like its
+   siblings, while `outline` survives. Use the system colour keyword: custom properties are not
+   force-adjusted. */
 @media (forced-colors: active) {
   .column-menu-item:focus-visible:not([disabled]) {
     outline: 2px solid Highlight;
@@ -181,7 +177,6 @@
   }
 }
 
-/* Reduced motion: no enter animation, and the item check applies instantly. */
 @media (prefers-reduced-motion: reduce) {
   .column-menu {
     animation: none;

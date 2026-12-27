@@ -18,15 +18,13 @@ import {
 
 type FixtureRow = { readonly id: string };
 
-/** Minimal Column stub: only `.id` and `.getIsPinned()` are read by this file's functions. */
 const createColumn = (id: string, pinned: false | 'start' | 'end' = false): Column<FixtureRow, unknown> =>
   ({
     id,
     getIsPinned: () => pinned
   }) as unknown as Column<FixtureRow, unknown>;
 
-// v9 makes both pinning zones required; consumer state can still arrive partial,
-// so the normalizers keep accepting it.
+// v9 makes both pinning zones required, but consumer state can still arrive partial.
 const partialPinning = (pinning: Partial<ColumnPinningState>): ColumnPinningState => pinning as ColumnPinningState;
 
 describe('FEATURE: Column order utilities', () => {
@@ -138,7 +136,7 @@ describe('FEATURE: Column order utilities', () => {
     });
 
     it('THEN: it treats a negative fromIndex as counting from the end of the array', () => {
-      // Locks native Array#splice semantics: -1 removes the last element, it is not "out of range".
+      // Native Array#splice semantics: -1 removes the last element.
       expect(moveItemInArrayCopy(['a', 'b', 'c'], -1, 0)).toStrictEqual(['c', 'a', 'b']);
     });
 

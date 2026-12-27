@@ -13,7 +13,6 @@ import {
   resolveDraggedColumnId
 } from './interaction.util';
 
-/** Minimal row shape shared by the column/header stubs below. */
 type Row = { readonly id: string; readonly amount: number };
 
 const createColumn = (enableResizing?: boolean): Column<Row, unknown> =>
@@ -37,11 +36,7 @@ const createCellContext = (amount: number): CellContext<Row, unknown> =>
 const createDropEvent = (data: unknown, previousIndex: number): CdkDragDrop<string[]> =>
   ({ item: { data }, previousIndex }) as unknown as CdkDragDrop<string[]>;
 
-/**
- * Attaches a real listener to `cell`, dispatches a bubbling click from `origin`, and runs
- * `originatesFromInteractiveDescendant` synchronously inside the handler — `currentTarget` is
- * only valid for the duration of dispatch, so the guard cannot be evaluated after the fact.
- */
+/** `currentTarget` is only valid during dispatch, so the guard runs inside the handler. */
 const dispatchFromWithin = (cell: HTMLElement, origin: HTMLElement): boolean => {
   let result = false;
   const handler = (event: Event): void => {

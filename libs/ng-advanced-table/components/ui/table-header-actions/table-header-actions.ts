@@ -86,27 +86,23 @@ export class NatTableHeaderActions {
     return this.column().columnDef.meta?.align === 'end';
   }
 
-  // `getVisibleSorting` strips the hidden forced sub-header entry, so sort
-  // state, priorities, and labels only ever reflect user-visible sorting.
+  // `getVisibleSorting` strips the hidden forced sub-header entry.
   protected sortState(): NatTableSortDirection {
     return getVisibleSortState(getVisibleSorting(this.context().table), this.column().id);
   }
 
   /**
-   * A computed, not a method: FlexRender in TanStack v9 re-renders whenever its
-   * `props` object changes identity, so a fresh object per change-detection
-   * pass re-rendered a component indicator every pass and never settled (NG0103).
+   * A computed, not a method: FlexRender in TanStack v9 re-renders whenever its `props` object
+   * changes identity, so a fresh object per pass never settled (NG0103).
    */
   protected readonly sortIndicatorContext = computed<NatTableSortIndicatorContext<RowData>>(() =>
     buildSortIndicatorContext(this.sortState(), toAriaSort(this.sortState()), this.column(), this.label())
   );
 
   /**
-   * The label-sized button keeps pointer presses to itself so they never start
-   * a header drag. A filled button covers the whole header cell, so there the
-   * press must reach the cell or the column could no longer be dragged to
-   * reorder; a completed drag ends on the drag preview, not this button, so it
-   * never produces a sorting click.
+   * The label-sized button keeps pointer presses to itself so that they never start a header drag.
+   * A filled button covers the whole header cell, so there the press must reach the cell. A
+   * completed drag ends on the drag preview, so it never produces a sorting click.
    */
   protected onSortPointerDown(event: PointerEvent): void {
     if (!this.sortButtonFill()) {

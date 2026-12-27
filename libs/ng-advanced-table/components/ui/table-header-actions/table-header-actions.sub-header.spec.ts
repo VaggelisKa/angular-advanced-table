@@ -45,8 +45,7 @@ describe('FEATURE: NatGrid UI - Header Actions with a sub-header column', () => 
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // A single user sort shows no priority badge — the hidden forced entry
-        // must not push the visible sort count above one.
+        // The hidden forced entry must not push the visible sort count above one.
         expect(root(fixture).querySelectorAll('.sort-priority')).toHaveLength(0);
 
         sortButton(fixture, 'throughput')?.dispatchEvent(new MouseEvent('click', { shiftKey: true, bubbles: true }));

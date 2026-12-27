@@ -14,8 +14,8 @@ export const pageSizeContext: NatTableAccessibilityPageSizeOptionContext = {
   selectionState: 'not-selected'
 };
 
-// Nordic plurals inflect the modifier along with the noun, so a page size of
-// one is a distinct phrase rather than the plural minus a suffix.
+// Nordic plurals inflect the modifier along with the noun, so a page size of one is a distinct
+// phrase rather than the plural minus a suffix.
 export const singlePageSizeContext: NatTableAccessibilityPageSizeOptionContext = {
   pageSizeValue: 1,
   pageSizeText: '1',

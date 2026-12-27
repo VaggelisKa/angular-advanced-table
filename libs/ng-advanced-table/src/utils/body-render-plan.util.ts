@@ -26,15 +26,12 @@ const renderAllRows = <TData extends RowData>(rows: readonly Row<TData>[], windo
 });
 
 /**
- * `NatTableRowRenderStrategy` is a public SPI, so these rejections are
- * reachable from consumer code — and both fail invisibly. Rejected metrics
- * mount every row (a frozen page on a large dataset), and discarded items
- * leave a table that looks structurally correct, spacers and scrollbar
- * included, with rows simply missing.
+ * `NatTableRowRenderStrategy` is a public SPI, so consumer code can reach these rejections, and
+ * both fail invisibly: rejected metrics mount every row, and discarded items leave a table with
+ * rows missing.
  *
- * Keyed by a short tag rather than the message so a per-call count can vary
- * without re-warning, and kept terse: the strings ship to production even
- * though `isDevMode()` stops them printing there.
+ * Keep the messages terse: the strings ship to production even though `isDevMode()` stops them
+ * printing there.
  */
 const warned = new Set<string>();
 
@@ -48,10 +45,8 @@ const warnOnce = (tag: string, message: string): void => {
 };
 
 /**
- * Remote windowing extent supplied by the strategy, normalized so the loaded
- * rows always fit inside it: the logical count is clamped up to the loaded row
- * count, and the window offset is clamped into `[0, count - loaded]`. `null`
- * when the strategy declares no remote extent — the loaded rows are the extent.
+ * Clamps the logical count up to the loaded row count and the window offset into
+ * `[0, count - loaded]`. `null` when the strategy declares no remote extent.
  */
 const resolveLogicalExtent = (
   strategy: NatTableRowRenderStrategy,
@@ -80,12 +75,7 @@ const resolveLogicalExtent = (
   return { rowCount, windowOffset };
 };
 
-/**
- * Body plan for the table template. No strategy — the default — renders every
- * row with no spacers. A strategy declaring a remote `logicalRowCount` renders
- * a placeholder entry for every mounted logical index outside the loaded
- * window. See `NatTableRowRenderStrategy` for the contract.
- */
+/** See `NatTableRowRenderStrategy` for the contract. */
 export const buildNatTableBodyRenderPlan = <TData extends RowData>(
   rows: readonly Row<TData>[],
   strategy: NatTableRowRenderStrategy | null
@@ -143,8 +133,8 @@ export const buildNatTableBodyRenderPlan = <TData extends RowData>(
   }
 
   if (renderedRows.length < supplied.length) {
-    // Covers both rejection paths: unusable shape, and duplicate/overlapping
-    // extents dropped by the walk above.
+    // Covers both rejection paths: an unusable shape, and duplicate or overlapping extents dropped
+    // by the walk above.
     warnOnce(
       'items',
       `${supplied.length - renderedRows.length} of ${supplied.length} items discarded; indices must be unique in-range integers and extents finite and increasing.`

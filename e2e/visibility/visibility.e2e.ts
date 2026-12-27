@@ -17,8 +17,6 @@ test.describe('FEATURE: Column visibility', () => {
         const statusChip = page.locator('button[data-column-id="status"]');
         const nameChip = page.locator('button[data-column-id="name"]');
 
-        // Columns initially defined in tableState:
-        // name: true, category: true, status: false, value: true
         await test.step('THEN: Name is shown and Status is hidden initially', async () => {
           await expect(table.getByRole('columnheader', { name: 'Name' })).toBeVisible();
           await expect(table.getByRole('columnheader', { name: 'Status' })).toBeHidden();

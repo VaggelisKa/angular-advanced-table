@@ -30,8 +30,8 @@ export class Responsive {
   protected readonly data = DEMO_ITEMS;
   protected readonly viewportOptions = VIEWPORT_OPTIONS;
 
-  // Simulated so the pattern is demonstrable on desktop. A real app wires this to a
-  // reactive viewport source instead, e.g.:
+  // Simulated so that the pattern works on desktop. A real app uses a reactive viewport source
+  // instead:
   //   isMobile = toSignal(
   //     inject(BreakpointObserver).observe('(max-width: 767px)').pipe(map((r) => r.matches)),
   //     { initialValue: false }
@@ -39,10 +39,7 @@ export class Responsive {
   protected readonly viewport = signal<Viewport>('desktop');
   protected readonly isMobile = computed(() => this.viewport() === 'mobile');
 
-  // The opt-out is column composition: rebuild columns inside a computed() keyed on
-  // the viewport signal. Sort and pin header UI drop out on mobile (resizing is
-  // toggled at the surface via [enableColumnResizing]="!isMobile()") while TanStack
-  // sorting itself — driven programmatically below — stays live.
+  // Drops the sort and pin header UI on mobile, while TanStack sorting itself stays live.
   protected readonly columns = computed<ColumnDef<DemoItem, unknown>[]>(() => {
     const mobile = this.isMobile();
 
@@ -74,8 +71,7 @@ export class Responsive {
     ];
   });
 
-  // Proves the sort sheet path: this updates the same state slice the (now hidden)
-  // header sort button would have written, so sorting keeps working on mobile.
+  // Updates the same state slice as the (now hidden) header sort button.
   protected sortByValue(): void {
     this.tableQuery.update((current) => ({
       ...current,

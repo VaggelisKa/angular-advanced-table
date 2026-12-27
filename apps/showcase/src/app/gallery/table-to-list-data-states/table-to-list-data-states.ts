@@ -11,8 +11,7 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(6);
 
-// The row-actions column renders an `ngGridCellWidget` cell, which requires
-// the table's Aria grid context and cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- dataStatus drives the built-in loading, empty, and error list items. -->
@@ -54,11 +53,6 @@ const DEMO_SCENARIOS: readonly { readonly id: DemoDataScenario; readonly label: 
   { id: 'error', label: 'Error' }
 ];
 
-/**
- * SPIKE demo: `dataStatus` drives the list's built-in loading, empty, and
- * error items exactly as it drives the table's state rows. Data fetching,
- * retry handling, and error classification stay consumer-owned.
- */
 @Component({
   selector: 'app-table-to-list-data-states',
   imports: [DemoCode, NatList, NatTableSurface],

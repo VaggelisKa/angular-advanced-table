@@ -1,23 +1,15 @@
-/** A keyboard shortcut definition matching properties of standard browser {@link KeyboardEvent}. */
 export type NatTableShortcut = {
-  /** The value of the key property, e.g. `'ArrowLeft'`, `'Enter'`, `'a'`. */
   readonly key: string;
-  /** Whether the Ctrl key is required to be pressed. */
   readonly ctrlKey?: boolean;
-  /** Whether the Alt key is required to be pressed. */
   readonly altKey?: boolean;
-  /** Whether the Shift key is required to be pressed. */
   readonly shiftKey?: boolean;
-  /** Whether the Meta (Command/Windows) key is required to be pressed. */
   readonly metaKey?: boolean;
   /** Maps to Command (metaKey) on Mac/iOS, and Control (ctrlKey) on other platforms. */
   readonly cmdOrCtrlKey?: boolean;
 };
 
-/** Configurable value for a keybinding, either a string shorthand, a shortcut object, or a list of them. */
 export type NatTableShortcutValue = string | NatTableShortcut | (string | NatTableShortcut)[];
 
-/** Keyboard interaction shortcuts configuration. */
 export type NatTableKeybindings = {
   /** Keys that activate a row. Default: `['Enter', ' ', 'Spacebar']` */
   readonly rowActivate?: NatTableShortcutValue;
@@ -35,7 +27,6 @@ export type NatTableKeybindings = {
   readonly cellTabPrevControl?: NatTableShortcutValue;
 };
 
-/** A compiled, functional keyboard shortcuts helper mapping KeyboardEvents to actions. */
 export type NatTableKeyboard = {
   readonly cellInteraction: {
     readonly enter: (event: KeyboardEvent) => boolean;

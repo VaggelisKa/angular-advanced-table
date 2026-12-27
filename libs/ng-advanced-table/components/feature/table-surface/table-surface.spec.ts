@@ -76,8 +76,8 @@ describe('FEATURE: NatGrid UI', () => {
       it('THEN: it collapses the card padding around a projected list behind the list padding token', () => {
         fixture.detectChanges();
 
-        // Emulated encapsulation rewrites the selector with _ngcontent
-        // attributes, so match its parts instead of the authored string.
+        // Emulated encapsulation rewrites the selector with _ngcontent attributes, so match its
+        // parts.
         const listPaddingRule = Array.from(document.styleSheets)
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))
           .map((rule) => rule.cssText)
@@ -99,7 +99,6 @@ describe('FEATURE: NatGrid UI', () => {
           .map((rule) => rule.cssText.replaceAll(/\s+/gu, ' '))
           .join('\n');
 
-        // Card, column chips, page-size select, pager, and scroll buttons.
         for (const selector of ['.surface', '.chip', '.page-size-select', '.pager-button', '.scroll-button']) {
           expect(reducedMotionCss).toMatch(new RegExp(`\\${selector}\\[[^\\]]+\\] \\{ transition: none;`, 'u'));
         }
@@ -121,7 +120,6 @@ describe('FEATURE: NatGrid UI', () => {
 
     describe('WHEN: scroll control interactions occur', () => {
       it('THEN: it controls the horizontal table scroll position with buttons and the range bar', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -136,33 +134,27 @@ describe('FEATURE: NatGrid UI', () => {
           scrollWidth: 900
         });
 
-        // when: a scroll event fires with overflow metrics
         tableRegion.dispatchEvent(new Event('scroll'));
         fixture.detectChanges();
 
-        // then: initial scroll state is at position zero
         expect(leftButton.disabled).toBe(true);
         expect(rightButton.disabled).toBe(false);
         expect(range.max).toBe('600');
         expect(range.value).toBe('0');
         expect(position.textContent.trim()).toBe('0% scrolled');
 
-        // when: the right scroll button is clicked
         rightButton.click();
         fixture.detectChanges();
 
-        // then: table scrolls right by the step amount
         expect(tableRegion.scrollLeft).toBe(240);
         expect(leftButton.disabled).toBe(false);
         expect(range.value).toBe('240');
         expect(range.getAttribute('aria-valuetext')).toBe('40% scrolled');
 
-        // when: the range bar is set to max
         range.value = '600';
         range.dispatchEvent(new Event('input'));
         fixture.detectChanges();
 
-        // then: table scrolls to the end
         expect(tableRegion.scrollLeft).toBe(600);
         expect(rightButton.disabled).toBe(true);
         expect(position.textContent.trim()).toBe('100% scrolled');
@@ -189,28 +181,23 @@ describe('FEATURE: NatGrid UI', () => {
 
     describe('WHEN: page size and pager controls are interacted with', () => {
       it('THEN: it updates page size and pager state through the UI controls', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         fixture.detectChanges();
 
         const pageSizeSelect = root(fixture).querySelector('nat-table-page-size select') as HTMLSelectElement;
         const nextButton = root(fixture).querySelector('nat-table-pager .pager-button:last-child') as HTMLButtonElement;
 
-        // when: page size is changed to 3
         pageSizeSelect.value = '3';
         pageSizeSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
 
-        // then: pagination state reflects new page size
         expect(host.tableState().pagination).toStrictEqual({
           pageIndex: 0,
           pageSize: 3
         });
 
-        // when: next page button is clicked
         nextButton.click();
         fixture.detectChanges();
 
-        // then: pagination state advances the page index
         expect(host.tableState().pagination).toStrictEqual({
           pageIndex: 1,
           pageSize: 3
@@ -220,36 +207,29 @@ describe('FEATURE: NatGrid UI', () => {
 
     describe('WHEN: a focused pager button pages to the first or last page', () => {
       it('THEN: it moves focus to the surviving pager button instead of dropping it', async () => {
-        // sequential flow kept whole — each step starts on the page the previous one reached
         fixture.detectChanges();
 
         const previousButton = root(fixture).querySelector('[data-testid="nat-table-pager-previous"]') as HTMLButtonElement;
         const nextButton = root(fixture).querySelector('[data-testid="nat-table-pager-next"]') as HTMLButtonElement;
         const pageIndex = (): number | undefined => host.tableState().pagination?.pageIndex;
 
-        // when: next is activated from the keyboard on the second-to-last page (the host starts on page 2 of 3)
         nextButton.focus();
         nextButton.click();
         await fixture.whenStable();
 
-        // then: the disabled next button hands focus to previous
         expect(pageIndex()).toBe(2);
         expect(nextButton.disabled).toBe(true);
         expect(document.activeElement).toBe(previousButton);
 
-        // when: previous is activated on a middle page
         previousButton.click();
         await fixture.whenStable();
 
-        // then: focus stays where it was
         expect(pageIndex()).toBe(1);
         expect(document.activeElement).toBe(previousButton);
 
-        // when: previous reaches the first page
         previousButton.click();
         await fixture.whenStable();
 
-        // then: the disabled previous button hands focus to next
         expect(pageIndex()).toBe(0);
         expect(previousButton.disabled).toBe(true);
         expect(document.activeElement).toBe(nextButton);
@@ -284,24 +264,20 @@ describe('FEATURE: NatGrid UI', () => {
         ) as HTMLButtonElement;
         const nextButton = root(paginationFixture).querySelector('[data-testid="nat-table-pagination-next"]') as HTMLButtonElement;
 
-        // when: next reaches the last page (6 rows at 2 per page start on page 1 of 3)
         nextButton.click();
         await paginationFixture.whenStable();
         nextButton.focus();
         nextButton.click();
         await paginationFixture.whenStable();
 
-        // then: the disabled next button hands focus to previous
         expect(nextButton.disabled).toBe(true);
         expect(document.activeElement).toBe(previousButton);
 
-        // when: previous walks back to the first page
         previousButton.click();
         await paginationFixture.whenStable();
         previousButton.click();
         await paginationFixture.whenStable();
 
-        // then: the disabled previous button hands focus to next
         expect(previousButton.disabled).toBe(true);
         expect(document.activeElement).toBe(nextButton);
       });
@@ -317,9 +293,8 @@ describe('FEATURE: NatGrid UI', () => {
         const groups = root(paginationFixture).querySelectorAll('nat-table-pagination [role="group"]');
         const pagerGroup = root(paginationFixture).querySelector('nat-table-pagination .pager') as HTMLElement;
 
-        // Pagination must not be a WAI-ARIA toolbar: a roving tabindex would
-        // collapse the select and both pager buttons into one Tab stop, and
-        // nesting it in a consumer toolbar nested role="toolbar" in itself.
+        // A roving tabindex would collapse the select and both pager buttons into one Tab stop, and
+        // inside a consumer toolbar it would nest role="toolbar" in itself.
         expect(root(paginationFixture).querySelector('nat-table-pagination nat-table-toolbar')).toBeNull();
         expect(root(paginationFixture).querySelector('nat-table-pagination [role="toolbar"]')).toBeNull();
         expect(groups).toHaveLength(2);
@@ -327,7 +302,6 @@ describe('FEATURE: NatGrid UI', () => {
         expect(root(paginationFixture).querySelectorAll('nat-table-pagination select.page-size-select option')).toHaveLength(3);
         expect(root(paginationFixture).querySelectorAll('nat-table-pagination .pager-button')).toHaveLength(2);
 
-        // Every control stays an ordinary tab stop — no roving tabindex on any of them.
         const controls = root(paginationFixture).querySelectorAll('nat-table-pagination select, nat-table-pagination button');
 
         for (const control of controls) {

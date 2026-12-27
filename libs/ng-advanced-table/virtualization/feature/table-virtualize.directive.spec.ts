@@ -90,10 +90,8 @@ const isSameVirtualRange = (left: NatTableVirtualRangeChange, right: NatTableVir
   left.startIndex === right.startIndex && left.endIndex === right.endIndex && left.count === right.count;
 
 /**
- * A cursor-fetching container as the docs describe one: it owns the data and
- * appends each fetched page from its own `(virtualRangeChange)` handler. The
- * round trip is the contract under test — the append must not re-emit the
- * window that triggered it, or the handler re-enters itself on its own result.
+ * The append must not re-emit the window that triggered it, or the handler re-enters itself on its
+ * own result.
  */
 @Component({
   selector: 'test-cursor-fetch-host',
@@ -118,7 +116,7 @@ class CursorFetchHost {
   public readonly getRowId = stableRowId;
   public readonly rows = signal<Row[]>(buildRows(CURSOR_PAGE_SIZE));
   public readonly rangeEvents: NatTableVirtualRangeChange[] = [];
-  /** Row count loaded at the moment of each fetch, one entry per page fetched. */
+  /** Row count loaded at the moment of each fetch. */
   public readonly fetchedAt: number[] = [];
   protected readonly columns = columns;
 
@@ -271,8 +269,7 @@ class VirtualGeometryHost {
   }
 }
 
-// Mutable so individual tests can grow the scrollport or collapse the
-// scrollable overflow; reset before each test.
+// Reset before each test.
 const geometry = { finalCellLeft: null as number | null, regionClientHeight: 200, regionScrollHeight: 40_040 };
 
 const rect = (width: number, height: number, top = 0, left = 0): DOMRect => ({
@@ -307,8 +304,8 @@ const getFinalCellTestRect = (element: Element): DOMRect | null => {
     return null;
   }
 
-  // Scroll-aware like a real layout: the reveal and the region's focus
-  // centering both read this rect after adjusting `scrollLeft`.
+  // Like a real layout: the reveal and the region's focus centering both read this rect after
+  // adjusting `scrollLeft`.
   const scrollLeft = element.closest<HTMLElement>('[data-testid="nat-table-region"]')?.scrollLeft ?? 0;
 
   return rect(160, 40, 0, geometry.finalCellLeft - scrollLeft);
@@ -368,7 +365,6 @@ const resolveScrollTop = (current: number, options: ScrollToOptions | number, y?
 
 const originalScrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo');
 
-/** Minimal ResizeObserver double: records observed elements, fires on demand. */
 class TestResizeObserver {
   public static readonly instances: TestResizeObserver[] = [];
   public readonly observed = new Set<Element>();
@@ -394,8 +390,8 @@ class TestResizeObserver {
   }
 }
 
-// Core's header-measurement service observes the region and `th` cells; the
-// virtualization layout observer is the only one watching `thead` itself.
+// Core's header-measurement service observes the region and `th` cells; only the virtualization
+// layout observer watches `thead`.
 const findLayoutObserver = (thead: Element): TestResizeObserver => {
   const observer = TestResizeObserver.instances.find((candidate) => candidate.observed.has(thead));
 
@@ -406,13 +402,11 @@ const findLayoutObserver = (thead: Element): TestResizeObserver => {
   return observer;
 };
 
-/** Waits for the engine's animation-frame-coalesced scroll handler to run. */
 const nextAnimationFrame = async (): Promise<void> =>
   new Promise<void>((resolve) => {
     requestAnimationFrame(() => resolve());
   });
 
-/** Scrolls the table region the way a user does: scrollTop, scroll event, frame. */
 const scrollRegion = async (fixture: ComponentFixture<unknown>, region: HTMLElement, top: number): Promise<void> => {
   region.scrollTop = top;
   region.dispatchEvent(new Event('scroll'));
@@ -581,9 +575,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
 
-        // Count the schedules: asserting only the final offset passes even with
-        // the dedup guard deleted, because `updateRange` reads live `scrollTop`
-        // and both frames would compute the same window.
+        // Count the schedules: the final offset is the same without the dedup guard, because
+        // `updateRange` reads live `scrollTop`.
         const schedule = vi.spyOn(globalThis, 'requestAnimationFrame');
 
         region.scrollTop = 4000;
@@ -624,8 +617,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         expect(document.activeElement).toBe(finalCell);
         expect(finalCell.closest('tr')?.getAttribute('aria-rowindex')).toBe('1001');
-        // The region's focusin centering runs first (cell 900..1060 centered in
-        // 0..800 → +580); the pin-aware reveal then finds it visible and no-ops.
+        // The region's focusin centering runs first (cell 900..1060 centered in 0..800 → +580); the
+        // pin-aware reveal then finds it visible.
         expect(region.scrollLeft).toBe(580);
 
         fixture.destroy();
@@ -856,7 +849,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         firstCell.focus();
         await scrollRegion(fixture, region, 2000);
-        // A browser reports the button as the related target, but does not make it active until later.
+        // A browser reports the button as the related target, but does not make it active until
+        // later.
         outsideButton.focus();
         outsideButton.blur();
         await fixture.whenStable();
@@ -1151,9 +1145,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         const mountedRowIds = queryAll<HTMLTableRowElement>(fixture, 'tbody tr.data-row').map((row) => row.dataset['rowId']);
 
-        // Scrolling is not a new render cycle: the rows that stayed mounted did
-        // not re-render, so only the freshly mounted ones report, and they
-        // report inside the cycle the row model opened.
+        // The rows that stayed mounted did not re-render, so only the freshly mounted ones report,
+        // inside the cycle the row model opened.
         expect(host.rowRenderedEvents.length).toBeGreaterThan(0);
         expect(host.rowRenderedEvents.every((event) => event.renderToken === initialToken)).toBe(true);
         expect(host.rowRenderedEvents.every((event) => mountedRowIds.includes(event.rowId))).toBe(true);
@@ -1255,8 +1248,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         expect(queryAll(fixture, 'tbody tr.data-row')).toHaveLength(10);
 
-        // Both events must share one frame: the row count alone is identical
-        // whether or not the guard exists, since both re-measures read the same
+        // The row count alone is identical without the guard, since both re-measures read the same
         // geometry.
         const schedule = vi.spyOn(globalThis, 'requestAnimationFrame');
 
@@ -1394,8 +1386,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('rowHeight must be a finite number above zero'));
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('overscan must be a finite number at or above zero'));
-        // The fallback height must keep the window bounded — a 1px grid would
-        // mount roughly one row per viewport pixel.
+        // A 1px grid would mount roughly one row per viewport pixel.
         expect(queryAll(fixture, 'tbody tr.data-row').length).toBeLessThan(30);
 
         fixture.destroy();
@@ -1540,9 +1531,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
   });
 
   describe('GIVEN: virtualization combined with sub-header rows', () => {
-    // One hundred rows grouped by status sort into Alert (33), Healthy (34),
-    // and Pending (33), so the composite grid holds 103 fixed-height slots and
-    // rows 0, 33, and 67 open the three sub-header groups.
+    // One hundred rows grouped by status sort into Alert (33), Healthy (34) and Pending (33), so
+    // the grid holds 103 slots and rows 0, 33 and 67 open the groups.
     describe('WHEN: the grouped table renders its initial window', () => {
       it('THEN: it mounts the opening sub-header inside the window without warning', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -1557,14 +1547,12 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         // Header row + three sub-header grid rows + one hundred data rows.
         expect(table.getAttribute('aria-rowcount')).toBe('104');
-        // The measured window is rows 0..8; hysteresis keeps the 10-row
-        // bootstrap mount because it already covers the visible span.
+        // The measured window is rows 0..8; hysteresis keeps the 10-row bootstrap mount because it
+        // already covers the visible span.
         expect(renderedRows).toHaveLength(10);
         expect(subHeaders).toHaveLength(1);
         expect(subHeaders[0].nextElementSibling).toBe(firstRow);
         expect(subHeaders[0].getAttribute('aria-rowindex')).toBe('2');
-        // Data and sub-header rows are both sized from the directive's row-height
-        // property, not from a per-row inline height.
         expect(queryRequired(fixture, 'nat-grid').style.getPropertyValue('--sys-nat-table-virtual-row-height')).toBe('40px');
         expect(subHeaders[0].style.height).toBe('');
         expect(firstRow.style.height).toBe('');
@@ -1583,8 +1571,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
 
-        // Body-local slot 45 (40px thead offset): Healthy rows 38..52 mount,
-        // and neither group-opening row 33 nor 67 is in the window.
+        // Slot 45 (40px thead offset): Healthy rows 38..52 mount, without a group-opening row.
         await scrollRegion(fixture, region, 1840);
 
         const renderedRows = queryAll<HTMLTableRowElement>(fixture, 'tbody tr.data-row');
@@ -1611,7 +1598,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
 
-        // Body-local slot 40: the window re-anchors at the Healthy opener 33.
+        // Slot 40: the window re-anchors at the Healthy opener 33.
         await scrollRegion(fixture, region, 1640);
 
         const renderedRows = queryAll<HTMLTableRowElement>(fixture, 'tbody tr.data-row');
@@ -1622,8 +1609,8 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
         expect(openingRow.dataset['rowIndex']).toBe('33');
         expect(subHeaders).toHaveLength(1);
         expect(subHeaders[0].nextElementSibling).toBe(openingRow);
-        // Data row 33 is grid row 37 (header + 33 rows + 2 sub-headers + 1);
-        // its sub-header is the grid row above.
+        // Data row 33 is grid row 37 (header + 33 rows + 2 sub-headers + 1); its sub-header is the
+        // grid row above.
         expect(subHeaders[0].getAttribute('aria-rowindex')).toBe('36');
         expect(openingRow.getAttribute('aria-rowindex')).toBe('37');
         // The spacer stops at the sub-header's slot: (33 + 2 - 1) x 40px.
@@ -1749,8 +1736,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
         await fixture.whenStable();
         await scrollRegion(fixture, region, 2000);
 
-        // Sorted descending, an appended page sorts to the front, so the
-        // sequence is rewritten rather than extended and the reset stands.
+        // Sorted descending, an appended page sorts to the front, so it is not an append.
         host.rows.set(buildRows(1200));
         await fixture.whenStable();
 
@@ -1918,7 +1904,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
         const eventsBeforeReplacement = host.rangeEvents.length;
 
-        // Truncation, not an append: the reader is sent back to the first row.
+        // Truncation, not an append.
         host.rows.set(buildRows(CURSOR_PAGE_SIZE / 2));
         await fixture.whenStable();
 

@@ -11,7 +11,6 @@ import { buildRows, columns } from './table-data.helper';
 import type { Row } from './table-data.helper';
 import { TestTableSurface } from './table-hosts.helper';
 
-/** NatList integration-test host extracted from list.spec.ts (mirrors table-hosts.helper.ts). */
 @Component({
   selector: 'test-list-host',
   imports: [NatList, TestTableSurface],

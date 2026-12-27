@@ -19,7 +19,6 @@ test.describe('FEATURE: Column reordering', () => {
       test('THEN: it swaps the column with its right neighbor', async ({ page }) => {
         await expect(page.getByRole('heading', { name: 'Column reordering' })).toBeVisible();
 
-        // Initially order is: Name, Category, Status, Value
         await expect.poll(async () => visibleColumnIds(page)).toEqual(['name', 'category', 'status', 'value']);
 
         const nameHeader = page.getByRole('grid', { name: 'Reordering demo table' }).getByRole('button', { name: 'Sort by Name' });
@@ -29,7 +28,6 @@ test.describe('FEATURE: Column reordering', () => {
         await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
 
         await test.step('THEN: Name swaps with Category', async () => {
-          // Order should now be: Category, Name, Status, Value
           await expect.poll(async () => visibleColumnIds(page)).toEqual(['category', 'name', 'status', 'value']);
         });
       });

@@ -20,9 +20,7 @@
   min-width: 0;
 }
 
-/* Card layout for the list: position every column's field by naming its
-   column id in the areas template. Two columns by default so field text is
-   not squeezed; three once there is room for it. */
+/* Area names are the column ids. Three columns only once there is room for them. */
 .sc-demo-list {
   --nat-list-item-columns: minmax(0, 1fr) auto;
   --nat-list-item-areas: 'id status' 'customer total' 'owner owner' 'channel region' 'items updatedAt';

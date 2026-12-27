@@ -42,7 +42,7 @@ export class Pinning {
     { id: 'value', label: 'Value' }
   ];
 
-  // Sized so the region scrolls and the pinned zones have something to pin over.
+  // Sized so that the region scrolls and the pinned zones have something to pin over.
   protected readonly columns: ColumnDef<DemoItem, unknown>[] = withNatTableHeaderActions(
     demoItemBaseColumns.map((column) => ({
       ...column,

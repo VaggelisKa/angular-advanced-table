@@ -1,9 +1,8 @@
 import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { TableColumnRenderState } from '../common/column-render.type';
 
-// A fixed colgroup already sets the column width. Style cells only for
-// independent bounds, sticky insets, heights and explicit line clamps. Without
-// a colgroup, the cells also carry the width of their column.
+// A fixed colgroup already sets the column width, so only independent bounds, sticky insets,
+// heights and line clamps need cell styles.
 export const needsCellStyle = (
   state: TableColumnRenderState,
   hasColgroup: boolean,
@@ -22,10 +21,8 @@ export type CellStyle = Readonly<Record<string, string>>;
 const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
 
 /**
- * The styles that `NatTableBodyCellLayout` binds, for a cell that only shows
- * text. Leaves out what is unset, and the default line clamp, which such cells
- * get from their class. Every cell of a column shares one object, which stays
- * the same until the state of the column changes, or `null` when nothing is set.
+ * Every cell of a column shares one object, which keeps its identity until the state of the column
+ * changes.
  */
 export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
   const known = cellStyles.get(state);
@@ -61,16 +58,13 @@ export const renderedCellClasses = (state: TableColumnRenderState, columnSized: 
 /** `setProperty` ignores a value with this suffix, and a column can have it in its `cellHeight`. */
 const IMPORTANT = '!important';
 
-/** What only some columns need on their cells. */
 type StyledField = { readonly style: CellStyle | null; readonly state: Pick<TableColumnRenderState, 'rowActivationAttribute'> };
 
-/** The text columns of a row by id, in order. */
 export type StyledFields = ReadonlyMap<string, StyledField>;
 
 /**
- * Sets the styles and the activation attribute of one body cell, and removes
- * the styles in `shown`. The table does this itself, because a directive or
- * four more bindings on every cell cost time and memory in large tables.
+ * The table does this itself: a directive or four more bindings on every cell cost time and memory
+ * in large tables.
  */
 export const styleCell = (cell: HTMLElement, { style, state }: StyledField, shown?: CellStyle | null): void => {
   if (style !== shown) {
@@ -90,12 +84,10 @@ export const styleCell = (cell: HTMLElement, { style, state }: StyledField, show
   else cell.removeAttribute('data-nat-row-activation');
 };
 
-/** Styles the text cells of the row around `anchor`, which last got the styles of `shown`. */
 export const styleCells = (anchor: Node, fields: StyledFields, shown?: StyledFields): void => {
   let cell = anchor.parentElement?.firstElementChild;
 
   for (const [id, field] of fields) {
-    // Rows are only styled once their cells exist. Missing one must not break the table.
     if (!cell) return;
 
     const old = shown?.get(id)?.style;

@@ -19,8 +19,8 @@ const sampledRowsContext: NatTableRenderMetricsRowCountContext = {
   rowCountText: '3'
 };
 
-// Nordic plurals inflect the modifier along with the noun, so a single sampled
-// row is a distinct phrase rather than the plural minus a suffix.
+// Nordic plurals inflect the modifier along with the noun, so a single row is a distinct phrase
+// rather than the plural minus a suffix.
 const singleSampledRowContext: NatTableRenderMetricsRowCountContext = {
   rowCountValue: 1,
   rowCountText: '1'

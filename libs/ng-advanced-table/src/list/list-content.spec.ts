@@ -57,15 +57,11 @@ class RichCellsListHost {
       cell: (): TemplateRef<unknown> | string => this.throughputTemplate() ?? ''
     },
     {
-      // No meta.label and a non-string header def: the list renders the
-      // header component as the field label.
       accessorKey: 'region',
       header: (): FlexRenderComponent<TestListBadge> => flexRenderComponent(TestListBadge, { inputs: { value: 'Region badge' } }),
       cell: (info): string => info.getValue<string>()
     },
     {
-      // hiddenHeaderLabel keeps the field label screen-reader-only, removing
-      // the visible label from the list item.
       accessorKey: 'id',
       header: 'Id',
       meta: { hiddenHeaderLabel: 'Row id' },

@@ -8,19 +8,12 @@ import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS } from './list-demo-data';
 
 const SELECTION_COLUMN_ID = 'select';
 
-// The selection column's header is the select-all checkbox component. A list
-// renders a column's header def as its field label when no static label
-// exists, which would repeat that select-all checkbox in every item — so give
-// the column a screen-reader-only label and keep just the row checkbox.
+// A list renders the header of a column without a static label as its field label, which would
+// repeat the select-all checkbox in every item. Give the column a screen-reader-only label instead.
 const selectionColumns = withNatTableSelectionColumn(LIST_DEMO_COLUMNS, { columnId: SELECTION_COLUMN_ID }).map((column) =>
   column.id === SELECTION_COLUMN_ID ? { ...column, meta: { ...column.meta, hiddenHeaderLabel: 'Select order' } } : column
 );
 
-/**
- * Docs demo: row selection on the list uses the same engine slice and the
- * same `withNatTableSelectionColumn` companion as the table — the generated
- * checkbox is plain DOM, so it renders in list items unchanged.
- */
 @Component({
   selector: 'app-list-selection',
   imports: [NatList, NatTableSurface],

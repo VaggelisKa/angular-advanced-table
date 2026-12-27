@@ -102,15 +102,12 @@ test.describe('FEATURE: Sorting accessibility', () => {
       });
     });
 
-    // Regression for #311: a header cell whose only control is the sort button
-    // delegates focus from the cell onto that control. Delegating on *every*
-    // focusin made Shift+Tab ping-pong between the cell and the button forever,
-    // so the header could not be left backwards. Delegation must fire on
-    // arrival only, never on a backward exit passing through the cell.
+    // Delegating on every focusin made Shift+Tab ping-pong between the cell and the button forever
+    // (#311).
     test.describe('WHEN: Shift+Tab leaves a header whose only control is the sort button', () => {
       test('THEN: it walks back out of the grid instead of bouncing on the sort button', async ({ page }) => {
-        // The pinned-columns example enables sorting without pinning or reorder
-        // actions, so its header cells render a sort button and no column menu.
+        // This example has no pin or reorder actions, so its headers render a sort button and no
+        // column menu.
         await loadDocsExamplePreview(page, 'sorting-pinned-columns', 'Sorting with pinned columns');
 
         const scope = page.getByTestId('docs-example-sorting-pinned-columns-preview-panel');
@@ -140,7 +137,6 @@ test.describe('FEATURE: Sorting accessibility', () => {
             );
           }
 
-          // The loop re-focused the same column's sort button on every other step.
           const bounced = visited.filter((entry) => entry.includes('sort-button') && entry.endsWith('|id'));
 
           expect(bounced).toHaveLength(0);

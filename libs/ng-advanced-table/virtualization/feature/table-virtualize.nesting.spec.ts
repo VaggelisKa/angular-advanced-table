@@ -118,8 +118,8 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
         const outerRows = queryAll(fixture, ':scope > nat-grid > .table-region > table > tbody > tr.data-row');
         const innerRows = queryAll(fixture, 'test-nested-table tbody tr.data-row');
 
-        // The inner table opts into nothing: it must not inherit the outer
-        // table's row window through the element injector hierarchy.
+        // The inner table must not inherit the outer table's row window through the element
+        // injector hierarchy.
         expect(outerRows.length).toBeLessThan(OUTER_ROW_COUNT);
         expect(innerRows).toHaveLength(NESTED_ROW_COUNT);
         expect(queryAll(fixture, 'test-nested-table tr.virtual-spacer-row')).toHaveLength(0);
@@ -185,8 +185,8 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
 
         const outerRows = queryAll(fixture, ':scope > nat-grid > .table-region > table > tbody > tr.data-row');
 
-        // NatList provides no strategy registry of its own, so an unscoped
-        // lookup would resolve the outer table's and window the list too.
+        // NatList provides no strategy registry of its own, so an unscoped lookup would window the
+        // list too.
         expect(outerRows.length).toBeLessThan(OUTER_ROW_COUNT);
         expect(queryAll(fixture, 'test-nested-list [data-testid="nat-list-item"]')).toHaveLength(NESTED_ROW_COUNT);
 

@@ -26,7 +26,6 @@ describe('FEATURE: First rows of a large table when something comes in between',
     fixture.detectChanges();
   };
 
-  /** Shows as many rows as before, all with a new id. */
   const replace = (): void => {
     host.rows.update((rows) => rows.map((row) => ({ ...row, id: `${row.id}'` })));
     fixture.detectChanges();

@@ -33,9 +33,8 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
         const sortButton = header.querySelector('.sort-button') as HTMLButtonElement;
         const menuButton = header.querySelector('.menu-button') as HTMLButtonElement;
 
-        // No ngGridCellWidget wrapper: the unregistered widget still self-assigns
-        // tabindex="0" while its cell is active, adding a focus stop between the
-        // cell and its controls that swallows Tab.
+        // An unregistered widget still self-assigns tabindex="0" while its cell is active, a focus
+        // stop that swallows Tab.
         expect(header.querySelectorAll('[ngGridCellWidget]')).toHaveLength(0);
         expect(headerContent.hasAttribute('tabindex')).toBe(false);
         expect(sortButton.tabIndex).toBe(-1);
@@ -97,8 +96,7 @@ describe('FEATURE: NatGrid UI - Header Actions A11y', () => {
     });
 
     describe('WHEN: the header actions stylesheet is registered', () => {
-      // Emulated encapsulation appends `[_ngcontent-…]` to each selector, so
-      // match the authored class at the start of the rule text instead.
+      // Emulated encapsulation appends `[_ngcontent-…]` to each selector.
       const cssRuleTexts = (): string[] =>
         Array.from(document.styleSheets)
           .flatMap((styleSheet) => Array.from(styleSheet.cssRules))

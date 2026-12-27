@@ -52,11 +52,7 @@ describe('FEATURE: App controls', () => {
         const compiled = fixture.nativeElement as HTMLElement;
         const trigger = compiled.querySelector('.showcase-menu-button') as HTMLButtonElement;
 
-        /* The drawer opens as a modal CDK dialog, so the trigger advertises a
-           dialog popup instead of an expanded/controls disclosure pair. */
         expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
-        /* The drawer renders through the CDK dialog into the overlay container
-           appended to `document.body`, so drawer content is queried there. */
         expect(document.body.querySelector('.showcase-nav-drawer')).toBeNull();
 
         trigger.click();

@@ -21,7 +21,7 @@ type Item = { id: string; name: string; amount: number; readonly tags: readonly 
 type ItemOptions = Partial<Omit<TableOptions<NatTableFeatures, Item>, 'data' | 'features'>>;
 type DataChange = readonly [change: string, apply: (items: Item[]) => Item[]];
 
-/** The library's feature set with TanStack's own row models, the reference for the custom ones. */
+/** TanStack's own row models, the reference for the custom ones. */
 const TANSTACK_FEATURES = tableFeatures({
   ...NAT_TABLE_FEATURES,
   coreRowModel: createCoreRowModel(),
@@ -46,7 +46,6 @@ const columns: ColumnDef<Item, unknown>[] = [
 ];
 
 const createTable = (data: WritableSignal<Item[]>, features: NatTableFeatures, options: ItemOptions = {}): Table<Item> =>
-  // Through the Angular adapter, as the library builds its tables.
   TestBed.runInInjectionContext(() =>
     injectTable<NatTableFeatures, Item>(() => ({
       columns,
@@ -235,8 +234,8 @@ describe('FEATURE: row models for large datasets', () => {
         data.set([...data()]);
         TestBed.tick();
 
-        // Fails when a TanStack release gives rows a field that turns the fast
-        // path off; `core-row-model.util.ts` then has to learn that field.
+        // Fails when a TanStack release gives rows a field that turns the fast path off;
+        // `core-row-model.util.ts` then has to learn that field.
         for (const [index, row] of table.getRowModel().rows.entries()) {
           const ownObjects = Object.values(row).filter((value) => typeof value === 'object' && value !== null);
 

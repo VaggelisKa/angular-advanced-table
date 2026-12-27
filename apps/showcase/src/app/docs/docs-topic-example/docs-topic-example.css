@@ -229,8 +229,7 @@
     white-space: pre-wrap;
   }
 
-  /* Element selector kept on purpose: Prism owns this <code>'s class
-     (`language-*`) as its highlight contract, so it can't take a styling class. */
+  /* Prism owns this <code>'s class (`language-*`), so it can't take a styling class. */
   code {
     font-family: var(--sc-mono-font);
     font-size: 0.82rem;

@@ -21,12 +21,8 @@
   border-width: var(--nat-list-sub-header-border-width, var(--sys-nat-table-sub-header-border-width, 0));
 }
 
-/* Fills the sub-header row so a template can put a title at the start and a
-   total at the end. `display` stays `block` by default; set the display token
-   to `flex` or `grid` and the other content-* tokens lay out the template's
-   root nodes. As a grid it follows the item columns unless
-   --nat-list-sub-header-columns overrides them, so sub-header parts can line
-   up with the item fields below. */
+/* `display` stays `block` by default: `flex` or `grid` lay out the template's root nodes. As a grid
+   it follows the item columns, so that sub-header parts line up with the item fields below. */
 .list-sub-header-content {
   position: relative;
   box-sizing: border-box;
@@ -51,9 +47,8 @@
   padding: var(--nat-list-item-padding, var(--sys-nat-table-list-item-padding, 0.75rem 1rem));
   background: var(--nat-list-item-background, var(--sys-nat-table-list-item-background, transparent));
 
-  /* Longhands, not the `border` shorthand: the shorthand takes a single width,
-     while the border-width longhand accepts 1-4 values, so consumers can set
-     e.g. `--nat-list-item-border-width: 1px 0` for divider-only items. */
+  /* Longhands, not the `border` shorthand: border-width accepts 1-4 values, so consumers can set
+     e.g. `--nat-list-item-border-width: 1px 0`. */
   border-color: var(
     --nat-list-item-border-color,
     var(--sys-nat-table-list-item-border-color, color-mix(in srgb, currentcolor 15%, transparent))
@@ -63,48 +58,27 @@
   border-radius: var(--nat-list-item-radius, var(--sys-nat-table-list-item-radius, 8px));
 }
 
-/* The fields' layout box. In the default `grid` layout it is a grid of named
-   field areas (one area per visible column id; the stacked default comes from
-   the inline --sys bridge) that consumers lay out freely via
-   --nat-list-item-areas and -columns. */
 .list-item-fields {
   display: grid;
 
-  /* Explicit `none` terminal fallback: with no visible columns the --sys
-     bridge is an empty string, and the invalid substitution would only
-     incidentally resolve to `none`. */
+  /* With no visible columns the --sys bridge is an empty string, which would only incidentally
+     resolve to `none`. */
   grid-template-areas: var(--nat-list-item-areas, var(--sys-nat-table-list-item-areas, none));
   grid-template-columns: var(--nat-list-item-columns, var(--sys-nat-table-list-item-columns, 1fr));
   gap: var(--nat-list-item-gap, var(--sys-nat-table-list-item-gap, 0.25rem));
 
-  /* `stretch` (the grid default) makes every field as tall as its row; `start`
-     keeps fields content-sized, for projected components that size themselves
-     with `height: 100%`. Also applies to the flow layout's flex lines. */
+  /* `start` keeps fields content-sized, for projected components that size themselves with `height: 100%`. */
   align-items: var(--nat-list-item-align, var(--sys-nat-table-list-item-align, stretch));
 }
 
-/* ─── Flow item layout (`itemLayout="flow"`) ───
-   A wrapping row of slots instead of fixed grid tracks. Every field's
-   flex-basis is its `--nat-list-field-width-<column-id>` token (a percentage
-   of the line, `100%` for a whole line; an equal split by default), carried
-   on the --sys bridge the directive writes, so the same column lands at the
-   same x in every item. Gutters are half a column gap of padding on each
-   field, pulled back out by the negative inline margin on the fields box, so
-   the percentages add up exactly and a `100%` field spans the full line.
-   A field is never narrower than its min-content, so one whose longest word
-   is wider than its slot widens to that word, and the fields that no longer
-   fit the line wrap to the next line of that item only. A value that fits
-   its slot wraps internally (its secondary parts drop first), and
-   `overflow-wrap: break-word` keeps a long number whole unless it is wider
-   than the item itself.
-   Fields neither grow nor shrink: growing would misalign the first line of a
-   wrapped item against its neighbors, and shrinking below the slot is what
-   the min-content floor already prevents.
-   Child combinators throughout: a nested list rendered inside a field keeps
-   its own layout instead of inheriting these rules as a descendant.
-   The gutters sit half a column gap inside the item's inline padding, so that
-   padding must stay at least half `--nat-list-flow-column-gap` (documented)
-   or the fields box overhangs the item on the inline-end side. */
+/* Flow item layout (`itemLayout="flow"`): each field's flex-basis is its
+   `--nat-list-field-width-<column-id>` token, so the same column lands at the same x in every item.
+   - Gutters are half a column gap of padding on each field, pulled back out by the negative inline
+     margin here, so the percentages add up exactly. The item's inline padding must stay at least
+     half `--nat-list-flow-column-gap`, or this box overhangs the item.
+   - Fields neither grow nor shrink: growing would misalign the first line of a wrapped item against
+     its neighbors.
+   - Child combinators throughout, so that a nested list inside a field keeps its own layout. */
 .list-item--flow > .list-item-fields {
   --sys-nat-table-list-flow-gutter: calc(var(--nat-list-flow-column-gap, var(--sys-nat-table-list-flow-column-gap, 1rem)) / 2);
 
@@ -114,9 +88,8 @@
   margin-inline: calc(-1 * var(--sys-nat-table-list-flow-gutter));
 }
 
-/* The basis is set apart from the `flex` shorthand on purpose: an invalid
-   width token would reset the whole shorthand to `0 1 auto` and let the field
-   shrink, while on its own only the basis falls back to `auto`. */
+/* Apart from the `flex` shorthand: an invalid width token would reset the whole shorthand to
+   `0 1 auto` and let the field shrink. */
 .list-item--flow > .list-item-fields > .list-field {
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -126,31 +99,25 @@
   padding-inline: var(--sys-nat-table-list-flow-gutter);
 }
 
-/* `break-word`, not `anywhere`: it leaves the min-content width alone, so the
-   field still widens to its longest word and wraps the line, and only a word
-   wider than the whole item (which no slot can hold) breaks, as a last
-   resort, instead of running past the item edge. */
+/* `break-word`, not `anywhere`: it leaves the min-content width alone, so the field still widens to
+   its longest word, and only a word wider than the whole item breaks. */
 .list-item--flow > .list-item-fields > .list-field > .list-field-value {
-  /* A baseline-aligned child in a column flexbox otherwise keeps its
-     max-content width even after the outer field hits its width cap. */
+  /* A baseline-aligned child in a column flexbox otherwise keeps its max-content width even after
+     the outer field hits its width cap. */
   max-width: 100%;
   overflow-wrap: break-word;
 }
 
-/* Hidden-label values are themselves flex containers. Constrain their direct
-   content too, including consumer templates/components with another Angular
-   scope. Keep the deep selector behind the scoped flow field/value chain so
-   it cannot affect a nested list or arbitrary descendants of a custom cell. */
+/* `::ng-deep` reaches consumer templates and components with another Angular scope. The scoped flow
+   chain in front keeps it out of nested lists. */
 .list-item--flow > .list-item-fields > .list-field > .list-field-value--fill ::ng-deep > * {
   min-width: 0;
   max-width: 100%;
 }
 
-/* The final item's bottom edge. Off by default so a divider-style list
-   (`--nat-list-item-border-width: 0 0 1px`) ends flush with its container;
-   the last-item tokens opt it back in (the stock theme restores it for cards).
-   Both branches: the plain `<li class="list-item">` and the composite
-   `<li class="list-row">` wrapping a `.list-item` gridcell. */
+/* Off by default so a divider-style list ends flush with its container; opt in with the last-item
+   tokens. Covers both the plain `<li class="list-item">` and the composite `<li class="list-row">`
+   around a `.list-item` gridcell. */
 .nat-list > .list-item:last-child,
 .nat-list > .list-row:last-child > .list-item {
   border-bottom-color: var(
@@ -163,11 +130,8 @@
   border-bottom-width: var(--nat-list-last-item-border-width, var(--sys-nat-table-list-last-item-border-width, 0));
 }
 
-/* The last item of each group: the item directly before a sub-header. Unlike
-   the last-item token this takes the full 1-4 value `border-width` shorthand,
-   which is what lets it fall back to the regular item border and leave groups
-   unchanged until it is set (e.g. `1px 1px 0` to drop the bottom edge).
-   `:has()` is Safari 15.4+, inside the support floor. */
+/* Takes the full 1-4 value `border-width` shorthand, unlike the last-item token, so that it can
+   fall back to the regular item border until it is set. */
 .nat-list > .list-item:has(+ .list-sub-header),
 .nat-list > .list-row:has(+ .list-sub-header) > .list-item {
   border-width: var(
@@ -179,16 +143,11 @@
   );
 }
 
-/* The activation affordance: a real button stretched over the whole item.
-   A sibling of the fields, not a wrapper — nested interactive content inside
-   a button is invalid HTML and can hide e.g. a selection checkbox from
-   assistive technology.
-   It takes no z-index on purpose: consumer content that forms its own layer
-   (`position: relative`, `transform`, `isolation`) then paints over it, which
-   keeps the controls inside that layer reachable. Raising the activator would
-   trap them underneath, since their z-index cannot leave the wrapper's layer.
-   Pointer activation on such content is handled by a click listener on the
-   projected item content instead. */
+/* A button stretched over the item, as a sibling of the fields: nested interactive content inside a
+   button is invalid HTML and can hide a selection checkbox from assistive technology.
+   No z-index on purpose: consumer content that forms its own layer then paints over it, which keeps
+   the controls inside that layer reachable. A click listener on the item content handles pointer
+   activation there. */
 .list-item-activator {
   position: absolute;
   inset: 0;
@@ -206,23 +165,12 @@
   outline-offset: -2px;
 }
 
-/* Interactive controls inside fields, or inside a projected `natListItem`
-   template, stack above the stretched activator so they stay clickable and
-   hoverable; events from them never reach the activator, which is what guards
-   activation against e.g. checkbox clicks.
-   Mirrors ROW_ACTIVATE_INTERACTIVE_SELECTOR (src/common/interaction.const.ts)
-   plus `label` and `[tabindex]`, which matter for pointer reachability here;
-   a spec asserts the const's selectors all appear in this rule.
-   `::ng-deep` because those controls are consumer content: a projected
-   template or a rendered component carries another style scope, which the
-   scoped form of this rule would never match. It stays behind the scoped
-   item and field/content chain, and excludes the activator of a list nested
-   inside the content, which must keep its own stretched positioning.
-   The declarations live in a cascade layer because the rule reaches consumer
-   elements: layered rules lose to any unlayered rule whatever its
-   specificity, so a control that positions itself (an absolutely placed menu
-   button, a visually hidden input) keeps its own `position` and `z-index`.
-   Only controls with no positioning of their own get the raise. */
+/* Raises interactive controls above the stretched activator, so that they stay clickable.
+   - Mirrors ROW_ACTIVATE_INTERACTIVE_SELECTOR (src/common/interaction.const.ts) plus `label` and
+     `[tabindex]`; a spec checks this.
+   - `::ng-deep` because the controls are consumer content with another style scope. Leaves out the
+     activator of a nested list.
+   - In a cascade layer, so that any unlayered `position` or `z-index` of the consumer wins. */
 @layer nat-list-guard {
   .list-item.is-activatable
     :is(.list-field, .list-item-content)
@@ -254,40 +202,33 @@
   }
 }
 
-/* A field whose column sets `meta.rowActivation: false` stacks above the
-   activator as a whole, so clicks on its text or padding never reach the
-   activator (the li has no click handler in plain mode). */
+/* Stacks above the activator as a whole, so that clicks on its text or padding never reach it. */
 .list-item.is-activatable .list-field[data-nat-row-activation='false'] {
   position: relative;
   z-index: 1;
   cursor: auto;
 }
 
-/* Item content that paints over the activator still activates on click, so it
-   shows the same pointer affordance. Declared before the opt-out rule's
-   specificity can lose: that rule is more specific and resets the cursor. */
+/* The opt-out rule is more specific and resets the cursor. */
 .list-item.is-activatable :is(.list-item-content, .list-item-fields) {
   cursor: pointer;
 }
 
-/* Plain mode carries data-selected on the .list-item li; composite mode
-   carries it on the .list-row li wrapping the .list-item gridcell div. */
+/* Plain mode carries data-selected on the .list-item li, composite mode on the .list-row li around
+   the .list-item gridcell. */
 .list-item[data-selected='true'],
 .list-row[data-selected='true'] > .list-item {
   background: var(--nat-list-item-background-selected, var(--sys-nat-table-list-item-background-selected, transparent));
 }
 
-/* Composite item navigation: the roving-focus gridcells (the .list-item and
-   body-state divs) take the same inset focus ring as table cells. */
 [ngGridCell]:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px))
     var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
 }
 
-/* min-width: 0 lets the field shrink inside its grid area, and wrapping keeps
-   a long value inside the item instead of overflowing into the next area
-   (which also makes contrast undeterminable for automated a11y checks). */
+/* Without `min-width: 0` and wrapping, a long value overflows into the next area, which also makes
+   contrast undeterminable for automated a11y checks. */
 .list-field {
   display: flex;
   flex-direction: var(--nat-list-field-flex-direction, var(--sys-nat-table-list-field-flex-direction, row));
@@ -302,11 +243,8 @@
   overflow-wrap: anywhere;
 }
 
-/* When the label is screen-reader-only it collapses out of the flex flow, so
-   the value is the field's only visible child. Let it fill the field and
-   become a flex container that mirrors the field's own flex context, so a
-   consumer can `align-self` (or otherwise place) the projected content across
-   the full cell without having to restyle the field, label, or value box. */
+/* A screen-reader-only label leaves the value as the field's only visible child. As a flex
+   container it lets a consumer `align-self` the projected content across the full field. */
 .list-field-value--fill {
   display: flex;
   flex: 1;
@@ -324,12 +262,6 @@
   color: var(--nat-list-label-color, var(--sys-nat-table-list-label-color, currentColor));
 }
 
-/* ─── Body states ───
-   Loading, empty, and error share this base shape and add one state modifier.
-   Shared look comes from the --nat-list-state-* tokens; each state's
-   accent (indicator + emphasis) has its own token and falls back to the
-   matching palette token so states follow a consumer theme with no extra
-   configuration. */
 .list-state {
   display: flex;
   gap: var(--nat-list-state-gap, var(--sys-nat-table-list-state-gap, 0.625rem));
@@ -361,7 +293,6 @@
   animation: nat-list-state-pulse 1.2s ease-in-out infinite;
 }
 
-/* Hollow indicator: an empty result reads as an outline rather than a signal. */
 .list-state-empty .list-state-indicator {
   border: 1px solid
     var(--nat-list-empty-accent, var(--sys-nat-table-list-empty-accent, var(--nat-table-color-text-muted, currentcolor)));

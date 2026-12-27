@@ -3,8 +3,8 @@ import type { RowData } from '@tanstack/angular-table';
 import type { FilterFn } from '../common/table-features.type';
 import { matchesFilterQuery } from './row-state.util';
 
-// One-entry memos for TanStack's per-column calls: the query and the row-id
-// match. Object filter values are not memoized since they can be mutated.
+// One-entry memos for TanStack's per-column calls. Object filter values are not memoized since they
+// can be mutated.
 let lastFilterValue: unknown = undefined;
 let lastQuery = '';
 let lastRowId: string | null = null;

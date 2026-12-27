@@ -6,11 +6,8 @@ import { NatToolbarItem } from '../../ui/toolbar-item/toolbar-item.directive';
 import { NatTableToolbar } from './table-toolbar';
 
 /**
- * Tripwire suite for the @angular/aria integration.
- * Every test here locks an internal Aria behavior the toolbar patches or
- * relies on — a failure after an @angular/aria bump means the pattern
- * contract changed and `patchAriaToolbarPattern` in table-toolbar.ts must be
- * re-verified.
+ * Every test here locks an internal @angular/aria behavior the toolbar patches or relies on. When
+ * one fails after an @angular/aria bump, re-verify the toolbar's patches.
  *
  * Slot DOM order: A, search (start) | B (center) | C, D (end).
  */
@@ -64,8 +61,7 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
   };
 
   const dispatchPointerdown = (target: HTMLElement): MouseEvent => {
-    // jsdom has no PointerEvent constructor; a MouseEvent stands in for the
-    // defaultPrevented check.
+    // jsdom has no PointerEvent constructor.
     const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
 
     target.dispatchEvent(event);
@@ -92,9 +88,8 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
 
     describe('WHEN: pointerdown lands on a button item', () => {
       it('THEN: it leaves pointerdown on buttons to the browser — Aria only records the interaction', () => {
-        // Aria 22.2+ no longer suppresses native mousedown focus. If it starts
-        // preventDefaulting pointerdown again, the text-entry onClick patch
-        // must be revisited.
+        // Aria 22.2+ no longer suppresses native mousedown focus. If it does again, revisit the
+        // text-entry onClick patch.
 
         expect(dispatchPointerdown(element('item-a')).defaultPrevented).toBe(false);
       });
@@ -106,7 +101,6 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // Aria focuses it and moves the roving tab stop onto it
         expect(document.activeElement).toBe(element('item-c'));
         expect(element('item-c').getAttribute('tabindex')).toBe('0');
       });
@@ -114,18 +108,14 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
 
     describe('WHEN: the search text-entry field is clicked after focusing a button', () => {
       it('THEN: it ignores clicks on text-entry items so the caret is never stolen', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // The onClick patch must bypass Aria entirely for text-entry widgets —
-        // if Aria handled the click it would re-focus the widget and move the
-        // roving tab stop, stealing the caret the user just placed.
+        // If Aria handled the click it would re-focus the widget and steal the caret the user just
+        // placed.
         await focusItem('item-a');
 
-        // when: the text-entry search field is clicked
         element('search').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: focus and the roving tab stop stay on the previously focused button
         expect(document.activeElement).toBe(element('item-a'));
         expect(element('item-a').getAttribute('tabindex')).toBe('0');
       });
@@ -133,10 +123,8 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
 
     describe('WHEN: the active item unmounts', () => {
       it('THEN: it moves the roving tab stop to the first visual item when the active item unmounts', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // Aria never clears its active widget on unregister — without the reset
-        // effect in table-toolbar.ts NO item would carry tabindex="0" and Tab
-        // would skip the toolbar entirely.
+        // Aria never clears its active widget on unregister, so without the reset no item would
+        // carry tabindex="0" and Tab would skip the toolbar.
         await focusItem('item-d');
         expect(element('item-d').getAttribute('tabindex')).toBe('0');
 
@@ -144,7 +132,6 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: the roving tab stop resets to the first visual item
         expect(element('item-a').getAttribute('tabindex')).toBe('0');
       });
     });

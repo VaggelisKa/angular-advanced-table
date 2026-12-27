@@ -32,7 +32,7 @@ type Renderer = 'table' | 'grid' | 'list';
 
 const intlNumberFormat = Intl.NumberFormat;
 
-/** Passes through to `Intl`, so a table that needs a formatter fails on the count below. Spied constructors cannot be arrows. */
+/** Spied constructors cannot be arrows. */
 function createNumberFormat(locale?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions): Intl.NumberFormat {
   return intlNumberFormat(locale, options);
 }
@@ -93,7 +93,6 @@ const readText = (fixture: ComponentFixture<NumberTextHost>): string[] => {
   return [root.textContent, ...names];
 };
 
-/** Opens one small table with its controls, then selects, filters, pages and hides a column. Each step replaces the last. */
 const readSession = async (renderer: Renderer, locale: string, providers: Provider[]): Promise<string[][]> => {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), ...providers] });
@@ -155,7 +154,8 @@ describe('FEATURE: numbers in a small table and its paging and column controls',
           expect(formatText).toHaveBeenCalledWith(50, undefined, locale);
           expect(formatControls).toHaveBeenCalledWith(50, undefined, locale);
 
-          // The first formatter on a page is slow to create, so opening a small table must not need one.
+          // The first formatter on a page is slow to create, so opening a small table must not need
+          // one.
           const numberFormat = vi.spyOn(Intl, 'NumberFormat').mockImplementation(createNumberFormat);
           const actual = await readSession(renderer, locale, provideLabels(locale, labels, controls));
 

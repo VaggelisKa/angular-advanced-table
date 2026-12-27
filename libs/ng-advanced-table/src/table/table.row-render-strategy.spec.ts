@@ -298,10 +298,8 @@ describe('FEATURE: custom NatGrid row-render strategies', () => {
           ['8', '10']
         ]);
         expect(placeholderRows.every((row) => row.getAttribute('aria-busy') === 'true')).toBe(true);
-        // Structurally correct grid rows: one cell per visible column, none collapsed.
         expect(placeholderRows.every((row) => row.querySelectorAll('td[ngGridCell][data-column-id]').length === 2)).toBe(true);
-        // Position-free by design: aria-rowindex already announces the row's
-        // position, so the text conveys only that the slot has no data yet.
+        // No position by design, because aria-rowindex already announces it.
         expect(placeholderRows[0].querySelector('.sr-only')?.textContent).toBe('Loading.');
         expect(placeholderRows[0].textContent.trim()).toBe('Loading.');
 

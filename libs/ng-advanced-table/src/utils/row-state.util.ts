@@ -43,17 +43,13 @@ export const resolveDefaultRowId = <TData extends RowData>(row: TData, index: nu
   return parent ? `${parent.id}.${fallbackId}` : fallbackId;
 };
 
-/**
- * Selection map as it may arrive from consumer state: v9 types selected ids as
- * `true` only, but v8-era state can still carry `false` entries.
- */
+/** v9 types selected ids as `true` only, but v8-era state can still carry `false` entries. */
 type LooseRowSelection = Readonly<Record<string, boolean>>;
 
-/** Collapses a multi-row selection map to its first selected key by sort order in single mode. */
+/** Single mode keeps the first selected key by sort order. */
 export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: boolean): RowSelectionState => {
-  // TanStack v9 builds selection maps with `Object.create(null)`; the public
-  // state stays a plain object so consumers can deep-compare it and call
-  // `Object.prototype` methods on it.
+  // TanStack v9 builds selection maps with `Object.create(null)`. The public state stays a plain
+  // object so that consumers can deep-compare it and call `Object.prototype` methods on it.
   const plainSelection = (Object.getPrototypeOf(selection) === null ? { ...selection } : selection) as RowSelectionState;
 
   if (allowMulti) {
@@ -85,7 +81,6 @@ export const normalizeDataStatus = (status: NatTableDataStatus): NatTableDataSta
 export const matchesFilterQuery = (value: unknown, query: string): boolean => {
   const normalizedQuery = query.toLowerCase();
 
-  // Fast path: non-array values need no traversal.
   if (!Array.isArray(value)) {
     return scalarMatchesFilterQuery(value, normalizedQuery);
   }
@@ -115,7 +110,6 @@ export const matchesFilterQuery = (value: unknown, query: string): boolean => {
       continue;
     }
 
-    // The traversal guard above narrows at runtime; this branch is only reached for arrays.
     const currentArray = currentValue as unknown[];
 
     visitedArrays.add(currentArray);
@@ -156,9 +150,7 @@ export const hasSameColumnVisibility = (
     return false;
   }
 
-  // Intentionally ignores label changes so swapping i18n labels (or any other
-  // purely cosmetic column-def change) does not flow through to a misleading
-  // visibility announcement on the live region.
+  // Ignores label changes on purpose: swapping i18n labels must not announce a visibility change.
   return current.every((column) => {
     const nextColumn = next.find((candidate) => candidate.id === column.id);
 

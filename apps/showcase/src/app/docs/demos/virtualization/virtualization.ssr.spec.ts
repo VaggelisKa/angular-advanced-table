@@ -1,7 +1,6 @@
-// Rendering on the server makes Angular replace this worker's `Event`, `Element`
-// and other DOM globals for good, which breaks any browser spec that runs after
-// it. Vitest only shares a worker between specs with equal environment options,
-// so setting one here gives this spec a worker of its own.
+// Rendering on the server makes Angular replace DOM globals of this worker for good. Vitest only
+// shares a worker between specs with equal environment options, so setting one here gives this spec
+// a worker of its own.
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "https://example.test/" }
 

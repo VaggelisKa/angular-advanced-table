@@ -27,10 +27,7 @@ const readFlexContextToken = (): unknown => {
   return flexContextToken;
 };
 
-/**
- * Provides what `flexRender` provides to a cell's component. The reactive
- * context is only built for the few components that inject it.
- */
+/** The reactive context is only built for the few components that inject it. */
 export class StaticCellInjector extends Injector {
   private live?: { readonly context: WritableSignal<StaticCellContext>; readonly proxy: StaticCellContext };
 

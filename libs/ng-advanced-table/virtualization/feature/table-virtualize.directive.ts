@@ -51,21 +51,17 @@ type NatTableVirtualRowModelState = Pick<NatTableUserState, 'sorting' | 'globalF
 export class NatTableVirtualize<TData extends RowData = RowData> {
   public readonly natTableVirtualize = input.required<NatTableVirtualizationOptions>();
   /**
-   * Remote windowing: total logical rows of the dataset the table represents
-   * without holding it. The scroll extent, `aria-rowcount`, and
-   * `(virtualRangeChange)` indexes take this total, and every logical index
-   * outside the loaded window renders as a placeholder row. Omitted (the
-   * default), every existing behavior is unchanged and the loaded row model
-   * remains the full extent.
+   * Remote windowing: total logical rows of the dataset the table represents without holding it.
+   * The scroll extent, `aria-rowcount` and the `(virtualRangeChange)` indexes take this total, and
+   * every logical index outside the loaded window renders as a placeholder row. When omitted, the
+   * loaded row model is the full extent.
    */
   public readonly remoteRowCount = input<number | undefined>(undefined);
   /**
-   * Remote windowing: logical index of the first `data` row — the one
-   * contiguous loaded window's start. Ignored while `remoteRowCount` is unset.
-   * Defaults to `0`.
+   * Remote windowing: logical index of the first `data` row, where the one contiguous loaded window
+   * starts. Ignored while `remoteRowCount` is unset. Defaults to `0`.
    */
   public readonly rowWindowOffset = input(0);
-  /** Emits the mounted row window whenever it moves. See `NatTableVirtualRangeChange`. */
   public readonly virtualRangeChange = output<NatTableVirtualRangeChange>();
   private readonly state = inject<NatTableRowWindowHost<TData>>(NAT_TABLE_ROW_WINDOW_HOST);
   private readonly natTableService = inject<NatTableService<TData>>(NatTableService);
@@ -78,14 +74,10 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   private readonly normalizedOptions = computed(() => normalizeNatTableVirtualizationOptions(this.natTableVirtualize()));
   protected readonly rowHeight = computed(() => this.normalizedOptions().rowHeight);
 
-  /**
-   * Usable remote total or `null`. Kept free of any row-model read because it
-   * feeds core through the strategy contract, where core consumes it while
-   * building the TanStack options; see `normalizeNatTableRemoteRowCount`.
-   */
+  /** Kept free of any row-model read, because core consumes it while building the TanStack options. */
   private readonly normalizedRemoteRowCount = computed(() => normalizeNatTableRemoteRowCount(this.remoteRowCount()));
 
-  /** Logical rows the window spans: the remote total under remote windowing, else the row model. */
+  /** The remote total under remote windowing, else the row model. */
   private readonly logicalRowCount = computed(() => {
     const loadedRowCount = this.state.bodyRows().length;
     const remoteRowCount = this.normalizedRemoteRowCount();
@@ -93,14 +85,14 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     return remoteRowCount === null ? loadedRowCount : Math.max(remoteRowCount, loadedRowCount);
   });
 
-  /** Logical index of the first loaded row, clamped into the remote extent; `0` outside remote windowing. */
+  /** Clamped into the remote extent; `0` outside remote windowing. */
   private readonly normalizedRowWindowOffset = computed(() =>
     normalizeNatTableRowWindowOffset(this.rowWindowOffset(), this.normalizedRemoteRowCount(), this.state.bodyRows().length)
   );
 
   /**
-   * The engine's contiguous window plus the focused row, kept mounted while it
-   * scrolls out of range so roving grid focus never lands on a removed cell.
+   * The focused row stays mounted while it scrolls out of range, so that roving grid focus never
+   * lands on a removed cell.
    */
   private readonly virtualItems = computed<readonly NatTableVirtualItem[]>(() => {
     const rowCount = this.logicalRowCount();
@@ -113,19 +105,13 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     );
   });
 
-  /**
-   * Every rendered fixed-height row: the logical data rows plus one row per
-   * sub-header group. Under remote windowing core disables sub-headers, so the
-   * offsets are empty and the extent is exactly one slot per logical row.
-   */
   private readonly totalSize = computed(
     () => (this.logicalRowCount() + (this.state.subHeaderRowOffsets().at(-1) ?? 0)) * this.rowHeight()
   );
 
   /**
-   * Full scroll height of the region, or `0` while a state row replaces the
-   * body. Measured offsets drift by 1/64px as the region scrolls, and every
-   * change restyles the whole grid, so sub-pixel differences are ignored.
+   * `0` while a state row replaces the body. Measured offsets drift by 1/64px as the region
+   * scrolls, and every change restyles the whole grid, so sub-pixel differences are ignored.
    */
   protected readonly scrollHeight = computed(
     () => (this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.layout.bodyOffset() + this.totalSize() : 0),
@@ -163,8 +149,8 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   }
 
   /**
-   * The contiguous mounted window: the engine range, not `virtualItems`, whose
-   * retained focused row can sit far outside it and misreport the position.
+   * The engine range, not `virtualItems`, whose retained focused row can sit far outside it and
+   * misreport the position.
    */
   private readonly mountedRange = computed<NatTableVirtualRangeChange>(
     () => {
@@ -187,10 +173,8 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   }
 
   /**
-   * The four state slices whose changes rebuild the row model. The custom
-   * equality collapses unrelated state traffic (per-frame columnSizing updates
-   * during a drag-resize, selection toggles, visibility changes) so the reset
-   * effect below never re-runs, and never re-measures, for them.
+   * The custom equality collapses unrelated state traffic (per-frame columnSizing updates during a
+   * drag-resize, selection, visibility), so that the reset effect below never re-measures for it.
    */
   private readonly rowModelState = computed<NatTableVirtualRowModelState>(
     () => {
@@ -201,7 +185,6 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     { equal: (previous, current) => !hasNatTableStateValueChanged(previous, current) }
   );
 
-  /** Row-id sequence of the current row model, compared position by position by the append test below. */
   private readonly rowIdSequence = computed(() => this.state.bodyRows().map((row) => row.id));
 
   private registerRowModelResetEffect(): void {
@@ -213,10 +196,9 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     } | null = null;
 
     effect(() => {
-      // Tracked so any data replacement re-measures, but deliberately not part
-      // of the reset condition: live-polling consumers replace the array with
-      // identical row ids every cycle, and yanking an unfocused reader back to
-      // the top on each poll would make virtualized live data unusable.
+      // Tracked so that any data replacement re-measures, but not part of the reset condition:
+      // live-polling consumers replace the array with identical row ids every cycle, and that must
+      // not yank the reader back to the top.
       this.state.data();
 
       const bodyState = this.state.bodyState();
@@ -224,23 +206,18 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
       const rowModelState = this.rowModelState();
       const remoteRowCount = this.normalizedRemoteRowCount();
 
-      // Tracked so a rowHeight change re-measures the mounted rows. The window
-      // offset is tracked the same way: a window fill re-measures and remaps
-      // without resetting.
+      // Tracked so that a rowHeight or window offset change re-measures the mounted rows, without
+      // resetting.
       this.rowHeight();
       this.normalizedRowWindowOffset();
 
-      // Reference comparison suffices for rowModelState: the computed's custom
-      // equality keeps the previous object whenever the slices are value-equal.
+      // The computed's custom equality keeps the previous rowModelState object, so a reference
+      // comparison suffices.
       //
-      // A pure append is not a reset: an unchanged prefix means every row the
-      // reader is looking at is still where it was, so "load more" fetching
-      // keeps its scroll position.
+      // A pure append is not a reset: every row the reader is looking at is still where it was.
       //
-      // Under remote windowing the row-id sequence is exempt entirely: swapping
-      // the loaded window is the normal fill after the reader deliberately
-      // scrolled somewhere, so only genuine model changes — sorting, filters,
-      // pagination, a body-state transition, or a changed remote total — reset.
+      // Under remote windowing the row ids are exempt: swapping the loaded window is the normal
+      // fill after the reader scrolled somewhere.
       const shouldReset =
         previous !== null &&
         (previous.bodyState !== bodyState ||
@@ -267,7 +244,6 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   }
 
   private registerOptionValidationEffect(): void {
-    // Diagnostics only — production builds register no effect at all.
     if (!isDevMode()) {
       return;
     }
@@ -296,12 +272,12 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     });
   }
 
-  /** Whether anything can client-sort the row model: the sort UI enabler, or an active sorting state. */
+  /** The sort UI enabler, or an active sorting state. */
   private hasClientSortingInput(): boolean {
     return this.natTableService.enableSorting() || this.state.mergedState().sorting.length > 0;
   }
 
-  /** Whether anything can client-filter the row model: a registered search control, or active filter state. */
+  /** A registered search control, or active filter state. */
   private hasClientFilteringInput(): boolean {
     const { globalFilter, columnFilters } = this.state.mergedState();
 
@@ -309,9 +285,8 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
   }
 
   /**
-   * Whether a sub-header column is configured, read from the table meta: core
-   * disables the groups themselves under remote windowing, so the rendered
-   * offsets cannot reveal the configuration.
+   * Read from the table meta: core disables the groups themselves under remote windowing, so the
+   * rendered offsets cannot reveal the configuration.
    */
   private hasSubHeaderConfiguration(): boolean {
     const meta = this.natTableService.controller()?.table.options.meta;

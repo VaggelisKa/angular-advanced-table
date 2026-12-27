@@ -23,7 +23,6 @@ describe('FEATURE: NatGrid UI', () => {
   describe('GIVEN: custom and provider accessibility labels', () => {
     describe('WHEN: custom accessibility labels drive the table controls and their interactions', () => {
       it('THEN: it uses caller-provided labels throughout the interaction flow', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const customFixture = TestBed.createComponent(CustomAccessibilityLabelsHost);
 
         customFixture.detectChanges();
@@ -124,7 +123,6 @@ describe('FEATURE: NatGrid UI', () => {
 
     describe('WHEN: provider accessibility labels update before a component input overrides them', () => {
       it('THEN: it updates existing controls before honoring the component input', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const providerFixture = TestBed.createComponent(ProviderAccessibilityLabelsHost);
         const providerHost = providerFixture.componentInstance;
 

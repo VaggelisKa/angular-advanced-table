@@ -15,11 +15,6 @@ const RENDERER_OPTIONS: readonly DemoToggleOption<DemoView>[] = [
   { value: 'list', label: 'List' }
 ];
 
-/**
- * Docs demo: the status column's cells come from a projected `natTableCell`
- * template, so the markup and its click handler live in the host template.
- * The same template shape renders in both renderers.
- */
 @Component({
   selector: 'app-cell-templates',
   imports: [DemoToggleGroup, NatList, NatGrid, NatTableCellTemplate, NatTableSurface],

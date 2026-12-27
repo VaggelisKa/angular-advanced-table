@@ -20,9 +20,8 @@ export const appConfig: ApplicationConfig = {
       const viewportScroller = inject(ViewportScroller);
       const document = inject(DOCUMENT);
 
-      /* Mirror the `scroll-margin-top` values on docs anchor targets: router
-         anchor scrolling bypasses CSS scroll margins, so without this offset
-         fragment targets land under the sticky mobile header. */
+      /* Mirrors the `scroll-margin-top` values on docs anchor targets, which the router's anchor
+         scrolling bypasses. */
       viewportScroller.setOffset(() => [0, (document.defaultView?.innerWidth ?? 0) <= 820 ? 74 : 28]);
     }),
     provideZonelessChangeDetection(),

@@ -13,7 +13,6 @@ import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatList } from './list';
 
-// Region opts out of row activation; the other columns keep it.
 const fieldColumns: ColumnDef<Row, unknown>[] = columns.map((column) =>
   'accessorKey' in column && column.accessorKey === 'region' ? { ...column, meta: { ...column.meta, rowActivation: false } } : column
 );

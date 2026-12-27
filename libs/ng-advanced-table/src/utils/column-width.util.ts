@@ -7,22 +7,15 @@ import { getNumericColumnWidth, readColumnEntry } from './column-def.util';
 type ClampWidthFn<TData extends RowData> = (column: Column<TData, unknown>, width: number) => number;
 
 type FillFlexWidthDeps<TData extends RowData> = {
-  /** Measured region viewport width the flex columns fill. */
   readonly container: number;
-  /** Clamps a width to a column's resize bounds. */
   readonly clamp: ClampWidthFn<TData>;
-  /** Resolves a column's resize bounds (min plus optional max). */
   readonly getBounds: (column: Column<TData, unknown>) => { readonly min: number; readonly max: number | null };
 };
 
 type IntrinsicWidthDeps<TData extends RowData> = {
-  /** Header-measured widths keyed by column id. */
   readonly measured: Record<string, number>;
-  /** User-declared sizing flags keyed by column id. */
   readonly userSizing: Record<string, TableColumnSizingState>;
-  /** Whether the table renders authoritative (colgroup) widths. */
   readonly usesAuthoritativeLayout: boolean;
-  /** Clamps a width to a column's resize bounds. */
   readonly clamp: ClampWidthFn<TData>;
 };
 
@@ -35,10 +28,8 @@ type FlexColumn = {
 };
 
 /**
- * Fill-flex widths: resized columns keep their clamped width, unresized columns
- * share the remaining region surplus weighted by their intrinsic size. What a
- * column can't take because of its maximum goes to the others, so space is left
- * over only when every column is at its maximum.
+ * What a column can't take because of its maximum goes to the others, so space is left over only
+ * when every column is at its maximum.
  */
 export const computeFillFlexWidths = <TData extends RowData>(
   visibleColumns: readonly Column<TData, unknown>[],
@@ -60,9 +51,8 @@ export const computeFillFlexWidths = <TData extends RowData>(
       surplus -= widths[id];
     } else {
       const rawSize = column.getSize();
-      // A NaN size must not poison the shared `totalWeight` (and thus every flex
-      // column's distributed width). Fall back to the floor weight of 1, matching
-      // the safe default the maxSize path already guards for with `Number.isFinite`.
+      // A NaN size must not poison the shared `totalWeight`, and with it the width of every flex
+      // column.
       const weight = Number.isFinite(rawSize) ? Math.max(Math.round(rawSize), 1) : 1;
       const { min, max } = getBounds(column);
 
@@ -90,7 +80,6 @@ export const computeFillFlexWidths = <TData extends RowData>(
   return widths;
 };
 
-/** Per-column intrinsic width used when the table does not fill-flex. */
 export const resolveIntrinsicColumnWidth = <TData extends RowData>(
   column: Column<TData, unknown>,
   context: {
@@ -113,14 +102,11 @@ export const resolveIntrinsicColumnWidth = <TData extends RowData>(
 
   const rawSize = column.getSize();
   const fixedWidth = sizing?.hasSize === true ? getNumericColumnWidth(rawSize) : null;
-  // Guard NaN so the floor-at-one default stays a real safe fallback instead of
-  // silently propagating NaN through as a resolved width.
   const defaultWidth = Number.isFinite(rawSize) ? Math.max(Math.round(rawSize), 1) : 1;
 
   return fixedWidth ?? defaultWidth;
 };
 
-/** Intrinsic widths for every visible column (resized width wins, else measured, else def size). */
 export const computeIntrinsicWidths = <TData extends RowData>(
   visibleColumns: readonly Column<TData, unknown>[],
   columnSizing: ColumnSizingState,

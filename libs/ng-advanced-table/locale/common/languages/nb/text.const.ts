@@ -1,7 +1,5 @@
 import type { RowRenderTone } from '../../render-metrics.type';
 
-/* Shared Norwegian Bokmål (`nb`) wording helpers for the built-in Norwegian Bokmål locale dictionaries. */
-
 export const rows = (count: number): string => (count === 1 ? 'rad' : 'rader');
 
 export const items = (count: number): string => (count === 1 ? 'element' : 'elementer');

@@ -49,11 +49,6 @@ protected readonly columns = computed<ColumnDef<Order, unknown>[]>(() => [
   }
 ]);`;
 
-/**
- * SPIKE demo: the list renders cells through the same `*flexRender` pipeline as
- * the table — plain text, components, and `ng-template` refs — and renders a
- * column's `header` def as the field label when no static label exists.
- */
 @Component({
   selector: 'app-table-to-list-custom-cells',
   imports: [DemoCode, NatList, NatTableSurface],

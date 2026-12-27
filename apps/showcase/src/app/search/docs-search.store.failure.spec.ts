@@ -11,7 +11,7 @@ const createFailOnceLoader = (): { load: () => Promise<StubIndexModule>; attempt
   return {
     attempts: (): number => attempts,
     load: async (): Promise<StubIndexModule> => {
-      /* A microtask hop keeps the stub as async as the real chunk import. */
+      /* Keeps the stub as async as the real chunk import. */
       await Promise.resolve();
 
       attempts += 1;

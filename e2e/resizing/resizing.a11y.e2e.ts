@@ -4,7 +4,6 @@ import type { Locator } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { loadDocsExamplePreview } from '../support/docs-example';
 
-/** Rendered width of `locator`'s bounding box, in CSS pixels. */
 const boundingWidth = async (locator: Locator): Promise<number> => {
   const box = await locator.boundingBox();
 
@@ -24,8 +23,7 @@ test.describe('FEATURE: Column resizing accessibility', () => {
       test('THEN: it is keyboard-reachable and operable, and the live region announces the new width', async ({ page }) => {
         const table = page.getByRole('grid', { name: 'Column resizing demo table' });
         const nameHeader = table.getByTestId('nat-table-header-name');
-        // The polite live region is a sibling of the <table>, inside the table-region
-        // wrapper — NOT inside the grid — so scope it to the example preview panel.
+        // The live region is a sibling of the <table>, not inside the grid.
         const liveRegion = page.getByTestId('docs-example-column-resizing-preview-panel').getByTestId('nat-table-live-region');
 
         await test.step('THEN: the header receives focus via the keyboard', async () => {
@@ -40,7 +38,6 @@ test.describe('FEATURE: Column resizing accessibility', () => {
 
           await page.keyboard.press('Alt+ArrowRight');
 
-          // Keyboard resize applies via async change detection + layout — poll the width.
           await expect.poll(async () => boundingWidth(nameHeader)).toBeGreaterThan(widthBefore);
           widthAfterGrow = await boundingWidth(nameHeader);
 

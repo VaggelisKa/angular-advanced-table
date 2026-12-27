@@ -164,10 +164,8 @@
               </tr>
             }
             @if (renderedRow.kind === 'placeholder') {
-              <!-- An unfetched logical slot under remote windowing: a real grid row
-                   holding one structurally correct fixed-height cell per column, told
-                   apart from data by aria-busy and the loading copy — never by fake
-                   content. -->
+              <!-- An unfetched slot under remote windowing: told apart from data by aria-busy
+                   and the loading copy, never by fake content. -->
               <tr
                 [attr.data-row-index]="renderedRow.logicalIndex"
                 [rowIndex]="dataRowIndex"

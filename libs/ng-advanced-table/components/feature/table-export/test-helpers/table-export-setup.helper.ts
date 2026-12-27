@@ -48,7 +48,6 @@ let anchorDownloads: string[] = [];
 let downloadedBlobs: Blob[] = [];
 let anchorClickSpy: MockInstance<() => void> | undefined;
 
-/** URL object-url mock shared across export specs; reset by `installExportDownloadMock`. */
 export const downloadMock = {
   createObjectURL: vi.fn((blob: Blob) => {
     downloadedBlobs.push(blob);
@@ -58,7 +57,6 @@ export const downloadMock = {
   revokeObjectURL: vi.fn()
 };
 
-/** Registers the anchor/URL download mocks and the base testing module for an export spec. */
 export const installExportDownloadMock = (): void => {
   beforeEach(() => {
     vi.clearAllMocks();

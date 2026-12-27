@@ -24,7 +24,6 @@ const NAT_TOOLBAR_TEXT_INPUT_TYPES = new Set([
   'week'
 ]);
 
-/** True when the event target owns caret/arrow-key editing — toolbar keys must not steal it. */
 const isNatToolbarTextEntryElement = (target: EventTarget | null): boolean => {
   if (target instanceof HTMLTextAreaElement) return true;
 
@@ -38,7 +37,7 @@ const isNatToolbarTextEntryElement = (target: EventTarget | null): boolean => {
 /** Any modifier that changes an arrow's meaning inside a text field (word-jump, select, …). */
 const hasCaretModifier = (event: KeyboardEvent): boolean => event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
 
-/** Collapsed caret sits at the value edge the arrow would exit toward (RTL flips which arrow is "forward"). */
+/** RTL flips which arrow is "forward". */
 const caretAtExitEdge = (field: HTMLInputElement, key: string, rtl: boolean): boolean => {
   const { selectionStart, value } = field;
   const forwardKey = rtl ? 'ArrowLeft' : 'ArrowRight';
@@ -51,18 +50,12 @@ const caretAtExitEdge = (field: HTMLInputElement, key: string, rtl: boolean): bo
   return false;
 };
 
-/**
- * Boundary-aware handoff for a single-line text `<input>`: true when the pressed
- * arrow should give up the caret and let roving navigation advance — i.e. the
- * caret is collapsed at the value edge in the arrow's travel direction (#249).
- */
+/** True when the caret is collapsed at the value edge in the arrow's travel direction (#249). */
 const shouldHandOffCaretToToolbar = (event: KeyboardEvent, rtl: boolean): boolean => {
   const { target } = event;
 
-  // Only a single-line text input exposes a logical caret we can trust;
-  // textarea / select / contentEditable keep every key.
-  // ponytail: number/date/email inputs report selectionStart === null, so they
-  // stay dead-ends here — the platform gives us no caret position to test.
+  // Only a single-line text input exposes a caret we can trust. Number, date and email inputs
+  // report selectionStart === null, so they stay dead ends.
   if (!(target instanceof HTMLInputElement)) return false;
 
   if (hasCaretModifier(event)) return false;
@@ -78,17 +71,13 @@ const shouldHandOffCaretToToolbar = (event: KeyboardEvent, rtl: boolean): boolea
   selector: 'nat-table-toolbar',
   templateUrl: './table-toolbar.html',
   styleUrl: './table-toolbar.css',
-  // Keyboard navigation (roving tabindex, RTL-aware arrows, wrap, Home/End)
-  // comes from @angular/aria — it binds role="toolbar", aria-orientation and
-  // the keydown/click/pointerdown handlers on this host.
+  // @angular/aria binds role="toolbar", aria-orientation and the keyboard navigation on this host.
   hostDirectives: [{ directive: Toolbar, inputs: ['disabled', 'softDisabled', 'wrap'] }],
   host: {
     '[attr.aria-label]': 'resolvedAccessibleName()',
     '[attr.aria-controls]': 'ariaControls()',
-    // These two override the same bindings from the Toolbar host directive —
-    // in `focusManagement="none"` the pattern's empty-toolbar fallback
-    // (`tabindex="0"` + `aria-disabled="true"` when no widget is registered)
-    // must not surface on a toolbar whose controls tab natively.
+    // Override the same bindings from the Toolbar host directive: its empty-toolbar fallback
+    // (`tabindex="0"` + `aria-disabled="true"`) must not surface with `focusManagement="none"`.
     '[attr.tabindex]': 'hostTabIndex()',
     '[attr.aria-disabled]': 'hostAriaDisabled()',
     '(focusin)': 'syncActiveItemFromFocus($event)'
@@ -100,11 +89,9 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   public readonly locale = input<string>();
 
   /**
-   * `'roving'` (default) keeps the WAI-ARIA single-Tab-stop toolbar pattern.
-   * `'none'` disables all focus management: no host or item tabindex, no
-   * arrow-key navigation — every projected control keeps its native Tab stop.
-   * Use `'none'` when projected controls are sealed custom elements (closed
-   * shadow root) that cannot register as `natToolbarItem`s.
+   * `'none'` disables all focus management, so that every projected control keeps its native Tab
+   * stop. Use it when projected controls are sealed custom elements (closed shadow root) that
+   * cannot register as `natToolbarItem`s.
    */
   public readonly focusManagement = input<NatToolbarFocusManagement>('roving');
 
@@ -112,7 +99,7 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   private readonly controller = injectNatTableUiController(this.for, 'nat-table-toolbar');
   private readonly ariaToolbar = inject(Toolbar, { self: true });
 
-  /** Single touch point for Aria's private `_pattern` API — fix here if it ever renames. */
+  /** Single touch point for Aria's private `_pattern` API. */
   private get pattern(): Toolbar['_pattern'] {
     const { _pattern: pattern } = this.ariaToolbar;
 
@@ -133,8 +120,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
 
   protected readonly hostAriaDisabled = computed(() => {
     if (this.focusManagement() === 'none') {
-      // Reflect only an explicit consumer `disabled`, never the pattern's
-      // derived "no focusable items" state — that state is meaningless here.
+      // Reflect only an explicit consumer `disabled`, never the pattern's derived "no focusable
+      // items" state.
       return this.pattern.inputs.disabled() ? true : null;
     }
 
@@ -144,9 +131,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   public constructor() {
     this.patchAriaToolbarPattern();
 
-    // Registered widgets would still receive Aria's roving item tabindex
-    // (active `0`, rest `-1`) even in `focusManagement="none"`, splitting the
-    // toolbar between two contradictory focus models.
+    // Registered widgets would still receive Aria's roving item tabindex with
+    // `focusManagement="none"`, splitting the toolbar between two contradictory focus models.
     if (isDevMode()) {
       effect(() => {
         if (this.focusManagement() === 'none' && this.pattern.inputs.items().length > 0) {
@@ -159,9 +145,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
       });
     }
 
-    // @angular/aria never clears activeItem when a widget unregisters (items
-    // removed via @if would strand the roving tab stop on a dead widget, and
-    // Tab would skip the toolbar). Reset it to the first visual item.
+    // @angular/aria never clears activeItem when a widget unregisters, which would strand the
+    // roving tab stop on a dead widget.
     effect(() => {
       const pattern = this.pattern;
       const widgets = pattern.inputs.items();
@@ -174,10 +159,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   }
 
   /**
-   * Instance-level patches on the @angular/aria toolbar pattern. Each one
-   * works around a behavior of the stock pattern that
-   * breaks this toolbar; the aria-integration spec is the tripwire.
-   * Re-verify both on every `@angular/aria` bump.
+   * Works around stock behavior of the @angular/aria toolbar pattern that breaks this toolbar. The
+   * aria-integration spec checks both patches.
    */
   private patchAriaToolbarPattern(): void {
     const pattern = this.pattern;
@@ -185,13 +168,10 @@ export class NatTableToolbar<TData extends RowData = RowData> {
     const originalOnKeydown = pattern.onKeydown.bind(pattern);
 
     pattern.onKeydown = (event: KeyboardEvent): void => {
-      // No focus management: arrows, Home/End and friends belong to the
-      // controls themselves.
       if (this.focusManagement() === 'none') return;
 
-      // Text-entry widgets keep their caret keys — but a single-line <input>
-      // hands Left/Right off to roving nav once the caret sits at the matching
-      // edge, so the input isn't a dead-end for arrow traversal (#249).
+      // A single-line <input> hands Left/Right off to roving nav once the caret sits at the
+      // matching edge, so that it isn't a dead end (#249).
       if (isNatToolbarTextEntryElement(event.target)) {
         const rtl = pattern.inputs.textDirection() === 'rtl';
 
@@ -206,8 +186,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
     pattern.onClick = (event: MouseEvent): void => {
       if (this.focusManagement() === 'none') return;
 
-      // Aria's click handler re-focuses the resolved widget element — on
-      // text-entry widgets that would steal the caret the user just placed.
+      // Aria's click handler re-focuses the widget element, which would steal the caret the user
+      // just placed in a text field.
       if (isNatToolbarTextEntryElement(event.target)) return;
 
       originalOnClick(event);
@@ -215,9 +195,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   }
 
   /**
-   * Keeps Aria's active widget in sync with real focus. Aria only updates it
-   * on arrow keys and clicks — Tab (and programmatic focus) would leave the
-   * roving tab stop behind.
+   * Aria only updates its active widget on arrow keys and clicks, so Tab and programmatic focus
+   * would leave the roving tab stop behind.
    */
   protected syncActiveItemFromFocus(event: FocusEvent): void {
     if (this.focusManagement() === 'none') return;

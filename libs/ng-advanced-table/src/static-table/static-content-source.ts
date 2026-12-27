@@ -8,16 +8,13 @@ import { takeResult } from './static-callback-result';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 
-/** There is nothing new to show, so a cell keeps its content. */
 export const unavailable = Symbol('unavailable');
 
 export const isShown = (column: Column<RowData>): boolean =>
   untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
 
-/** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
 export class StaticContentSource {
   public readonly context: StaticCellContext;
-  /** Throws while the callback fails. */
   public readonly read = computed(() => this.call());
 
   public constructor(
@@ -33,8 +30,8 @@ export class StaticContentSource {
 
     if (typeof cell !== 'function') return cell;
 
-    // A signal can change together with the columns. An effect may then run before the
-    // cells of a replaced or hidden column are gone. Do not call their callbacks again.
+    // An effect may run before the cells of a replaced or hidden column are gone: do not call their
+    // callbacks again.
     if (!isShown(this.column)) return unavailable;
 
     const known = takeResult(this.row, this.column);
@@ -47,10 +44,6 @@ export class StaticContentSource {
   }
 }
 
-/**
- * The sources of one row, for columns that usually show text. When the row needs
- * its general cells after all, those take over what it already read.
- */
 export class StaticTextSources {
   private readonly sources = new Map<Column<RowData>, StaticContentSource>();
 
@@ -73,7 +66,6 @@ export class StaticTextSources {
     return source;
   }
 
-  /** Forget the columns that left, with the rows that they hold on to. */
   public keep(columns: ReadonlySet<Column<RowData>> | null): void {
     for (const column of this.sources.keys()) {
       if (!columns?.has(column)) this.sources.delete(column);

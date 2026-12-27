@@ -45,7 +45,10 @@ class FocusTargetHost {
   public readonly selector = signal<string | undefined>('button.inner');
 }
 
-/** Stands in for a Stencil/web-component control: open shadow root, real button inside, no annotation possible. */
+/**
+ * Stands in for a Stencil/web-component control: open shadow root, real button inside, no
+ * annotation possible.
+ */
 @Component({
   selector: 'nat-shadow-control',
   template: `<button class="shadow-inner" type="button">Shadow</button>`,
@@ -98,8 +101,6 @@ describe('FEATURE: NatToolbarItem', () => {
   describe('GIVEN: a toolbar item host is rendered', () => {
     describe('WHEN: mirrors the host id from the aria widget', () => {
       it('THEN: it keeps the consumer-provided id stable', () => {
-        // The id attribute feeds the exposed ToolbarWidget `id` input, whose host
-        // binding writes the same value back — consumer ids stay stable.
         expect(itemRef('default-start').id).toBe('default-start');
         expect(element('default-start').id).toBe('default-start');
       });
@@ -146,8 +147,8 @@ describe('FEATURE: NatToolbarItem', () => {
         await fixture.whenStable();
 
         expect(itemRef('dynamic').position()).toBe('end');
-        // ng-content slots are resolved at compile time — a bound position never
-        // moves the element out of the catch-all (start) slot.
+        // ng-content slots are resolved at compile time, so a bound position stays in the catch-all
+        // (start) slot.
         expect(itemRef('dynamic').element.isConnected).toBe(true);
       });
     });
@@ -180,16 +181,15 @@ describe('FEATURE: NatToolbarItem', () => {
 
     describe('WHEN: the nominated target is resolved', () => {
       it('THEN: it pulls the inner control out of the sequential tab order', () => {
-        // Without this the wrapper (carrying the roving tabindex) and the inner
-        // button would both be tab stops, so Tab would enter the toolbar twice.
+        // Without this the wrapper and the inner button would both be tab stops.
         expect(inner().getAttribute('tabindex')).toBe('-1');
       });
     });
 
     describe('WHEN: the widget element is read for Aria registration', () => {
       it('THEN: it stays the host so hit-testing keeps resolving the item', () => {
-        // Aria resolves events with `item.element().contains(target)`; repointing
-        // this at the inner control would break click/focusin/keydown routing.
+        // Aria resolves events with `item.element().contains(target)`, so the inner control would
+        // break click/focusin/keydown routing.
         const ref = wrappedFixture.debugElement.query(By.css('#wrapped')).injector.get(NAT_TOOLBAR_ITEM);
 
         expect(ref.element).toBe(host());
@@ -220,8 +220,7 @@ describe('FEATURE: NatToolbarItem', () => {
         wrappedFixture.detectChanges();
         await wrappedFixture.whenStable();
 
-        // A wrapper host is never the control itself — without a selector the
-        // first focusable descendant takes over, so the suppression stays put.
+        // Without a selector the first focusable descendant takes over.
         expect(inner().getAttribute('tabindex')).toBe('-1');
 
         host().focus();
@@ -298,7 +297,6 @@ describe('FEATURE: NatToolbarItem', () => {
         native.focus();
 
         expect(document.activeElement).toBe(native);
-        // No bookkeeping ran on a control that is its own target.
         expect(decoy.getAttribute('tabindex')).toBe('0');
       });
     });

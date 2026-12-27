@@ -27,7 +27,6 @@ const getRenderToneLabel = (tone: RowRenderTone | 'idle'): string => {
   }
 };
 
-/** Built-in English labels shipped with `ng-advanced-table/locale`. */
 export const NAT_EN_RENDER_METRICS_LOCALE_LABELS: NatTableRenderMetricsIntl = {
   renderMetrics: {
     filter: {
@@ -54,11 +53,8 @@ export const NAT_EN_RENDER_METRICS_LOCALE_LABELS: NatTableRenderMetricsIntl = {
 };
 
 /**
- * Render-metrics locale registry shipped by `ng-advanced-table/locale`.
- *
- * English only. The translated dictionaries ship as individual exports that
- * `provideNatTableRenderMetricsLocales()` registers on request, so an app bundles just the
- * languages it uses.
+ * English only. An app registers the translated dictionaries it uses with
+ * `provideNatTableRenderMetricsLocales()`, so that it bundles no others.
  */
 export const NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES: NatTableRenderMetricsLocalesMap = {
   [NAT_EN_LOCALE_ID]: NAT_EN_RENDER_METRICS_LOCALE_LABELS

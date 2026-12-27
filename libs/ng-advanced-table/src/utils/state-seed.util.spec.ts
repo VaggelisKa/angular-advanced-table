@@ -9,7 +9,6 @@ import {
   resolveUpdater
 } from './state-seed.util';
 
-/** firstPageUpdater is always the function member of the Updater<PaginationState> union; narrow it once for direct calls below. */
 const applyFirstPageUpdater = firstPageUpdater as (pagination: PaginationState) => PaginationState;
 
 describe('FEATURE: NatGrid state-seed utilities', () => {

@@ -2,8 +2,6 @@
   display: block;
 }
 
-/* Captioned Export control: mirrors the search / column-visibility label
-   pattern so the toolbar item isn't a bare button among labeled neighbors. */
 .toolbar-field {
   display: grid;
   gap: var(--nat-table-space-control-block-gap, 10px);

@@ -19,7 +19,7 @@
   text-align: center;
 }
 
-/* Named field areas: area names are the column ids from the shared defs. */
+/* Area names are the column ids. */
 .list-demo-list {
   --nat-list-item-columns: minmax(0, 1fr) auto;
   --nat-list-item-areas: 'id total' 'customer status';

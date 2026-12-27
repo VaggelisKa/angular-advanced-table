@@ -9,7 +9,6 @@ export class Amount {
   public readonly value = input.required<unknown>();
 }
 
-/** A callback that returns text. */
 export const FORMATTED: Partial<ColumnDef<Item, unknown>> = { cell: ({ getValue }) => `${String(getValue())} kr.` };
 
 export const buildColumns = (
@@ -22,6 +21,5 @@ export const buildColumns = (
     header: key,
     ...(size ? { size: 120 } : {}),
     meta: { rowHeader: key === 'id' },
-    // Every fourth field uses the custom cell.
     ...(/^field[048]$/.test(key) ? amount : {})
   }));

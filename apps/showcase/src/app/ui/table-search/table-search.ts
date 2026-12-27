@@ -8,12 +8,9 @@ import { NAT_EN_LOCALE_ID, NAT_TABLE_CONTROLS_INTL, resolveNatTableControlsIntl 
 let nextSearchFieldId = 0;
 
 /**
- * User-defined global-search field for `nat-grid`.
- *
- * Lives in consumer code, not the library: it injects the public
- * `NatTableService`, registers itself so the table enables global filtering,
- * and pushes the query into the real table state through the controller. Set
- * `toolbar` to drop it into a `nat-table-toolbar` as a roving item.
+ * Lives in consumer code, not the library: it registers itself on the public `NatTableService`, so
+ * that the table enables global filtering. Set `toolbar` to drop it into a `nat-table-toolbar` as a
+ * roving item.
  */
 @Component({
   selector: 'app-table-search',

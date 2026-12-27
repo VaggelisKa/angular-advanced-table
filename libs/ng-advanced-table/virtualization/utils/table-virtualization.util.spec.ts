@@ -29,8 +29,6 @@ describe('FEATURE: NatGrid virtualization options and ranges', () => {
   describe('GIVEN: fixed-row virtualization options', () => {
     describe('WHEN: options contain invalid runtime values', () => {
       it('THEN: it normalizes them to safe fixed-row defaults', () => {
-        // A readable fallback height, not 1px: a one-pixel grid hides every
-        // row and mounts roughly viewportHeight rows.
         expect(normalizeNatTableVirtualizationOptions({ rowHeight: Number.NaN, overscan: -2 })).toStrictEqual({
           rowHeight: NAT_TABLE_FALLBACK_ROW_HEIGHT,
           overscan: 5
@@ -132,9 +130,8 @@ describe('FEATURE: NatGrid virtualization options and ranges', () => {
 
     describe('WHEN: virtual items are materialized across sub-header groups', () => {
       it('THEN: it shifts extents by the sub-header slots and grows group-opening blocks upward', () => {
-        // Rows 0 and 2 open groups: offsets [1, 1, 2]. Row 0's block spans its
-        // sub-header (slot 0) plus itself (slot 1); row 1 sits alone at slot 2;
-        // row 2's block spans slots 3 (sub-header) and 4.
+        // Rows 0 and 2 open groups. Row 0's block spans its sub-header (slot 0) plus itself (slot
+        // 1); row 1 sits at slot 2; row 2's block spans slots 3 (sub-header) and 4.
         expect(createVirtualItems([0, 1, 2], 40, [1, 1, 2])).toStrictEqual([
           { index: 0, start: 0, end: 80 },
           { index: 1, start: 80, end: 120 },
@@ -292,7 +289,6 @@ describe('FEATURE: NatGrid virtualization options and ranges', () => {
         expect(issues[0]).toContain('88000000px');
         expect(issues[0]).toContain(`${NAT_TABLE_MAX_SCROLL_EXTENT_PX}px`);
         expect(issues[0]).toContain(`at or below ${effectiveMaxRows}`);
-        // The largest extent that fits stays silent.
         expect(
           describeNatTableRemoteWindowingIssues({ ...remoteDiagnosticsContext, remoteRowCount: effectiveMaxRows, rowHeight: 44 })
         ).toStrictEqual([]);

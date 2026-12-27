@@ -146,21 +146,17 @@ describe('FEATURE: NatTableToolbar', () => {
 
     describe('WHEN: an accessibleName is supplied after the default render', () => {
       it('THEN: it labels the toolbar from intl defaults and lets accessibleName win', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const fixture = TestBed.createComponent(ToolbarShellHost);
 
         fixture.detectChanges();
 
-        // then: it falls back to the intl default label
         const toolbar = getToolbarElement(fixture);
 
         expect(toolbar.getAttribute('aria-label')).toBe('Table toolbar');
 
-        // when: an accessibleName is supplied
         fixture.componentInstance.accessibleName.set('Products toolbar');
         fixture.detectChanges();
 
-        // then: the supplied name overrides the default
         expect(toolbar.getAttribute('aria-label')).toBe('Products toolbar');
       });
     });
@@ -169,21 +165,17 @@ describe('FEATURE: NatTableToolbar', () => {
   describe('GIVEN: a toolbar bound to a controller', () => {
     describe('WHEN: a controller is bound after the initial render', () => {
       it('THEN: it binds aria-controls to the controller table element id and omits it otherwise', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const fixture = TestBed.createComponent(ToolbarControllerHost);
 
         fixture.detectChanges();
 
-        // then: aria-controls is omitted
         const toolbar = getToolbarElement(fixture);
 
         expect(toolbar.hasAttribute('aria-controls')).toBe(false);
 
-        // when: a controller is bound
         fixture.componentInstance.controller.set(createControllerStub());
         fixture.detectChanges();
 
-        // then: aria-controls points at the controller table element id
         expect(toolbar.getAttribute('aria-controls')).toBe('nat-table-el-1');
       });
     });
@@ -201,10 +193,8 @@ describe('FEATURE: NatTableToolbar', () => {
         const indexOf = (cls: string): number => children.findIndex((el) => el.classList.contains(cls));
 
         expect(spacers).toHaveLength(2);
-        // start and the position-less item share the leading (start) slot
         expect(indexOf('slot-start')).toBeLessThan(spacers[0]);
         expect(indexOf('slot-bare')).toBeLessThan(spacers[0]);
-        // center sits between the spacers, end after the trailing spacer
         expect(indexOf('slot-center')).toBeGreaterThan(spacers[0]);
         expect(indexOf('slot-center')).toBeLessThan(spacers[1]);
         expect(indexOf('slot-end')).toBeGreaterThan(spacers[1]);
@@ -213,15 +203,12 @@ describe('FEATURE: NatTableToolbar', () => {
 
     describe('WHEN: a projected item unmounts after the initial registration', () => {
       it('THEN: it registers projected items reactively and assigns one roving tab stop', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const fixture = TestBed.createComponent(ToolbarItemsHost);
         const loader = TestbedHarnessEnvironment.loader(fixture);
 
-        // when: the toolbar renders its three projected items
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: all three register and only the first carries the roving tab stop
         const [alpha, beta, gamma] = getItemRefs(fixture);
         const widgets = await loader.getAllHarnesses(ToolbarWidgetHarness);
 
@@ -232,12 +219,10 @@ describe('FEATURE: NatTableToolbar', () => {
         expect(beta.element.getAttribute('tabindex')).toBe('-1');
         expect(gamma.element.getAttribute('tabindex')).toBe('-1');
 
-        // when: a projected item unmounts
         fixture.componentInstance.showBeta.set(false);
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: the registry shrinks to the remaining items
         const remainingWidgets = await loader.getAllHarnesses(ToolbarWidgetHarness);
 
         expect(getItemRefs(fixture)).toHaveLength(2);
@@ -269,7 +254,6 @@ describe('FEATURE: NatTableToolbar', () => {
 
     describe('WHEN: the same shell switches back to the default roving mode', () => {
       it('THEN: it restores the Aria empty-toolbar fallback tab stop on the host', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const fixture = TestBed.createComponent(ToolbarNativeFocusHost);
 
         fixture.detectChanges();
@@ -277,15 +261,13 @@ describe('FEATURE: NatTableToolbar', () => {
 
         const toolbar = getToolbarElement(fixture);
 
-        // then: focus management off — no host tab stop
         expect(toolbar.hasAttribute('tabindex')).toBe(false);
 
-        // when: roving mode is restored with no registered items
         fixture.componentInstance.focusManagement.set('roving');
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: Aria's empty-toolbar fallback returns (container is the tab stop)
+        // Aria's empty-toolbar fallback.
         expect(toolbar.getAttribute('tabindex')).toBe('0');
         expect(toolbar.getAttribute('aria-disabled')).toBe('true');
       });
@@ -293,19 +275,16 @@ describe('FEATURE: NatTableToolbar', () => {
 
     describe('WHEN: registered toolbar items are projected anyway', () => {
       it('THEN: it warns in dev mode and leaves arrow keys to the controls', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const fixture = TestBed.createComponent(ToolbarNoneWithItemsHost);
 
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: the conflicting-focus-model warning fires
         const guardCalls = warnSpy.mock.calls.filter((call) => String(call[0]).includes('focusManagement="none"'));
 
         expect(guardCalls.length).toBeGreaterThanOrEqual(1);
 
-        // when: an arrow key is pressed on a focused control
         const first = (fixture.nativeElement as HTMLElement).querySelector('.marked-a') as HTMLButtonElement;
 
         first.focus();
@@ -313,7 +292,6 @@ describe('FEATURE: NatTableToolbar', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: roving navigation does not move focus
         expect(document.activeElement).toBe(first);
       });
     });
@@ -326,7 +304,6 @@ describe('FEATURE: NatTableToolbar', () => {
 
     describe('WHEN: the toolbar renders with no resolvable controller', () => {
       it('THEN: it warns once when the toolbar renders without a resolvable controller', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
         TestBed.configureTestingModule({
@@ -337,17 +314,14 @@ describe('FEATURE: NatTableToolbar', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: it warns exactly once
         const guardCalls = (): unknown[][] =>
           warnSpy.mock.calls.filter((call) => String(call[0]).includes('nat-table-toolbar: no controller resolved'));
 
         expect(guardCalls()).toHaveLength(1);
 
-        // when: a further change-detection cycle runs
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // then: the warning is not repeated
         expect(guardCalls()).toHaveLength(1);
       });
     });

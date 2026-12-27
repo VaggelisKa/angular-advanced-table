@@ -1,9 +1,5 @@
-/**
- * Payload emitted by {@link NatGrid.rowRendered} when row render
- * instrumentation is enabled.
- */
 export type NatTableRowRenderedEvent = {
-  /** Stable row identifier resolved from `getRowId`, `row.id`, or the namespaced positional fallback. */
+  /** Resolved from `getRowId`, `row.id`, or the namespaced positional fallback. */
   readonly rowId: string;
   /** Monotonic token for the render cycle that produced this row measurement. */
   readonly renderToken: number;

@@ -58,8 +58,8 @@ test.describe('FEATURE: List item template', () => {
         });
 
         await test.step('THEN: a low-specificity consumer rule keeps its own position and z-index', async () => {
-          // One attribute selector: far below the guard rule's specificity, so
-          // this only wins because the guard lives in a cascade layer.
+          // One attribute selector: far below the guard rule's specificity, so this only wins
+          // because the guard lives in a cascade layer.
           await page.addStyleTag({
             content: '[data-testid="list-item-template-action"] { position: absolute; z-index: 5; }'
           });

@@ -110,7 +110,7 @@ function addCodeActions(block: HTMLElement, id: string, label: string, starter: 
   block.append(button);
 }
 
-/** Walk in reading order. A heading and its examples can live in different Markdown fragments. */
+/** In reading order. A heading and its examples can live in different Markdown fragments. */
 export function addDocsActions(container: HTMLElement, doc: { id: string; label: string; path: string }): void {
   let section = doc.label;
   let id = doc.id;

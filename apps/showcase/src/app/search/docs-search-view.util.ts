@@ -17,7 +17,6 @@ export type DocsSearchResultGroupView = {
   readonly results: readonly DocsSearchResultView[];
 };
 
-/** Splits a snippet into plain/marked text segments from its match offsets, so the template never needs innerHTML. */
 export const buildSnippetSegments = (snippet: DocsSearchSnippet | null): readonly DocsSearchSnippetSegment[] => {
   if (!snippet) {
     return [];
@@ -42,7 +41,6 @@ export const buildSnippetSegments = (snippet: DocsSearchSnippet | null): readonl
   return segments;
 };
 
-/** Groups results for the listbox and assigns option ids in DOM order for `aria-activedescendant`. */
 export const buildDocsSearchResultGroupViews = (results: readonly DocsSearchResult[]): readonly DocsSearchResultGroupView[] => {
   let index = 0;
 
@@ -64,9 +62,8 @@ export const buildDocsSearchResultGroupViews = (results: readonly DocsSearchResu
 };
 
 /**
- * Next `aria-activedescendant` index for ArrowDown/ArrowUp, wrapping at both
- * ends. `current` is -1 while no option is active, so ArrowDown starts at the
- * first option and ArrowUp at the last.
+ * Wraps at both ends. `current` is -1 while no option is active, so ArrowDown starts at the first
+ * option and ArrowUp at the last.
  */
 export const getNextDocsSearchActiveIndex = (current: number, key: 'ArrowDown' | 'ArrowUp', count: number): number => {
   if (count === 0) {
@@ -80,7 +77,7 @@ export const getNextDocsSearchActiveIndex = (current: number, key: 'ArrowDown' |
   return current < 0 ? count - 1 : (current - 1 + count) % count;
 };
 
-/** Debounced live-region copy: failure wins, then result counts; null clears. */
+/** Failure wins, then result counts; `null` clears. */
 export const getDocsSearchAnnouncement = ({
   active,
   failed,

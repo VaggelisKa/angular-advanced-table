@@ -9,8 +9,7 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(8);
 
-// The row-actions column renders an `ngGridCellWidget` cell, which requires
-// the table's Aria grid context and cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- Minimal composition: the surface provides the state scope, the list renders. -->
@@ -27,11 +26,6 @@ protected readonly columns: ColumnDef<Order, unknown>[] = [
   // ...
 ];`;
 
-/**
- * SPIKE demo: the smallest `nat-list` composition — a surface and the list,
- * no table anywhere. Fields render stacked in column order with labels
- * resolved from the column defs.
- */
 @Component({
   selector: 'app-table-to-list-basic',
   imports: [DemoCode, NatList, NatTableSurface],

@@ -23,11 +23,6 @@ const SUB_HEADER_LAYOUT_OPTIONS: readonly DemoToggleOption<'colspan' | 'cells'>[
   { value: 'cells', label: 'Cells' }
 ];
 
-/**
- * Docs demo: rows grouped under sub-header rows by status. The forced group
- * sort is hidden, so the user's "Sort by total" stays the visible sort and
- * applies within each group. Both renderers share the same inputs.
- */
 @Component({
   selector: 'app-sub-header-rows',
   imports: [NatList, NatGrid, NatTableSubHeaderTemplate, NatTableSurface, DemoToggleGroup],
@@ -35,8 +30,6 @@ const SUB_HEADER_LAYOUT_OPTIONS: readonly DemoToggleOption<'colspan' | 'cells'>[
   styleUrl: './sub-header-rows.css'
 })
 export class SubHeaderRows {
-  // Shared with the list-renderer docs: same rows, same columns, same status
-  // badge, so the two topics never drift on formatting.
   protected readonly rows = LIST_DEMO_ROWS;
   protected readonly columns = LIST_DEMO_COLUMNS;
   protected readonly statusOrder = STATUS_ORDER;
@@ -81,7 +74,6 @@ export class SubHeaderRows {
     return direction === 'asc' ? 'Sort by total, sorted ascending' : 'Sort by total, sorted descending';
   }
 
-  /** Cycle: not sorted → descending → ascending → not sorted. */
   protected cycleSortByTotal(): void {
     const direction = this.sortDirection();
     let sorting: NatTableQueryState['sorting'] = [];

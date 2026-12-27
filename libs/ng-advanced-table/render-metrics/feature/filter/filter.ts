@@ -28,10 +28,6 @@ const upsertColumnFilter = (currentFilters: ColumnFiltersState, columnId: string
   return [...nextFilters, { id: columnId, value }];
 };
 
-/**
- * Filter chip group that drives the synthetic render-metrics column created by
- * {@link withRenderMetricsColumn}.
- */
 @Component({
   selector: 'nat-render-metrics-filter',
   templateUrl: './filter.html',
@@ -40,13 +36,11 @@ const upsertColumnFilter = (currentFilters: ColumnFiltersState, columnId: string
 export class NatRenderMetricsFilter<TData extends RowData = RowData> {
   /** Shared store — used only so the panel/filter can react to measurement changes. */
   public readonly store = input.required<NatTableRenderMetricsStore>();
-  /** Controlled table controller. Pass the `NatGrid` instance or a structural controller. */
+  /** The `NatGrid` instance or a structural controller. */
   public readonly controller = input<NatTableRenderMetricsController<TData> | null | undefined>(undefined);
-  /** Column id to target when the metrics column uses a custom identifier. */
   public readonly columnId = input(RENDER_METRIC_COLUMN_ID);
-  /** Locale id override for generated render-metrics labels. Defaults to the controlled table locale. */
+  /** Defaults to the controlled table locale. */
   public readonly locale = input<string | undefined>(undefined);
-  /** Per-instance label overrides. */
   public readonly labels = input<NatTableRenderMetricsFilterIntl | undefined>(undefined);
 
   private readonly utilsIntlConfig = inject(NAT_TABLE_RENDER_METRICS_INTL);

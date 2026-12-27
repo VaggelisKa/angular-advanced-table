@@ -26,9 +26,8 @@ const scrollToRow = async (region: Locator, rowIndex: number): Promise<void> => 
 const ariaRowIndexes = async (rows: Locator): Promise<number[]> =>
   rows.evaluateAll((elements) => elements.map((element) => Number(element.getAttribute('aria-rowindex'))));
 
-// The demo groups its ten thousand rows by region: four alphabetical groups of
-// exactly 2,500 rows, so the sub-header rows above logical row `i` number
-// `floor(i / 2500) + 1` and shift the absolute ARIA position accordingly.
+// The demo groups its ten thousand rows by region: four alphabetical groups of exactly 2,500 rows,
+// so the sub-header rows above logical row `i` number `floor(i / 2500) + 1`.
 const REGION_GROUP_SIZE = 2500;
 
 const expectAbsoluteRowMetadata = async (rows: Locator): Promise<void> => {
@@ -73,8 +72,7 @@ test.describe('FEATURE: Row virtualization accessibility', () => {
         const region = demo.getByTestId('virtualization-fetch-table').getByTestId('nat-table-region');
         const status = demo.getByTestId('fetch-status');
 
-        // The readout drives an aria-live region, so a fetch must reach it
-        // rather than only updating the grid.
+        // The readout drives an aria-live region.
         await expect(demo.getByTestId('fetch-loaded')).toHaveText('100');
 
         await scrollTo(region, 'end');

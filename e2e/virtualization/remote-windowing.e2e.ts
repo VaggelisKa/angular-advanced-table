@@ -21,11 +21,7 @@ const scrollToRow = async (region: Locator, rowIndex: number): Promise<void> => 
   }, rowIndex * ROW_HEIGHT);
 };
 
-/**
- * Placeholder rows exist only until the demo's window fetch lands, so they are
- * observed with a MutationObserver armed before the jump instead of a polled
- * locator that could miss the fill window.
- */
+/** Placeholder rows exist only until the window fetch lands, so a polled locator could miss them. */
 const armPlaceholderObserver = async (page: Page): Promise<void> => {
   await page.evaluate(() => {
     const table = document.querySelector('[data-testid="virtualization-remote-table"]');
@@ -116,7 +112,6 @@ test.describe('FEATURE: Remote windowing', () => {
 
         expect(await region.evaluate((element) => element.scrollTop)).toBe(scrollTopAtJump);
         expect(Math.min(...mountedIndexes)).toBeGreaterThan(200);
-        // Mounted DOM stays a bounded window regardless of the remote total.
         expect(mountedIndexes.length).toBeLessThan(40);
       });
 

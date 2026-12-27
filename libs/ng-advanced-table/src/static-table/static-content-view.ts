@@ -6,7 +6,7 @@ import { FlexRenderComponentInstance } from '@tanstack/angular-table';
 import type { StaticCellContext } from './static-cell-injector';
 import { StaticCellInjector } from './static-cell-injector';
 
-/** What a cell callback last returned, on screen. `update` returns false when it needs another view. */
+/** `update` returns false when it needs another view. */
 export type StaticContentView = {
   update(content: unknown, context: StaticCellContext): boolean;
 };
@@ -98,14 +98,13 @@ class ComponentView implements StaticContentView {
 
     this.injector.setContext(context);
 
-    // A changed input marks the component. One with equal inputs, or a cached
-    // definition, can still show mutable state that no input reveals.
+    // A component with equal inputs, or a cached definition, can still show mutable state that no
+    // input reveals.
     if (next === previous || !this.apply(next, previous)) this.check();
 
     return true;
   }
 
-  /** Returns whether an input changed. */
   private apply(next: FlexRenderComponentInstance, previous: FlexRenderComponentInstance): boolean {
     this.content = next;
     this.setOutputs(next);
@@ -113,11 +112,7 @@ class ComponentView implements StaticContentView {
     return this.setInputs(next, previous.inputs);
   }
 
-  /**
-   * Check the host view for hooks and host bindings, then the component.
-   * Marking it dirty would also mark its row and the table, and draw every
-   * cell a second time.
-   */
+  /** Marking it dirty would also mark its row and the table, and draw every cell a second time. */
   private check(): void {
     this.checker ??= this.component.injector.get(ChangeDetectorRef);
     this.component.changeDetectorRef.detectChanges();
@@ -168,14 +163,11 @@ export type StaticContentHost = {
   readonly text: TemplateRef<unknown>;
 };
 
-/** A projected `natTableCell` template or a `staticValueComponent`. */
 export type ColumnContent = TemplateRef<unknown> | Type<unknown>;
 
-/** Content that a column declares once for all of its cells. It is part of the cell's own template pass. */
 export class ColumnContentView {
   private readonly component?: ComponentRef<unknown>;
 
-  /** `value` is the context of a template, which the cell updates in place, or the input of a component. */
   public constructor(
     { container, injector }: StaticContentHost,
     public readonly source: ColumnContent,

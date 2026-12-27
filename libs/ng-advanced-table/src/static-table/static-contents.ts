@@ -5,16 +5,12 @@ import type { Row } from '../common/table-features.type';
 import type { StaticTextSources } from './static-content-source';
 import type { NatStaticContent } from './static-content.directive';
 
-/**
- * The custom cells of one row. A single effect follows the signals that their
- * callbacks read, and each cell only renders when its own content changed.
- */
+/** One effect per row follows the signals that all of its callbacks read. */
 export class StaticContents {
   private readonly cells = new Set<NatStaticContent>();
   private readonly version = signal(0);
   private watching = false;
 
-  /** What the row already read to find out whether it shows only text. */
   public sources?: StaticTextSources;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
@@ -44,7 +40,6 @@ export class StaticContents {
     this.cells.delete(cell);
   }
 
-  /** Hand over a new row without a template pass. */
   public update(row: Row): void {
     if (!this.cells.size) return;
 
@@ -53,7 +48,6 @@ export class StaticContents {
     this.refresh();
   }
 
-  /** Have the row's effect visit the cells again, so that it follows the signals of new callbacks. */
   public refresh(): void {
     untracked(() => this.version.update((version) => version + 1));
   }

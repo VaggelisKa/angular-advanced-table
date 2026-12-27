@@ -184,7 +184,10 @@ describe('FEATURE: sub-header utils', () => {
   });
 
   describe('GIVEN: identifySubHeaders', () => {
-    /** Shows groups, each written as "row:value", and then each of `steps`. Returns which of the first groups each last one continues. */
+    /**
+     * Shows groups, each written as "row:value", and then each of `steps`. Returns which of the
+     * first groups each last one continues.
+     */
     const continued = (first: readonly string[], ...steps: readonly (readonly string[])[]): number[] => {
       const show = (groups: readonly string[], previous?: SubHeaders): SubHeaders => {
         const rows = groups.map((group) => fakeRow(...(group.split(':') as [string, string])));

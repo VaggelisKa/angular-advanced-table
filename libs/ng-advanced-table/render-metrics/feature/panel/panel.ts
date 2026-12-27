@@ -22,23 +22,16 @@ type RenderHealthState = {
   readonly tone: RenderHealthTone;
 };
 
-/**
- * Compact KPI panel that summarizes the latest render measurement collected by
- * {@link NatTableRenderMetricsStore}.
- */
 @Component({
   selector: 'nat-render-metrics-panel',
   templateUrl: './panel.html',
   styleUrl: './panel.css'
 })
 export class NatRenderMetricsPanel<TData extends RowData = RowData> {
-  /** Shared store. */
   public readonly store = input.required<NatTableRenderMetricsStore>();
-  /** Controlled table controller. Used to inherit the table locale when provided. */
+  /** Used to inherit the table locale when provided. */
   public readonly controller = input<NatTableRenderMetricsController<TData> | null | undefined>(undefined);
-  /** Locale id override for generated render-metrics labels. */
   public readonly locale = input<string | undefined>(undefined);
-  /** Per-instance label overrides. */
   public readonly labels = input<NatTableRenderMetricsPanelIntl | undefined>(undefined);
 
   private readonly utilsIntlConfig = inject(NAT_TABLE_RENDER_METRICS_INTL);

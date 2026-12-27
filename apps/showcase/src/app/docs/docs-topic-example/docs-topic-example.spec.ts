@@ -68,9 +68,9 @@ class TestHost {
   };
 }
 
-// jsdom has no IntersectionObserver. A never-firing stub keeps the `@defer (on viewport)`
-// preview in its @placeholder instead of throwing and scheduling a lazy import() that
-// resolves after Vitest tears the environment down (unhandled rejection, non-zero exit).
+// jsdom has no IntersectionObserver. A never-firing stub keeps the `@defer (on viewport)` preview
+// in its placeholder, whose lazy import() would otherwise resolve after Vitest tears the
+// environment down.
 /* eslint-disable class-methods-use-this -- intentionally-empty stub of a browser API */
 class NoopIntersectionObserver {
   public readonly root = null;

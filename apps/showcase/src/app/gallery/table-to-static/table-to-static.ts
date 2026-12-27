@@ -12,10 +12,8 @@ import { TableToStaticActionButton } from './table-to-static-action-button';
 
 const mockOrderRows = generateMockOrderRows(12);
 
-// The mock row-actions column renders an `ngGridCellWidget` cell component,
-// which requires the Aria grid-cell context and cannot render in the static
-// table — this demo shares one column set, so it swaps that column for a
-// plain-button actions column that renders in both interaction models.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render in the static table, so
+// a plain-button column replaces it.
 const demoBaseColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — swap the interaction model. -->
@@ -54,13 +52,6 @@ const actionsColumn: ColumnDef<Order, unknown> = {
 
 type DemoViewMode = 'grid' | 'static';
 
-/**
- * Demo: one `nat-table-surface` driving either the ARIA grid table or the
- * static semantic-table renderer. Both consume the same engine state, so
- * sorting and column pinning survive toggling between the two interaction
- * models. The static table has no grid keyboard model — header sort buttons
- * and any in-cell controls sit in the natural tab order instead.
- */
 @Component({
   selector: 'app-table-to-static',
   imports: [DemoCode, NatGrid, NatTable, NatTableSurface],
@@ -71,14 +62,8 @@ export class TableToStatic {
   protected readonly rows = mockOrderRows;
   protected readonly getRowId = getMockOrderRowId;
 
-  /** Order id of the row whose View button was last activated, or null. */
   protected readonly lastViewedOrder = signal<string | null>(null);
 
-  /**
-   * Shared column set plus a plain-button actions column. A native button
-   * works in both interaction models: the grid manages it into the cell
-   * keyboard model, the static table leaves it in the natural tab order.
-   */
   protected readonly columns: ColumnDef<MockOrderRow, unknown>[] = [
     ...demoBaseColumns,
     {
@@ -106,7 +91,7 @@ export class TableToStatic {
 
   protected readonly view = signal<DemoViewMode>('grid');
   protected readonly query = signal<Partial<NatTableQueryState>>({});
-  /** The actions column starts right-pinned so it stays visible while the region scrolls. */
+  /** Right-pinned, so that it stays visible while the region scrolls. */
   protected readonly state = signal<Partial<NatTableViewState>>({ columnPinning: { start: [], end: ['actions'] } });
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;

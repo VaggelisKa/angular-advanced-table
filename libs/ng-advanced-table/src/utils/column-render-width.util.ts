@@ -4,10 +4,7 @@ import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
 import { normalizeColumnDimension } from './column-def.util';
 
-/**
- * The rendered body/header width for a column: a resized width wins (falling back to the
- * column's own size), otherwise an explicitly-sized column uses its def size, else null.
- */
+/** `null` for a column without a resized width or an explicit size. */
 const resolveColumnRenderWidth = <TData extends RowData>(
   column: Column<TData, unknown>,
   sizing: TableColumnSizingState | undefined,
@@ -25,7 +22,6 @@ const resolveColumnRenderWidth = <TData extends RowData>(
   return normalizeColumnDimension(numeric);
 };
 
-/** A min/max dimension: the explicit def value when the column declares it, else the resolved width. */
 const resolveSizedDimension = (hasBound: boolean, boundValue: number | undefined, width: string | null): string | null => {
   if (hasBound) {
     return normalizeColumnDimension(boundValue);
@@ -34,11 +30,9 @@ const resolveSizedDimension = (hasBound: boolean, boundValue: number | undefined
   return width;
 };
 
-/** Normalizes an optional meta dimension (size/height) to a CSS string or null. */
 export const normalizeMetaDimension = (value: number | string | undefined): string | null =>
   value !== undefined ? normalizeColumnDimension(value) : null;
 
-/** A header min/max bound: the explicit meta value when set, else the resolved header width. */
 const resolveHeaderBound = (metaValue: number | string | undefined, headerWidth: string | null): string | null => {
   if (metaValue !== undefined) {
     return normalizeColumnDimension(metaValue);
@@ -47,7 +41,6 @@ const resolveHeaderBound = (metaValue: number | string | undefined, headerWidth:
   return headerWidth;
 };
 
-/** Body/header width trio (width drives min/max defaults when no explicit bound is set). */
 export const buildColumnWidths = <TData extends RowData>(
   column: Column<TData, unknown>,
   sizing: TableColumnSizingState | undefined,
@@ -63,7 +56,7 @@ export const buildColumnWidths = <TData extends RowData>(
   };
 };
 
-/** Header width trio. A user-resized column drives the header too; otherwise header-only meta sizing applies. */
+/** A user-resized column drives the header too; otherwise header-only meta sizing applies. */
 export const buildHeaderWidths = <TData extends RowData>(
   meta: Column<TData, unknown>['columnDef']['meta'],
   resizedDimension: string | null

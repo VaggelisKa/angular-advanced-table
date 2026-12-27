@@ -65,8 +65,6 @@
   background: var(--sc-accent-soft);
 }
 
-/* All three states share one base shape: these tokens restyle them together,
-   while each state keeps its own accent. */
 .sc-demo-list {
   --nat-list-state-justify: center;
   --nat-list-state-min-height: 8rem;

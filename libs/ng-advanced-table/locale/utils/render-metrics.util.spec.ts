@@ -5,7 +5,8 @@ import { SHIPPED_RENDER_METRICS_LOCALES } from '../test-helpers/shipped-locales.
 import { formatNatTableRenderMetricsNumber, resolveNatTableRenderMetricsIntl } from './render-metrics.util';
 
 const shippedLocaleIds = Object.keys(SHIPPED_RENDER_METRICS_LOCALES);
-// The render-metrics merge writes every known key, so absent formatters come back as explicit undefined; toEqual ignores those.
+// The render-metrics merge writes every known key, so absent formatters come back as explicit
+// undefined, which toEqual ignores.
 const englishWidgets = expectDefined(NAT_EN_RENDER_METRICS_LOCALE_LABELS.renderMetrics, 'English render-metrics copy');
 
 const shippedWidgets = (localeId: string): NatTableRenderMetricsWidgetsIntl =>

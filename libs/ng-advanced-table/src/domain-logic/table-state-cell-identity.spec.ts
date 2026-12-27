@@ -6,9 +6,8 @@ import type { Cell } from '../common/table-features.type';
 import type { Row } from '../test-helpers/table-data.helper';
 import { TableHost, createTableHostFixture, getInternalStore } from '../test-helpers/table-hosts.helper';
 
-// Every TanStack row memoizes its cells on the column order and pinning arrays
-// handed to it. A fresh-but-equal array on an unrelated state change makes all
-// rendered rows rebuild every cell, which re-renders every cell's content.
+// Every TanStack row memoizes its cells on the column order and pinning arrays handed to it. A
+// fresh-but-equal array re-renders every cell's content.
 const getVisibleCellsById = (fixture: ComponentFixture<TableHost>): Map<string, readonly Cell<Row, unknown>[]> =>
   new Map(
     getInternalStore(fixture)

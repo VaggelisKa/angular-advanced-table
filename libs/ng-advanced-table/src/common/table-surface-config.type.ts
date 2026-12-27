@@ -12,9 +12,8 @@ export type NatTableColumnSizingMode = 'fill' | 'fixed';
 export type NatTableDirection = 'ltr' | 'rtl';
 
 /**
- * Everything the initiator (`NatTableSurface`, or a host that provides the
- * service itself) hands the state manager. `state` holds the controlled slices
- * of the `[(query)]` and `[(state)]` bindings; every other key is surface-wide configuration.
+ * `state` holds the controlled slices of the `[(query)]` and `[(state)]` bindings; every other key
+ * is surface-wide configuration.
  */
 export type NatTableSurfaceConfig = {
   readonly state: Partial<NatTableUserState>;

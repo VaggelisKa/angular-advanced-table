@@ -2,8 +2,8 @@ import type { NatTableDataStatus } from 'ng-advanced-table';
 
 import type { DataStatePreview, DemoItem } from '../common/table-builder.type';
 
-// Empty/Loading previews need zero rows to surface their template (loading with rows
-// is treated as a background refresh); Live/Error keep the sample rows.
+// Loading with rows is treated as a background refresh, so the empty and loading previews need zero
+// rows.
 export const resolvePreviewData = (withDataStates: boolean, state: DataStatePreview, data: DemoItem[]): DemoItem[] => {
   if (!withDataStates) {
     return data;

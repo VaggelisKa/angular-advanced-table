@@ -19,7 +19,6 @@ import {
   visibleColumns
 } from './text.const';
 
-/** Built-in Swedish table labels shipped with `ng-advanced-table/locale`. */
 export const NAT_SV_LOCALE_LABELS: NatTableIntl = {
   accessibilityText: {
     listKeyboardInstructions,

@@ -2,7 +2,7 @@ import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 import type { NatTableRenderMetricsIntl, RowRenderFilterOption } from '../../render-metrics.type';
 import { measuredRows, measuredVisibleRows, renderToneLabel } from './text.const';
 
-/* Only the label and description are translated: the option values are the filter component's contract. */
+/* The option values are the filter component's contract, so only the label and description are translated. */
 const FILTER_OPTIONS: readonly RowRenderFilterOption[] = [
   { value: 'all', label: 'Alle rækker', description: 'Vis alle målte rækker' },
   { value: 'fast', label: 'Hurtig', description: 'Rækker, der blev gengivet hurtigt' },
@@ -10,7 +10,6 @@ const FILTER_OPTIONS: readonly RowRenderFilterOption[] = [
   { value: 'slow', label: 'Langsom', description: 'Rækker, der blev gengivet langsomt' }
 ];
 
-/** Built-in Danish render-metrics labels shipped with `ng-advanced-table/locale`. */
 export const NAT_DA_RENDER_METRICS_LOCALE_LABELS: NatTableRenderMetricsIntl = {
   renderMetrics: {
     filter: {

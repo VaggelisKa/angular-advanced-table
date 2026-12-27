@@ -4,8 +4,8 @@ import type { Type } from '@angular/core';
 import type { NatTableHeaderMenu } from './table-header-menu';
 
 /**
- * Downloads the column menu once for the whole app, so that tables without a
- * column menu never pay for it.
+ * Downloads the column menu once for the whole app, so that tables without a column menu never pay
+ * for it.
  */
 @Injectable({ providedIn: 'root' })
 export class NatTableHeaderMenuLoader {
@@ -13,7 +13,6 @@ export class NatTableHeaderMenuLoader {
   private menu: Type<NatTableHeaderMenu> | null = null;
   private prefetching = false;
 
-  /** The menu component, or `null` until it is downloaded. */
   public get loaded(): Type<NatTableHeaderMenu> | null {
     return this.menu;
   }
@@ -26,8 +25,8 @@ export class NatTableHeaderMenuLoader {
   }
 
   /**
-   * Downloads the menu when the browser is idle, so that the first opening is
-   * instant and also works if the connection drops later.
+   * Downloads the menu when the browser is idle, so that the first opening is instant and also
+   * works if the connection drops later.
    */
   public prefetch(): void {
     if (this.prefetching) return;

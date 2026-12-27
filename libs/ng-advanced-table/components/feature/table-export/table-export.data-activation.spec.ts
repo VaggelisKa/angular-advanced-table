@@ -121,8 +121,7 @@ describe('FEATURE: NatTableExport', () => {
         expect(fixture.componentInstance.exportHandler).toHaveBeenCalledTimes(1);
 
         fixture.componentInstance.resolveExport?.();
-        // Drain the async handler's promise-adoption microtasks past a macrotask
-        // boundary, then settle + render so the directive's `finally` clears busy.
+        // Drain the async handler's microtasks, so that the directive's `finally` clears busy.
         await new Promise((resolve) => {
           setTimeout(resolve, 0);
         });

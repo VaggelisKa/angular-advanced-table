@@ -36,7 +36,8 @@ describe('FEATURE: table scroll control styling contract', () => {
         expect(forcedColorsCss).toContain('::-moz-range-thumb');
         expect(ruleUsesToken('.scroll-icon', '--nat-table-scroll-icon-size')).toBe(true);
 
-        // Stock size: a 24px arrow inside a 36px square button with no inline padding, and a 44px hit area (WCAG 2.5.5 AAA).
+        // A 24px arrow inside a 36px square button with no inline padding, and a 44px hit area
+        // (WCAG 2.5.5 AAA).
         const buttonRule = cssRules.find((cssText) => /^\.scroll-button[[\s{]/.test(cssText)) ?? '';
         const iconRule = cssRules.find((cssText) => /^\.scroll-icon[[\s{]/.test(cssText)) ?? '';
 

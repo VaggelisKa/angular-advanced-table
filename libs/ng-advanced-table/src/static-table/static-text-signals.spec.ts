@@ -22,7 +22,6 @@ describe.each(['fill', 'fixed'] as const)(
 
     const nodes = (id: string): HTMLElement[] => queryAll(fixture, `[data-testid="${id}"]`);
     const cells = (id: string): string[] => nodes(`nat-table-cell-${id}`).map((node) => node.textContent.trim());
-    /** Whether each row shows its cells as plain text. */
     const plain = (): boolean[] =>
       nodes('nat-table-row').map((row) => [...row.children].every((cell) => cell.classList.contains('is-plain')));
     const show = async (...columns: ColumnDef<Task>[]): Promise<void> => {

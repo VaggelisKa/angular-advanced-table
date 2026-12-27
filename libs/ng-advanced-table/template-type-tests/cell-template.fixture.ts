@@ -1,7 +1,6 @@
-// Template type-check fixture for `ng-template[natTableCell]`, compiled by
-// `cell-template.spec.mjs` with the Angular compiler (strictTemplates). The line
-// after each `expect-error TSxxxx` comment must fail with that code; every other
-// line must compile. Never imported or built.
+// Compiled by `cell-template.spec.mjs` with the Angular compiler (strictTemplates). The line after
+// each `expect-error TSxxxx` comment must fail with that code; every other line must compile. Never
+// imported or built.
 import { Component, computed, input } from '@angular/core';
 
 import { createColumnHelper } from '@tanstack/angular-table';

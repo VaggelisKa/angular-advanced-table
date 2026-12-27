@@ -84,9 +84,8 @@ test.describe('FEATURE: Column reordering accessibility', () => {
     });
 
     test.describe('WHEN: a reorderable header is focused', () => {
-      // Forced colors forces `box-shadow` to `none`, and the cell focus ring is a
-      // box-shadow paired with `outline: none`. Asserting the painted outline — not
-      // mere visibility — is what proves a focus indicator actually survives here.
+      // Forced colors forces `box-shadow` to `none`, and the cell focus ring is a box-shadow paired
+      // with `outline: none`.
       test('THEN: it paints an outline focus indicator that survives the forced palette', async ({ page }) => {
         const categoryHeader = page.getByTestId('reordering-demo-table').getByTestId('nat-table-header-category');
 

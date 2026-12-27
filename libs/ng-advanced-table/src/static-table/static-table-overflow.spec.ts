@@ -63,8 +63,8 @@ describe('FEATURE: Native table overflow measurement', () => {
     );
 
     beforeEach(() => {
-      // jsdom cannot resolve the overflow shorthand through theme variables.
-      // Supply the longhands before mount so setup causes no style mutations.
+      // jsdom cannot resolve the overflow shorthand through theme variables. Set before mount, so
+      // that setup causes no style mutations.
       defaults.textContent = '[data-testid="nat-table-static-region"] { overflow-x: auto; overflow-y: auto; }';
       document.head.append(defaults);
       vi.clearAllMocks();

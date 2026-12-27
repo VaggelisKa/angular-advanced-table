@@ -26,7 +26,6 @@ describe('FEATURE: natTableColumns', () => {
   describe('GIVEN: column definitions for a row type', () => {
     describe('WHEN: they are declared through the helper', () => {
       it('THEN: it returns them unchanged with literal ids and per-column value types', () => {
-        // Compile-time assertions: the tuple only type-checks when every resolution holds.
         const checks: [
           IdsAreTheLiteralIds,
           AccessorKeyValueIsTheDeepField,

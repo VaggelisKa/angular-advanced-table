@@ -87,13 +87,10 @@
     color var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease));
 }
 
-/* The 24px minimums keep the sort control at or above the WCAG 2.5.8 (AA)
-   target size even when the header label is set in a small font. The block
-   minimum stays below the menu button's 1.9rem, so headers that also show the
-   column menu keep their height. The inline minimum is capped at the space the
-   header leaves, so a column resized narrower than the controls shrinks the
-   button instead of clipping it; the header actions gap then keeps it clear of
-   the menu button, which satisfies the 2.5.8 spacing exception. */
+/* The 24px minimums meet the WCAG 2.5.8 (AA) target size in small fonts too. The block minimum
+   stays below the menu button's 1.9rem, so that headers with a column menu keep their height. The
+   inline minimum is capped at the space the header leaves, so that a narrow column shrinks the
+   button instead of clipping it. */
 .sort-button {
   display: inline-flex;
   gap: var(--nat-table-space-chip-row-gap, var(--sys-nat-table-space-chip-row-gap, 10px));
@@ -115,19 +112,16 @@
   flex: 1 1 auto;
 }
 
-/* `sortButtonFill`: a stretched hit area over the whole header cell, which is
-   the nearest positioned ancestor (relative, or sticky when the header sticks
-   or the column is pinned). A pseudo-element rather than a wider button, so
-   the label, focus ring, and header layout stay exactly as they are. The
-   table's resize handle carries its own z-index and stays above it. */
+/* A pseudo-element rather than a wider button, so that the label, focus ring and header layout stay
+   as they are. The table's resize handle has its own z-index and stays above it. */
 .sort-button.is-fill::after {
   position: absolute;
   inset: 0;
   content: '';
 }
 
-/* Positioned, so the menu button paints above the stretched sort hit area
-   that precedes it in the DOM and stays clickable. */
+/* Positioned, so that the menu button paints above the stretched sort hit area that precedes it in
+   the DOM. */
 .header-controls {
   position: relative;
 }
@@ -163,10 +157,8 @@
   line-height: 0;
 }
 
-/* A custom `sortIndicator` follows the same colour tokens as the built-in
-   icon, through `color`, so content drawn with `currentColor` picks them up.
-   Every chain ends in `inherit`: with no token set the indicator keeps the
-   header's own colour. */
+/* Follows the colour tokens through `color`, so that content drawn with `currentColor` picks them
+   up. Without a token the indicator keeps the header's own colour. */
 .sort-icon--custom {
   color: var(--nat-table-sort-icon-color-idle, var(--sys-nat-table-sort-icon-color-idle, inherit));
   transition: color var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
@@ -183,7 +175,6 @@
   color: var(--nat-table-sort-icon-color-disabled, var(--sys-nat-table-sort-icon-color-disabled, inherit));
 }
 
-/* Multi-sort priority badge (1-based order; only shown when >1 column is sorted). */
 .sort-priority {
   display: inline-flex;
   align-items: center;
@@ -196,8 +187,7 @@
   font-weight: 700;
   line-height: 1;
 
-  /* Digit inherits text color (WCAG 1.4.3: accents too light for small text);
-     chip keeps the accent tint via the shared active-sort token. */
+  /* The digit inherits the text color, because accents are too light for small text (WCAG 1.4.3). */
   color: var(--nat-table-sort-priority-color, var(--sys-nat-table-sort-priority-color, inherit));
   background: var(--nat-table-sort-icon-chip-background-active, var(--sys-nat-table-sort-icon-chip-background-active, transparent));
   border-radius: var(--nat-table-radius-chip, var(--sys-nat-table-radius-chip, 100vmax));
@@ -242,7 +232,6 @@
   overflow: visible;
 }
 
-/* Solid chevrons read with stronger contrast than thin outlines. */
 .nat-default-sort__up,
 .nat-default-sort__down {
   fill: var(
@@ -257,7 +246,6 @@
     transform var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
 }
 
-/* Sorted: active direction is the accent color; inactive direction fades back. */
 .nat-default-sort[data-sort-state='asc'] .nat-default-sort__up,
 .nat-default-sort[data-sort-state='desc'] .nat-default-sort__down {
   fill: var(
@@ -307,8 +295,6 @@
   }
 }
 
-/* Reduced motion: every state change (press lift, sort icon scale) applies
-   instantly instead of transitioning. */
 @media (prefers-reduced-motion: reduce) {
   .sort-button,
   .menu-button,

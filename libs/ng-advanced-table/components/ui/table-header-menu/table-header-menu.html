@@ -3,12 +3,8 @@
   [cdkConnectedOverlayOpen]="true"
   [cdkConnectedOverlayPositions]="positions"
   (detach)="dismiss(false)">
-  <!--
-    Activation is wired through the menu's itemSelected output, not per-item
-    (click): @angular/aria activates menu items on Enter/Space (and pointer
-    click) by emitting itemSelected with the item's value — it never fires a
-    DOM click on the item, so a (click)-only item is keyboard-dead.
-  -->
+  <!-- Activation goes through itemSelected, not a (click) per item: @angular/aria emits it on
+       Enter/Space and never fires a DOM click on the item. -->
   <div
     [attr.aria-label]="getMenuLabel()"
     [attr.data-testid]="`nat-table-header-menu-${column().id}`"

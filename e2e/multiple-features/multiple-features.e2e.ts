@@ -8,8 +8,6 @@ test.describe('FEATURE: Multiple features', () => {
   test.describe('GIVEN: the live market tape example is loaded', () => {
     test.describe('WHEN: the page is rendered', () => {
       test('THEN: it shows the branding, heading, and kpi cards', async ({ page }) => {
-        // test.slow();
-
         await test.step('THEN: it shows the branding and Live movers heading', async () => {
           await expect(page.locator('.brand-name')).toHaveText('Advanced Table');
           await expect(page.locator('.brand-context')).toHaveText('Live market tape');
@@ -25,7 +23,6 @@ test.describe('FEATURE: Multiple features', () => {
 
     test.describe('WHEN: the feed toggle is clicked to pause and resume', () => {
       test('THEN: it pauses and resumes the live feed simulation', async ({ page }) => {
-        // test.slow();
         const sessionLabel = page.locator('.session-label');
         const toggleBtn = page.getByRole('button', { name: /(Pause feed|Resume feed)/ });
 
@@ -45,8 +42,7 @@ test.describe('FEATURE: Multiple features', () => {
 
     test.describe('WHEN: a manual tick is triggered while the feed is paused', () => {
       test('THEN: it increments the total ticks count', async ({ page }) => {
-        // test.slow();
-        // Feed starts live; pause it so the tick count only changes on manual ticks.
+        // The feed starts live, which mutates the tick count.
         await page.getByRole('button', { name: 'Pause feed' }).click();
         await expect(page.locator('.session-label')).toContainText('Feed paused');
 
@@ -64,7 +60,7 @@ test.describe('FEATURE: Multiple features', () => {
 
     test.describe('WHEN: a signal chip is selected', () => {
       test('THEN: it filters the table to show only rows with that status', async ({ page }) => {
-        // Pause simulation to prevent rows from mutating dynamically (feed starts live)
+        // The feed starts live, which mutates the rows.
         await page.getByRole('button', { name: 'Pause feed' }).click();
         await expect(page.locator('.session-label')).toContainText('Feed paused');
 
@@ -76,7 +72,7 @@ test.describe('FEATURE: Multiple features', () => {
           const advancingChipInStep = page.locator('.status-chip[data-status="Advancing"]');
           const countLabel = advancingChipInStep.locator('.filter-pill-count');
 
-          // Wait for the count to be present and non-zero (simulation might need a moment to start/sync)
+          // The simulation might need a moment to start.
           await expect(countLabel).toBeVisible();
           await expect(countLabel).not.toBeEmpty();
           const expectedCountText = await countLabel.textContent();
@@ -99,8 +95,7 @@ test.describe('FEATURE: Multiple features', () => {
 
     test.describe('WHEN: NASDAQ is entered into the global search', () => {
       test('THEN: it filters table rows to show only NASDAQ exchange entries', async ({ page }) => {
-        // test.slow();
-        // Pause simulation to prevent rows from mutating dynamically (feed starts live)
+        // The feed starts live, which mutates the rows.
         await page.getByRole('button', { name: 'Pause feed' }).click();
         await expect(page.locator('.session-label')).toContainText('Feed paused');
 
@@ -127,9 +122,6 @@ test.describe('FEATURE: Multiple features', () => {
 
     test.describe('WHEN: the Next page button is clicked', () => {
       test('THEN: it enables the Previous page button', async ({ page }) => {
-        // test.slow();
-        // Pagination is a sibling of the toolbar, not a descendant — it is a plain
-        // control row, so it is scoped by its own group role instead.
         const pager = page.getByRole('group', { name: 'Table pagination' });
         const nextBtn = pager.getByRole('button', { name: 'Next page' });
         const prevBtn = pager.getByRole('button', { name: 'Previous page' });

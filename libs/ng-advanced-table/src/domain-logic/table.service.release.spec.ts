@@ -60,7 +60,7 @@ describe('FEATURE: NatTableService releasing and committing state', () => {
           effect(() => {
             runs += 1;
 
-            // Commit once only, so a tracked read shows up as one extra run instead of a loop.
+            // Commit once only, so that a tracked read shows up as one extra run instead of a loop.
             if (runs === 1) {
               const next = { ...untracked(service.state), globalFilter: 'from effect' };
 

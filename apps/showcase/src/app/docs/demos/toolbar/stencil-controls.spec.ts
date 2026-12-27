@@ -51,8 +51,8 @@ describe('FEATURE: StencilToolbarExample', () => {
   describe('GIVEN: the custom-element example is rendered', () => {
     describe('WHEN: the custom elements upgrade', () => {
       it('THEN: it renders each inner button behind an open shadow root', () => {
-        // `delegatesFocus` is not exposed by the unit-test DOM; the e2e covers
-        // the delegating and non-delegating focus paths in a real browser.
+        // `delegatesFocus` is not exposed by the unit-test DOM; the e2e covers those focus paths in
+        // a real browser.
         expect(innerButton('stencil-plain-host').getAttribute('data-testid')).toBe('stencil-plain-inner-button');
         expect(innerButton('stencil-delegating-host').getAttribute('data-testid')).toBe('stencil-delegating-inner-button');
       });

@@ -1,8 +1,3 @@
-// Exercises the TanStack v9 consumer codemod: every rewrite rule, the code it
-// must leave alone, the manual-review reports, how edits are applied, the CLI,
-// and two safety nets — output always parses and a second run is a no-op, and
-// the repository's own (already migrated) source gets zero edits.
-//
 // Run with `pnpm run test:migrations`.
 
 import assert from 'node:assert/strict';
@@ -51,7 +46,7 @@ afterEach(() => {
   while (temporaryDirectories.length) rmSync(temporaryDirectories.pop(), { recursive: true, force: true });
 });
 
-/** A throwaway project whose `typescript` resolves to this repository's copy, as a consumer's would. */
+/** `typescript` resolves to this repository's copy. */
 const createProject = (files = {}, { withTypeScript = true } = {}) => {
   const root = mkdtempSync(join(tmpdir(), 'nat-v9-codemod-'));
 
@@ -76,7 +71,6 @@ const createProject = (files = {}, { withTypeScript = true } = {}) => {
 
 const quiet = () => undefined;
 
-// A realistic v8 consumer file touching most rules at once.
 const V8_COMPONENT = `import { Component, computed, signal } from '@angular/core';
 import type { CellContext, ColumnDef, SortingState } from '@tanstack/angular-table';
 import { NatTable } from 'ng-advanced-table';

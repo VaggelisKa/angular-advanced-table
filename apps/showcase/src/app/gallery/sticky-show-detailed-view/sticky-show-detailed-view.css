@@ -1,13 +1,10 @@
 :host {
   display: block;
 
-  /* Two heights that differ on purpose — don't collapse to one.
-     --sc-detail-header is the header bar *inside* the dialog/detail view (and the
-     full-screen dialog's 100vh offset). --sc-detail-container-offset is the outer
-     offset from 100vh for the shell-embedded .detailed-page-container — it tracks
-     the showcase shell chrome above it, not the inner header. Carried from main.
-     The CDK overlay panel is not a :host descendant, so .sc-detail-dialog-panel in
-     styles.css re-declares --sc-detail-header/--sc-detail-radius — keep in sync. */
+  /* Two heights that differ on purpose: --sc-detail-header is the header bar inside the detail
+     view, --sc-detail-container-offset tracks the showcase shell above it. The CDK overlay panel is
+     not a :host descendant, so .sc-detail-dialog-panel in styles.css re-declares
+     --sc-detail-header/--sc-detail-radius: keep in sync. */
   --sc-detail-header: 68px;
   --sc-detail-container-offset: 62px;
   --sc-detail-radius: 8px;
@@ -98,9 +95,6 @@ nat-table-surface {
   transform: translateY(0);
 }
 
-/* Dialog Styles — the full-screen shell (sizing, surface, backdrop) lives on the
-   CDK overlay panel/backdrop classes .sc-detail-dialog-panel/.sc-detail-dialog-backdrop
-   in styles.css; the rules below style the projected dialog content. */
 .dialog-content {
   display: flex;
   flex-direction: column;
@@ -133,7 +127,6 @@ nat-table-surface {
   background: var(--sc-bg);
 }
 
-/* Detailed Page Styles */
 .detailed-page-container {
   position: relative;
   box-sizing: border-box;
@@ -166,15 +159,11 @@ nat-table-surface {
   min-height: 0;
 }
 
-/* Detailed Table Surface styles using max height CSS variable */
 nat-table-surface.dialog-table-surface {
   --nat-table-max-height: calc(100vh - var(--sc-detail-header));
 
-  /* Flat surface inside the dialog/detail shell. Replaces the former
-     shadow-piercing .surface reset (padding/background/border/border-radius = 0)
-     by driving the same properties through the library's public card tokens.
-     -compact variants zero the <=720px media override too. Card shadow /
-     backdrop-filter are deliberately left at their inherited values. */
+  /* Flat surface inside the dialog/detail shell. The -compact variants zero the <=720px media
+     override too. */
   --nat-table-space-card: 0;
   --nat-table-space-card-compact: 0;
   --nat-table-card-background: none;

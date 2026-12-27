@@ -41,11 +41,11 @@ const isNativeActivatableElement = (element: HTMLElement): boolean =>
   }
 })
 export class NatTableExport<TData extends RowData = RowData> {
-  /** Optional explicit controller for layouts outside a `NatTableService` scope. */
+  /** For layouts outside a `NatTableService` scope. */
   public readonly for = input<NatTableUiController<TData>>();
-  /** Base download file name. The built-in CSV handler appends `.csv` when omitted. */
+  /** The built-in CSV handler appends `.csv` when omitted. */
   public readonly exportFileName = input(DEFAULT_EXPORT_FILE_NAME);
-  /** Per-instance export operation. Replaces provider or built-in CSV handlers when present. */
+  /** Replaces provider or built-in CSV handlers when present. */
   public readonly exportHandler = input<NatTableExportHandler<TData> | undefined>();
 
   protected readonly isExporting = signal(false);
@@ -117,9 +117,8 @@ export class NatTableExport<TData extends RowData = RowData> {
   private createExportContext(controller: NatTableUiController<TData>): NatTableExportContext<TData> {
     const table = controller.table;
 
-    // Remote windowing holds only a loaded window of the dataset, so the core
-    // row model this export reads is not the dataset — and export deliberately
-    // does not fetch: like all data acquisition, that stays consumer-owned.
+    // Remote windowing holds only a loaded window of the dataset, and export does not fetch: data
+    // acquisition stays consumer-owned.
     if (isDevMode() && typeof table.options.meta?.natTableRemoteRowCount === 'number') {
       console.warn(
         '[ng-advanced-table] natTableExport exports only the loaded row window under remote windowing (remoteRowCount); unfetched rows are not exported.'

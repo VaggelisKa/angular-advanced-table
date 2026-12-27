@@ -67,8 +67,8 @@ describe('FEATURE: Static table column layout', () => {
       [100, 60],
       [500, 12]
     ])('WHEN: mounting %i rows and %i columns', (height, width) => {
-      // A full 6,000-cell jsdom fixture took up to 17.6 s on CI. Only the
-      // counts below guard performance, not elapsed time on the runner.
+      // A full 6,000-cell jsdom fixture took up to 17.6 s on CI. Only the counts below guard
+      // performance.
       it('THEN: it mounts all 6,000 values without body layout directives or inline styles', { timeout: 30_000 }, async () => {
         host.rows = records(height, width);
         host.columns.set(fields(width));
@@ -295,8 +295,7 @@ describe('FEATURE: Static table column layout', () => {
         await fixture.whenStable();
         writes.disconnect();
 
-        // The shared width pass reads each untouched size once. Rebuilding
-        // the render state would read it again for the cell styles.
+        // Rebuilding the render state would read each size again for the cell styles.
         expect(reads).toHaveBeenCalledTimes(1);
         reads.mockRestore();
         expect(Object.keys(before).filter((id) => before[id] !== states()[id])).toStrictEqual(['c3']);

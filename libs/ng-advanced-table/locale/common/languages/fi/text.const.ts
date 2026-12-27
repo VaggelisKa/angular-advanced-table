@@ -1,7 +1,5 @@
 import type { RowRenderTone } from '../../render-metrics.type';
 
-/* Shared Finnish (`fi`) wording helpers for the built-in Finnish locale dictionaries. */
-
 export const rows = (count: number): string => (count === 1 ? 'rivi' : 'riviä');
 
 export const items = (count: number): string => (count === 1 ? 'kohde' : 'kohdetta');

@@ -30,11 +30,8 @@ test.describe('FEATURE: Theming accessibility', () => {
     });
   });
 
-  // The showcase resolves its initial theme from `prefers-color-scheme` when no
-  // theme has been persisted, so emulating the dark scheme is enough to put the
-  // themed table into its dark palette. Contrast is the reason this pairing
-  // exists: `theming.e2e.ts` asserts token inheritance but never checks that the
-  // resulting colours clear the WCAG AA contrast floor in the dark palette.
+  // The showcase resolves its initial theme from `prefers-color-scheme` when no theme has been
+  // persisted.
   test.describe('GIVEN: the theming example is loaded in the dark theme', () => {
     test.use({ colorScheme: 'dark' });
 
@@ -60,9 +57,8 @@ test.describe('FEATURE: Theming accessibility', () => {
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await expect(lightThemeButton).toHaveAttribute('aria-pressed', 'true');
 
-        // Theme swaps transition `background-color` over 120ms. Scanning mid-transition
-        // reads a blended background against the already-swapped foreground and reports
-        // a contrast violation that does not survive the transition settling.
+        // Scanning mid-transition reads a blended background against the already-swapped foreground
+        // and reports a false violation.
         await waitForTransitions(page.locator(PREVIEW_PANEL));
 
         await expectNoAxeViolations(page, PREVIEW_PANEL);
@@ -83,9 +79,8 @@ test.describe('FEATURE: Theming accessibility', () => {
     });
 
     test.describe('WHEN: the themed table is displayed', () => {
-      // The consumer theme's custom properties are NOT force-adjusted, so a themed
-      // colour can survive into forced-colors mode and land on top of the forced
-      // background. Assert the painted pair differs rather than mere visibility.
+      // The consumer theme's custom properties are not force-adjusted, so a themed colour can land
+      // on top of the forced background.
       test('THEN: header and body cell text stays legible against the forced background', async ({ page }) => {
         const table = page.getByRole('grid', { name: 'Themed orders table' });
 

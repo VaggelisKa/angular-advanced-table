@@ -9,12 +9,10 @@ on:
 permissions:
   contents: read
 
-# Cancel superseded runs: a new push to a PR/branch kills the in-flight one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
-# Every job starts at once, so a run takes as long as its slowest job.
 jobs:
   format:
     runs-on: ubuntu-latest
@@ -28,7 +26,6 @@ jobs:
       - name: Check formatting
         run: pnpm exec prettier --check .
 
-  # Static + unit + build, on affected projects.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -42,8 +39,7 @@ jobs:
       - uses: ./.github/actions/nx-cache
       - name: Lint, stylelint, test, build (affected)
         run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
-      # Guards the speed of NatTable and NatGrid. It counts work per table change
-      # instead of timing it, so a slow runner gives the same result.
+      # Counts work per table change instead of timing it, so a slow runner gives the same result.
       - name: Check the render work of both tables (affected)
         timeout-minutes: 5
         run: pnpm exec nx affected -t render-work --base="$NX_BASE" --head="$NX_HEAD"
@@ -56,8 +52,8 @@ jobs:
       - name: Type-check natTableCell template bindings
         run: pnpm run test:template-types
 
-  # Playwright e2e, split across two runners. Uses the Chrome that ships with the
-  # runner image; `playwright install chrome` would only reinstall it.
+  # Uses the Chrome that ships with the runner image; `playwright install chrome` would only
+  # reinstall it.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -73,10 +69,9 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
       - name: E2e (affected)
-        # The showcase is pre-served once and Playwright reuses it via
-        # reuseExistingServer: letting the e2e task start serve-e2e itself trips
-        # Nx's recursive-task guard. The specs run against that dev server, so
-        # the production builds the target depends on are skipped.
+        # The showcase is pre-served once and Playwright reuses it via reuseExistingServer: letting
+        # the e2e task start serve-e2e itself trips Nx's recursive-task guard. The specs run against
+        # that dev server, so the production builds the target depends on are skipped.
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         shell: bash
@@ -95,9 +90,7 @@ jobs:
             exit 1
           fi
           pnpm exec nx affected -t e2e --exclude-task-dependencies --base="$NX_BASE" --head="$NX_HEAD" --shard="$SHARD"
-      # On failure keep the trace (on-first-retry) + html + blob reports.
-      # Playwright writes all three under
-      # dist/.playwright/e2e/{test-output,playwright-report,blob-report}.
+      # Playwright writes the trace, html and blob reports all under dist/.playwright/e2e.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -107,9 +100,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Release gate: version plan on package-affecting PRs, then build + pack +
-  # release dry-run. Does NOT re-run unit tests (the `checks` job already ran
-  # them) and does NOT publish — publishing lives in release.yml.
+  # Does NOT publish; publishing lives in release.yml.
   release-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -136,16 +127,14 @@ jobs:
         run: pnpm exec nx release plan:check --base="$NX_BASE" --head="$NX_HEAD"
       - name: Build package
         run: pnpm run build:packages
-      # Guards the shipped artifact: per-entry-point gzipped size ceilings, plus
-      # the entry-point import graph. A deep relative import across an entry-point
-      # boundary inlines code and breaks tree-shaking; lint catches that in source,
-      # this catches it in the bundle that actually ships.
+      # Lint catches a deep relative import across an entry-point boundary in source; this catches
+      # it in the bundle that ships.
       - name: Check package size and entry-point layering
         run: pnpm run size:check
       - name: Build Quick start with the packed library
         run: pnpm run test:quick-start
-      # Keeps the column menu, and the overlay code behind it, out of the first
-      # download of an app, and caps what a sortable table adds to it.
+      # Keeps the column menu, and the overlay code behind it, out of the first download of an app,
+      # and caps what a sortable table adds to it.
       - name: Check what a table adds to an app's download
         run: pnpm run test:app-download
       - name: Build showcase

@@ -13,6 +13,11 @@ Only rules that lint, tests, the build, or the surrounding code will not teach y
 - Support iOS 17+ and Safari 17+. CI only runs Chrome, so check newer CSS and platform features yourself and add a fallback.
 - Meet WCAG AA, including keyboard and focus behavior that axe cannot detect.
 
+## Comments
+
+- Do not comment what the code, names, types, tests or git history already say: no narration, section labels, change notes or restated signatures. Write a comment only for a reason or contract that would otherwise be lost, in as few words as it takes.
+- When a comment would state a rule, enforce the rule with a type, a lint rule or a test instead.
+
 ## Checks
 
 - Fix the code when a check fails. Do not disable a lint rule, raise a size budget, record more work in `tools/render-work-baseline.json`, or lower a coverage threshold to pass; if one has to move, give the reason in the PR body.

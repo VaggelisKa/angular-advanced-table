@@ -2,20 +2,12 @@ import type { NatTableVirtualItem } from 'ng-advanced-table';
 
 import type { NatTableVirtualRange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
 
-/** Default `overscan`: rows mounted beyond each visible edge of the viewport. */
 export const NAT_TABLE_DEFAULT_OVERSCAN = 5;
 
 /**
- * Whether `current` is `previous` with rows appended — the only row-model
- * change that leaves every already-visible row exactly where it was, so the
- * mounted window and scroll position survive it.
- *
- * Row IDs are compared structurally so arbitrary consumer IDs cannot erase
- * sequence boundaries. Sorting, filtering, paging, and replaced data rewrite
- * some earlier position and therefore fail the prefix comparison.
- *
- * A first load (empty to non-empty) is a rebuild rather than an append: there
- * is no prefix the reader was already looking at.
+ * An append is the only row-model change that leaves every visible row exactly where it was, so
+ * that the mounted window and scroll position survive it. A first load (empty to non-empty) is not
+ * an append.
  */
 export const isAppendedRowSequence = (previous: readonly string[], current: readonly string[]): boolean =>
   current.length >= previous.length &&
@@ -25,17 +17,12 @@ export const isAppendedRowSequence = (previous: readonly string[], current: read
 export const NAT_TABLE_INITIAL_VIRTUAL_ROW_COUNT = 10;
 
 /**
- * Substituted for an unusable row height. A plausible height rather than `1`,
- * which would both hide every row and mount roughly `viewportHeight` of them.
+ * A plausible height rather than `1`, which would both hide every row and mount roughly
+ * `viewportHeight` of them.
  */
 export const NAT_TABLE_FALLBACK_ROW_HEIGHT = 40;
 
-/**
- * Clamps the consumer options to usable values: a non-positive or non-finite
- * row height falls back to `NAT_TABLE_FALLBACK_ROW_HEIGHT`, a negative or
- * non-finite overscan falls back to the default, and a fractional overscan is
- * floored (the directive warns for the invalid shapes in development builds).
- */
+/** The directive warns for the invalid shapes in development builds. */
 export const normalizeNatTableVirtualizationOptions = (
   options: NatTableVirtualizationOptions
 ): Required<NatTableVirtualizationOptions> => ({
@@ -47,8 +34,7 @@ export const normalizeNatTableVirtualizationOptions = (
 });
 
 /**
- * Development diagnostics for the raw options, one per issue. Each names the
- * value received: the usual cause is an unresolved signal, and `0`, `NaN`, and
+ * Each names the value received: the usual cause is an unresolved signal, and `0`, `NaN` and
  * `undefined` need different fixes.
  */
 export const describeNatTableVirtualizationOptionIssues = (options: NatTableVirtualizationOptions): string[] => {
@@ -70,19 +56,16 @@ export const describeNatTableVirtualizationOptionIssues = (options: NatTableVirt
 };
 
 /**
- * Valid `remoteRowCount` input value, or `null` when absent or unusable.
- * Deliberately independent of the loaded row model: the result feeds core's
- * TanStack options through the strategy contract, where reading the row model
- * would read the table from inside its own options. Core and the plan builder
- * clamp it against the loaded rows where that is safe.
+ * `null` when absent or unusable. Deliberately independent of the loaded row model: the result
+ * feeds core's TanStack options, where reading the row model would read the table from inside its
+ * own options.
  */
 export const normalizeNatTableRemoteRowCount = (remoteRowCount: number | undefined): number | null =>
   remoteRowCount !== undefined && Number.isInteger(remoteRowCount) && remoteRowCount >= 0 ? remoteRowCount : null;
 
 /**
- * Window offset clamped so the loaded window fits inside the remote extent.
- * `0` outside remote windowing and for unusable values (the directive warns
- * for those in development builds).
+ * Clamped so that the loaded window fits inside the remote extent. `0` outside remote windowing and
+ * for unusable values.
  */
 export const normalizeNatTableRowWindowOffset = (
   rowWindowOffset: number,
@@ -97,23 +80,16 @@ export const normalizeNatTableRowWindowOffset = (
 };
 
 /**
- * Conservative cross-engine ceiling for the body's scroll extent, in CSS
- * pixels. Layout engines compute in fixed-point units backed by a 32-bit
- * integer and clamp element heights silently past their maximum: Blink and
- * WebKit (Safari included) share the 1/64-px `LayoutUnit`,
- * whose ceiling is 2^31 / 64 ≈ 33,554,432px; Gecko uses 60-per-px app units
- * in an int32, giving ≈ 2^30 / 60 ≈ 17,895,697px. Past the ceiling the spacer
- * rows stop growing while the logical extent keeps counting, so scroll
- * position and logical index silently diverge and the far rows become
- * unreachable. 16,000,000px sits under the lowest engine ceiling (Gecko) with
- * margin for header, caption, and spacer rounding.
+ * Layout engines silently clamp element heights past a 32-bit fixed-point maximum: 2^31 / 64 ≈
+ * 33,554,432px in Blink and WebKit, 2^30 / 60 ≈ 17,895,697px in Gecko. Past it the scroll position
+ * and the logical index diverge and the far rows become unreachable. This sits under the lowest
+ * ceiling with margin for header, caption and spacer rounding.
  */
 export const NAT_TABLE_MAX_SCROLL_EXTENT_PX = 16_000_000;
 
 type NatTableRemoteWindowingDiagnosticsContext = {
   readonly remoteRowCount: number | undefined;
   readonly rowWindowOffset: number;
-  /** Normalized fixed row height, used to project the remote total into a pixel extent. */
   readonly rowHeight: number;
   readonly loadedRowCount: number;
   readonly hasClientSorting: boolean;
@@ -123,10 +99,8 @@ type NatTableRemoteWindowingDiagnosticsContext = {
 };
 
 /**
- * Development diagnostics for the remote windowing inputs, one per issue.
- * Remote windowing decouples the scroll extent from the rows the table holds,
- * so every client-side row-model transformation over the loaded window silently
- * misrepresents the dataset — those combinations warn rather than half-work.
+ * Every client-side row-model transformation over the loaded window silently misrepresents the
+ * remote dataset, so those combinations warn.
  */
 export const describeNatTableRemoteWindowingIssues = (context: NatTableRemoteWindowingDiagnosticsContext): string[] => {
   const {
@@ -200,7 +174,6 @@ export const includeVirtualIndex = (indexes: readonly number[], index: number | 
   return [...indexes, index].sort((left, right) => left - right);
 };
 
-/** The mounted row indexes of a range, clamped to the logical row count. */
 export const rangeToRowIndexes = (range: NatTableVirtualRange, rowCount: number): number[] => {
   const start = Math.max(0, Math.min(range.start, rowCount));
   const end = Math.max(start, Math.min(range.end, rowCount));
@@ -208,27 +181,21 @@ export const rangeToRowIndexes = (range: NatTableVirtualRange, rowCount: number)
   return Array.from({ length: end - start }, (_, offset) => start + offset);
 };
 
-/** Whether the data row at `index` opens a sub-header group (its sub-header renders just above it). */
+/** Its sub-header renders just above it. */
 export const opensSubHeaderGroup = (subHeaderOffsets: readonly number[], index: number): boolean =>
   (subHeaderOffsets[index] ?? 0) > (index > 0 ? (subHeaderOffsets[index - 1] ?? 0) : 0);
 
-/** Composite fixed-grid slot occupied by data row `index`. Strictly increasing. */
+/** Strictly increasing. */
 export const rowGridSlot = (subHeaderOffsets: readonly number[], index: number): number => index + (subHeaderOffsets[index] ?? 0);
 
 /**
- * Slot where the row's mounted block begins — one above `rowGridSlot` for a
- * group opener, which travels with the sub-header above it. Strictly increasing.
+ * Slot where the row's mounted block begins: one above `rowGridSlot` for a group opener, which
+ * travels with the sub-header above it. Strictly increasing.
  */
 export const rowBlockStartSlot = (subHeaderOffsets: readonly number[], index: number): number =>
   rowGridSlot(subHeaderOffsets, index) - (opensSubHeaderGroup(subHeaderOffsets, index) ? 1 : 0);
 
-/**
- * Materializes mounted row indexes as body-local items on the composite fixed
- * row grid. Data row `index` occupies slot `index + subHeaderOffsets[index]`;
- * when it opens a sub-header group, the item's extent grows one slot upward so
- * the mounted block (sub-header + data row) starts at the sub-header's top and
- * the spacer math stays a plain `start`/`end` walk.
- */
+/** The item of a row that opens a sub-header group starts one slot higher, at the sub-header's top. */
 export const createVirtualItems = (
   indexes: readonly number[],
   rowHeight: number,
@@ -240,7 +207,7 @@ export const createVirtualItems = (
     end: (rowGridSlot(subHeaderOffsets, index) + 1) * rowHeight
   }));
 
-/** The window mounted before any layout measurement exists (first paint, SSR). */
+/** Used before any layout measurement exists (first paint, SSR). */
 export const createInitialVirtualRange = (rowCount: number): NatTableVirtualRange => ({
   start: 0,
   end: Math.min(rowCount, NAT_TABLE_INITIAL_VIRTUAL_ROW_COUNT)

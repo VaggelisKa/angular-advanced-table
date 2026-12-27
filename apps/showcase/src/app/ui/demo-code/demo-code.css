@@ -1,6 +1,5 @@
-/* The host sits in a page grid; without min-width: 0 the grid item sizes to
-   the pre's intrinsic width and overflows the viewport on mobile instead of
-   letting the code block scroll horizontally. */
+/* Without min-width: 0 the grid item sizes to the pre's intrinsic width and overflows the viewport
+   on mobile. */
 :host {
   display: block;
   min-width: 0;
@@ -8,7 +7,6 @@
   margin-block: 0 1.5rem;
 }
 
-/* No frame around the example — just the tab controls above the panels. */
 .demo-example {
   display: grid;
   gap: 14px;

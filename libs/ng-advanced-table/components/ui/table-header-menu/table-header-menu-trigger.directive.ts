@@ -25,9 +25,8 @@ const FOCUS_BY_KEY: Readonly<Partial<Record<string, NatTableHeaderMenuFocus>>> =
 let nextMenuId = 0;
 
 /**
- * Turns a button into the column menu's trigger. It follows the ARIA menu
- * button pattern itself, because `ngMenuTrigger` would bring the code of the
- * menu into every table. The menu is downloaded separately.
+ * Follows the ARIA menu button pattern itself, because `ngMenuTrigger` would bring the code of the
+ * menu into every table.
  */
 @Directive({
   selector: 'button[natTableHeaderMenuTrigger]',

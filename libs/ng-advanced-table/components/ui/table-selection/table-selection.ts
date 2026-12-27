@@ -6,14 +6,7 @@ import type { Row, Table } from 'ng-advanced-table';
 import { NAT_EN_LOCALE_ID, NAT_TABLE_CONTROLS_INTL, resolveNatTableControlsIntl } from 'ng-advanced-table/locale';
 import type { NatTableAccessibilitySelectionLabels } from 'ng-advanced-table/locale';
 
-/**
- * Accessible selection checkbox rendered by {@link withNatTableSelectionColumn}.
- *
- * In `'all'` mode it reflects and toggles the whole current row model (with an
- * indeterminate state for partial selection); in `'row'` mode it reflects and
- * toggles a single row. Generated labels resolve from the active UI locale
- * unless explicit overrides are provided.
- */
+/** `'all'` mode reflects and toggles the whole current row model, `'row'` mode a single row. */
 @Component({
   selector: 'nat-table-selection-checkbox',
   templateUrl: './table-selection.html',
@@ -24,9 +17,9 @@ export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
   public readonly mode = input.required<'row' | 'all'>();
   public readonly table = input.required<Table<TData>>();
   public readonly row = input<Row<TData>>();
-  /** Explicit `aria-label` override; falls back to the active UI locale. */
+  /** Falls back to the active UI locale. */
   public readonly ariaLabel = input('');
-  /** Explicit column label override; falls back to the active UI locale. */
+  /** Falls back to the active UI locale. */
   public readonly label = input('');
 
   protected checked(): boolean {

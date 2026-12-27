@@ -6,19 +6,17 @@ import type { NatListItemTemplateContext } from '../common/list-item-template.ty
 import type { ColumnDef } from '../common/table-features.type';
 
 /**
- * Captures the content template for a whole list item:
- * `<ng-template natListItem let-order let-row="row">`. Projected into
- * `<nat-list>`, it replaces the built-in fields, labels, and field layout. The
- * item element, selection state, keyboard navigation, and row activation stay
- * owned by the list.
+ * The content template for a whole list item: `<ng-template natListItem let-order let-row="row">`.
+ * Replaces the built-in fields, labels and field layout of `<nat-list>`. The list still owns the
+ * item element, selection state, keyboard navigation and row activation.
  */
 @Directive({
   selector: 'ng-template[natListItem]'
 })
 export class NatListItemTemplate<TData extends RowData = RowData> {
   /**
-   * Typing hint only: bind the column definitions (`[natListItemOf]="columns"`)
-   * so the row is typed with the row type instead of `unknown`. Never read at runtime.
+   * Typing hint only, never read at runtime: bind the column definitions
+   * (`[natListItemOf]="columns"`) so that `row` gets the row type instead of `unknown`.
    */
   public readonly natListItemOf = input<readonly ColumnDef<TData, unknown>[]>();
 
@@ -28,8 +26,6 @@ export class NatListItemTemplate<TData extends RowData = RowData> {
     _directive: NatListItemTemplate<TData>,
     context: unknown
   ): context is NatListItemTemplateContext<TData> {
-    // `context` is the subject of this type predicate; the runtime guard always
-    // narrows. `void` marks it intentionally unused without an eslint-disable.
     void context;
 
     return true;

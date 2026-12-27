@@ -19,7 +19,6 @@ import {
   visibleColumns
 } from './text.const';
 
-/** Built-in Norwegian Bokmål table labels shipped with `ng-advanced-table/locale`. */
 export const NAT_NB_LOCALE_LABELS: NatTableIntl = {
   accessibilityText: {
     listKeyboardInstructions,

@@ -7,11 +7,6 @@ import { OrderStatusBadge } from '../../../ui/order-status-badge/order-status-ba
 import type { ListDemoOrder } from './list-demo-data';
 import { LIST_DEMO_COLUMNS, LIST_DEMO_ROWS, listDemoTotalFormatter } from './list-demo-data';
 
-/**
- * Docs demo: a projected `natListItem` template replaces the built-in fields
- * with a card laid out in the host template. The list still owns the item
- * element and row activation; `natListItemLabel` names the activator.
- */
 @Component({
   selector: 'app-list-item-template',
   imports: [NatList, NatListItemLabel, NatListItemTemplate, NatTableSurface, OrderStatusBadge],

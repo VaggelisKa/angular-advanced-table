@@ -8,14 +8,13 @@ export type DocsSearchCorpusSources = {
   readonly index: Readonly<Record<string, DocsSearchDocument>>;
   readonly docs: readonly ShowcaseNavItem[];
   readonly examples: readonly ShowcaseNavItem[];
-  /** Nav item path to nav group label, from `buildNavGroupLabelMap`. */
+  /** Nav item path to nav group label. */
   readonly groupLabels: Readonly<Record<string, string>>;
 };
 
-/** Index-signature lookup behind a function boundary so absent keys keep their `undefined` type (cf. `findDocsHtmlEntry`). */
+/** Keeps the `undefined` type of absent keys. */
 const findRecordValue = <T>(record: Readonly<Record<string, T>>, key: string): T | undefined => record[key];
 
-/** Maps every nav item path to the label of its closest nav grouping. */
 export const buildNavGroupLabelMap = (sections: readonly ShowcaseNavSection[]): Readonly<Record<string, string>> => {
   const labels: Record<string, string> = {};
   const assignGroup = (group: Pick<ShowcaseNavGroup, 'items' | 'label'>): void => {
@@ -59,8 +58,7 @@ const createEntry = (
 const buildDocEntries = (doc: ShowcaseNavItem, sources: DocsSearchCorpusSources): readonly DocsSearchCorpusEntry[] => {
   const sections = findRecordValue(sources.index, `/docs/${doc.id}.md`)?.sections ?? [];
   const groupLabel = findRecordValue(sources.groupLabels, doc.path);
-  /* The intro prose and the page-level h1 section (when present) belong to
-     the doc entry itself; anchored sub-sections become their own entries. */
+  /* The intro prose and the page-level h1 section belong to the doc entry itself. */
   const introText = sections
     .filter((section) => section.depth <= 1)
     .map((section) => section.text)
@@ -97,14 +95,8 @@ const buildDocEntries = (doc: ShowcaseNavItem, sources: DocsSearchCorpusSources)
 };
 
 /**
- * Joins the generated docs search index with the nav metadata into a flat,
- * search-ready corpus: one `doc` entry per topic (title, description, and the
- * intro/h1 prose), one `doc-section` entry per anchored section, and one
- * `example` entry per registered example route.
- *
- * Relies on the repo convention that markdown filenames match topic ids
- * (`/docs/<id>.md` <-> `/docs/<id>`), which the docs search index contract
- * spec locks against `docs-topics.ts`.
+ * Relies on markdown filenames matching topic ids (`/docs/<id>.md` <-> `/docs/<id>`), which the
+ * docs search index contract spec checks.
  */
 export const buildDocsSearchCorpus = (sources: DocsSearchCorpusSources): readonly DocsSearchCorpusEntry[] => {
   const docEntries = sources.docs.flatMap((doc) => buildDocEntries(doc, sources));

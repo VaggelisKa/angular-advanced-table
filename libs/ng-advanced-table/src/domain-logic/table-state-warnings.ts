@@ -8,10 +8,8 @@ import { NatTableLocaleWarningState } from './table-locale-warning.service';
 import type { NatTableState } from './table.state';
 
 /**
- * Warns once per id about projected cell templates whose id matches no column.
- * Runs after render because a plain `effect` runs before Angular sets the
- * inputs of templates inside `@if` and `@for`, and reading a bound column id
- * that early throws NG0950.
+ * Runs after render: a plain `effect` runs before Angular sets the inputs of templates inside `@if`
+ * and `@for`, and reading a bound column id that early throws NG0950.
  */
 const warnUnknownCellTemplateIds = <TData extends RowData>(state: NatTableState<TData>, columnIds: () => Iterable<string>): void => {
   const warned = new Set<string>();
@@ -57,10 +55,8 @@ const warnSubHeaderOptions = <TData extends RowData>(state: NatTableState<TData>
 };
 
 /**
- * Warns about a `[locale]` id that no provider registered. Every dictionary
- * except English is opt-in, so an unregistered id is otherwise a silent fall
- * back to English copy. Warns once per id per application, since every table
- * on the page resolves the same registry.
+ * Every dictionary except English is opt-in, so an unregistered id is otherwise a silent fall back
+ * to English copy.
  */
 const warnUnknownLocale = <TData extends RowData>(state: NatTableState<TData>): void => {
   const { locales } = inject(NAT_TABLE_INTL);
@@ -82,10 +78,7 @@ const warnUnknownLocale = <TData extends RowData>(state: NatTableState<TData>): 
   });
 };
 
-/**
- * Dev-mode warnings that every renderer shares. Call it in the injection
- * context. `ngDevMode` lets a production build leave out the code and texts.
- */
+/** Call it in the injection context. `ngDevMode` lets a production build leave out the code and texts. */
 export const registerStateWarnings = <TData extends RowData>(
   state: NatTableState<TData>,
   cellTemplateIds: () => Iterable<string>

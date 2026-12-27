@@ -57,12 +57,7 @@
   border-collapse: separate;
 }
 
-/*
- * When the table shows a state row (empty / loading / error) and the region has
- * a min-height, grow the table to fill the available height so the state
- * message vertically centers (via the browser's default vertical-align: middle
- * on <td>). Data tables keep their natural height.
- */
+/* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */
 .data-table:has(.table-state) {
   flex: 1 1 auto;
 }
@@ -70,11 +65,7 @@
 .data-table.is-fixed-layout {
   min-width: 0;
 
-  /*
-   * Fixed layout makes the <colgroup> widths authoritative and the table exactly
-   * as wide as their sum, so the region scrolls instead of stretching columns —
-   * the precondition for pixel-exact column resizing.
-   */
+  /* Makes the <colgroup> widths authoritative, so that the region scrolls instead of stretching columns. */
   table-layout: fixed;
 }
 
@@ -152,8 +143,8 @@
   white-space: normal;
 }
 
-/* Keep focus rings visible inside clipped headers. Each renderer applies
-   the same escape to the body cells that can hold controls. */
+/* Keeps focus rings visible inside clipped headers. Each renderer does the same for the body cells
+   that can hold controls. */
 .header-cell.is-width-constrained:has(:focus-visible),
 .header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary {
   overflow: visible;
@@ -176,9 +167,7 @@
   line-clamp: var(--nat-table-cell-max-lines, var(--sys-nat-table-cell-max-lines, 2));
 }
 
-/* `height` on a table row is a floor, not a cap: content taller than the value
-   still grows the row, so the token is a minimum row height. Table rows ignore
-   `min-height`, which is why the longhand is `height`. */
+/* `height` on a table row is a floor, not a cap, and table rows ignore `min-height`. */
 .data-row {
   height: var(--nat-table-row-min-height, var(--sys-nat-table-row-min-height, auto));
   background: var(--nat-table-row-background, var(--sys-nat-table-row-background, transparent));
@@ -224,16 +213,11 @@
   z-index: var(--nat-table-z-index-sticky-header, var(--sys-nat-table-z-index-sticky-header, 4));
 }
 
-/*
- * Table stacking invariant, low to high:
- * ordinary body cells, sticky headers, pinned body cells, pinned headers,
- * focused pinned cells, resize handles, resize guides, then drag previews.
- * Unpinned focus never establishes a layer above a pin zone; the inset focus
- * ring remains visible without exposing horizontally scrolled content.
- */
+/* Table stacking invariant, low to high: ordinary body cells, sticky headers, pinned body cells,
+   pinned headers, focused pinned cells, resize handles, resize guides, then drag previews. Unpinned
+   focus never gets a layer above a pin zone. */
 
-/* Pinned body cells stick with or without a sticky header, as pinned headers
-   do. Two classes, so this also wins over `.sub-header-cell`. */
+/* Two classes, so that this also wins over `.sub-header-cell`. */
 .data-cell.is-pinned-left,
 .data-cell.is-pinned-right {
   position: sticky;
@@ -284,16 +268,10 @@
   );
 }
 
-/* One soft edge shadow per pinned zone, sized by the shared, direction-agnostic
-   --nat-table-pinned-edge-shadow-size. The library — not the consumer — owns
-   direction: the left zone casts the fade rightward (+size) and the right zone
-   mirrors it leftward (calc(-1 * size)) onto the scrollable content, so a single
-   shared size can never point the wrong way. The negative spread
-   (calc(size / -2)) pulls the shadow's vertical extent back inside each cell so
-   the per-cell shadows tile down the column without seams while still fading
-   horizontally. The inset hairline divider stays a separate layer so tuning the
-   fade never removes the divider, and the fade color stays transparent by
-   default, so the shadow is opt-in via --nat-table-pinned-divider-shadow-color. */
+/* The library owns the direction of the pinned edge shadow, so that one shared
+   --nat-table-pinned-edge-shadow-size cannot point the wrong way. The negative spread keeps the
+   per-cell shadows from showing seams down the column. The hairline divider is a separate layer, so
+   that tuning the fade never removes it. */
 .has-pinned-edge-left {
   box-shadow:
     inset -1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
@@ -382,15 +360,10 @@
     var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
 }
 
-/*
- * Pin state content to the visible scroll viewport so it centers within the
- * region the user actually sees, not the full (possibly very wide) table.
- */
+/* Centers state content in the visible scroll viewport, not in the full table. */
 
-/*
- * Flex (not grid) so projected inline component hosts are blockified and their
- * internal `width: 100%` resolves against this box (100cqi) instead of collapsing.
- */
+/* Flex, not grid, so that projected inline component hosts are blockified and their `width: 100%`
+   resolves against this box. */
 .table-state-content {
   position: sticky;
   inset-inline-start: 0;
@@ -405,8 +378,8 @@
   );
   text-align: center;
 
-  /* Move the content, not the cell. The cell reaches the bottom of the region, so
-     moving it makes the region scroll. The content moves within the cell's padding. */
+  /* Move the content, not the cell: the cell reaches the bottom of the region, so moving it makes
+     the region scroll. */
   animation: nat-table-state-shift var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
     var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
 }
@@ -447,10 +420,8 @@
 .sub-header-cell {
   position: relative;
 
-  /* Padding lives on the sticky content below so the label keeps its inset
-     while clamped to the region's start edge during horizontal scrolling;
-     !important beats the per-cell layout directive's inline padding in the
-     per-column `cells` layout. */
+  /* The padding lives on the sticky content below. !important beats the inline padding of the
+     per-cell layout directive in the `cells` layout. */
   padding: 0 !important;
   overflow: visible !important;
   font-weight: var(--nat-table-font-weight-sub-header, var(--sys-nat-table-font-weight-sub-header, 600));
@@ -461,20 +432,13 @@
   border-width: var(--nat-table-sub-header-border-width, var(--sys-nat-table-sub-header-border-width, 0));
 }
 
-/* Keep sub-header background even when the cell inherits pinning classes that apply the pinned-zone background */
 .sub-header-cell.is-pinned-left,
 .sub-header-cell.is-pinned-right {
   background: var(--nat-table-sub-header-background, var(--sys-nat-table-sub-header-background, transparent));
 }
 
-/*
- * Sticky-start content (state-row pattern): the group label stays inside the
- * visible scroll viewport while the full-width cell scrolls horizontally under
- * pinned columns. It fills its cell, capped at the region's inline size, so a
- * template can put a title at the start and a total at the end; content wider
- * than the cell (the first column in the `cells` layout) still overflows it.
- * The content-* tokens lay out the template's root nodes.
- */
+/* Sticky, so that the group label stays inside the visible scroll viewport while the full-width
+   cell scrolls under pinned columns. */
 .sub-header-content {
   position: sticky;
   inset-inline-start: 0;

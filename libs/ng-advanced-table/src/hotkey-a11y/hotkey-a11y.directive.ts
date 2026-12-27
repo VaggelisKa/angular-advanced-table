@@ -21,11 +21,6 @@ import { mergeNatTableKeybindings, serializeShortcutValue } from './utils/keybin
 
 const readTrimmedText = (nativeEl: HTMLElement): string => (nativeEl.textContent || nativeEl.innerText || '').trim();
 
-/**
- * Directive to manage keyboard shortcut screen reader readouts and ARIA attributes.
- * Updates `aria-keyshortcuts` and appends shortcut descriptions to `aria-label`
- * without losing the element's base text.
- */
 @Directive({
   selector: '[natHotkeyA11y], [natTableHotkeyA11y], [appHotkeyA11y]'
 })
@@ -37,19 +32,16 @@ export class NatTableHotkeyA11y {
   private readonly globalKeybindings = inject(NAT_TABLE_KEYBINDINGS, { optional: true }) ?? {};
   private readonly tableIntlConfig = inject(NAT_TABLE_INTL);
 
-  // Support multiple selector aliases as inputs
   public readonly natHotkeyA11y = input<keyof NatTableKeybindings | ''>('');
   public readonly natTableHotkeyA11y = input<keyof NatTableKeybindings | ''>('');
   public readonly appHotkeyA11y = input<keyof NatTableKeybindings | ''>('');
 
-  // Resolve the active action key
   private readonly actionKey = computed<keyof NatTableKeybindings | null>(() => {
     const val = this.natHotkeyA11y() || this.natTableHotkeyA11y() || this.appHotkeyA11y();
 
     return val ? (val as keyof NatTableKeybindings) : null;
   });
 
-  // Resolve the active keybindings configuration
   private readonly keybindings = computed(() => {
     if (this.natTableService) {
       return this.natTableService.keybindings();
@@ -58,7 +50,6 @@ export class NatTableHotkeyA11y {
     return mergeNatTableKeybindings({}, this.globalKeybindings);
   });
 
-  // Get and format the shortcut string representation
   private readonly shortcut = computed(() => {
     const key = this.actionKey();
 
@@ -70,10 +61,8 @@ export class NatTableHotkeyA11y {
     return serializeShortcutValue(value);
   });
 
-  // Resolve the shortcut label formatter the same way the table resolves its
-  // accessibility copy: the active locale dictionary, then the table's own
-  // `accessibilityText` overrides. Outside a table there is no locale, so the
-  // English dictionary applies.
+  // Same order as the table's accessibility copy: the active locale dictionary, then the table's
+  // own `accessibilityText`. Outside a table there is no locale, so English applies.
   private readonly formatShortcutLabel = computed(() => {
     const localeId = this.natTableService?.locale() ?? NAT_EN_LOCALE_ID;
 
@@ -83,15 +72,13 @@ export class NatTableHotkeyA11y {
     ).shortcutLabel;
   });
 
-  // The last aria-label this directive wrote, so the observer can tell its own
-  // writes from a consumer's edit whatever the locale's label shape.
+  // Tells the directive's own writes from a consumer's edit, whatever the label shape of the
+  // locale.
   private lastWrittenAriaLabel: string | null = null;
 
-  // Track the original aria-label and inner text of the host element
   private readonly originalAriaLabel = signal<string | null>(null);
   private readonly originalInnerText = signal<string>('');
 
-  // Compute the base label (aria-label has higher priority than innerText)
   private readonly baseLabel = computed(() => {
     return this.originalAriaLabel() ?? this.originalInnerText();
   });
@@ -102,11 +89,9 @@ export class NatTableHotkeyA11y {
   public constructor() {
     const nativeEl = this.el.nativeElement;
 
-    // Initialize base values
     this.originalAriaLabel.set(nativeEl.getAttribute('aria-label'));
     this.originalInnerText.set(readTrimmedText(nativeEl));
 
-    // Observe changes to attributes or content to stay in sync when a DOM observer exists.
     const observer = this.createMutationObserver(nativeEl);
 
     if (!observer) {
@@ -118,7 +103,6 @@ export class NatTableHotkeyA11y {
 
     this.destroyRef.onDestroy(() => observer?.disconnect());
 
-    // Effect to update ARIA attributes
     effect(() => {
       const currentShortcut = this.shortcut();
       const base = this.baseLabel();
@@ -152,7 +136,6 @@ export class NatTableHotkeyA11y {
     return observer;
   }
 
-  /** Re-reads aria-label / text into the original-* signals when changed from outside this directive. */
   private syncFromMutations(nativeEl: HTMLElement, mutations: MutationRecord[]): void {
     if (this.updatingAttributes) return;
 
@@ -169,7 +152,6 @@ export class NatTableHotkeyA11y {
     }
   }
 
-  /** Captures an aria-label edit made outside this directive (one it did not write itself). */
   private syncExternalAriaLabel(nativeEl: HTMLElement): void {
     const newAriaLabel = nativeEl.getAttribute('aria-label');
 
@@ -184,7 +166,6 @@ export class NatTableHotkeyA11y {
     }
   }
 
-  /** Writes aria-keyshortcuts and the shortcut-suffixed aria-label, or restores the originals when no shortcut applies. */
   private writeAriaAttributes(
     nativeEl: HTMLElement,
     currentShortcut: string,

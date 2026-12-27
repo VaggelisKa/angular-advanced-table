@@ -26,25 +26,12 @@ import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext 
 import { NatTableService } from './table.service';
 import { NatTableState } from './table.state';
 
-/**
- * Pause between rendering the cleared live region and writing a repeated
- * message back, long enough for screen readers to register the empty state.
- */
+/** Long enough for screen readers to register the cleared live region before a repeated message returns. */
 const NAT_TABLE_REPEAT_ANNOUNCEMENT_DELAY_MS = 100;
 
 /**
- * Cross-cutting accessibility service for the table.
- *
- * Owns the live-region text signal, all `announce*()` methods that format
- * and push screen-reader announcements, snapshot capture, state-change diffing,
- * and ARIA multiselectable management.
- *
- * Provided alongside `NatTableState` in the component's `providers`. The
- * effects every renderer needs register themselves in the constructor, so a
- * renderer that merely provides the service still announces state changes;
- * `registerGridEffects` adds the `<table>`-only behavior, `registerListEffects`
- * adds the list-renderer set, and a non-grid renderer selects its announcement
- * copy through `setRenderer`.
+ * The effects every renderer needs register themselves in the constructor, so that a renderer that
+ * merely provides the service still announces state changes.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatGrid (providers: [NatTableA11yService]), not root.
 @Injectable()
@@ -57,34 +44,24 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   private renderer: NatTableRendererKind = 'table';
   private lastAccessibilitySnapshot: TableAccessibilitySnapshot | null = null;
   private previousResizingColumnId: string | null = null;
-  /** Bumped by every `announce()`, so a deferred repeat write yields to any newer message. */
+  /** A deferred repeat write yields to any newer message. */
   private announcementSequence = 0;
   private repeatAnnouncementTimer: ReturnType<typeof setTimeout> | null = null;
-  /** The last text the region showed, which can lag behind `liveMessage`. Kept while the region is cleared. */
+  /** Can lag behind `liveMessage`. Kept while the region is cleared. */
   private renderedMessage = '';
 
-  /** Text written to the live region for screen-reader announcements. */
   public readonly liveMessage = signal('');
 
-  /** Whether announcements are enabled (gate signal from NatTableService). */
   public readonly enableAnnouncements = this.natTableService.enableAnnouncements;
 
-  /** Table summary string for `aria-describedby`. */
   public readonly tableSummary = computed(() => this.buildTableSummary());
 
-  /**
-   * List summary string for `aria-describedby`, phrased as items and fields.
-   * Falls back to the `tableSummary` formatter when a consumer overrode only
-   * that one.
-   */
+  /** Falls back to the `tableSummary` formatter when a consumer overrode only that one. */
   public readonly listSummary = computed(() => this.buildTableSummary('listSummary'));
 
   public constructor() {
-    // The effects every renderer needs — state-change announcements and the
-    // dev-mode accessible-name check — register here, not behind an opt-in
-    // call: the service is public API, and a renderer that provides it but
-    // forgets a registration call would be silently inert, the hardest kind
-    // of a11y regression to notice.
+    // Registered here, not behind an opt-in call: a renderer that forgets that call would be
+    // silently inert.
     this.registerAnnouncementEffect();
     this.registerAccessibleNameValidationEffect();
     afterRenderEffect({
@@ -104,10 +81,8 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   }
 
   /**
-   * Registers the grid-only effects: column-resize announcements, the
-   * `aria-multiselectable` writer (which targets the rendered `<table>`), and
-   * keybinding validation for the grid's resize/reorder shortcuts. A list
-   * renderer supports none of these, so it skips them.
+   * Column-resize announcements, the `aria-multiselectable` writer and validation of the
+   * resize/reorder shortcuts. A list supports none of these.
    */
   public registerGridEffects(): void {
     this.registerResizeAnnouncementEffect();
@@ -116,30 +91,20 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   }
 
   /**
-   * Registers the effects a list renderer needs: the `aria-multiselectable`
-   * writer (self-gating — it only targets a rendered `[role="grid"]` element,
-   * so a plain list stays untouched) and dev-mode keybinding validation (the
-   * list shares the `rowActivate` and cell-interaction shortcuts). Column
-   * resize announcements stay grid-only.
+   * The `aria-multiselectable` writer only targets a rendered `[role="grid"]` element, so a plain
+   * list stays untouched. Column-resize announcements stay grid-only.
    */
   public registerListEffects(): void {
     this.registerAriaMultiSelectableEffect();
     this.registerKeybindingValidationEffect();
   }
 
-  // ─── Announce helpers ───
-
   /**
-   * Low-level announce: clears the live region, then writes the message so
-   * the browser re-reads the region. A new message is written on the next
-   * microtask. Repeating the text the region already shows needs more: from
-   * an event handler, both writes would land before zoneless change detection
-   * runs (and an `afterNextRender` write alone re-renders inside the same
-   * task), so the DOM would never change and screen readers would stay
-   * silent. A repeat is therefore written back only after the cleared region
-   * has rendered and a short pause has let assistive technology observe it.
-   * A repeat that lands during that pause restarts it, since the cleared
-   * region is already on screen.
+   * Clears the live region, then writes the message, so that the browser re-reads the region.
+   *
+   * Repeating the text the region already shows needs a pause: from an event handler, both writes
+   * would land before zoneless change detection runs, so the DOM would never change and screen
+   * readers would stay silent. A repeat that lands during that pause restarts it.
    */
   public announce(message: string): void {
     const sequence = ++this.announcementSequence;
@@ -192,9 +157,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     }
   }
 
-  /**
-   * Format a number for screen-reader readout using the resolved locale.
-   */
   public formatAccessibilityNumber(value: number): string {
     return this.state.formatAccessibilityNumber(value);
   }
@@ -234,10 +196,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     this.announce(formatter?.(context) ?? '');
   }
 
-  /**
-   * Announce a column resize. Called by the resize service when a pointer
-   * resize ends or by keyboard resize.
-   */
   public announceColumnResize(column: Column<TData, unknown>, width: number): void {
     const label = resolveColumnLabel(column);
     const formatter = this.state.resolvedAccessibilityText().columnResize;
@@ -257,10 +215,9 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     this.announce(formatter?.(context) ?? '');
   }
 
-  // ─── State-change announcement effect ───
   private registerAnnouncementEffect(): void {
-    // The query changes before the row model finishes updating. Capture both
-    // together after rendering so the first diff includes the new count.
+    // The query changes before the row model finishes updating. Capture both together after
+    // rendering, so that the first diff includes the new count.
     afterRenderEffect(() => {
       if (!this.state.hasSeededInitialState()) {
         return;
@@ -288,8 +245,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       }
     });
   }
-
-  // ─── Resize-end announcement effect ───
 
   private registerResizeAnnouncementEffect(): void {
     effect(() => {
@@ -323,14 +278,9 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     }
   }
 
-  // ─── ARIA multiselectable ───
-
   /**
-   * Sets `aria-multiselectable` imperatively on the rendered grid element —
-   * the `<table>` or, for a list with composite item navigation, the `<ul>`
-   * carrying `role="grid"` (a plain list renders no grid element, so the
-   * effect is inert there; `aria-multiselectable` is invalid on `role="list"`).
-   * Written via `afterRenderEffect` because `ngGrid` clobbers template bindings.
+   * `ngGrid` clobbers template bindings, so this writes from an `afterRenderEffect`.
+   * `aria-multiselectable` is invalid on the `role="list"` of a plain list.
    */
   private registerAriaMultiSelectableEffect(): void {
     afterRenderEffect(() => {
@@ -348,8 +298,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       }
     });
   }
-
-  // ─── Summary ───
 
   private buildTableSummary(formatterKey: 'tableSummary' | 'listSummary' = 'tableSummary'): string {
     const summaryContext = getSummaryContext(
@@ -369,8 +317,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
 
     return formatter?.(summaryContext) ?? '';
   }
-
-  // ─── Snapshot capture ───
 
   private captureAccessibilitySnapshot(): TableAccessibilitySnapshot {
     const state = this.state.mergedState();
@@ -397,8 +343,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       }))
     };
   }
-
-  // ─── Dev-mode validation effects ───
 
   private registerAccessibleNameValidationEffect(): void {
     if (typeof ngDevMode !== 'undefined' && !ngDevMode) return;

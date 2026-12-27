@@ -33,7 +33,6 @@ const renderFormatter = <TContext>(
   contexts: readonly TContext[]
 ): RenderedCopy[] => contexts.map((context, index) => ({ key: `${key}[${index}]`, value: formatter?.(context) }));
 
-/** Every generated string a built-in table dictionary can produce. */
 const renderAccessibilityCopy = (text: NatTableAccessibilityText): RenderedCopy[] => [
   ...renderFormatter('tableSummary', text.tableSummary, SUMMARY_CONTEXTS),
   ...renderFormatter('listSummary', text.listSummary, SUMMARY_CONTEXTS),

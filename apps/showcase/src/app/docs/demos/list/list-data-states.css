@@ -2,7 +2,6 @@
   display: block;
 }
 
-/* All three states share one base shape; shared tokens restyle them together. */
 .list-states-list {
   --nat-list-state-justify: center;
   --nat-list-state-min-height: 8rem;
