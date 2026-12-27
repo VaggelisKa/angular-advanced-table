@@ -38,7 +38,6 @@ const FLOW_DEMO_ROWS: FlowDemoOrder[] = [
   { id: 'ORD-206', customer: 'Fjord Trading', total: 5150, change: '+6.2% (vs. last month)', note: 'Second attempt.' }
 ];
 
-/** Plain column defs: the slot widths live in the demo CSS (`--nat-list-field-width-<id>`). */
 const FLOW_DEMO_COLUMNS: ColumnDef<FlowDemoOrder, unknown>[] = [
   { accessorKey: 'customer', header: 'Customer', meta: { label: 'Customer' } },
   {
@@ -51,13 +50,6 @@ const FLOW_DEMO_COLUMNS: ColumnDef<FlowDemoOrder, unknown>[] = [
   { accessorKey: 'note', header: 'Note', meta: { label: 'Note' } }
 ];
 
-/**
- * Docs demo: the `flow` item layout. Fields that fit their slot stay on one
- * line and align across items; the one order whose total is wider than its
- * slot widens that field, and the change field after it no longer fits and
- * wraps to the next line in that item only. Narrowing the container shows the
- * difference against the fixed `grid` tracks.
- */
 @Component({
   selector: 'app-list-flow-layout',
   imports: [NatList, NatTableSurface, DemoToggleGroup],

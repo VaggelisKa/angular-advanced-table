@@ -3,7 +3,6 @@ import type { Locator, Page } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
 
-/** Rendered width of `locator`'s bounding box, in CSS pixels. */
 const boundingWidth = async (locator: Locator): Promise<number> => {
   const box = await locator.boundingBox();
 
@@ -12,7 +11,7 @@ const boundingWidth = async (locator: Locator): Promise<number> => {
   return box.width;
 };
 
-/** Yields one animation frame, pacing synthetic input to the render loop. */
+/** Paces synthetic input to the render loop. */
 const nextFrame = async (page: Page): Promise<void> => {
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => {
@@ -21,11 +20,9 @@ const nextFrame = async (page: Page): Promise<void> => {
   });
 };
 
-/** Drags a resize handle horizontally by `deltaX` pixels via a real pointer sequence. */
 const dragResizeHandle = async (page: Page, handle: Locator, deltaX: number): Promise<void> => {
-  // page.mouse works in viewport coordinates and does not auto-scroll the way
-  // locator actions do, so the handle has to be brought into view first — an
-  // off-screen centre point resolves to no element and the drag silently no-ops.
+  // page.mouse does not auto-scroll the way locator actions do, so an off-screen drag silently
+  // no-ops.
   await handle.scrollIntoViewIfNeeded();
 
   const box = await handle.boundingBox();
@@ -37,12 +34,8 @@ const dragResizeHandle = async (page: Page, handle: Locator, deltaX: number): Pr
 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  // Pace the synthetic drag to the render loop (not a wait on app state): the
-  // resize handler seeds column sizing on mousedown and needs a frame for that
-  // reactive update to settle before it can accumulate a drag delta. A
-  // zero-latency burst fires before the seed settles and the resize silently
-  // no-ops, so let a frame pass after pressing and between moves, like a real
-  // pointer would.
+  // The resize handler seeds column sizing on mousedown and needs a frame for that update to settle
+  // before it accumulates a delta.
   await nextFrame(page);
   await nextFrame(page);
   await page.mouse.move(startX + deltaX / 2, startY);
@@ -100,8 +93,6 @@ test.describe('FEATURE: Column resizing', () => {
 
           await page.keyboard.press('Alt+ArrowRight');
 
-          // Keyboard resize applies via async change detection + layout, so poll the
-          // rendered width rather than reading it once immediately after the press.
           await expect.poll(async () => boundingWidth(nameHeader)).toBeGreaterThan(widthBefore);
           widthAfterGrow = await boundingWidth(nameHeader);
         });

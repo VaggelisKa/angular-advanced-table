@@ -1,8 +1,5 @@
-// Compiles `cell-template.fixture.ts` with the Angular compiler and checks that
-// `natTableCell` templates reject exactly the bindings marked by `expect-error`:
-// a wrong cell component, a mismatched value, an unknown column id, and an
-// annotated column array whose value stays `unknown`. A regression to `any`
-// would drop those errors and fail this test.
+// Compiles `cell-template.fixture.ts` with the Angular compiler. A regression to `any` would drop
+// the marked errors and fail this test.
 //
 // Run with `pnpm run test:template-types`.
 

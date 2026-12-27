@@ -178,8 +178,6 @@ const rawSimulationColumns: ColumnDef<SimulationRow, unknown>[] = [
   }
 ];
 
-// Columns reorder by default under the surface's `[enableReordering]="true"`; no
-// per-column `meta.reorderable` flag is needed. Aliased so the export name stays stable.
 export const simulationColumns: ColumnDef<SimulationRow, unknown>[] = rawSimulationColumns;
 
 export const showcaseAccessibilityText = {

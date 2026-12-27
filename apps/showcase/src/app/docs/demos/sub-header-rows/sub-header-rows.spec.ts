@@ -48,7 +48,7 @@ describe('FEATURE: Sub-header rows docs demo', () => {
         const controls = host(fixture).querySelector('.sub-header-demo-controls');
 
         expect(controls).not.toBeNull();
-        // Both renderer branches are bare: the docs example already draws a card.
+        // The docs example already draws a card.
         expect(host(fixture).querySelector('.card')).toBeNull();
         expect(host(fixture).querySelector('.card-title')).toBeNull();
         expect(tableGroupLabels(fixture)).toStrictEqual(['Queued', 'Ready', 'Review']);
@@ -104,8 +104,7 @@ describe('FEATURE: Sub-header rows docs demo', () => {
 
     describe('WHEN: the renderer toggle is switched to the list', () => {
       it('THEN: the view swaps to the bare list renderer with the same groups', async () => {
-        // Scope to the renderer group: the table view also shows the
-        // sub-header layout toggle, whose buttons are not under test here.
+        // The table view also shows the sub-header layout toggle.
         const rendererButtons = Array.from(host(fixture).querySelectorAll('app-demo-toggle-group [aria-label="Renderer"] button'));
 
         expect(rendererButtons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual(['true', 'false']);
@@ -116,7 +115,6 @@ describe('FEATURE: Sub-header rows docs demo', () => {
         expect(rendererButtons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual(['false', 'true']);
         expect(host(fixture).querySelector('nat-grid')).toBeNull();
         expect(host(fixture).querySelector('nat-list')).not.toBeNull();
-        // Symmetric with the table branch: neither renderer adds card chrome.
         expect(host(fixture).querySelector('.card')).toBeNull();
 
         const listGroups = Array.from(host(fixture).querySelectorAll('li.list-sub-header .sub-header-demo-label')).map((label) =>

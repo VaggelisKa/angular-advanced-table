@@ -50,9 +50,8 @@ test.describe('FEATURE: Pagination accessibility', () => {
     });
 
     test.describe('WHEN: Tab traverses the pagination row', () => {
-      // Pagination is deliberately not a toolbar: a roving tabindex would put
-      // the select and both pager buttons behind a single Tab stop, leaving
-      // Previous/Next unreachable for anyone who does not guess at arrow keys.
+      // With a roving tabindex Previous/Next would be unreachable for anyone who does not guess at
+      // arrow keys.
       test('THEN: it reaches the page-size select and both pager buttons as separate tab stops', async ({ page }) => {
         const clientCard = page.getByTestId('pagination-client');
         const rowsPerPageSelect = clientCard.getByRole('combobox');
@@ -75,8 +74,7 @@ test.describe('FEATURE: Pagination accessibility', () => {
         await test.step('THEN: on the last page Previous is enabled and Tab reaches it after the select', async () => {
           await page.keyboard.press('Enter');
           await expect(prevBtn).toBeEnabled();
-          // Two pages of demo data: page 2 is the last, so Next is disabled
-          // and drops out of the tab order.
+          // Page 2 is the last, so Next is disabled and drops out of the tab order.
           await expect(nextBtn).toBeDisabled();
 
           await rowsPerPageSelect.focus();
@@ -104,7 +102,6 @@ test.describe('FEATURE: Pagination accessibility', () => {
         const prevBtn = clientCard.getByRole('button', { name: 'Previous page' });
 
         await test.step('THEN: the client-side grid starts with the default page size', async () => {
-          // Initial page size is 3
           await expect(clientTable.locator('tbody tr')).toHaveCount(3);
         });
 

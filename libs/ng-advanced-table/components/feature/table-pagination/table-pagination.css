@@ -2,14 +2,6 @@
   display: block;
 }
 
-/*
- * Pagination is a plain control row, not a WAI-ARIA toolbar: the page-size
- * select and the pager buttons are ordinary tab stops. Keeping the row
- * toolbar-free is deliberate — a roving tabindex would collapse all three
- * controls into a single Tab stop, which is not what users expect from a
- * pager, and nesting it inside a consumer toolbar produced role="toolbar"
- * inside role="toolbar".
- */
 .pagination-row {
   box-sizing: border-box;
   display: flex;

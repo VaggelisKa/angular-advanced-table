@@ -18,8 +18,7 @@ const createAppFixture = async (): Promise<ComponentFixture<App>> => {
   return fixture;
 };
 
-/* The dialog renders into the CDK overlay container appended to `document.body`,
-   outside the fixture element, so dialog content is queried from the body. */
+/* The dialog renders into the CDK overlay container, outside the fixture element. */
 const queryDialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[data-testid="docs-search-dialog"]');
 
 const typeSearchQuery = async (fixture: ComponentFixture<App>, query: string): Promise<HTMLInputElement> => {
@@ -61,9 +60,7 @@ describe('FEATURE: Docs search dialog', () => {
         expect(container?.getAttribute('role')).toBe('dialog');
         expect(container?.getAttribute('aria-modal')).toBe('true');
         expect(document.activeElement).toBe(input);
-        /* CDK hides every overlay-container sibling (including the app shell)
-           from assistive technology while the dialog is open, replacing the
-           previous manual `inert` bindings. */
+        /* CDK hides every overlay-container sibling from assistive technology while the dialog is open. */
         expect(compiled.closest('[aria-hidden="true"]')).not.toBeNull();
       });
     });
@@ -161,8 +158,7 @@ describe('FEATURE: Docs search dialog', () => {
         const fixture = await createAppFixture();
         const compiled = fixture.nativeElement as HTMLElement;
 
-        /* Mirrors Safari/Firefox on macOS, where clicking a button never
-           focuses it: the shortcut fires while `activeElement` is `body`. */
+        /* Safari and Firefox on macOS never focus a clicked button, so `activeElement` is `body`. */
         (document.activeElement as HTMLElement | null)?.blur();
         expect(document.activeElement).toBe(document.body);
 
@@ -193,8 +189,7 @@ describe('FEATURE: Docs search dialog', () => {
 
         const input = getElement<HTMLInputElement>(document.body, '[data-testid="docs-search-input"]');
 
-        /* `keyCode` is required alongside `key` because the CDK dialog still
-           detects Escape through the legacy code. */
+        /* The CDK dialog detects Escape through the legacy `keyCode`. */
         input.dispatchEvent(
           new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true } as KeyboardEventInit)
         );
@@ -229,9 +224,8 @@ describe('FEATURE: Docs search dialog', () => {
 
     describe('WHEN: the search index chunk fails to download and retry is pressed', () => {
       it('THEN: it shows the unavailable state, then recovers and lists results', async () => {
-        /* Both the open-trigger preload and the dialog constructor preload
-           attempt a load, so the loader keeps failing until the test lets the
-           explicit retry succeed. */
+        /* Both the trigger and the dialog constructor preload, so the loader keeps failing until
+           the test lets the explicit retry succeed. */
         let attempts = 0;
         let chunkAvailable = false;
 
@@ -278,9 +272,8 @@ describe('FEATURE: Docs search dialog', () => {
         const compiled = fixture.nativeElement as HTMLElement;
         const trigger = getElement<HTMLButtonElement>(compiled, '[data-testid="docs-search-trigger"]');
 
-        /* CDK's block scroll strategy only engages when the page actually
-           overflows the viewport; the test DOM has no layout, so the overflow
-           is stubbed to let the strategy run. */
+        /* CDK's block scroll strategy only engages when the page overflows the viewport, and the
+           test DOM has no layout. */
         Object.defineProperty(document.documentElement, 'scrollHeight', { value: 10_000, configurable: true });
 
         try {

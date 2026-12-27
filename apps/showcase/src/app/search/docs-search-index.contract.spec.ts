@@ -55,9 +55,6 @@ describe('FEATURE: Docs search index contract', () => {
           expect(markdownBlocks.length, `markdown blocks for ${doc.id}`).toBeGreaterThan(0);
 
           for (const block of markdownBlocks) {
-            /* The search corpus derives topic ids from markdown paths by
-               convention (`/docs/<id>.md` <-> `/docs/<id>`); this locks the
-               convention against the authoritative docs-topics mapping. */
             expect(block.markdownPath).toBe(`/docs/${doc.id}.md`);
             expect(docsSearchIndex[block.markdownPath], `index entry for ${block.markdownPath}`).toBeDefined();
           }

@@ -21,9 +21,8 @@ import { natGetFilteredRowModel } from '../utils/filtered-row-model.util';
 import { natGetSortedRowModel } from '../utils/sorted-row-model.util';
 
 /**
- * The one TanStack v9 feature set shared by every table instance. Defined once
- * at module scope: v9 expects a stable `features` object, and its keys decide
- * which row, column, and table APIs exist at all.
+ * v9 expects a stable `features` object, and its keys decide which row, column and table APIs exist
+ * at all.
  */
 export const NAT_TABLE_FEATURES: NatTableFeatures = tableFeatures({
   columnFilteringFeature,

@@ -1,9 +1,5 @@
-/*
- * RFC 4647 §2.1: language tags are not case sensitive. `DA-DK` therefore has
- * to reach a registered `da`, the same way `Intl.NumberFormat` already
- * formats it as Danish. An exact key still wins, so a registry holding two
- * spellings of one id resolves the one the caller asked for.
- */
+/* RFC 4647 §2.1: language tags are not case sensitive. An exact key still wins, so that a registry
+   holding two spellings of one id resolves the one the caller asked for. */
 const findRegisteredId = (locales: Readonly<Record<string, unknown>>, candidate: string): string | null => {
   if (locales[candidate] !== undefined) {
     return candidate;
@@ -15,15 +11,9 @@ const findRegisteredId = (locales: Readonly<Record<string, unknown>>, candidate:
 };
 
 /**
- * RFC 4647 §3.4 lookup: the best registered match for a locale id, or `null`.
- *
- * An exact match always wins. Otherwise the id is truncated one subtag at a
- * time, so `da-DK` resolves the registered `da` dictionary — Angular's own
- * `LOCALE_ID` is a BCP 47 tag, so applications bind region-tagged ids, and
- * `Intl.NumberFormat` already negotiates them. Truncation skips a trailing
- * singleton subtag (`de-DE-u-co-phonebk` → `de-DE`), which is never a language
- * match on its own. Matching ignores case. Macrolanguage pairs such as `no`
- * and `nb` share no prefix and still need registering under both ids.
+ * RFC 4647 §3.4 lookup: an exact match wins, otherwise the id is truncated one subtag at a time, so
+ * that `da-DK` resolves the registered `da` dictionary. Truncation skips a trailing singleton
+ * subtag (`de-DE-u-co-phonebk` → `de-DE`), which is never a language match on its own.
  */
 export const matchNatTableLocaleId = (locales: Readonly<Record<string, unknown>> | undefined, localeId: string): string | null => {
   if (!locales) {

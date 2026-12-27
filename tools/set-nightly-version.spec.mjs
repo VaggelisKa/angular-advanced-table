@@ -1,10 +1,5 @@
-// Drives tools/set-nightly-version.mjs against throwaway git repositories, so
-// the counter's transitions — a plan raising the base, a plan being deleted or
-// restored, a registry that has moved past history — are exercised without
-// waiting for a real release cycle to reach that state.
-//
-// Each case builds its own history and stubs `npm` on PATH, so nothing here
-// touches the real repository, the registry, or the network.
+// Each case builds its own git history and stubs `npm` on PATH, so nothing here touches the real
+// repository, the registry or the network.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -24,11 +19,7 @@ afterEach(() => {
   while (created.length) rmSync(created.pop(), { recursive: true, force: true });
 });
 
-/**
- * A repository with one tagged stable release, ready to take commits. `plans`
- * is always the COMPLETE set for that commit, so omitting one deletes it —
- * which is how the "pending plan withdrawn" cases are written.
- */
+/** `plans` is always the COMPLETE set for that commit, so omitting one deletes it. */
 function createRepository(stable = '1.0.0') {
   const dir = mkdtempSync(join(tmpdir(), 'set-nightly-version-'));
   created.push(dir);
@@ -66,7 +57,7 @@ function createRepository(stable = '1.0.0') {
       git('tag', name);
       return repository;
     },
-    /** Runs the stamper with `published` as the registry's view of the package. */
+    /** `published` is the registry's view of the package. */
     stamp({ published = [], registryReadable = true } = {}) {
       writeFileSync(join(dir, DIST, 'package.json'), `${JSON.stringify({ name: PACKAGE_NAME, version: stable }, null, 2)}\n`);
 

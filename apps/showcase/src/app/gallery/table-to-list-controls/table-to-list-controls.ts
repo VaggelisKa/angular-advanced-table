@@ -11,11 +11,9 @@ import { TableSearch } from '../../ui/table-search/table-search';
 
 const mockOrderRows = generateMockOrderRows(12);
 
-// The row-actions column renders an `ngGridCellWidget` cell, which requires
-// the table's Aria grid context and cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
-// Toggleable fields for the consumer-owned visibility chips.
 const DEMO_FIELDS = [
   { id: 'id', label: 'Order' },
   { id: 'customer', label: 'Customer' },
@@ -51,12 +49,6 @@ protected toggleField(columnId: string, visible: boolean): void {
 // calls registerSearch() (which enables global filtering), and pushes the
 // query via controller.patchState({ globalFilter }).`;
 
-/**
- * SPIKE demo: a standalone `nat-list` driven entirely by consumer-owned
- * controls — sort buttons and visibility chips writing the surface state
- * signal, plus the showcase's own `app-table-search`, which registers itself
- * on `NatTableService` and filters whichever renderer is active.
- */
 @Component({
   selector: 'app-table-to-list-controls',
   imports: [DemoCode, NatList, NatTableSurface, TableSearch],

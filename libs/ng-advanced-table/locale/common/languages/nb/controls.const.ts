@@ -2,7 +2,6 @@ import type { NatTableControlsIntl } from '../../controls.type';
 import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 import { pinSideText, rows, side, sortDirection } from './text.const';
 
-/** Built-in Norwegian Bokmål companion-control labels shipped with `ng-advanced-table/locale`. */
 export const NAT_NB_CONTROLS_LOCALE_LABELS: NatTableControlsIntl = {
   search: {
     label: 'Søk i rader',

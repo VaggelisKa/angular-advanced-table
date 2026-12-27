@@ -35,12 +35,12 @@ export type DocsSearchCorpusEntry = {
   readonly heading: string | null;
   readonly routePath: string;
   readonly fragment: string | null;
-  /** Lowercased searchable fields, precomputed once at corpus build time. */
+  /** Lowercased once at corpus build time. */
   readonly searchTitle: string;
   readonly searchHeading: string;
   readonly searchDescription: string;
   readonly searchBody: string;
-  /** Original-case text used to build result snippets. */
+  /** Original case, for the result snippets. */
   readonly description: string;
   readonly body: string;
 };

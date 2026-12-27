@@ -9,9 +9,7 @@ import { Amount } from './columns';
 import type { Scenario, TableInputs } from './scenarios';
 import { SCENARIOS, buildRows } from './scenarios';
 
-/** What `tools/check-render-work.mjs` calls in the page. */
 type RenderWork = {
-  /** Scenario names, each with its step names. */
   readonly scenarios: Readonly<Record<string, readonly string[]>>;
   /** Builds the inputs of a step up front, so that `apply` runs table work only. */
   prepare(scenario: string, step: string): void;
@@ -28,7 +26,6 @@ const nextTask = async (): Promise<void> =>
     setTimeout(resolve);
   });
 
-/** Renders one table at a time and changes its inputs step by step. */
 @Component({
   selector: 'app-root',
   imports: [Amount, NatGrid, NatTable, NatTableCellTemplate, NatTableSurface, NatTableVirtualize],
@@ -90,8 +87,8 @@ class RenderWorkApp {
       apply: async () => {
         this.change?.();
         await this.app.whenStable();
-        // Scroll handlers and resize observers run with the next frames, the
-        // observers after the frame callback that ends the wait.
+        // Scroll handlers and resize observers run with the next frames, the observers after the
+        // frame callback that ends the wait.
         await nextFrame();
         await nextFrame();
         await nextTask();

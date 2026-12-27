@@ -14,33 +14,24 @@ import type { StaticCell } from './static-row-cell';
 
 type BoundCell = { row: Row; readonly column: Column<RowData>; readonly contents: StaticContents };
 
-/**
- * Renders a column's `cell` like TanStack's `flexRender`, without effects of its
- * own. A new row always calls the callback again and checks its component in
- * place. Component rows hand their cells the new row, so when their other values
- * are equal they need no template pass.
- */
+/** Like TanStack's `flexRender`, without an effect per cell. */
 @Directive({ selector: 'ng-template[natStaticContent]', exportAs: 'natStaticContent' })
 export class NatStaticContent implements OnDestroy, StaticContentHost {
-  /** Runs `bind` once the cell element is up to date. */
   public readonly natStaticContent = input<unknown>();
   public readonly container = inject(ViewContainerRef);
-  /** Template for a callback that returns text. */
   public readonly text = inject<TemplateRef<unknown>>(TemplateRef);
 
-  /** Only looked up for the content that needs it. */
   public get injector(): Injector {
     return this.container.injector;
   }
 
   private bound?: BoundCell;
-  // Replaced with each row. That costs less than a context signal per cell.
+  // Replaced with each row: that costs less than a context signal per cell.
   private source?: StaticContentSource;
   private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
   private view: StaticContentView | null = null;
   private columnView?: ColumnContentView;
 
-  /** Renders the cell's projected template or value component, or else its callback. */
   public bind<TData extends RowData>({ body, context, failed, field, row, value }: StaticCell<TData>): void {
     const { column, component, template } = field;
 
@@ -50,7 +41,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     else this.bindCallback(row, column, body.contents);
   }
 
-  /** The cell's own pass refreshes this content, so it needs no effect. A cell without a source stays blank. */
+  /** The cell's own pass refreshes this content, so it needs no effect. */
   private bindView(source: ColumnContent | null, value: unknown): void {
     if (this.bound) {
       this.bound.contents.delete(this);
@@ -79,11 +70,11 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.bound = { row: row as unknown as Row, column: column as unknown as Column<RowData>, contents };
     this.source = undefined;
 
-    // A replaced callback starts with new content, like in `flexRender`.
+    // Like in `flexRender`, a replaced callback starts with new content.
     const replaced = !!bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell;
 
-    // The row's effect may have run already, and an error elsewhere can end this
-    // pass, so render now. The effect then follows the new callback's signals.
+    // The row's effect may have run already, and an error elsewhere can end this pass, so render
+    // now.
     // Removing content writes signals too, such as the app's queries inside a template.
     untracked(() => {
       if (replaced || this.columnView) this.clear();
@@ -106,8 +97,8 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   }
 
   /**
-   * Reads the callback in the caller's reactive context and renders outside it.
-   * A cell that fails stays blank, so that the other cells still update.
+   * Reads the callback in the caller's reactive context and renders outside it. A cell that fails
+   * stays blank, so that the other cells still update.
    */
   public refresh(): void {
     if (!this.bound) return;

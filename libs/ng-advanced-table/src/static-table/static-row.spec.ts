@@ -28,12 +28,11 @@ describe('FEATURE: immutable static rows', () => {
   describe('GIVEN: twelve plain fields per row', () => {
     describe('WHEN: data changes without a new column plan', () => {
       // Mounting and updating all 6,000 cells in jsdom took 5.5 s on CI.
-      // Guard the work performed, independent of runner speed.
       it('THEN: it checks only replaced rows and constructs no cells', { timeout: 20_000 }, async () => {
         host.rows.set(products(500));
         await fixture.whenStable();
 
-        // Observe TanStack work on this table, including rows created after each replacement.
+        // Observes the TanStack work, including rows created after each replacement.
         const table = host.renderer().table;
         const read = vi.spyOn(Object.getPrototypeOf(table.getRowModel().rows[0]) as Row<Product>, 'getValue');
         const { _cellInstanceInitFns: initializers } = table;
@@ -42,8 +41,8 @@ describe('FEATURE: immutable static rows', () => {
 
         initializers.push(built);
 
-        // The row directive already chooses the text template. Allow its anchor
-        // and the three native cell loops, without another conditional per row.
+        // The row directive already chooses the text template, so only its anchor and the three
+        // native cell loops are allowed.
         expect(mounted).toHaveLength(500);
         expect(mounted.every((row) => row.childNodes.length <= fields.length + 4)).toBe(true);
 

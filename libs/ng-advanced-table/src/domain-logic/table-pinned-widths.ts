@@ -8,9 +8,8 @@ import { hasSameWidths } from '../utils/row-state.util';
 import type { NatTableState } from './table.state';
 
 /**
- * Measures the pinned columns that another pinned column sticks next to, while
- * the browser chooses the column widths. The edge column of a zone offsets no
- * other column, so a table with one pinned column per zone measures nothing.
+ * The edge column of a zone offsets no other column, so a table with one pinned column per zone
+ * measures nothing.
  */
 export function observePinnedWidths<TData extends RowData>(state: NatTableState<TData>, container: Signal<HTMLElement | null>): void {
   const ids = computed(

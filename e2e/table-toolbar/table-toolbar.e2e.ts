@@ -5,11 +5,7 @@ import { loadDocsExamplePreview } from '../support/docs-example';
 import { applyDocumentDirection } from '../support/document-direction';
 
 test.describe('FEATURE: Table toolbar', () => {
-  /**
-   * Asserts `first` precedes `second` in REAL DOM order (what screen readers
-   * read). The toolbar places items with static ng-content slots, so DOM order
-   * is fixed at render time.
-   */
+  /** DOM order is what screen readers read. */
   const expectPrecedes = async (first: Locator, second: Locator): Promise<void> =>
     expect
       .poll(async () =>
@@ -38,7 +34,6 @@ test.describe('FEATURE: Table toolbar', () => {
 
   type BoundingBox = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
-  /** Reads a locator's bounding box, failing loudly if the element has none. */
   const requireBox = async (locator: Locator): Promise<BoundingBox> => {
     const box = await locator.boundingBox();
 
@@ -75,15 +70,10 @@ test.describe('FEATURE: Table toolbar', () => {
       test('THEN: it lays items out as start | center | end in the DOM and on screen', async ({ page }) => {
         const { exportButton, refreshButton, compactButton, shareButton } = buttons(page);
 
-        // Export (start) < Refresh (center) < density group < Share (end) —
-        // visually AND in the DOM.
         await expectPrecedes(exportButton, refreshButton);
         await expectPrecedes(refreshButton, compactButton);
         await expectPrecedes(compactButton, shareButton);
 
-        // The flex spacers sit between the slots: start | spacer | center | spacer | end.
-        // Scope to the Products toolbar — the page now has several toolbars.
-        // Each spacer carries a positional test id, so locate them semantically.
         const firstSpacer = page.getByRole('toolbar', { name: 'Products toolbar' }).getByTestId('toolbar-spacer-start');
         const secondSpacer = page.getByRole('toolbar', { name: 'Products toolbar' }).getByTestId('toolbar-spacer-end');
 
@@ -96,7 +86,6 @@ test.describe('FEATURE: Table toolbar', () => {
         const refreshBox = await requireBox(refreshButton);
         const shareBox = await requireBox(shareButton);
 
-        // the on-screen x positions follow the same order
         expect(exportBox.x).toBeLessThan(refreshBox.x);
         expect(refreshBox.x).toBeLessThan(shareBox.x);
       });
@@ -189,7 +178,6 @@ test.describe('FEATURE: Table toolbar', () => {
 
     test.describe('WHEN: arrow keys traverse the toolbar in RTL', () => {
       test('THEN: it reverses the arrow-key direction', async ({ page }) => {
-        // re-navigates with RTL direction inside this body (rule 5) — not hoisted to the shared GIVEN
         await applyDocumentDirection(page, 'rtl');
         await page.goto('/docs/toolbar-actions');
         await loadDocsExamplePreview(page, 'toolbar-actions', 'Toolbar groups and action placement');

@@ -1,6 +1,5 @@
 import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction/cell-interaction.const';
 
-/** Resolves on the first matching MutationObserver notification for `target`. */
 export const waitForMutation = async (target: Node, options: MutationObserverInit): Promise<void> =>
   new Promise((resolve) => {
     const observer = new MutationObserver(() => {
@@ -11,7 +10,6 @@ export const waitForMutation = async (target: Node, options: MutationObserverIni
     observer.observe(target, options);
   });
 
-/** Resolves once the control has the managed marker and `tabIndex === -1`. */
 export const waitForControlPrepared = async (control: HTMLElement): Promise<void> => {
   if (control.hasAttribute(NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE) && control.tabIndex === -1) {
     return;
@@ -32,10 +30,6 @@ export const waitForControlPrepared = async (control: HTMLElement): Promise<void
   });
 };
 
-/**
- * Injects a managed button into every body cell and waits until each is prepared.
- * Used by load/reorder performance specs that need a dense interactive grid.
- */
 export const prepareButtonsInBodyCells = async (fixture: { nativeElement: HTMLElement }): Promise<HTMLButtonElement[]> => {
   const cells = Array.from(fixture.nativeElement.querySelectorAll<HTMLElement>('tbody th, tbody td'));
   const contentAdded = Promise.all(cells.map(async (cell) => waitForMutation(cell, { childList: true, subtree: true })));

@@ -69,19 +69,17 @@ const createColumns = (
 
 type SortedRowModelFactory = typeof natGetSortedRowModel;
 
-/** Sorting-only feature set with the row model under test in the `sortedRowModel` slot. */
 const sortingFeatures = (sortedRowModel: SortedRowModelFactory): NatTableFeatures =>
   tableFeatures({ rowSortingFeature, sortedRowModel: sortedRowModel(), sortFns }) as unknown as NatTableFeatures;
 
-/** TanStack's own sorted row model, the reference the custom one must match. */
+/** The reference the custom row model must match. */
 const tanStackSortedRowModel: SortedRowModelFactory = createSortedRowModel as unknown as SortedRowModelFactory;
 
 const constructSortedTable = <TData extends RowData>(
   sortedRowModel: SortedRowModelFactory,
   options: Omit<TableOptions<NatTableFeatures, TData>, 'features'>
 ): Table<TData> =>
-  // Through the Angular adapter, as the library builds its tables: a bare
-  // `constructTable` has no reactivity layer to back the state atoms.
+  // A bare `constructTable` has no reactivity layer to back the state atoms.
   TestBed.runInInjectionContext(() =>
     injectTable<NatTableFeatures, TData>(() => ({ ...options, features: sortingFeatures(sortedRowModel) }))
   );

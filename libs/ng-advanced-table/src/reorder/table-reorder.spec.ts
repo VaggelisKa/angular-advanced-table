@@ -30,7 +30,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table whose columns can be reordered by drag and drop', () => {
     describe('WHEN: a controlled columnOrder is patched', () => {
       it('THEN: it keeps controlled columnOrder external while still emitting the requested next state', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({
           state: {
             columnOrder: ['throughput', 'name', 'region', 'status']
@@ -54,7 +53,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a hidden column is reordered and shown again', () => {
       it('THEN: it keeps hidden columns in their stored order when they are shown again', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({ enableReordering: true });
         fixture.detectChanges();
 
@@ -90,7 +88,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: pinned columns are reordered within their zones', () => {
       it('THEN: it reorders pinned left and right columns within their own zones', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({
           enableReordering: true,
           initialState: {
@@ -125,7 +122,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a cross-zone drop is attempted', () => {
       it('THEN: it ignores attempted cross-zone drops', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({
           enableReordering: true,
           initialState: {
@@ -159,7 +155,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table whose column reordering is disabled', () => {
     describe('WHEN: drag/drop and keyboard reordering are attempted', () => {
       it('THEN: it ignores both paths without consuming keyboard shortcuts', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost();
         fixture.detectChanges();
 
@@ -198,7 +193,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table whose columns can be reordered from the keyboard', () => {
     describe('WHEN: Ctrl+Shift+Arrow is pressed on a header', () => {
       it('THEN: it reorders columns with Ctrl+Shift+Arrow from the keyboard and announces the move', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({ enableReordering: true });
         fixture.detectChanges();
 
@@ -226,7 +220,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: Command+Shift+Arrow is pressed on a header on macOS', () => {
       it('THEN: it reorders columns with Command+Shift+Arrow from the keyboard', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const originalPlatform = navigator.platform;
         const originalUserAgent = navigator.userAgent;
 
@@ -277,7 +270,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a reorder shortcut uses an unsupported modifier combination', () => {
       it('THEN: it does not reorder columns unless a single primary modifier and Shift are used', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({ enableReordering: true });
         fixture.detectChanges();
 
@@ -311,7 +303,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a reorder shortcut is pressed at a region edge', () => {
       it('THEN: it consumes keyboard reorder shortcuts at region edges without moving focus', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         await recreateHost({ enableReordering: true });
         fixture.detectChanges();
 

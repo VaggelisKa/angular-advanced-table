@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-/** The distance between two neighbouring pinned columns, in the header and in the first row. */
+/** In the header and in the first row. */
 async function gaps(page: Page, left: string, right: string): Promise<number[]> {
   return Promise.all(
     ['header', 'cell'].map(async (part) => {

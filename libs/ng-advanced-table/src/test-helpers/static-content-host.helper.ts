@@ -11,7 +11,6 @@ import { TestTableSurface } from './table-hosts.helper';
 
 export type Task = { id: string; done: number; owner: { name: string } };
 
-/** Shows fields of a mutable object, which no input change reveals. */
 @Component({
   selector: 'test-owner',
   template: '<button data-testid="owner" type="button" (click)="clicks.set(clicks() + 1)">{{ owner().name }}/{{ clicks() }}</button>',
@@ -25,7 +24,6 @@ export class Owner {
 @Component({
   selector: 'test-checked',
   template: '<span data-testid="checked">{{ seen }}</span>',
-  // Covers the components that rely on being checked with their parent.
 
   changeDetection: ChangeDetectionStrategy.Eager
 })
@@ -38,7 +36,6 @@ export class Checked implements DoCheck {
   }
 }
 
-/** Takes everything from the context instead of from inputs. */
 @Component({
   selector: 'test-injected',
   template: '<span data-testid="injected">{{ context.row.original.done }}/{{ cell().row.index }}/{{ cell().column.id }}</span>'
@@ -57,7 +54,6 @@ export class Emitter {
   public readonly picked = output<string>();
 }
 
-/** Comes after the table, so an error here ends the pass once the table is done. */
 @Component({ selector: 'test-after', template: '{{ content()() }}' })
 export class After {
   public readonly content = input.required<() => string>();
@@ -105,7 +101,6 @@ export class ContentHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly immutable = signal(false);
   public readonly sizing = signal<'fill' | 'fixed'>('fixed');
-  /** Whether the `done` column shows a projected template instead of its definition. */
   public readonly templated = signal(false);
   public readonly after = signal(() => '');
 }

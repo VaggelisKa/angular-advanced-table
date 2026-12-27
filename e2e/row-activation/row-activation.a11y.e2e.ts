@@ -11,7 +11,7 @@ const table = (page: Page): Locator => page.getByRole('grid', { name: 'Row selec
 
 const rowNamed = (page: Page, name: string): Locator => table(page).locator('tbody tr', { hasText: name });
 
-/** A non-interactive body cell — focusable as a grid cell without hitting the row's checkbox. */
+/** Focusable as a grid cell without hitting the row's checkbox. */
 const categoryCell = (page: Page, rowName: string): Locator => rowNamed(page, rowName).locator('[data-column-id="category"]');
 
 const lastActivated = (page: Page): Locator => page.getByTestId('last-activated');
@@ -81,8 +81,8 @@ test.describe('FEATURE: Row activation accessibility', () => {
     });
 
     test.describe('WHEN: a row is activated from the keyboard', () => {
-      // Visibility alone would pass even if the forced palette painted the row's text
-      // and background the same colour, so assert the painted pair is distinguishable.
+      // Visibility alone would pass even if the forced palette painted the row's text and
+      // background the same colour.
       test('THEN: activation still fires and the row text stays legible against its background', async ({ page }) => {
         const cell = categoryCell(page, 'Epsilon Shield');
 

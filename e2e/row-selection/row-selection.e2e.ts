@@ -3,19 +3,14 @@ import type { Locator, Page } from '@playwright/test';
 
 import { loadDocsExamplePreview } from '../support/docs-example';
 
-/** The demo table, scoped by its accessible name. */
 const table = (page: Page): Locator => page.getByRole('grid', { name: 'Row selection demo table' });
 
-/** A row located by its unique Name-column text — every demo row name is distinct. */
 const rowNamed = (page: Page, name: string): Locator => table(page).locator('tbody tr', { hasText: name });
 
-/** The per-row selection checkbox, located by its generated accessible name. */
 const rowCheckbox = (page: Page, name: string): Locator => table(page).getByRole('checkbox', { name: `Select ${name}` });
 
-/** The header select-all checkbox. */
 const selectAllCheckbox = (page: Page): Locator => table(page).getByRole('checkbox', { name: 'Select all services' });
 
-/** The bulk-actions readout: the "Selected (N)" label and its value are separate cells of a <dl>. */
 const selectedCount = (page: Page): Locator => page.getByTestId('selected-summary-label');
 const selectedInfo = (page: Page): Locator => page.getByTestId('selected-summary');
 
@@ -121,8 +116,7 @@ test.describe('FEATURE: Row selection', () => {
       test('THEN: the select-all checkbox reports the indeterminate state', async ({ page }) => {
         await rowCheckbox(page, 'Alpha Searcher').click();
 
-        // `indeterminate` is a DOM property, not a reflected attribute, so read it
-        // via the element's JS property rather than an ARIA/attribute assertion.
+        // `indeterminate` is a DOM property, not a reflected attribute.
         await expect(selectAllCheckbox(page)).toHaveJSProperty('indeterminate', true);
 
         await rowCheckbox(page, 'Alpha Searcher').click();

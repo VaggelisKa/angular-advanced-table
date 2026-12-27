@@ -22,13 +22,11 @@
   gap: var(--sc-space-1);
 }
 
-/* Icon-only button -> square (the svg renders at its own 16x16 attrs). */
 .toolbar-icon-button {
   inline-size: 32px;
   padding: 0;
 }
 
-/* Overflow disclosure menu */
 .toolbar-menu {
   position: relative;
   display: inline-flex;

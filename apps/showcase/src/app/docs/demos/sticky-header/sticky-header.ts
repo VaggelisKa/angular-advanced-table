@@ -13,7 +13,6 @@ import { buildDemoItems, demoItemColumns } from '../demo-data';
   styleUrl: './sticky-header.css'
 })
 export class StickyHeader {
-  // Enough rows that the capped region scrolls.
   protected readonly data = buildDemoItems(40);
   protected readonly columns = demoItemColumns;
 

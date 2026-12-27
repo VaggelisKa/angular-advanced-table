@@ -137,5 +137,3 @@ export const SHORTCUT_LABEL_CONTEXT: NatTableAccessibilityShortcutLabelContext =
   label: 'Service',
   shortcutText: 'Control+Shift+ArrowLeft'
 };
-
-/** Raw contract tokens that must never reach a translated announcement. */

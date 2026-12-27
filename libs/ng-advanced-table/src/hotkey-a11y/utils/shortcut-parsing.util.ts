@@ -1,6 +1,5 @@
 import type { NatTableShortcut, NatTableShortcutValue } from '../common/keybindings.type';
 
-/** Detects if the current platform is macOS or iOS. Safe for SSR. */
 const isMacPlatform = (): boolean => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
 
@@ -17,17 +16,14 @@ const isMacPlatform = (): boolean => {
   );
 };
 
-/** Returns whether a keyboard key value represents the Space key. */
 export const isSpaceShortcutKey = (key: string): boolean => {
   const lowerKey = key.toLowerCase();
 
   return key === ' ' || lowerKey === 'space' || lowerKey === 'spacebar';
 };
 
-/** Normalizes equivalent key aliases for shortcut comparisons. */
 export const normalizeShortcutKeyForComparison = (key: string): string => (isSpaceShortcutKey(key) ? 'space' : key.toLowerCase());
 
-/** Resolves the ctrl/alt/shift/meta flags from a set of lowercased modifier tokens. */
 const resolveModifierFlags = (
   modifiers: ReadonlySet<string>,
   isMac: boolean
@@ -42,7 +38,6 @@ const resolveModifierFlags = (
   };
 };
 
-/** Parses a string shortcut (e.g. `'Alt+Shift+ArrowLeft'`) into a structured {@link NatTableShortcut}. */
 export const parseShortcutString = (shortcut: string): NatTableShortcut => {
   const parts = shortcut.split('+');
   let key = parts[parts.length - 1];
@@ -62,7 +57,6 @@ export const parseShortcutString = (shortcut: string): NatTableShortcut => {
   };
 };
 
-/** Normalizes a shortcut string or object into a complete {@link NatTableShortcut} with explicit modifier values. */
 export const normalizeShortcut = (shortcut: string | NatTableShortcut): NatTableShortcut => {
   if (typeof shortcut === 'string') {
     return parseShortcutString(shortcut);
@@ -79,7 +73,6 @@ export const normalizeShortcut = (shortcut: string | NatTableShortcut): NatTable
   };
 };
 
-/** Checks if two shortcut definitions are equivalent. */
 export const areShortcutsEqual = (a: string | NatTableShortcut, b: string | NatTableShortcut): boolean => {
   const normA = normalizeShortcut(a);
   const normB = normalizeShortcut(b);
@@ -93,7 +86,6 @@ export const areShortcutsEqual = (a: string | NatTableShortcut, b: string | NatT
   );
 };
 
-/** Checks if there is any overlap between two shortcut configurations. */
 export const areShortcutValuesOverlapping = (
   valA: NatTableShortcutValue | undefined,
   valB: NatTableShortcutValue | undefined

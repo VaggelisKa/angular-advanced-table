@@ -14,24 +14,21 @@ export type RowKindSource<TData extends RowData> = {
 };
 
 export type RowKind<TData extends RowData> = {
-  /** Whether rows need a component boundary around their cells. */
   readonly components: boolean;
-  /** Columns to draw as text, which only rows without such a boundary can do. */
   readonly texts: ReadonlySet<Column<TData>>;
-  /** Whether the callbacks checked so far seem to return text. */
   readonly checked: ReadonlyMap<Column<TData>, boolean>;
-  /** Whether the rows on screen were created with a component boundary, or `null` without rows. */
+  /** `null` without rows. */
   readonly started: boolean | null;
 };
 
-/** How many rows to look at before a table decides how to draw the cells of a callback. */
+/** Rows to look at before the table decides how to draw the cells of a callback. */
 const SAMPLE_SIZE = 5;
 
 /**
- * Whether a callback seems to return text, or `undefined` for a column that
- * is hidden or shows a projected template, whose callback must not run yet. This only picks the faster kind of row to
- * start with: each row still checks what its own callbacks return, and shows
- * the results from here.
+ * `undefined` for a column that is hidden or shows a projected template, whose callback must not
+ * run yet.
+ * This only picks the faster kind of row to start with: each row still checks what its own
+ * callbacks return.
  */
 const isTextCallback = <TData extends RowData>(
   column: Column<TData>,
@@ -53,10 +50,7 @@ const isTextCallback = <TData extends RowData>(
   });
 };
 
-/**
- * Text needs no component boundary. A body keeps the kind of rows it started
- * with, and component rows draw text callbacks as well, so do not check them.
- */
+/** A body keeps the kind of rows it started with. */
 export const resolveRowKind = <TData extends RowData>(
   { columns, called }: RowKindSource<TData>,
   rows: readonly Row<TData>[],

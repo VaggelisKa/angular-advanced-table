@@ -13,8 +13,8 @@ test.describe('FEATURE: Table to list', () => {
 
         const table = page.locator('table');
         const list = page.getByTestId('nat-list');
-        // The list has no header UI, so the table's own sort control is what
-        // proves the sort survives the swap.
+        // The list has no header UI, so the table's own sort control proves that the sort survives
+        // the swap.
         const sortByCustomer = page.getByRole('button', { name: 'Sort by Customer' });
 
         await test.step('THEN: the table renders first', async () => {
@@ -66,8 +66,8 @@ test.describe('FEATURE: Table to list', () => {
           await expect(page.locator(`${listItems}[data-selected="true"]`)).toHaveCount(0);
         });
 
-        // Selection round-trips through the surface's two-way state, so each
-        // click is awaited before the next one is sent.
+        // Selection round-trips through the surface's two-way state, so each click is awaited
+        // before the next one is sent.
         await test.step('THEN: checking two items selects both in multiple mode', async () => {
           await checkboxes.nth(0).check();
           await expect(selectedCount).toHaveText('1 selected');
@@ -211,8 +211,7 @@ test.describe('FEATURE: Table to list', () => {
         });
 
         await test.step('THEN: hidden-label template and plain values remain contained', async () => {
-          // Exercise the renderer markup produced by meta.hiddenHeaderLabel,
-          // retaining the real component stylesheet and the consumer's slot widths.
+          // The markup that meta.hiddenHeaderLabel produces.
           await label.evaluate((element) => element.classList.add('sr-only'));
           await value.evaluate((element) => element.classList.add('list-field-value--fill'));
           await expectContained();
@@ -270,7 +269,7 @@ test.describe('FEATURE: Table to list', () => {
           const wideChange = await fieldBox(wide, 'change');
           const totalValue = wide.locator('[data-column-id="total"] [data-testid="nat-list-field-value"]');
 
-          // The fitting fields before it keep their slot, so the total still starts where it does in every other item.
+          // The fitting fields before it keep their slot.
           expect(wideTotal.x).toBeCloseTo(firstTotal.x, 0);
           expect(wideTotal.y).toBeCloseTo(wideCustomer.y, 0);
           expect(wideTotal.width).toBeGreaterThan(firstTotal.width);
@@ -294,8 +293,8 @@ test.describe('FEATURE: Table to list', () => {
           const changeValue = first.locator('[data-column-id="change"] [data-testid="nat-list-field-value"]');
           const totalValue = first.locator('[data-column-id="total"] [data-testid="nat-list-field-value"]');
 
-          // "+12.5% (vs. last month)" is wider than its slot but its longest word is not:
-          // the field keeps its slot on the first line and the secondary part drops inside it.
+          // "+12.5% (vs. last month)" is wider than its slot but its longest word is not, so the
+          // secondary part drops inside the field.
           expect(firstChange.y).toBeCloseTo(firstTotal.y, 0);
           expect(firstChange.x).toBeGreaterThan(firstTotal.x);
 
@@ -319,7 +318,7 @@ test.describe('FEATURE: Table to list', () => {
           const gridToggle = panel.getByTestId('list-flow-demo-layout-grid');
 
           await gridToggle.click();
-          // Retrying assertion: on the prerendered page the click may replay after hydration.
+          // On the prerendered page the click may replay after hydration.
           await expect(gridToggle).toHaveAttribute('aria-pressed', 'true');
 
           const first = items.nth(0);

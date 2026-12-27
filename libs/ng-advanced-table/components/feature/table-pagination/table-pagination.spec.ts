@@ -34,8 +34,8 @@ class BoundPageSizeHost {
   protected onQueryChange(next: Partial<NatTableQueryState>): void {
     this.proposals.push(next.pagination);
 
-    // A correction that never settles blocks the thread, so no test timeout can end it. The rethrowing
-    // `ErrorHandler` below lets this error out of the output listener and stop the loop.
+    // A correction that never settles blocks the thread, so no test timeout can end it. The
+    // rethrowing `ErrorHandler` below lets this error stop the loop.
     if (this.proposals.length > PROPOSAL_LIMIT) {
       throw new Error('The page size correction does not settle.');
     }

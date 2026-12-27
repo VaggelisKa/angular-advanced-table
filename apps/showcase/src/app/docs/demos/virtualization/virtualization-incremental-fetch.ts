@@ -121,8 +121,7 @@ export class VirtualizationIncrementalFetch {
   protected onRangeChange(range: NatTableVirtualRangeChange): void {
     const loaded = this.rows().length;
 
-    // `endIndex` is an inclusive position in the current row model, so compare
-    // it against what is loaded rather than against the source array.
+    // `endIndex` is an inclusive position in the current row model.
     if (this.isFetching() || this.hasEverything() || range.endIndex < loaded - LOOKAHEAD) {
       return;
     }

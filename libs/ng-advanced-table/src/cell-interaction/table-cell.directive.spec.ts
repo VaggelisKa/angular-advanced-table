@@ -53,7 +53,6 @@ class TableCellRenderHost {
 })
 class TableCellRichHost {
   public readonly unrelatedRenderTrigger = signal(0);
-  /** 50 rows × 2 body columns = 100 cells with injected controls after first paint. */
   public readonly rows = signal(buildRows(50));
   protected readonly columns: ColumnDef<Row, unknown>[] = [
     {

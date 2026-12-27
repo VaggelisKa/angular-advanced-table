@@ -1,11 +1,9 @@
 import { ElementRef, Injectable, NgZone, inject } from '@angular/core';
 
 /**
- * Tells focus that a mouse press causes from keyboard and script focus.
- *
- * Scrolling on press moves the pressed control away from the pointer, so the
- * release lands on something else and the browser never fires the control's
- * click. Taps are covered too: browsers send them as mouse events.
+ * Scrolling on press moves the pressed control away from the pointer, so the release lands on
+ * something else and the browser never fires the control's click. Taps count too: browsers send
+ * them as mouse events.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-renderer listener, provided by NatGrid and NatList.
 @Injectable()

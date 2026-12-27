@@ -13,12 +13,9 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(12);
 
-// Same reason as the toggle-view demo: the row-actions column renders an
-// `ngGridCellWidget` cell, which requires the table's Aria grid context and
-// cannot render inside the list view.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
-/** Portrait tablet and up (768px+) renders the table; below that the list takes over. */
 const TABLE_VIEWPORT_QUERY = '(min-width: 768px)';
 
 const EXAMPLE_MARKUP = `<!-- Same surface, same state — the breakpoint picks the renderer. -->
@@ -40,13 +37,6 @@ nat-list {
   --nat-list-item-areas: 'id id status' 'customer owner total';
 }`;
 
-/**
- * SPIKE demo: breakpoint-driven renderer swap. The consumer owns the viewport
- * condition (CDK `BreakpointObserver`) and swaps `nat-grid` for `nat-list`
- * inside one `nat-table-surface`, so sorting and column state survive the
- * swap. The list items are laid out through the `--nat-list-item-*`
- * grid tokens — each field is a named grid area (its column id).
- */
 @Component({
   selector: 'app-table-to-list-breakpoint',
   imports: [DemoCode, NatList, NatGrid, NatTableSurface],

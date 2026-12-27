@@ -114,8 +114,6 @@
   }
 }
 
-/* Wide viewports: the "On this page" nav leaves the top of the page and becomes
-   a sticky right-hand rail beside the topic body, Vercel-docs style. */
 @media (width >= 1200px) {
   .docs-page-has-toc.showcase-container {
     grid-template-areas:

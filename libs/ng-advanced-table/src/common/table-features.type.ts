@@ -39,10 +39,9 @@ import type {
 } from '@tanstack/angular-table';
 
 /**
- * The fixed TanStack Table v9 feature set every table, static table, and list
- * is built with. v9 only exposes the APIs of registered features, so this is
- * the library's whole TanStack surface. The full `filterFns`/`sortFns`
- * registries stay registered so string names and `'auto'` resolve as in v8.
+ * v9 only exposes the APIs of registered features, so this is the library's whole TanStack surface.
+ * The full `filterFns`/`sortFns` registries stay registered so that string names and `'auto'`
+ * resolve as in v8.
  */
 export type NatTableFeatures = {
   readonly columnFilteringFeature: typeof columnFilteringFeature;
@@ -63,9 +62,8 @@ export type NatTableFeatures = {
   readonly sortFns: typeof sortFns;
 };
 
-// Library-owned names for TanStack's types with the feature set applied, so
-// consumer code keeps the v8 generic shape (`ColumnDef<Order>`) under v9.
-// The core barrel exports these over TanStack's own names.
+// TanStack's types with the feature set applied, so that consumer code keeps the v8 generic shape
+// (`ColumnDef<Order>`) under v9.
 
 export type Row<TData extends RowData = RowData> = TanStackRow<NatTableFeatures, TData>;
 
@@ -157,5 +155,5 @@ export type IdentifiedColumnDef<TData extends RowData = RowData, TValue extends 
 
 export type TableOptions<TData extends RowData = RowData> = TanStackTableOptions<NatTableFeatures, TData>;
 
-/** The whole table state for the library's feature set; v8's `TableState` took no type argument. */
+/** v8's `TableState` took no type argument. */
 export type TableState = TanStackTableState<NatTableFeatures>;

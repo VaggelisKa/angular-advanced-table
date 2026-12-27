@@ -28,8 +28,8 @@ describe('FEATURE: NatGrid scrolling to a reordered column', () => {
   });
 
   describe('GIVEN: a focused header next to a pinned column', () => {
-    // Focus comes before the geometry: focusing a hidden cell centers it, and
-    // these tests are about the scroll that follows the move.
+    // Focus comes before the geometry: focusing a hidden cell centers it, and these tests are about
+    // the scroll that follows the move.
     describe('WHEN: the keyboard moves it right, past the viewport edge', () => {
       it('THEN: it scrolls the header into view', async () => {
         const region = queryRequired(fixture, '[data-testid="nat-table-region"]');

@@ -7,7 +7,6 @@ import type {
   NatTableAccessibilitySelectionLabels
 } from '../common/controls.type';
 
-/** Merges the visible column-visibility labels, override values winning. */
 const mergeColumnVisibilityText = (
   parent?: NatTableAccessibilityColumnVisibilityLabels,
   override?: NatTableAccessibilityColumnVisibilityLabels
@@ -16,7 +15,6 @@ const mergeColumnVisibilityText = (
   groupAriaLabel: override?.groupAriaLabel ?? parent?.groupAriaLabel
 });
 
-/** Merges the column-visibility formatter callbacks, override values winning. */
 const mergeColumnVisibilityFormatters = (
   parent?: NatTableAccessibilityColumnVisibilityLabels,
   override?: NatTableAccessibilityColumnVisibilityLabels
@@ -26,7 +24,6 @@ const mergeColumnVisibilityFormatters = (
   columnState: override?.columnState ?? parent?.columnState
 });
 
-/** Merges column visibility labels and formatters field by field. */
 export const mergeColumnVisibilityLabels = (
   parent?: NatTableAccessibilityColumnVisibilityLabels,
   override?: NatTableAccessibilityColumnVisibilityLabels
@@ -35,7 +32,6 @@ export const mergeColumnVisibilityLabels = (
   ...mergeColumnVisibilityFormatters(parent, override)
 });
 
-/** Merges page-size labels and formatters field by field. */
 export const mergePageSizeLabels = (
   parent?: NatTableAccessibilityPageSizeLabels,
   override?: NatTableAccessibilityPageSizeLabels
@@ -45,7 +41,6 @@ export const mergePageSizeLabels = (
   pageSizeOptionAriaLabel: override?.pageSizeOptionAriaLabel ?? parent?.pageSizeOptionAriaLabel
 });
 
-/** Merges the pager button labels, override values winning. */
 const mergePagerButtonLabels = (
   parent?: NatTableAccessibilityPagerLabels,
   override?: NatTableAccessibilityPagerLabels
@@ -54,7 +49,6 @@ const mergePagerButtonLabels = (
   previousPageAriaLabel: override?.previousPageAriaLabel ?? parent?.previousPageAriaLabel
 });
 
-/** Merges the remaining pager labels and indicators, override values winning. */
 const mergePagerIndicatorLabels = (
   parent?: NatTableAccessibilityPagerLabels,
   override?: NatTableAccessibilityPagerLabels
@@ -63,7 +57,6 @@ const mergePagerIndicatorLabels = (
   pageIndicator: override?.pageIndicator ?? parent?.pageIndicator
 });
 
-/** Merges pager labels and formatters field by field. */
 export const mergePagerLabels = (
   parent?: NatTableAccessibilityPagerLabels,
   override?: NatTableAccessibilityPagerLabels
@@ -72,7 +65,6 @@ export const mergePagerLabels = (
   ...mergePagerIndicatorLabels(parent, override)
 });
 
-/** Merges the scroll-control button labels, override values winning. */
 const mergeScrollControlButtonLabels = (
   parent?: NatTableAccessibilityScrollControlLabels,
   override?: NatTableAccessibilityScrollControlLabels
@@ -82,7 +74,6 @@ const mergeScrollControlButtonLabels = (
   scrollRightAriaLabel: override?.scrollRightAriaLabel ?? parent?.scrollRightAriaLabel
 });
 
-/** Merges the scroll-position labels and formatters, override values winning. */
 const mergeScrollControlPositionLabels = (
   parent?: NatTableAccessibilityScrollControlLabels,
   override?: NatTableAccessibilityScrollControlLabels
@@ -91,7 +82,6 @@ const mergeScrollControlPositionLabels = (
   scrollPositionText: override?.scrollPositionText ?? parent?.scrollPositionText
 });
 
-/** Merges horizontal scroll-control labels and formatters field by field. */
 export const mergeScrollControlLabels = (
   parent?: NatTableAccessibilityScrollControlLabels,
   override?: NatTableAccessibilityScrollControlLabels
@@ -100,7 +90,6 @@ export const mergeScrollControlLabels = (
   ...mergeScrollControlPositionLabels(parent, override)
 });
 
-/** Merges selection-column labels and formatters field by field. */
 export const mergeSelectionLabels = (
   parent?: NatTableAccessibilitySelectionLabels,
   override?: NatTableAccessibilitySelectionLabels
@@ -109,7 +98,6 @@ export const mergeSelectionLabels = (
   selectRowAriaLabel: override?.selectRowAriaLabel ?? parent?.selectRowAriaLabel
 });
 
-/** Merges the header sort and menu labels, override values winning. */
 const mergeHeaderSortAndMenuLabels = (
   parent?: NatTableAccessibilityHeaderActionLabels,
   override?: NatTableAccessibilityHeaderActionLabels
@@ -119,7 +107,6 @@ const mergeHeaderSortAndMenuLabels = (
   menuLabel: override?.menuLabel ?? parent?.menuLabel
 });
 
-/** Merges the header pin labels, override values winning. */
 const mergeHeaderPinLabels = (
   parent?: NatTableAccessibilityHeaderActionLabels,
   override?: NatTableAccessibilityHeaderActionLabels
@@ -128,7 +115,6 @@ const mergeHeaderPinLabels = (
   pinButtonText: override?.pinButtonText ?? parent?.pinButtonText
 });
 
-/** Merges the header move labels, override values winning. */
 const mergeHeaderMoveLabels = (
   parent?: NatTableAccessibilityHeaderActionLabels,
   override?: NatTableAccessibilityHeaderActionLabels
@@ -137,7 +123,6 @@ const mergeHeaderMoveLabels = (
   moveButtonText: override?.moveButtonText ?? parent?.moveButtonText
 });
 
-/** Merges header action labels and formatters field by field. */
 export const mergeHeaderActionLabels = (
   parent?: NatTableAccessibilityHeaderActionLabels,
   override?: NatTableAccessibilityHeaderActionLabels

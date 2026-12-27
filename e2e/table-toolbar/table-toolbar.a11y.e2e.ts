@@ -127,7 +127,6 @@ test.describe('FEATURE: Table toolbar', () => {
 
     test.describe('WHEN: arrow keys traverse the toolbar in RTL', () => {
       test('THEN: it reverses the arrow-key direction', async ({ page }) => {
-        // re-navigates with RTL direction inside this body (rule 5) — not hoisted to the shared GIVEN
         await applyDocumentDirection(page, 'rtl');
         await page.goto('/docs/toolbar-actions');
         await loadDocsExamplePreview(page, 'toolbar-actions', 'Toolbar groups and action placement');
@@ -143,14 +142,9 @@ test.describe('FEATURE: Table toolbar', () => {
     });
 
     test.describe('WHEN: focus is on a text input toolbar item', () => {
-      // Boundary-aware handoff contract for #249: a text field keeps Left/Right
-      // for its own caret while the caret has room to travel, then hands the
-      // arrow off to roving navigation once the caret sits at the value edge in
-      // the arrow's direction — so the field is not a dead-end. Tab still exits
-      // the whole toolbar regardless of caret position.
-      // The 'Table actions toolbar' holds two roving items: the search (first)
-      // and the menu trigger (last). With wrap enabled, both the end-edge
-      // ArrowRight and the start-edge ArrowLeft-wrap land on the menu trigger.
+      // A text field keeps Left/Right while its caret has room to travel, then hands the arrow off
+      // to roving navigation (#249). The toolbar holds the search (first) and the menu trigger
+      // (last), and wraps.
       test('THEN: arrows hand off to the sibling at the caret edge, Tab exits', async ({ page }) => {
         const searchToolbar = page.getByRole('toolbar', { name: 'Table actions toolbar' });
         const search = searchToolbar.getByRole('searchbox', { name: 'Search by name, category or status' });
@@ -187,8 +181,7 @@ test.describe('FEATURE: Table toolbar', () => {
           await placeCaret(search, 'start');
           await search.press('ArrowLeft');
 
-          // search is the first roving item; with wrap enabled ArrowLeft off the
-          // start edge wraps to the last item — the menu trigger
+          // ArrowLeft off the start edge wraps to the last item.
           await expect(search).not.toBeFocused();
           await expect(menuTrigger).toBeFocused();
         });
@@ -198,8 +191,7 @@ test.describe('FEATURE: Table toolbar', () => {
           await search.press('Tab');
 
           await expect(search).not.toBeFocused();
-          // roving tabindex keeps sibling items at tabindex -1, so Tab exits the
-          // toolbar rather than advancing to the next item
+          // A roving tabindex keeps sibling items at -1, so Tab exits the toolbar.
           await expect(menuTrigger).not.toBeFocused();
 
           const focusInsideToolbar = await searchToolbar.evaluate((toolbar) => toolbar.contains(document.activeElement));
@@ -210,10 +202,8 @@ test.describe('FEATURE: Table toolbar', () => {
     });
 
     test.describe('WHEN: a toolbar item wraps its real control', () => {
-      // natToolbarItemFocusTarget contract: the roving tabindex stays on the
-      // wrapper (Aria registers and hit-tests by host element), but focus is
-      // forwarded to the nominated descendant, and that descendant is pulled
-      // out of the tab order so the toolbar keeps exactly one Tab stop.
+      // The roving tabindex stays on the wrapper, focus is forwarded to the nominated descendant,
+      // and that descendant leaves the tab order.
       test('THEN: focus lands on the inner control for both light-DOM and shadow-DOM wrappers', async ({ page }) => {
         const toolbar = page.getByRole('toolbar', { name: 'Wrapped controls toolbar' });
         const lightButton = page.getByTestId('wrapped-light-button');
@@ -258,7 +248,7 @@ test.describe('FEATURE: Table toolbar', () => {
           await expect(plainButton).not.toBeFocused();
 
           const focusInsideToolbar = await toolbar.evaluate((element) => {
-            // activeElement retargets to the shadow host, so walk into any open root
+            // activeElement retargets to the shadow host, so walk into any open root.
             let active: Element | null = document.activeElement;
 
             while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
@@ -270,9 +260,8 @@ test.describe('FEATURE: Table toolbar', () => {
         });
 
         await test.step('THEN: Shift+Tab leaves the control instead of being thrown back into it', async () => {
-          // Regression guard: the host carries the roving tabindex and precedes
-          // its control, so a naive focus redirect bounces Shift+Tab straight
-          // back in and traps the user inside the wrapper.
+          // The host carries the roving tabindex and precedes its control, so a naive focus
+          // redirect would trap Shift+Tab inside the wrapper.
           await lightButton.focus();
           await expect(lightButton).toBeFocused();
 
@@ -287,11 +276,8 @@ test.describe('FEATURE: Table toolbar', () => {
     });
 
     test.describe('WHEN: a toolbar item is a custom element carrying no focus-target selector', () => {
-      // Bare `natToolbarItem` on a wrapper must behave like the nominated-target
-      // case with nothing extra written: the roving tabindex stays on the host,
-      // focus is forwarded to the first focusable control inside its open
-      // shadow root, and that control leaves the sequential tab order so the
-      // toolbar still has exactly one Tab stop — with or without delegatesFocus.
+      // Bare `natToolbarItem` on a wrapper must behave like the nominated-target case: focus goes
+      // to the first focusable control inside its open shadow root.
       test('THEN: focus lands on the inner control with or without delegatesFocus', async ({ page }) => {
         const toolbar = page.getByRole('toolbar', { name: 'Custom element toolbar' });
         const plainInner = page.getByTestId('stencil-plain-inner-button');
@@ -303,7 +289,7 @@ test.describe('FEATURE: Table toolbar', () => {
 
         const activeElementIsInsideToolbar = async (): Promise<boolean> =>
           toolbar.evaluate((element) => {
-            // activeElement retargets to the shadow host, so walk into any open root
+            // activeElement retargets to the shadow host, so walk into any open root.
             let active: Element | null = document.activeElement;
 
             while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
@@ -340,8 +326,7 @@ test.describe('FEATURE: Table toolbar', () => {
         });
 
         await test.step('THEN: Tab from a custom element exits the toolbar in one step', async () => {
-          // The roving tab stop follows focus onto the host, so the wrapper
-          // itself is the single stop Tab leaves from.
+          // The wrapper itself is the single stop Tab leaves from.
           await expect(plainHost).toHaveAttribute('tabindex', '0');
           await page.keyboard.press('Tab');
 
@@ -355,8 +340,7 @@ test.describe('FEATURE: Table toolbar', () => {
           await nativeButton.focus();
           await page.keyboard.press('ArrowLeft');
           await expect(delegatingInner).toBeFocused();
-          // Wait for the roving tab stop to move with focus; pressing before it
-          // does would back-tab onto the previous host while it still held 0.
+          // Pressing before the roving tab stop moves would back-tab onto the previous host.
           await expect(delegatingHost).toHaveAttribute('tabindex', '0');
 
           await page.keyboard.press('Shift+Tab');

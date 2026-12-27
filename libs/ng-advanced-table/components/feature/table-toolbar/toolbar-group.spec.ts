@@ -104,7 +104,7 @@ describe('FEATURE: NatToolbarGroup', () => {
         pressKey(element('compact'), 'ArrowDown');
         expect(document.activeElement).toBe(element('comfortable'));
 
-        // Next widget (solo-end) is outside the group — Down wraps to its first member.
+        // The next widget (solo-end) is outside the group.
         pressKey(element('comfortable'), 'ArrowDown');
         expect(document.activeElement).toBe(element('compact'));
 

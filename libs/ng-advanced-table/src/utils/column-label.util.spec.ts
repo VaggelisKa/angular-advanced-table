@@ -9,7 +9,6 @@ import {
 
 type FixtureRow = { readonly id: string };
 
-/** Minimal Column stub: only `.id` and the `columnDef` fields `resolveColumnLabel` reads. */
 const createColumn = (overrides: {
   readonly id?: string;
   readonly meta?: { readonly hiddenHeaderLabel?: string; readonly label?: string };
@@ -25,20 +24,14 @@ const createColumn = (overrides: {
     }
   }) as unknown as Column<FixtureRow, unknown>;
 
-/**
- * `isPrimitiveHeaderContent`'s declared parameter type (`ColumnDefTemplate | undefined`) never
- * includes `number`, even though its implementation checks `typeof header === 'number'` at
- * runtime. Cast to exercise that branch anyway - see the latent-inconsistency note in the report.
- */
+/** The declared type never includes `number`, but the implementation handles it at runtime. */
 const asHeader = (value: unknown): ColumnDef<FixtureRow, unknown>['header'] => value as ColumnDef<FixtureRow, unknown>['header'];
 
-/** Minimal Header stub: only the nested `column.columnDef.header` field is read. */
 const createHeader = (columnHeader: unknown): Header<FixtureRow, unknown> =>
   ({
     column: { columnDef: { header: columnHeader } }
   }) as unknown as Header<FixtureRow, unknown>;
 
-/** Minimal HeaderGroup stub: only `isPlaceholder` and `column.id` are read. */
 const createHeaderGroup = (headers: readonly { readonly isPlaceholder: boolean; readonly id: string }[]): HeaderGroup<FixtureRow> =>
   ({
     headers: headers.map((header) => ({ isPlaceholder: header.isPlaceholder, column: { id: header.id } }))
@@ -73,8 +66,6 @@ describe('FEATURE: Column label utilities', () => {
     });
 
     it('THEN: it falls through past a whitespace-only meta label to the string header', () => {
-      // The meta label is normalized like hiddenHeaderLabel, so a whitespace-only
-      // label is treated as absent and the string header wins instead.
       const column = createColumn({ meta: { label: '   ' }, header: 'Header' });
 
       expect(resolveColumnLabel(column)).toBe('Header');
@@ -87,8 +78,6 @@ describe('FEATURE: Column label utilities', () => {
     });
 
     it('THEN: it treats an explicitly empty header as absent and falls back to the accessorKey', () => {
-      // An empty/whitespace header is not a usable label, so it is normalized away
-      // and the accessorKey fallback applies.
       const column = createColumn({ header: '', accessorKey: 'name' });
 
       expect(resolveColumnLabel(column)).toBe('name');

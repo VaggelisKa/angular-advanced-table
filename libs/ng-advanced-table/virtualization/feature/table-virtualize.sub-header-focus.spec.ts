@@ -62,7 +62,6 @@ describe('FEATURE: focus in a sub-header of a virtualized grid', () => {
   const rowIndexes = (): number[] =>
     queryAll<HTMLTableRowElement>(fixture, '[data-testid="nat-table-row"]').map((row) => Number(row.dataset['rowIndex']));
 
-  /** Types in the sub-header of region-3, the way a reader does after scrolling to it. */
   const typeNote = async (): Promise<HTMLInputElement> => {
     await scrollTo(REGION_3);
 

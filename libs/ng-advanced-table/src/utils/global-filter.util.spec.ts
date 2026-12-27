@@ -9,7 +9,6 @@ const buildRow = (id: string, values: Record<string, unknown>): Row<RowData> =>
     getValue: (columnId: string) => values[columnId]
   }) as unknown as Row<RowData>;
 
-/** genericGlobalFilter's 4th parameter (FilterMeta reporting) is unused by its implementation. */
 const ignoreMeta = (): void => undefined;
 
 describe('FEATURE: NatGrid global filter utility', () => {

@@ -13,8 +13,6 @@
   display: none;
 }
 
-/* Drawer content shell inside the CDK dialog; the pane itself (surface, slide
-   transition, backdrop) is styled globally in styles.css via panelClass. */
 .showcase-nav-drawer {
   box-sizing: border-box;
   display: flex;
@@ -45,7 +43,6 @@
   color: var(--sc-text);
 }
 
-/* Shared icon-button recipe (local to shell — menu button / nav-close / github link). */
 .sc-icon-button {
   display: inline-flex;
   align-items: center;
@@ -146,7 +143,6 @@
   }
 }
 
-/* Sidebar search trigger, styled like an inline search input. */
 .docs-search-trigger {
   display: flex;
   gap: var(--sc-space-2);
@@ -354,7 +350,6 @@
     box-shadow: var(--sc-shadow-sm);
   }
 
-  /* On phone widths the sidebar is replaced by the CDK dialog drawer. */
   .showcase-nav {
     display: none;
   }

@@ -12,7 +12,6 @@ import type { DemoItem } from '../demo-data';
 import { StencilToolbarExample } from './stencil-controls';
 import { WrappedToolbarExample } from './wrapped-controls';
 
-/** A user-defined quick filter exposed through the overflow menu. */
 type FilterPreset = {
   readonly key: string;
   readonly label: string;
@@ -67,10 +66,6 @@ export class Toolbar {
 
   protected readonly tableState = signal<Partial<NatTableViewState>>({});
 
-  // --- search + filter menu (Example 2) ---
-  // The overflow menu is a user-defined "quick filter": each item swaps the
-  // data passed to the table. It composes with the free-text search, which
-  // narrows whatever rows the active preset leaves.
   protected readonly filterPresets = FILTER_PRESETS;
   protected readonly activePresetKey = signal<string>('all');
   private readonly activePreset = computed(
@@ -88,7 +83,6 @@ export class Toolbar {
     { label: 'Rows', value: `${this.filteredData().length} of ${DEMO_ITEMS.length}`, testId: 'filter-row-count' }
   ]);
 
-  // --- overflow disclosure menu ---
   protected readonly menuOpen = signal(false);
   private readonly menuTrigger = viewChild<ElementRef<HTMLButtonElement>>('menuTrigger');
   private readonly menuRoot = viewChild<ElementRef<HTMLElement>>('menuRoot');

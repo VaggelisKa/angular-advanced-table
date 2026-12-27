@@ -36,7 +36,7 @@ const appDir = join(toolsDir, '../dist/apps/render-work/browser');
 const baselinePath = join(toolsDir, 'render-work-baseline.json');
 const update = process.argv.includes('--update');
 
-/** Runs in the page before the app: counts calls to slow browser APIs in `browserCalls`. */
+/** Runs in the page before the app. */
 function countBrowserCalls() {
   globalThis.browserCalls = 0;
 

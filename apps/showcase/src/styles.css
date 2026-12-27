@@ -1,8 +1,7 @@
 @import '@angular/cdk/overlay-prebuilt.css';
 
 :root {
-  /* Palette — light-dark(<light>, <dark>); resolved by color-scheme, which the
-     theme toggle flips via :root[data-theme='dark'] below. One line per token. */
+  /* light-dark(<light>, <dark>), resolved by color-scheme, which the theme toggle flips below. */
   --sc-bg: light-dark(#f6f7f9, #0b0d10);
   --sc-text: light-dark(#0f1419, #e6eaef);
   --sc-text-soft: light-dark(#5b6672, #9aa4b1);
@@ -22,8 +21,6 @@
   --sc-negative: light-dark(#b42318, #f15b5b);
   --sc-warning: light-dark(#8f5f00, #e5b452);
   --sc-focus: light-dark(rgb(31 111 235 / 32%), rgb(79 139 255 / 36%));
-
-  /* Code / syntax */
   --sc-code-bg: light-dark(#f8fafc, #0f1419);
   --sc-code-border: light-dark(#d8dee7, #30363d);
   --sc-code-text: light-dark(#24292f, #d5dbe3);
@@ -39,16 +36,12 @@
   --sc-code-token-operator: light-dark(#57606a, #c9d1d9);
   --sc-code-token-tag: light-dark(#116329, #7ee787);
 
-  /* Shadows — box-shadow is not a <color>, so light-dark() can't hold it;
-     the dark value lives in :root[data-theme='dark'] below. */
+  /* box-shadow is not a <color>, so light-dark() can't hold it; the dark value lives in
+     :root[data-theme='dark'] below. */
   --sc-shadow: 0 1px 2px rgb(15 20 25 / 4%), 0 8px 24px rgb(15 20 25 / 6%);
   --sc-shadow-sm: 0 1px 2px rgb(15 20 25 / 4%);
-
-  /* Document */
   --sc-document-bg: var(--sc-bg);
   --sc-document-text: var(--sc-text);
-
-  /* ---------- Scales (theme-independent) ---------- */
   --sc-space-2xs: 2px;
   --sc-space-xs: 4px;
   --sc-space-sm: 6px;
@@ -89,17 +82,15 @@
   --sc-width-wide: min(1180px, 100%);
   --sc-width-narrow: min(600px, 100%);
 
-  /* Page shell — every routed page shell (docs container, gallery demo page,
-     detailed-view page) frames its content with these, so they stay identical
-     at a given width. The compact values are set in the media query below. */
+  /* Every routed page shell uses these. The compact values are set in the media query below. */
   --sc-page-gutter: 20px 24px 48px;
   --sc-page-gap: 16px;
 
-  /* Gutter for a pagination bar whose surface padding the showcase flattens. */
+  /* For a pagination bar whose surface padding the showcase flattens. */
   --sc-table-bar-gutter: 10px 20px;
 
-  /* Control minimums for narrow or coarse-pointer viewports. The table token
-     block's compact sizing is tuned for a mouse and is too small for a thumb. */
+  /* For narrow or coarse-pointer viewports. The table token block's compact sizing is tuned for a
+     mouse and is too small for a thumb. */
   --sc-touch-target: 40px;
   --sc-touch-target-sm: 36px;
   --sc-focus-ring-width: 3px;
@@ -112,8 +103,7 @@
   background: var(--sc-document-bg);
 }
 
-/* One breakpoint for the whole page shell. Overriding the tokens here instead of
-   re-declaring padding per page keeps every shell in step automatically. */
+/* Overrides the tokens instead of the padding per page, so that every page shell stays in step. */
 @media (width <= 640px) {
   :root {
     --sc-page-gutter: 14px;
@@ -124,8 +114,6 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* Colors resolve via light-dark() in :root; only the non-color shadow tokens
-     need an explicit dark override here. */
   --sc-shadow: 0 1px 2px rgb(0 0 0 / 36%), 0 14px 34px rgb(0 0 0 / 28%);
   --sc-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
 }
@@ -190,7 +178,6 @@ input {
   }
 }
 
-/* ---------- Shared showcase page layout ---------- */
 .showcase-page {
   display: grid;
   align-items: start;
@@ -268,9 +255,8 @@ input {
     box-shadow: var(--sc-shadow-sm);
   }
 
-  /* The toolbar dropdown in this card must paint outside the card when the table
-     is short (e.g. filtered to one row); base .card clips it. Trade-off: this
-     card's bottom corners no longer clip to the radius. */
+  /* The toolbar dropdown in this card must paint outside the card when the table is short; base
+     .card clips it. */
   .card.card--overflow-visible {
     overflow: visible;
   }
@@ -436,10 +422,7 @@ input {
     color: var(--sc-text-soft);
   }
 
-  /* ---------- Demo section primitives ----------
-     Used inside app-demo-section, which already owns the box padding, so these
-     carry no outer margin of their own (unlike .instructions / .tip, whose
-     margins are tuned for a bare .card). */
+  /* No outer margin, because app-demo-section already owns the box padding. */
   .demo-button-row {
     display: flex;
     flex-wrap: wrap;
@@ -447,17 +430,14 @@ input {
     min-width: 0;
   }
 
-  /* Companion control sitting next to a table or list but OUTSIDE the surface.
-     Controls inside a surface are spaced by the .docs-example rule below. */
+  /* For a control outside the surface. The .docs-example rule below spaces the ones inside. */
   .demo-controls {
     display: block;
     min-width: 0;
     margin-bottom: var(--sc-space-4);
   }
 
-  /* Label above a bare demo block. Deliberately not .card-title: that one is a
-     card *header* bar (48px, border-bottom) and reads as a divider when used
-     anywhere other than the top of a .card. */
+  /* Deliberately not .card-title, which is a card header bar and reads as a divider anywhere else. */
   .demo-heading {
     margin: 0 0 var(--sc-space-3);
     font-size: var(--sc-text-md);
@@ -546,10 +526,8 @@ input {
     cursor: pointer;
     user-select: none;
 
-    /* Transparent but full-size and above the .slider, so the whole row is the
-       checkbox's own hit target. A 1px input sitting under the slider is only
-       reachable through the wrapping label, which leaves the control with no
-       clickable surface of its own. */
+    /* Transparent but full-size and above the .slider, so that the whole row is the checkbox's own
+       hit target. */
     .toggle-checkbox {
       position: absolute;
       inset: 0;
@@ -588,8 +566,7 @@ input {
     transition: transform var(--sc-transition-fast) ease;
   }
 
-  /* Split from the .toggle-control block above to preserve source order:
-     these :checked/:focus states must cascade after the base .slider rule. */
+  /* Must cascade after the base .slider rule. */
   .toggle-control {
     .toggle-checkbox:checked + .slider {
       background: var(--sc-accent);
@@ -724,7 +701,6 @@ input {
   }
 
   nat-table-surface {
-    /* Palette */
     --nat-table-color-text: var(--sc-text);
     --nat-table-color-text-muted: var(--sc-text-soft);
     --nat-table-color-accent: var(--sc-accent);
@@ -738,8 +714,6 @@ input {
     --nat-table-color-border-strong: var(--sc-border-strong);
     --nat-table-color-divider: var(--sc-border);
     --nat-table-color-divider-subtle: var(--sc-border);
-
-    /* Typography */
     --nat-table-font-family: 'Inter', -apple-system, blinkmacsystemfont, 'Segoe UI', system-ui, sans-serif;
     --nat-table-font-size-header: 0.7rem;
     --nat-table-font-size-label: 0.7rem;
@@ -754,8 +728,6 @@ input {
     --nat-table-letter-spacing-label: 0.06em;
     --nat-table-letter-spacing-pin-button: 0.04em;
     --nat-table-letter-spacing-pager: 0;
-
-    /* Spacing */
     --nat-table-space-card: 0;
     --nat-table-space-card-compact: 0;
     --nat-table-space-controls-gap: 16px;
@@ -769,15 +741,11 @@ input {
     --nat-table-space-cell-x: 14px;
     --nat-table-space-empty-state: 32px 20px;
     --nat-table-space-host-top: 0;
-
-    /* Radius */
     --nat-table-radius-card: 0;
     --nat-table-radius-card-compact: 0;
     --nat-table-radius-region: 0;
     --nat-table-radius-input: var(--sc-radius-sm);
     --nat-table-radius-chip: var(--sc-radius-sm);
-
-    /* Sizing */
     --nat-table-search-min-height: 34px;
     --nat-table-chip-min-height: 28px;
     --nat-table-chip-min-height-compact: 26px;
@@ -794,16 +762,12 @@ input {
     --nat-table-sort-icon-svg-height: 12px;
     --nat-table-sort-icon-chip-radius: var(--sc-radius-xs);
     --nat-table-sort-icon-chip-padding: 2px 3px;
-
-    /* Motion & state */
     --nat-table-transition-fast: 120ms ease;
     --nat-table-transition-medium: 140ms ease;
     --nat-table-transition-slow: 160ms ease;
     --nat-table-hover-lift: none;
     --nat-table-focus-ring-color: var(--sc-accent);
     --nat-table-disabled-opacity: 0.5;
-
-    /* Card */
     --nat-table-card-background: transparent;
     --nat-table-card-border-color: transparent;
     --nat-table-card-border-color-hover: transparent;
@@ -811,8 +775,6 @@ input {
     --nat-table-card-shadow: none;
     --nat-table-card-backdrop-filter: none;
     --nat-table-card-divider-color: var(--sc-border);
-
-    /* Search */
     --nat-table-search-background: var(--sc-surface);
     --nat-table-search-background-focus: var(--sc-surface);
     --nat-table-search-color: var(--sc-text);
@@ -821,8 +783,6 @@ input {
     --nat-table-search-border-color-hover: var(--sc-border-strong);
     --nat-table-search-border-color-focus: var(--sc-accent);
     --nat-table-search-focus-ring: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 22%, transparent);
-
-    /* Chip */
     --nat-table-chip-color: var(--sc-text-soft);
     --nat-table-chip-background: var(--sc-surface);
     --nat-table-chip-background-hover: var(--sc-surface-hover);
@@ -832,16 +792,12 @@ input {
     --nat-table-chip-border-color-active: color-mix(in srgb, var(--sc-accent) 45%, transparent);
     --nat-table-chip-shadow-active: none;
     --nat-table-chip-count-color: var(--sc-text-muted);
-
-    /* Pager */
     --nat-table-pager-color: var(--sc-text);
     --nat-table-pager-background: var(--sc-surface);
     --nat-table-pager-background-hover: var(--sc-surface-hover);
     --nat-table-pager-border-color: var(--sc-border);
     --nat-table-pager-shadow-hover: none;
     --nat-table-pager-label-color: var(--sc-text-soft);
-
-    /* Region & header */
     --nat-table-region-background: var(--sc-surface);
     --nat-table-region-border-color: transparent;
     --nat-table-region-border-width: 0;
@@ -849,8 +805,6 @@ input {
     --nat-table-header-color: var(--sc-text-muted);
     --nat-table-header-border-color: var(--sc-border);
     --nat-table-header-border-width: 1px;
-
-    /* Sort icon */
     --nat-table-sort-icon-color: var(--sc-accent);
     --nat-table-sort-icon-color-active: var(--sc-accent);
     --nat-table-sort-icon-color-idle: var(--sc-text-soft);
@@ -862,29 +816,21 @@ input {
     --nat-table-sort-icon-chip-background-active: var(--sc-accent-soft);
     --nat-table-sort-icon-muted-opacity: 0.6;
     --nat-table-sort-button-color-sorted: var(--sc-text);
-
-    /* Pin */
     --nat-table-pin-background: transparent;
     --nat-table-pin-border-color: transparent;
     --nat-table-pin-color: var(--sc-text-muted);
     --nat-table-pin-color-pinned: var(--sc-accent);
     --nat-table-pin-border-color-pinned: color-mix(in srgb, var(--sc-accent) 40%, transparent);
     --nat-table-pin-shadow-pinned: none;
-
-    /* Row */
     --nat-table-row-background: transparent;
     --nat-table-row-background-hover: var(--sc-surface-hover);
     --nat-table-row-background-hover-pinned: var(--sc-surface-hover);
-
-    /* Cell */
     --nat-table-cell-border-color: var(--sc-border);
     --nat-table-cell-border-width: 1px;
     --nat-table-cell-color-positive: var(--sc-positive);
     --nat-table-cell-color-negative: var(--sc-negative);
     --nat-table-cell-color-warning: var(--sc-warning);
     --nat-table-cell-color-neutral: var(--sc-text-muted);
-
-    /* Pinned & empty state */
     --nat-table-pinned-background: var(--sc-surface);
     --nat-table-pinned-header-background: var(--nat-table-header-background);
     --nat-table-pinned-divider-color: var(--sc-border);
@@ -894,7 +840,6 @@ input {
     margin-top: 0;
   }
 
-  /* ---------- Buttons ---------- */
   .btn,
   .tab-btn,
   .btn-sm {
@@ -920,9 +865,8 @@ input {
       box-shadow var(--sc-transition-fast) ease;
   }
 
-  /* Native :disabled matters as much as the ARIA form: a plain `[disabled]`
-     button used to keep full-strength .btn colours and a pointer cursor, so it
-     read as clickable. */
+  /* Native :disabled matters as much as the ARIA form: a plain `[disabled]` button would read as
+     clickable. */
   .btn[aria-disabled='true'],
   .btn:disabled,
   .btn-sm:disabled {
@@ -930,7 +874,6 @@ input {
     opacity: 0.5;
   }
 
-  /* Toggled state for a standalone .btn (segmented groups use .btn-sm.active). */
   .btn.is-active {
     color: var(--sc-accent-strong);
     background: var(--sc-accent-soft);
@@ -1030,24 +973,19 @@ input {
   }
 }
 
-/* Docs demos: nat-table-surface lays its children out as a plain block with no
-   gap, so a projected pager, toolbar, search field or visibility chip row would
-   sit flush against the table/list region it belongs to. Spacing every adjacent
-   pair covers controls above and below the region alike. Scoped to
-   .docs-example so gallery routes keep their own bespoke spacing. */
+/* nat-table-surface lays its children out without a gap, so a projected pager, toolbar or search
+   field would sit flush against the table. Scoped to .docs-example, because gallery routes have
+   their own spacing. */
 .docs-example nat-table-surface .surface > * + * {
   margin-top: var(--sc-space-4);
 }
 
-/* The pager draws a bottom divider so it can sit flush against the grid. Once
-   it is spaced away from a region that has its own border and radius, that line
-   detaches and floats. --nat-table-color-border drives nothing else inside the
-   pager, so scoping it to transparent here removes the divider only. */
+/* The pager's bottom divider floats once it is spaced away from a region with its own border.
+   --nat-table-color-border drives nothing else inside the pager. */
 .docs-example nat-table-surface nat-table-pagination {
   --nat-table-color-border: transparent;
 }
 
-/* Let the grid take the full card width on phones. */
 @media (width <= 720px) {
   .docs-example app-pagination nat-grid.sc-demo-table {
     width: auto;
@@ -1066,7 +1004,6 @@ input {
   --nat-table-font-size-scroll-position: 0.8rem;
 }
 
-/* Keep the column arrows on either side of the slider, distinct from the pager above the grid. */
 .docs-example .demo-column-scroll .scroll-control {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
@@ -1076,7 +1013,6 @@ input {
   grid-column: auto;
 }
 
-/* ---------- Shared demo table + page ---------- */
 .sc-demo-table {
   display: block;
   width: 100%;
@@ -1102,10 +1038,8 @@ input {
   }
 }
 
-/* List demos, matching the table demo theme above. The surface background is
-   not cosmetic: list items are transparent by default, so semantic cell chips
-   would otherwise sit on the page background and fall below the AA contrast
-   floor in light mode. */
+/* The surface background is not cosmetic: list items are transparent, so semantic cell chips would
+   otherwise fall below the AA contrast floor in light mode. */
 .sc-demo-list {
   display: block;
   width: 100%;
@@ -1124,32 +1058,20 @@ input {
   padding: 0;
 }
 
-/* On a routed gallery page .sc-demo-page IS the page, so it owns the gutter and
-   the separation between stacked surfaces — without them the tables run edge to
-   edge and a multi-surface demo reads as one continuous table. The embedded
-   variant (bare .sc-demo-page inside a docs topic card) keeps padding: 0,
-   because the card already supplies both. */
+/* On a routed gallery page .sc-demo-page IS the page, so it owns the gutter. Inside a docs topic
+   card it keeps padding: 0, because the card supplies it. */
 .showcase-page.sc-demo-page {
   gap: var(--sc-page-gap);
   padding: var(--sc-page-gutter);
 }
 
-/* The showcase flattens surface padding to 0 so the table sits flush inside its
-   card. The pagination bar is the one strip that still needs its own gutter —
-   at 0 the page-size select and the next-page button sit hard against the edges
-   of whatever contains them.
-
-   Scoped to .showcase-page rather than the routed .sc-demo-page on purpose: docs
-   topic pages are .showcase-page too, and their embedded pagination demos have
-   the same flattened bar. The gutter is wanted in both places. Only the page
-   padding above is gallery-only, because a topic card already supplies it. */
+/* The showcase flattens surface padding to 0, but the pagination bar still needs its own gutter.
+   Scoped to .showcase-page on purpose, so that the pagination demos in docs topics get it too. */
 .showcase-page nat-table-pagination {
   --nat-table-toolbar-padding: var(--sc-table-bar-gutter);
 }
 
-/* Give the pager and page-size control back a touch-sized target on narrow or
-   touch viewports. Deliberately every .showcase-page surface, docs demos
-   included — a thumb is a thumb. Its own condition, not the page-shell
+/* A touch-sized target on every .showcase-page surface, docs demos included. Not the page-shell
    breakpoint alone: a touch laptop is wide but still thumb-driven. */
 @media (width <= 640px), (pointer: coarse) {
   .showcase-page nat-table-surface {
@@ -1162,7 +1084,7 @@ input {
   scroll-margin-top: 28px;
 }
 
-/* Keep anchor targets clear of the sticky mobile header. */
+/* Keeps anchor targets clear of the sticky mobile header. */
 @media (width <= 820px) {
   .docs-topic-body [id] {
     scroll-margin-top: 74px;
@@ -1555,18 +1477,14 @@ input {
   }
 }
 
-/* ---------- CDK dialog shells (docs search + mobile nav drawer) ----------
-   Panel and backdrop geometry live on CDK-owned overlay elements, so these
-   rules are global; the dialog components style only their own content. */
+/* Panel and backdrop geometry live on CDK-owned overlay elements, so these rules are global. */
 
-/* CDK's block scroll strategy pins <html>; body overflow additionally keeps
-   touch scrolls from chaining to the page behind an open modal. */
+/* CDK's block scroll strategy pins <html>; body overflow additionally keeps touch scrolls from
+   chaining to the page behind an open modal. */
 .cdk-global-scrollblock body {
   overflow: hidden;
 }
 
-/* Top-centered command-palette pane; the wrapper flexbox centers it
-   horizontally and `align-self` pins it to the top. */
 .docs-search-overlay-pane {
   align-self: flex-start;
   width: min(640px, calc(100vw - 32px));
@@ -1583,8 +1501,8 @@ input {
 }
 
 @media (width <= 640px) {
-  /* Fullscreen mobile search has no backdrop to tap; the in-dialog close
-     button is the touch equivalent of Escape. */
+  /* Fullscreen mobile search has no backdrop to tap; the in-dialog close button is the touch
+     equivalent of Escape. */
   .docs-search-overlay-backdrop {
     display: none;
   }
@@ -1596,8 +1514,6 @@ input {
   }
 }
 
-/* Left drawer pane: the auto right margin absorbs the wrapper's free space so
-   the pane sits flush left, and `align-self: stretch` gives it full height. */
 .showcase-nav-overlay-pane {
   align-self: stretch;
   width: min(86vw, 320px);
@@ -1619,7 +1535,6 @@ input {
   }
 }
 
-/* The hand-rolled drawer backdrop appeared instantly; keep that. */
 .showcase-nav-overlay-backdrop {
   background: rgb(15 20 25 / 42%);
   transition: none;
@@ -1639,10 +1554,8 @@ input {
   }
 }
 
-/* Full-screen CDK dialog shell for the gallery detailed-view example
-   (sticky-show-detailed-view). Global because the CDK overlay renders outside
-   the component; content styles stay in the component's own stylesheet. The
-   --sc-detail-* values mirror the component :host declarations — keep in sync. */
+/* Global because the CDK overlay renders outside the component. The --sc-detail-* values mirror the
+   :host declarations of sticky-show-detailed-view: keep in sync. */
 .sc-detail-dialog-panel {
   --sc-detail-header: 68px;
   --sc-detail-radius: 8px;

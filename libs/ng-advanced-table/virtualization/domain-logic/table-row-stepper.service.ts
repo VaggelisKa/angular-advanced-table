@@ -27,7 +27,7 @@ const MOST_RESTARTS = 2;
 
 type Drawn = {
   readonly count: number;
-  /** Average height of a row, or 0 while it is unknown. */
+  /** 0 while it is unknown. */
   readonly rowHeight: number;
   /** How often rows had to leave to be drawn again. */
   readonly redraws: number;
@@ -37,14 +37,11 @@ type Drawn = {
 
 type NextRows = Pick<Drawn, 'count' | 'rowHeight'> & { readonly redrawn: boolean };
 
-/**
- * Draws the rows of a `NatTable` in steps for `natTableFirstRows`. It is a
- * class of its own so that the directive shows only its input to apps.
- */
+/** A class of its own, so that the directive shows only its input to apps. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one per table, provided by its directive.
 @Injectable()
 export class NatTableRowStepper implements NatTableRowSteps {
-  /** How many rows to show first. The directive sets it before the table reads any row. */
+  /** The directive sets it before the table reads any row. */
   public firstRows?: () => number;
 
   private readonly document = inject(DOCUMENT);
@@ -59,7 +56,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
   private hydrating = this.host.querySelector('[data-testid="nat-table-row"]') !== null;
 
   private readonly body = signal<NatTableRowStepsBody | null>(null);
-  /** Every row to show, or none while the body shows a state. */
+  /** None while the body shows a state. */
   private readonly rows = computed(() => {
     const body = this.body();
 
@@ -82,7 +79,6 @@ export class NatTableRowStepper implements NatTableRowSteps {
     return Math.round((this.rows().length - count) * rowHeight);
   });
 
-  /** Cancels the next step. */
   private cancel?: () => void;
 
   private get first(): number {
@@ -113,7 +109,7 @@ export class NatTableRowStepper implements NatTableRowSteps {
     this.body.set(body);
   }
 
-  /** Draws the remaining rows before the browser goes on, as it does not wait for the next step. */
+  /** The browser does not wait for the next step. */
   public finish(): void {
     if (!this.unfinished()) return;
 
@@ -123,7 +119,6 @@ export class NatTableRowStepper implements NatTableRowSteps {
     this.table.detectChanges();
   }
 
-  /** How many rows to draw once the rows have changed. */
   private start(rows: readonly Row[], previousRows: readonly Row[], previous: Drawn | undefined): Drawn {
     const total = rows.length;
     const first = this.first;
@@ -203,7 +198,8 @@ export class NatTableRowStepper implements NatTableRowSteps {
     if (count < total) this.schedule();
 
     try {
-      // Render in this task. Angular can also wait for the next frame, which would block the page for longer.
+      // Render in this task. Angular can also wait for the next frame, which would block the page
+      // for longer.
       this.app.tick();
     } catch (error) {
       this.errors.handleError(error);

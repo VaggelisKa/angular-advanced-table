@@ -46,7 +46,6 @@ describe('FEATURE: WrappedToolbarExample', () => {
         const shadowInner = shadowHost.shadowRoot?.querySelector<HTMLButtonElement>('[data-testid="wrapped-shadow-button"]');
 
         expect(lightInner.getAttribute('tabindex')).toBe('-1');
-        // The shadow wrapper resolves through its open shadow root with the same selector.
         expect(shadowInner?.getAttribute('tabindex')).toBe('-1');
       });
     });

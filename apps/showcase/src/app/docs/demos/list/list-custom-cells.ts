@@ -10,11 +10,6 @@ import { OrderStatusBadge } from '../../../ui/order-status-badge/order-status-ba
 import { LIST_DEMO_ROWS } from './list-demo-data';
 import type { ListDemoOrder } from './list-demo-data';
 
-/**
- * Docs demo: three cell flavors in one list — plain text, a component via
- * `flexRenderComponent`, and an `ng-template` ref — all through the same
- * flexRender pipeline the table uses.
- */
 @Component({
   selector: 'app-list-custom-cells',
   imports: [CurrencyPipe, NatList, NatTableSurface],
@@ -27,10 +22,8 @@ export class ListCustomCells {
   private readonly totalTemplate = viewChild<TemplateRef<unknown>>('totalTemplate');
 
   protected readonly columns = computed<ColumnDef<ListDemoOrder, unknown>[]>(() => [
-    // 1. Text: return a string from the cell def.
     { accessorKey: 'customer', header: 'Customer', meta: { label: 'Customer' }, cell: (info): string => info.getValue<string>() },
 
-    // 2. Component: flexRenderComponent with typed inputs.
     {
       accessorKey: 'status',
       header: 'Status',
@@ -39,7 +32,6 @@ export class ListCustomCells {
         flexRenderComponent(OrderStatusBadge, { inputs: { status: info.getValue<ListDemoOrder['status']>() } })
     },
 
-    // 3. Template: return a TemplateRef; the cell context is the template's $implicit.
     {
       accessorKey: 'total',
       header: 'Total',

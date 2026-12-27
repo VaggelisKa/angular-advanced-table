@@ -19,8 +19,6 @@ const APP_TEST_ROUTES: Routes = [
   { path: 'docs/quick-start', component: TestExamplePage },
   { path: 'examples', pathMatch: 'full', component: TestExamplePage },
   { path: 'examples/multiple-features', component: TestExamplePage },
-  /* Catch-all so specs can activate any docs/example route the search dialog
-     resolves without registering every showcase route here. */
   { path: '**', component: TestExamplePage }
 ];
 
@@ -67,11 +65,8 @@ export const configureAppTestBed = async (): Promise<void> => {
 };
 
 /**
- * Awaits every scheduled zoneless tick and `afterNextRender` callback. Call it
- * from `afterEach` in specs that render the app shell: a tick left in the
- * timer queue when the spec file's environment tears down fires afterwards and
- * makes the module runner fetch a chunk post-teardown, failing the run with an
- * unhandled `EnvironmentTeardownError` even though every test passed.
+ * Call it from `afterEach` in specs that render the app shell: a tick left in the timer queue when
+ * the environment tears down fails the run with an unhandled `EnvironmentTeardownError`.
  */
 export const settleApp = async (): Promise<void> => {
   await TestBed.inject(ApplicationRef).whenStable();

@@ -1,11 +1,6 @@
 import { Component, input, output } from '@angular/core';
 
-/**
- * Plain-button actions cell for the table-to-static demo. Deliberately not an
- * `ngGridCellWidget`: a native button renders in both interaction models — the
- * grid manages it into the cell keyboard model, the static table leaves it in
- * the natural tab order.
- */
+/** Deliberately not an `ngGridCellWidget`: a native button renders in both the grid and the static table. */
 @Component({
   selector: 'app-table-to-static-action-button',
   template: `

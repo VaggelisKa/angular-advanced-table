@@ -24,7 +24,6 @@ test.describe('FEATURE: Column pinning accessibility', () => {
         });
 
         await test.step('THEN: the Name column starts pinned to the start', async () => {
-          // "Name" starts pinned to the start
           await expect(nameStartBtn).toHaveClass(/active/);
           await expect(nameNoneBtn).not.toHaveClass(/active/);
         });
@@ -52,10 +51,8 @@ test.describe('FEATURE: Column pinning accessibility', () => {
       });
     });
 
-    // Regression: header column menus activate through @angular/aria's
-    // itemSelected model (Enter/Space emit the item value), not per-item DOM
-    // clicks, and a keyboard open must land focus on the first menu item even
-    // though the menu's items render deferred after the overlay attaches.
+    // The menus activate through @angular/aria's itemSelected model, not per-item DOM clicks, and a
+    // keyboard open must land focus on the first item even though the items render deferred.
     test.describe('WHEN: the header column menu is driven by keyboard only', () => {
       test('THEN: it opens on the first item, pins the column, and returns focus to the trigger', async ({ page }) => {
         const scope = page.getByTestId('docs-example-column-pinning-preview-panel');

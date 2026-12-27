@@ -10,7 +10,7 @@ const docsInputDirectory = new URL('apps/showcase/public/docs/', workspaceRoot);
 const docsOutputFile = new URL('apps/showcase/src/app/docs/docs-html-registry.ts', workspaceRoot);
 const searchIndexOutputFile = new URL('apps/showcase/src/app/docs/docs-search-index.ts', workspaceRoot);
 
-/** Plain-text budget per search section so the emitted index stays lean. */
+/** Keeps the emitted index lean. */
 const SEARCH_SECTION_TEXT_LIMIT = 1500;
 
 const slugifyMarkdownHeading = (value) =>
@@ -38,8 +38,8 @@ const createRenderer = () => {
   const headings = [];
   const usedHeadingIds = new Set();
 
-  // Keep the table's intrinsic width out of the surrounding prose, including
-  // on prerendered pages before the browser hydrates the docs shell.
+  // Keeps the table's intrinsic width out of the surrounding prose, also on prerendered pages
+  // before hydration.
   renderer.table = function table(token) {
     return `<div class="docs-table-scroll">${Renderer.prototype.table.call(this, token)}</div>\n`;
   };
@@ -95,10 +95,8 @@ const truncateSearchText = (text) =>
   text.length > SEARCH_SECTION_TEXT_LIMIT ? `${text.slice(0, SEARCH_SECTION_TEXT_LIMIT - 1).trimEnd()}…` : text;
 
 /**
- * Splits a markdown document into search sections: the intro before the first
- * heading (depth 0), then one section per heading. Heading ids reuse the exact
- * slugify + uniqueness rules of the HTML registry renderer above so every
- * non-null `headingId` matches a registry heading id for the same document.
+ * The intro before the first heading (depth 0), then one section per heading. Heading ids must
+ * match the HTML registry renderer above, so they use the same slugify and uniqueness rules.
  */
 const buildSearchSections = (markdown) => {
   const marked = new Marked({ async: false, breaks: false, gfm: true, pedantic: false });
@@ -154,7 +152,7 @@ const markdownSources = await Promise.all(
 const entries = markdownSources.map(([key, markdown]) => [key, renderMarkdown(markdown)]);
 const searchEntries = markdownSources.map(([key, markdown]) => [key, { sections: buildSearchSections(markdown) }]);
 
-// Ship the same files Angular compiles so the Code tab cannot drift from the preview.
+// Ship the same files Angular compiles, so that the Code tab cannot drift from the preview.
 const demosDirectory = new URL('apps/showcase/src/app/docs/demos/', workspaceRoot);
 const paginationSources = {
   html: await readFile(new URL('pagination/pagination.html', demosDirectory), 'utf8'),

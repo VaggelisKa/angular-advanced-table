@@ -88,9 +88,8 @@ export class NavTree {
   protected prefetchNavItem(item: ShowcaseNavItem): void {
     if (navUtil.isDocsNavItem(item) && !this.docsPagePrefetched()) {
       this.docsPagePrefetched.set(true);
-      // Tracked as a pending task so `ApplicationRef.whenStable()` covers the
-      // in-flight chunk download: an untracked fire-and-forget import kept
-      // loading after unit-test environments tore down, rejecting the run.
+      // A pending task, so that `ApplicationRef.whenStable()` covers the in-flight chunk download:
+      // an untracked import kept loading after unit-test environments tore down, rejecting the run.
       void this.pendingTasks.run(async () => loadDocsPage());
     }
   }

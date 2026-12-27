@@ -31,13 +31,9 @@ export class Resizing {
     label: column.meta?.label ?? (column.id as string)
   }));
 
-  // Which columns expose a resize handle. Starts as a subset so the "some columns
-  // resize, some don't" per-column behaviour is visible immediately. Mutated at
-  // runtime as the user toggles columns, so a Set (not a static Record) fits.
+  // Starts as a subset, so that the per-column behavior is visible immediately.
   protected readonly resizableColumnIds = signal<ReadonlySet<string>>(new Set(['name', 'category', 'status']));
 
-  // Resizing is switched on at the surface; per column enableResizing is derived from
-  // the toggle set, so unchecked columns emit enableResizing: false to opt out.
   protected readonly columns = computed<ColumnDef<DemoItem, unknown>[]>(() => {
     const resizable = this.resizableColumnIds();
 
@@ -51,13 +47,9 @@ export class Resizing {
     columnSizing: {}
   });
 
-  // Both modes resize pixel-exact. Fill reflows the other columns so the table stays
-  // filled; fixed keeps widths authoritative and scrolls the region. Default to fill
-  // (the library default) to demonstrate the reflow behaviour.
   protected readonly columnSizingMode = signal<ColumnSizingMode>('fill');
 
-  // Reset only the width slice — spread the rest so any other controlled state
-  // (sorting/filtering/etc.) survives. The button label promises widths only.
+  // Only the width slice: the button label promises widths only.
   protected resetWidths(): void {
     this.tableState.update((state) => ({ ...state, columnSizing: {} }));
   }

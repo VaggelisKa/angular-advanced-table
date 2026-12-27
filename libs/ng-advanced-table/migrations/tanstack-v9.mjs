@@ -1,13 +1,10 @@
 #!/usr/bin/env node
-// Codemod for consumers moving to the TanStack Table v9 release of
-// ng-advanced-table. Rewrites what can be rewritten safely, using the
-// project's own TypeScript compiler to find code by syntax rather than text,
-// and lists what needs a human decision.
+// Codemod for consumers moving to the TanStack Table v9 release of ng-advanced-table. Uses the
+// project's own TypeScript compiler, and lists what needs a human decision.
 //
 //   npx -p ng-advanced-table ng-advanced-table-migrate-v9 [--dry-run] [path ...]
 //
-// Paths default to `src`. Run your formatter afterwards; edits keep the
-// surrounding code as it was but do not reflow lines.
+// Paths default to `src`. Edits do not reflow lines, so run your formatter afterwards.
 
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,10 +12,9 @@ import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * v8 type names that `ng-advanced-table` re-exports with its feature set
- * applied, with the most type arguments each took in v8. A reference with more
- * arguments is already v9 code (`Row<typeof features, Order>`), so its import
- * stays on `@tanstack/angular-table`.
+ * v8 type names that `ng-advanced-table` re-exports with its feature set applied, with the most
+ * type arguments each took in v8. A reference with more arguments is already v9 code
+ * (`Row<typeof features, Order>`), so its import stays on `@tanstack/angular-table`.
  */
 const ALIASED_TYPE_ARITY = new Map([
   ['AccessorColumnDef', 2],
@@ -45,16 +41,15 @@ const ALIASED_TYPE_ARITY = new Map([
   ['VisibilityState', 0]
 ]);
 
-/** Properties that mark an object literal as a column definition. */
-// Only keys that other objects rarely carry: sort-entry objects share
-// `sortUndefined`/`invertSorting`, so those do not count.
+// Sort-entry objects share `sortUndefined`/`invertSorting`, so those do not mark a column
+// definition.
 const COLUMN_DEF_KEYS = new Set(['accessorKey', 'accessorFn', 'header', 'cell', 'footer', 'columns', 'meta']);
 
 /** Memoized by TanStack per cell or header, so a stable `props` object. */
 const STABLE_PROPS_CALL = /(\?\.|\.)getContext\(\)$/;
 
-// Maps, not object literals: a lookup such as `RENAMED_METHODS.get(name)` on an
-// object would match inherited names like `toString` or `toLocaleString`.
+// Maps, not object literals: a lookup such as `RENAMED_METHODS.get(name)` on an object would match
+// inherited names like `toString`.
 const PINNING_KEYS = new Map([
   ['left', 'start'],
   ['right', 'end']
@@ -81,10 +76,9 @@ const RENAMED_METHODS = new Map([
   ['getRightTotalSize', 'getEndTotalSize']
 ]);
 
-/** v8 state slices whose v9 atom has another name. */
 const RENAMED_STATE_SLICES = new Map([['columnSizingInfo', 'columnResizing']]);
 
-/** Table state slices in v8 and v9; `getState().<other>` is not a table read. */
+/** `getState().<other>` is not a table read. */
 const TABLE_STATE_SLICES = new Set([
   'columnFilters',
   'columnOrder',
@@ -103,18 +97,14 @@ const TABLE_STATE_SLICES = new Set([
 ]);
 
 /**
- * A `getState()` receiver named like a table (`table`, `this.table()`,
- * `ordersTable`). Other stores have `getState()` too, so a read is rewritten
- * only on such a receiver in a file that imports the table; other likely table
- * reads are reported, and everything else is left alone.
+ * Other stores have `getState()` too, so a read is rewritten only on a receiver named like a table,
+ * in a file that imports the table. Other likely table reads are reported.
  */
 const TABLE_RECEIVER_NAME = /table$/i;
 
 /**
- * A `pin()` receiver named like a TanStack column (`column`, `col`,
- * `header.column`, `this.column()`, `table.getColumn('id')`). Other objects
- * have a `pin('left')` too, so only these are rewritten; the rest are reported
- * in files that use the table.
+ * Other objects have a `pin('left')` too, so only receivers named like a column are rewritten. The
+ * rest are reported in files that use the table.
  */
 const COLUMN_RECEIVER_NAME = /(^col|column)$/i;
 
@@ -139,9 +129,8 @@ const loadTypeScript = (cwd) => {
 const isMigratedFile = (path) => (extname(path) === '.ts' && !path.endsWith('.d.ts')) || extname(path) === '.html';
 
 /**
- * Files under a path given on the command line. Symlinks inside it are never
- * followed: a dangling or cyclic link would abort or recurse forever, and a
- * link out of the project would get its target rewritten in place.
+ * Symlinks are never followed: a dangling or cyclic link would abort or recurse forever, and a link
+ * out of the project would get its target rewritten in place.
  */
 const collectFiles = (root) => {
   const files = [];
@@ -172,8 +161,8 @@ const propertyNameText = (ts, name) =>
   ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNoSubstitutionTemplateLiteral(name) ? name.text : null;
 
 /**
- * `*flexRender` bindings, in double or single quotes, whose `props` come from a
- * call such as `build()`, `this.helper?.build()`, or `build?.()`; group 1 is the call.
+ * `*flexRender` bindings whose `props` come from a call such as `build()`, `this.helper?.build()`
+ * or `build?.()`. Group 1 is the call.
  */
 const FLEX_RENDER_CALL_PROPS = /\*flexRender[A-Za-z]*=(?:"[^"]*?|'[^']*?)\bprops:\s*((?:[\w$]+(?:\?\.|\.))*[\w$]+(?:\?\.)?\([^)]*\))/g;
 
@@ -189,10 +178,9 @@ const reportFlexRenderProps = (text, report) => {
 };
 
 /**
- * For each character of a string or template literal's value, its offset in
- * the literal's source text (between the quotes). Escapes such as `\"` or
- * `\u0041` are one value character but several source characters, a line
- * continuation is none, and a CRLF in a template is one `\n`.
+ * For each character of a literal's value, its offset in the source text between the quotes. `\"`
+ * and `\u0041` are one value character but several source characters, a line continuation is none,
+ * and a CRLF in a template is one `\n`.
  */
 const valueToSourceOffsets = (source) => {
   const offsets = [];
@@ -229,10 +217,6 @@ const valueToSourceOffsets = (source) => {
   return offsets;
 };
 
-/**
- * Collects the edits for one TypeScript file. Each edit replaces
- * `[start, end)` of the original text; reports point at a position.
- */
 export const migrateTypeScript = (ts, fileName, text) => {
   const sourceFile = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const edits = [];
@@ -247,7 +231,6 @@ export const migrateTypeScript = (ts, fileName, text) => {
   const usedWithMoreTypeArguments = (localName, arity) => {
     let found = false;
     const visitTypes = (node) => {
-      // `Row<F, Order>` in a type, or in `extends`/`implements` (an expression with type arguments).
       const name = ts.isTypeReferenceNode(node) ? node.typeName : ts.isExpressionWithTypeArguments(node) ? node.expression : undefined;
 
       if (!found && name && ts.isIdentifier(name) && name.text === localName && (node.typeArguments?.length ?? 0) > arity) {
@@ -262,7 +245,7 @@ export const migrateTypeScript = (ts, fileName, text) => {
     return found;
   };
 
-  /** `getIsSome...Selected() && !getIsAll...Selected()`: already the v9 indeterminate check. */
+  /** Already the v9 indeterminate check. */
   const isGuardedByAllSelected = (node) => {
     let expression = node;
 
@@ -270,8 +253,7 @@ export const migrateTypeScript = (ts, fileName, text) => {
       expression = expression.parent;
     }
 
-    // The whole `a && b && c` chain: `&&` groups left first, so the
-    // all-selected check may sit in an outer node of the chain.
+    // `&&` groups left first, so the all-selected check may sit in an outer node of the chain.
     let chain = null;
 
     while (
@@ -400,7 +382,6 @@ export const migrateTypeScript = (ts, fileName, text) => {
   const declarationListBinds = (list, name) =>
     !!list && ts.isVariableDeclarationList(list) && list.declarations.some((declaration) => bindsName(declaration.name, name));
 
-  /** True when `node` opens a scope that declares `name` again (parameter, local, loop or catch variable). */
   const declaresName = (node, name) => {
     if (ts.isFunctionLike(node)) {
       return node.parameters.some((parameter) => bindsName(parameter.name, name));
@@ -425,7 +406,7 @@ export const migrateTypeScript = (ts, fileName, text) => {
     return false;
   };
 
-  /** Local names of `CellContext`, including aliases such as `CellContext as Ctx`. */
+  /** Includes aliases such as `CellContext as Ctx`. */
   const cellContextNames = new Set(['CellContext']);
 
   for (const statement of sourceFile.statements) {
@@ -595,10 +576,9 @@ export const migrateTypeScript = (ts, fileName, text) => {
       }
     }
 
-    // { sortingFn: ... } in column definitions. `sortingFn: value` is
-    // column-specific enough to rename anywhere (partial column overrides have
-    // no other column keys); a shorthand `{ sortingFn }` may just be a local
-    // variable, so it is renamed only in an object that looks like a column.
+    // `sortingFn: value` is column-specific enough to rename anywhere, because partial column
+    // overrides have no other column keys. A shorthand `{ sortingFn }` may be a local variable, so
+    // it is renamed only in an object that looks like a column.
     if (ts.isPropertyAssignment(node) && propertyNameText(ts, node.name) === 'sortingFn') {
       replace(node.name, 'sortFn');
     }
@@ -607,8 +587,7 @@ export const migrateTypeScript = (ts, fileName, text) => {
       replace(node, 'sortFn: sortingFn');
     }
 
-    // Renamed table, column, and row methods, called or passed by reference;
-    // the names are TanStack-specific enough to rename wherever they appear.
+    // The names are TanStack-specific enough to rename wherever they appear.
     if (ts.isPropertyAccessExpression(node) && RENAMED_METHODS.has(node.name.text)) {
       replace(node.name, RENAMED_METHODS.get(node.name.text));
     }
@@ -676,14 +655,13 @@ export const migrateTypeScript = (ts, fileName, text) => {
       }
     }
 
-    // Inline component templates.
     if (
       ts.isPropertyAssignment(node) &&
       propertyNameText(ts, node.name) === 'template' &&
       (ts.isNoSubstitutionTemplateLiteral(node.initializer) || ts.isStringLiteral(node.initializer))
     ) {
-      // Positions are found in the template's value, then mapped back to the
-      // source text, where escapes and CRLF line ends take other widths.
+      // Escapes and CRLF line ends have other widths in the source text than in the template's
+      // value.
       const literalStart = node.initializer.getStart(sourceFile) + 1;
       const offsets = valueToSourceOffsets(text.slice(literalStart, node.initializer.getEnd() - 1));
 
@@ -698,12 +676,11 @@ export const migrateTypeScript = (ts, fileName, text) => {
   return { edits, reports };
 };
 
-/** Applies non-overlapping edits from the end of the text backwards. */
 export const applyEdits = (text, edits) => {
   const isInsertion = (edit) => edit.start === edit.end;
-  // Choose left to right, an insertion before a replacement at the same
-  // position and the wider of two replacements first, dropping anything that
-  // starts inside an edit already chosen: the outer edit wins.
+  // The outer edit wins: choose left to right, an insertion before a replacement at the same
+  // position and the wider of two replacements first, and drop anything that starts inside a chosen
+  // edit.
   const chosen = [];
   let coveredUntil = -1;
 
@@ -718,8 +695,8 @@ export const applyEdits = (text, edits) => {
     coveredUntil = Math.max(coveredUntil, edit.end);
   }
 
-  // Apply right to left so earlier offsets stay valid; at a shared position the
-  // replacement goes first, so the insertion lands in front of it.
+  // Right to left, so that earlier offsets stay valid. At a shared position the replacement goes
+  // first, so that the insertion lands in front of it.
   return chosen
     .sort((a, b) => b.start - a.start || b.end - a.end)
     .reduce((result, edit) => result.slice(0, edit.start) + edit.replacement + result.slice(edit.end), text);
@@ -737,7 +714,6 @@ export const migrateHtml = (text) => {
   return reports;
 };
 
-/** Splits the command line; throws on an option it does not know, before any file is read. */
 const parseArguments = (argv) => {
   const options = { dryRun: false, help: false, roots: [] };
 
@@ -813,10 +789,7 @@ export const run = (argv, cwd = process.cwd(), log = console.log) => {
   return { changedFiles, editCount, manual };
 };
 
-/**
- * True when this file is the program being run. npm starts a `bin` through a
- * `node_modules/.bin` symlink, so both paths are resolved to the real file.
- */
+/** npm starts a `bin` through a `node_modules/.bin` symlink, so both paths are resolved to the real file. */
 const isEntryPoint = () => {
   try {
     return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));

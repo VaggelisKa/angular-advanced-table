@@ -117,7 +117,7 @@ class RemoteClientModesHost {
   }
 }
 
-// Mutable so individual tests can adjust the scrollable overflow; reset before each test.
+// Reset before each test.
 const geometry = { regionClientHeight: 200, regionScrollHeight: 4_000_400 };
 
 const rect = (width: number, height: number, top = 0, left = 0): DOMRect => ({
@@ -171,13 +171,11 @@ const resolveScrollTop = (current: number, options: ScrollToOptions | number, y?
 
 const originalScrollTo = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollTo');
 
-/** Waits for the engine's animation-frame-coalesced scroll handler to run. */
 const nextAnimationFrame = async (): Promise<void> =>
   new Promise<void>((resolve) => {
     requestAnimationFrame(() => resolve());
   });
 
-/** Scrolls the table region the way a user does: scrollTop, scroll event, frame. */
 const scrollRegion = async (fixture: ComponentFixture<unknown>, region: HTMLElement, top: number): Promise<void> => {
   region.scrollTop = top;
   region.dispatchEvent(new Event('scroll'));
@@ -314,10 +312,9 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
         expect(firstPlaceholder.getAttribute('aria-busy')).toBe('true');
         expect(firstPlaceholder.getAttribute('aria-rowindex')).toBe(String(firstIndex + 2));
         expect(firstPlaceholder.querySelectorAll('td[ngGridCell][data-column-id]')).toHaveLength(columns.length);
-        // Position-free by design: aria-rowindex above already announces the
-        // position, so the text adds only the loading state.
+        // No position by design, because aria-rowindex already announces it.
         expect(firstPlaceholder.querySelector('.sr-only')?.textContent).toBe('Loading.');
-        // The mounted range is reported in remote coordinates.
+        // In remote coordinates.
         expect(lastRange.startIndex).toBeGreaterThan(WINDOW_SIZE);
         expect(lastRange.endIndex).toBeLessThan(REMOTE_TOTAL);
         expect(lastRange.count).toBeGreaterThan(0);
@@ -554,8 +551,7 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
         const focusedCell = queryRequired<HTMLElement>(fixture, 'tbody tr[data-row-index="5"] [ngGridCell][data-column-id="region"]');
 
         focusedCell.focus();
-        // The reader's app jumps its window far away; logical slot 5 is no
-        // longer loaded and its row id vanished from the model.
+        // Logical slot 5 is no longer loaded, and its row id vanished from the model.
         host.rows.set(buildRowWindow(5000, WINDOW_SIZE));
         host.offset.set(5000);
         await fixture.whenStable();
@@ -647,7 +643,7 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
         host.remoteRowCount.set(2_000_000);
         await fixture.whenStable();
 
-        // 16,000,000px ceiling at 40px rows: at most 400,000 reachable rows.
+        // 16,000,000px ceiling at 40px rows.
         expect(warn).toHaveBeenCalledWith(expect.stringContaining('Keep remoteRowCount at or below 400000'));
 
         fixture.destroy();
@@ -658,17 +654,16 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
   describe('GIVEN: an unbounded table region under a remote extent', () => {
     describe('WHEN: the loaded window sits at or below the bootstrap row count', () => {
       it('THEN: it still warns that the region must be bounded, judged by the logical extent', async () => {
-        // scrollHeight === clientHeight: the region absorbs its content height,
-        // so the window would converge on the whole remote range.
+        // scrollHeight === clientHeight: the region absorbs its content height, so the window would
+        // converge on the whole remote range.
         geometry.regionScrollHeight = 200;
 
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const fixture = TestBed.createComponent(RemoteVirtualTableHost);
         const host = fixture.componentInstance;
 
-        // Five loaded rows of a hundred-thousand-row extent: the loaded count
-        // sits inside the bootstrap suppression band and must not silence the
-        // diagnostic that matters most exactly here.
+        // The loaded count sits inside the bootstrap suppression band and must not silence the
+        // diagnostic.
         host.rows.set(buildRowWindow(0, 5));
         await fixture.whenStable();
 

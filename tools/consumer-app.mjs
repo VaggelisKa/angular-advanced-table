@@ -1,5 +1,5 @@
-// A new Angular CLI app that uses the packed library, for the specs that check
-// what a consumer gets. Run after build:packages.
+// A new Angular CLI app that uses the packed library, for the specs that check what a consumer
+// gets. Run after build:packages.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,7 +14,7 @@ export function runNg(cwd, ...args) {
   });
 }
 
-/** Creates the app in `tmp/` and removes it when the test ends. Returns its folder. */
+/** In `tmp/`; removed when the test ends. Returns its folder. */
 export function createConsumerApp(t, name) {
   mkdirSync('tmp', { recursive: true });
   const dir = mkdtempSync(resolve(`tmp/${name}-`));

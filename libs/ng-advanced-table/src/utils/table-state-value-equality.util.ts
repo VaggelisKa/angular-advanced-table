@@ -192,10 +192,9 @@ valuesMatch = (left, right, context): boolean => {
 };
 
 /**
- * Avoid JSON serialization: consumer-owned filter values can include BigInt,
- * Sets, Maps, Dates, or RegExps that either throw or stringify incorrectly.
- * Extremely deep or broad values are treated as changed once the comparison
- * budget is exhausted so state checks terminate predictably.
+ * No JSON serialization: consumer-owned filter values can include BigInt, Sets, Maps, Dates or
+ * RegExps that throw or stringify incorrectly. Once the comparison budget is exhausted, values
+ * count as changed.
  */
 export const hasNatTableStateValueChanged = (left: unknown, right: unknown): boolean =>
   !valuesMatch(left, right, {

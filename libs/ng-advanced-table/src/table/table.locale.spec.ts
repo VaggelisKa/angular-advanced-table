@@ -54,7 +54,7 @@ describe('FEATURE: NatGrid locale registration', () => {
     return fixture;
   };
 
-  // The zoneless test harness logs NG0914 of its own, so only this feature's warnings are asserted.
+  // The zoneless test harness logs NG0914 of its own.
   const localeWarnings = (): string[] => warnings.filter((warning) => warning.includes('[ng-advanced-table] locale'));
 
   const summaryText = (fixture: ComponentFixture<LocaleHost>): string =>

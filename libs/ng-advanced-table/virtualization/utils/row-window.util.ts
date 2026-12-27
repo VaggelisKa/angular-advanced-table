@@ -2,9 +2,8 @@ import type { NatTableVirtualRange, NatTableVirtualRangeContext } from '../commo
 import { rowBlockStartSlot, rowGridSlot } from './table-virtualization.util';
 
 /**
- * Smallest data-row index whose `slotOf` value is at least `slot`. Returns
- * `rowCount` when no row reaches it, mirroring a lower-bound binary search.
- * `slotOf` must be strictly increasing, which both slot mappings are.
+ * Returns `rowCount` when no row reaches `slot`. `slotOf` must be strictly increasing, which both
+ * slot mappings are.
  */
 export const lowerBoundBySlot = (rowCount: number, slot: number, slotOf: (index: number) => number): number => {
   let low = 0;
@@ -24,19 +23,12 @@ export const lowerBoundBySlot = (rowCount: number, slot: number, slotOf: (index:
 };
 
 /**
- * The library's own row-windowing algorithm, operating on body-local offsets
- * over the table's existing scroll container.
+ * Runs on the fixed-height grid of data and sub-header rows: data row `i` occupies slot
+ * `i + subHeaderOffsets[i]`.
  *
- * Windowing runs on the composite fixed-height grid: data row `i` occupies
- * slot `i + subHeaderOffsets[i]`, so any sub-header row rendered before a
- * group-opening row shifts every later row down one slot. Without sub-headers
- * the slot is the index and the math collapses to plain division.
- *
- * The mounted window is the visible row span extended by `overscan` rows on
- * each side. Hysteresis: an already-mounted window is kept as long as at least
- * half the overscan (minimum one row) remains mounted beyond each visible edge (edges clamped by
- * the data count always as settled). Scrolling therefore re-renders in
- * half-overscan batches instead of on every frame.
+ * The mounted window is the visible row span plus `overscan` rows on each side. It is kept as long
+ * as at least half the overscan (minimum one row) remains beyond each visible edge, so that
+ * scrolling re-renders in batches instead of on every frame.
  */
 export const computeNatTableRowWindow = (context: NatTableVirtualRangeContext): NatTableVirtualRange => {
   const { scrollOffset, viewportSize, rowHeight, rowCount, currentRange, overscan, subHeaderOffsets } = context;
@@ -51,9 +43,8 @@ export const computeNatTableRowWindow = (context: NatTableVirtualRangeContext): 
     rowCount - 1,
     lowerBoundBySlot(rowCount, firstSlot, (index) => rowGridSlot(subHeaderOffsets, index))
   );
-  // Block starts, not row slots: a group opener's sub-header sits one slot
-  // above it, so measuring from the row drops that row when its sub-header is
-  // the last visible slot — a blank strip when no overscan absorbs it.
+  // Block starts, not row slots: measuring from the row drops a group opener whose sub-header is
+  // the last visible slot, which leaves a blank strip without overscan.
   const lastVisible = Math.max(
     firstVisible + 1,
     Math.min(
@@ -62,9 +53,8 @@ export const computeNatTableRowWindow = (context: NatTableVirtualRangeContext): 
     )
   );
   const keepRows = Math.max(1, Math.floor(overscan / 2));
-  // Unsettled once an edge is too close, or once the window is far wider than
-  // the viewport needs — a shrunken region would otherwise keep every mounted
-  // row until the reader scrolls past an edge.
+  // Also unsettled when the window is far wider than the viewport needs, or a shrunken region would
+  // keep every mounted row until the reader scrolls past an edge.
   const isSettled =
     currentRange.end <= rowCount &&
     currentRange.end - currentRange.start <= lastVisible - firstVisible + 2 * overscan + keepRows &&

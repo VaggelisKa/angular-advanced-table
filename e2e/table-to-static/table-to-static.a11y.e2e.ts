@@ -27,8 +27,7 @@ test.describe('FEATURE: Static table accessibility', () => {
         });
 
         await test.step('THEN: axe checks the complete static table region', async () => {
-          // The showcase fades in above the table. Axe needs the final foreground
-          // and background colors, including the row's focus highlight.
+          // The showcase fades in above the table, and Axe needs the final colors.
           await page.evaluate(async () => {
             await Promise.allSettled(document.getAnimations().map(async (animation) => animation.finished));
           });

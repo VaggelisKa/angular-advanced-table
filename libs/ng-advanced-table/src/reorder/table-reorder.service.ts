@@ -16,15 +16,6 @@ import {
   scrollElementHorizontallyIntoView
 } from '../utils/interaction.util';
 
-/**
- * Per-table service that manages column-reorder logic and scroll-into-view behavior.
- *
- * After a column is reordered (drag-drop or keyboard), this service applies
- * the state change, announces the move for screen readers, and scrolls the
- * moved header into the visible viewport.
- *
- * Provided alongside `NatTableState` in the component's `providers`.
- */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
 export class NatTableReorderService<TData extends RowData = RowData> {
@@ -37,8 +28,6 @@ export class NatTableReorderService<TData extends RowData = RowData> {
     // A header control, such as the column menu, moves a column through the table's `meta`.
     this.state.onColumnMoved = (columnId): void => this.scrollHeaderIntoView(columnId);
   }
-
-  // ─── Template-facing helpers ───
 
   public isLeafHeaderRow(headerGroup: HeaderGroup<TData>): boolean {
     return headerGroup.id === this.state.leafHeaderRowId();
@@ -57,8 +46,6 @@ export class NatTableReorderService<TData extends RowData = RowData> {
       isColumnReorderable(column, this.isReorderingEnabled()) && this.state.getVisibleZoneColumnIds(getColumnZone(column)).length > 1
     );
   }
-
-  // ─── Drag-drop reorder ───
 
   public onHeaderDrop(event: CdkDragDrop<string[]>, headerGroup: HeaderGroup<TData>): void {
     if (!this.isLeafHeaderRow(headerGroup)) return;
@@ -94,21 +81,15 @@ export class NatTableReorderService<TData extends RowData = RowData> {
 
     this.a11yService.announceColumnReorder(result.movingColumnId, result.zone, result.nextVisibleZoneOrder);
     this.scrollHeaderIntoView(movingColumnId);
-    // CDK clears the shifted headers' transforms (still under their transition)
-    // and leaves the dragged header in its old slot until change detection
-    // runs, so render the new order now or the row flashes and slides back.
+    // CDK clears the shifted headers' transforms and leaves the dragged header in its old slot
+    // until change detection runs, so render the new order now or the row flashes and slides back.
     renderWithoutTransitions(this.getHeaderElements(), () => this.appRef.tick());
   }
 
   /**
-   * Resolves the moving column's next in-zone order at drop time.
-   *
-   * CDK's `event.currentIndex` comes from live clientRects, which the sticky
-   * pinned headers skew under horizontal scroll — wrongly rejecting valid
-   * in-zone drops (issue #288). So prefer the drop point: slot the moving column
-   * among its same-zone neighbors by their header centers. Fall back to
-   * `currentIndex` when no geometry is available (jsdom / synthetic unit-test
-   * events with no drop point). Returns `null` to reject the drop.
+   * CDK's `event.currentIndex` comes from live clientRects, which the sticky pinned headers skew
+   * under horizontal scroll, rejecting valid drops (#288). So prefer the drop point, and fall back
+   * to `currentIndex` without geometry. `null` rejects the drop.
    */
   private resolveDropZoneOrder(
     event: CdkDragDrop<string[]>,
@@ -117,16 +98,14 @@ export class NatTableReorderService<TData extends RowData = RowData> {
     movingColumnId: string
   ): string[] | null {
     const neighborIds = rowColumnIds.filter((id) => id !== movingColumnId && this.state.getColumnZoneById(id) === zone);
-    // CDK types `dropPoint` as always-present, but synthetic unit-test events omit it.
+    // CDK types `dropPoint` as always present, but synthetic unit-test events omit it.
     const dropX = (event as { readonly dropPoint?: { readonly x: number } }).dropPoint?.x;
 
     if (typeof dropX === 'number' && Number.isFinite(dropX)) {
       const centers = neighborIds.map((id) => this.getHeaderCenterX(id));
 
-      // Use geometry whenever the layout is real (at least one neighbor has a
-      // laid-out rect). Only pure jsdom, where every center is null, falls
-      // through to the CDK index path — a degenerate rect in a real browser
-      // must not re-trigger the scroll-skew bug (#288).
+      // Only jsdom, where every center is null, falls through to the CDK index path: a degenerate
+      // rect in a real browser must not bring the scroll skew back (#288).
       if (!centers.every((center) => center === null)) {
         const isRtl = this.state.resolvedDirection() === 'rtl';
         const beyondDrop = centers.findIndex((center) => center !== null && (isRtl ? dropX > center : dropX < center));
@@ -163,19 +142,13 @@ export class NatTableReorderService<TData extends RowData = RowData> {
     return currentIndex >= zoneIndices[0] && currentIndex <= zoneIndices[zoneIndices.length - 1];
   }
 
-  /** Viewport-x center of a column's header cell, or `null` when it has no laid-out rect (jsdom). */
+  /** `null` without a laid-out rect (jsdom). */
   private getHeaderCenterX(columnId: string): number | null {
     const rect = this.getHeaderElement(columnId)?.getBoundingClientRect();
 
     return rect && rect.width > 0 ? rect.left + rect.width / 2 : null;
   }
 
-  // ─── Keyboard reorder ───
-
-  /**
-   * Handles the keyboard reorder portion of a header keydown.
-   * Returns `true` if the event was handled (reorder occurred), `false` otherwise.
-   */
   public handleKeyboardReorder(
     event: KeyboardEvent,
     column: Column<TData, unknown>,
@@ -203,11 +176,6 @@ export class NatTableReorderService<TData extends RowData = RowData> {
     return true;
   }
 
-  // ─── Scroll into view ───
-
-  /**
-   * Scroll a column header into view after reordering.
-   */
   public scrollHeaderIntoView(columnId: string): void {
     afterNextRender(
       {

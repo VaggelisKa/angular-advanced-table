@@ -1,15 +1,6 @@
 import type { NatTableAccessibilityText } from './accessibility.type';
 import { pluralize } from './pluralize.const';
 
-/**
- * Built-in English accessibility copy specific to the list renderer.
- *
- * A list has no columns or rows, so these mirror the grid formatters while
- * phrasing the same counts as items and fields. Each entry is exported on its
- * own and referenced by name from the dictionary rather than spread into it:
- * an object spread is not provably side-effect free, so a bundler keeps the
- * whole dictionary even for an application that never registers this locale.
- */
 export const listSubHeaderRow: NatTableAccessibilityText['listSubHeaderRow'] = ({ valueText, rowCountValue, rowCountText }) => {
   const groupLabel = valueText.trim() ? `${valueText} group` : 'Group';
 
@@ -33,9 +24,8 @@ export const listSummary: NatTableAccessibilityText['listSummary'] = ({
 }) => {
   let summary: string;
 
-  // The subset phrasing fires whenever the shown items are fewer than the
-  // represented total — filtered views, paginated pages, and remote windows
-  // alike — so the summary can never contradict the grid's aria-rowcount.
+  // "Showing x of y" also covers paginated pages and remote windows, so that the summary never
+  // contradicts the grid's aria-rowcount.
   if (visibleRowsValue === 0) {
     summary = `No items shown. ${visibleColumnsText} visible ${pluralize('field', visibleColumnsValue)}.`;
   } else if (totalRowsValue !== visibleRowsValue) {

@@ -8,10 +8,9 @@ type NatTableColumnsDeclarer<TData extends RowData> = <const TColumns extends re
 ) => TColumns & readonly ColumnDefBase<TData, unknown>[];
 
 /**
- * Declares column definitions for the row type `TData` while keeping each
- * column's literal `id`/`accessorKey` and value type. Bound to
- * `[natTableCellOf]`, it types `natTableCell` contexts per column and rejects
- * unknown column ids. Returns `columns` unchanged at runtime.
+ * Keeps each column's literal `id`/`accessorKey` and value type, so that `[natTableCellOf]` can
+ * type `natTableCell` contexts per column and reject unknown column ids. Returns `columns`
+ * unchanged at runtime.
  *
  * ```ts
  * readonly columns = natTableColumns<Position>()([

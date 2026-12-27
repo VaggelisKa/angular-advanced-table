@@ -11,11 +11,8 @@ type NatTableCellControlSnapshot = {
 };
 
 /**
- * Per-table manager for native controls rendered inside grid cells.
- *
- * It performs one initial table-level sweep, then observes only DOM mutations
- * that can add or change cell controls. Existing cells are tracked so Angular
- * DOM moves during sorting and reordering do not trigger subtree rescans.
+ * Existing cells are tracked, so that Angular's DOM moves during sorting and reordering do not
+ * trigger subtree rescans.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table manager, provided by NatGrid rather than shared across tables.
 @Injectable()
@@ -26,12 +23,6 @@ export class NatTableCellControlManager {
   private started = false;
   private observer: MutationObserver | null = null;
 
-  /**
-   * Starts the one-time initial sweep and MutationObserver for this table.
-   *
-   * Called only from the `NatGrid` constructor after the manager is provided on
-   * the table injector. Safe to call more than once; subsequent calls no-op.
-   */
   public startCellControlPreparation(): void {
     if (this.started) return;
 
@@ -40,7 +31,7 @@ export class NatTableCellControlManager {
     const mutationObserverCtor = globalThis.MutationObserver;
 
     if (typeof mutationObserverCtor === 'undefined') {
-      // Retain correctness with one table-level snapshot per render rather than one scan per cell.
+      // One table-level snapshot per render rather than one scan per cell.
       afterEveryRender({
         earlyRead: () => this.readSnapshot(),
         write: (snapshot) => this.prepareSnapshot(snapshot)
@@ -101,11 +92,6 @@ export class NatTableCellControlManager {
     });
   }
 
-  /**
-   * Prepare direct interactive attribute targets immediately, then batch child
-   * mutations into new-cell roots or additions within known cells. Known cells
-   * that were only moved produce no preparation work.
-   */
   private prepareMutations(mutations: readonly MutationRecord[]): void {
     const newCells = new Set<HTMLElement>();
     const newCellRoots = new Set<HTMLElement>();

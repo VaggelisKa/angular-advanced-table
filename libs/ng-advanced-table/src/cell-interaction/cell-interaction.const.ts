@@ -2,13 +2,11 @@ export const NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE = 'data-nat-table-managed-c
 
 export const NAT_TABLE_CELL_SELECTOR = '[natTableCellInteraction]';
 
-/** Renderer host elements, used to tell cells owned by one renderer from nested or foreign ones. */
 export const NAT_TABLE_HOST_SELECTOR = 'nat-grid, nat-list';
 
 /**
- * Mutable attributes that affect interactive-selector eligibility, preparation
- * guards, or managed tabindex state. Keep this aligned with those rules so
- * attribute changes cannot bypass cell-control preparation.
+ * Keep aligned with the interactive selector, the preparation guards and the managed tabindex
+ * state: a change to an attribute left out here bypasses cell-control preparation.
  */
 export const NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER = [
   'contenteditable',

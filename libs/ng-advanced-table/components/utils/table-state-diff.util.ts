@@ -20,7 +20,6 @@ export type NatTableStateDiff = {
   readonly rowSelectionChanged: boolean;
 };
 
-/** A state-slice changed flag paired with the emit action for that slice. */
 export type SliceEmitter = readonly [changed: boolean, emit: () => void];
 
 export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTableUserState): NatTableStateDiff => ({
@@ -36,11 +35,10 @@ export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTable
 });
 
 /**
- * The slices to emit for `next`. An uncontrolled slice is emitted when it changed
- * since the last report. A controlled slice is emitted when it differs from its
- * current bound value and either changed since the last report or was committed
- * again (`touched`), so a request the consumer did not accept is emitted again
- * when repeated, while a slice the consumer already holds is never written back.
+ * An uncontrolled slice is emitted when it changed since the last report. A controlled slice is
+ * emitted when it differs from its current bound value and either changed since the last report or
+ * was committed again (`touched`), so that repeating a request the consumer did not accept emits it
+ * again.
  */
 export const computeEmittedStateDiff = (
   prev: NatTableUserState,

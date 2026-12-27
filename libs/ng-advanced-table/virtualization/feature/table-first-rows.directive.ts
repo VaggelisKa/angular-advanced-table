@@ -22,7 +22,7 @@ import { DEFAULT_FIRST_ROWS, firstRowsAttribute } from '../utils/row-steps.util'
   host: { '(window:beforeprint)': 'drawAll()' }
 })
 export class NatTableFirstRows {
-  /** How many rows to show first; 0 or `false` shows all. A new number counts from the next change of the rows. */
+  /** 0 or `false` shows all. A new number counts from the next change of the rows. */
   public readonly natTableFirstRows = input(DEFAULT_FIRST_ROWS, { transform: firstRowsAttribute });
 
   private readonly stepper = inject(NatTableRowStepper);

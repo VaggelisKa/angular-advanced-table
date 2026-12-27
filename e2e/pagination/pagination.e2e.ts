@@ -76,7 +76,6 @@ test.describe('FEATURE: Pagination', () => {
       test('THEN: it supports client-side pagination and page size configuration', async ({ page }) => {
         const clientCard = page.getByTestId('pagination-client');
         const clientTable = clientCard.locator('table');
-        // Pagination is a plain control row, not a toolbar — its controls are ordinary tab stops.
         const pager = clientCard.getByRole('group', { name: 'Table pagination' });
         const rowsPerPageSelect = clientCard.getByRole('combobox');
         const nextBtn = pager.getByRole('button', { name: 'Next page' });
@@ -87,7 +86,6 @@ test.describe('FEATURE: Pagination', () => {
         });
 
         await test.step('THEN: the client-side grid starts with the default page size', async () => {
-          // Initial page size is 3
           await expect(clientTable.locator('tbody tr')).toHaveCount(3);
         });
 
@@ -122,7 +120,6 @@ test.describe('FEATURE: Pagination', () => {
         const nextBtn = clientCard.getByTestId('nat-table-pagination-next');
         const prevBtn = clientCard.getByTestId('nat-table-pagination-previous');
         const firstCell = clientCard.locator('tbody tr').first().locator('td').first();
-        // Presses Enter on the focused page button and waits for the next page to render.
         const turnPage = async (): Promise<void> => {
           const before = await firstCell.textContent();
 
@@ -160,7 +157,6 @@ test.describe('FEATURE: Pagination', () => {
         const nextBtn = pager.getByRole('button', { name: 'Next page' });
 
         await test.step('THEN: page 1 shows the first three names', async () => {
-          // Page 1 names come from mock dataset index 0-2
           await expect(manualTable.locator('tbody tr')).toHaveCount(3);
           const nameCells = manualTable.locator('tbody [data-column-id="name"]');
 
@@ -170,7 +166,6 @@ test.describe('FEATURE: Pagination', () => {
         await test.step('THEN: page 2 shows the next three names after clicking Next', async () => {
           await nextBtn.click();
 
-          // Page 2 names come from mock dataset index 3-5
           await expect(manualTable.locator('tbody tr')).toHaveCount(3);
           const nameCells = manualTable.locator('tbody [data-column-id="name"]');
 

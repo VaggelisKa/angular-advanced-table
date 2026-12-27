@@ -18,14 +18,12 @@ test.describe('FEATURE: Global search', () => {
 
         await expect(searchInput).toBeVisible();
 
-        // Initially we should have 6 rows (DEMO_DATA size)
         await expect(table.locator('tbody tr')).toHaveCount(6);
 
         await test.step('THEN: only the matching rows remain after entering "Security"', async () => {
           await searchInput.fill('Security');
           await searchInput.press('Enter');
 
-          // Only 2 rows match "Security" (Delta Watcher and Epsilon Shield)
           await expect(table.locator('tbody tr')).toHaveCount(2);
         });
 
@@ -33,7 +31,6 @@ test.describe('FEATURE: Global search', () => {
           await searchInput.fill('');
           await searchInput.press('Enter');
 
-          // All 6 rows are back
           await expect(table.locator('tbody tr')).toHaveCount(6);
         });
       });

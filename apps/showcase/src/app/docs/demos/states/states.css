@@ -11,9 +11,9 @@
   min-width: 0;
 }
 
-/* Pair the states up only once each half is wide enough to show a full table
-   header row. Queried against the demo's own box, not the viewport, so the
-   docs embed and a full-width route both get the right answer. */
+/* Pair the states up only once each half is wide enough to show a full table header row. Queried
+   against the demo's own box, so that the docs embed and a full-width route both get the right
+   answer. */
 @container (width >= 700px) {
   .state-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -31,7 +31,7 @@ describe('FEATURE: Moving static table rows', () => {
       { height: 500, width: 12, immutable: true },
       { height: 1000, width: 8, immutable: false }
     ])('WHEN: reversing $height × $width with immutableRows=$immutable', ({ height, width, immutable }) => {
-      // Only count work. Allow time for jsdom to mount and move up to 8,000 cells on CI.
+      // Allow time for jsdom to mount and move up to 8,000 cells on CI.
       it(
         'THEN: it reuses every row and cell and checks only live values on reversal and the next edit',
         { timeout: 30_000 },
@@ -159,7 +159,7 @@ describe('FEATURE: Moving static table rows', () => {
         editor.focus();
         const restoreFocus = vi.spyOn(editor, 'focus');
 
-        // Match every focus rule without relying on jsdom's focus-visible heuristics.
+        // jsdom's focus-visible heuristics are not reliable.
         const eligible = rules()
           .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
           .map((rule) => rule.selectorText.replaceAll(':has(:focus-visible)', ''))
@@ -198,7 +198,7 @@ describe('FEATURE: Moving static table rows', () => {
         const [, editor] = editors();
         const scrollTo = vi.fn();
 
-        // Simulate WebKit losing the old offsets between the row move and the next render.
+        // Plays WebKit, which loses the old offsets between the row move and the next render.
         const top = vi.spyOn(region, 'scrollTop', 'get').mockReturnValue(0);
         const left = vi.spyOn(region, 'scrollLeft', 'get').mockReturnValue(0);
 

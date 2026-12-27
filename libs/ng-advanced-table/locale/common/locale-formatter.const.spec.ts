@@ -30,7 +30,8 @@ describe('FEATURE: shared default number formatter', () => {
     });
 
     describe('WHEN: a shipped locale formats a whole number below 1,000', () => {
-      // Every shipped id, as registered, in another case, and with each region that has its own number data.
+      // Every shipped id, as registered, in another case, and with each region that has its own
+      // number data.
       const localeIds = [
         ...Object.keys(SHIPPED_TABLE_LOCALES),
         ...['EN', 'en-US', 'en-us', 'en-GB', 'en-IN', 'en-ZA', 'en-CH', 'en-AT', 'en-AE', 'en-PK'],

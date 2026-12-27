@@ -23,7 +23,6 @@ test.describe('FEATURE: Simple sorting accessibility', () => {
 
         await expect(customerHeaderBtn).toBeVisible();
 
-        // Customer cells in DOM/row order. Initial (unsorted) order:
         const customerCells = table.locator('td[data-column-id="customer"]');
 
         await test.step('THEN: initial unsorted order is shown', async () => {
@@ -40,7 +39,6 @@ test.describe('FEATURE: Simple sorting accessibility', () => {
         });
 
         await test.step('THEN: rows are sorted ascending by customer', async () => {
-          // Now sorted ascending by customer:
           await expect(customerCells).toContainText([
             'Atlas Studio',
             'Harbor Retail',

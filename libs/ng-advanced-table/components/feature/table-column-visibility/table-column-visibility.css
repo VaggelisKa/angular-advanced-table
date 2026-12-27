@@ -88,7 +88,6 @@
   }
 }
 
-/* Reduced motion: hover and state changes apply instantly. */
 @media (prefers-reduced-motion: reduce) {
   .chip {
     transition: none;

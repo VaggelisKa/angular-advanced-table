@@ -1,11 +1,8 @@
-/* The default line clamp. A column with its own limit sets it on the cell. */
 .data-cell:is(.is-plain, .rendered-cell) {
   --nat-table-cell-max-lines: 2;
 }
 
-/* A fixed plain field contains text only. Let the wrapper clip that text
-   without making both the wrapper and its table cell scroll containers.
-   Other cells retain the shared clipping and focus rules. */
+/* Let the wrapper clip: the cell must not become a second scroll container. */
 @supports (overflow: clip) {
   .data-cell.is-plain {
     overflow: visible;
@@ -16,20 +13,16 @@
   }
 }
 
-/* Only renderer outlets and sub-headers can contain focusable body content.
-   Plain fields never need a descendant focus check when rows move. */
+/* Plain fields cannot hold focus, so they need no descendant check when rows move. */
 .rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible),
 .sub-header-cell.is-width-constrained:has(:focus-visible),
 .rendered-cell:where(:not(.is-plain)):has(:focus-visible) .data-cell-content {
   overflow: visible;
 }
 
-/* The final rendered row's bottom edge. Off by default so the region border
-   (or the consumer's own container edge) closes the table; opt in with the
-   last-row tokens when a divider is wanted below the final row. */
+/* Off by default so the region border closes the table; opt in with the last-row tokens. */
 tbody .data-row.is-last .data-cell {
-  /* Longhands, not the `border-bottom` shorthand: only the width and color
-     change here, so the divider's style stays with the base cell rule. */
+  /* Longhands, so that the divider's style stays with the base cell rule. */
   border-bottom-color: var(
     --nat-table-last-row-border-color,
     var(
@@ -40,8 +33,7 @@ tbody .data-row.is-last .data-cell {
   border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0));
 }
 
-/* Keep the grid divider's specificity without making row moves invalidate
-   sibling selectors, even for tables with no groups. */
+/* Keeps the grid divider's specificity without sibling selectors, which row moves would invalidate. */
 tbody .data-row.before-group .data-cell {
   border-bottom-width: var(
     --nat-table-group-last-row-border-width,
@@ -49,15 +41,14 @@ tbody .data-row.before-group .data-cell {
   );
 }
 
-/* WebKit can shift the viewport by a row on every reversal, even with no
-   focused control. Keep the moving body out of scroll anchor selection. */
+/* WebKit can shift the viewport by a row on every reversal: keep the moving body out of scroll
+   anchor selection. */
 tbody {
   overflow-anchor: none;
 }
 
-/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It
-   shows below the table, but comes first in the document, so that it is there
-   before any row leaves. */
+/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It comes first in the
+   document, so that it is there before any row leaves. */
 .undrawn-rows {
   flex: none;
   order: 1;

@@ -132,7 +132,6 @@ describe('FEATURE: List companion controls docs demo', () => {
         const items = host(fixture).querySelectorAll('[data-testid="nat-list-item"]');
         const pageSizeSelect = host(fixture).querySelector('nat-table-pagination select') as HTMLSelectElement;
 
-        // The rendered page and the page-size control must agree on the seeded size.
         expect(items).toHaveLength(5);
         expect(pageSizeSelect.value).toBe('5');
 

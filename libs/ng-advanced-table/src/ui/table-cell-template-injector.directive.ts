@@ -1,10 +1,9 @@
 import { Directive, Injector, inject } from '@angular/core';
 
 /**
- * Exposes the element injector at a projected cell template's insertion point.
- * A template is declared in the consumer's view, so without it the template's
- * directives cannot inject what the renderer provides around the cell — the
- * Aria grid cell that `ngGridCellWidget` requires, for one.
+ * A template is declared in the consumer's view, so without this its directives cannot inject what
+ * the renderer provides around the cell, such as the Aria grid cell that `ngGridCellWidget`
+ * requires.
  */
 @Directive({
   selector: '[natTableCellTemplateInjector]',

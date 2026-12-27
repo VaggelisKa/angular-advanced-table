@@ -1,9 +1,6 @@
-/*
- * Headless by default. Each --sys-nat-table-* bridge token forwards its public
- * --nat-table-* token with NO baked default, so an unthemed surface inherits
- * page/system colors and every component falls back to its own neutral literal.
- * The opinionated "stock" look ships opt-in via ng-advanced-table/components/theme.css.
- */
+/* Headless by default: each --sys-nat-table-* bridge token forwards its public --nat-table-* token
+   with NO baked default, so an unthemed surface falls back to the neutral literals of each
+   component. The stock look ships opt-in via ng-advanced-table/components/theme.css. */
 :host {
   --sys-nat-table-color-text: var(--nat-table-color-text);
   --sys-nat-table-color-text-muted: var(--nat-table-color-text-muted);
@@ -182,12 +179,8 @@
     background-color var(--nat-table-transition-slow, var(--sys-nat-table-transition-slow));
 }
 
-/*
- * A projected list renderer draws its own item chrome, so the card padding
- * collapses to zero around it by default; `--nat-table-space-card-list`
- * reopens it. Higher specificity than the compact media rule below, so the
- * collapse (and the token) wins at every viewport width.
- */
+/* A projected list draws its own item chrome. More specific than the compact media rule below, so
+   that this wins at every viewport width. */
 .surface:has(nat-list) {
   padding: var(--nat-table-space-card-list, var(--sys-nat-table-space-card-list, 0));
 }
@@ -205,7 +198,6 @@
   }
 }
 
-/* Reduced motion: hover and state changes apply instantly. */
 @media (prefers-reduced-motion: reduce) {
   .surface {
     transition: none;

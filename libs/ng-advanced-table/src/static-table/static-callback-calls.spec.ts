@@ -19,7 +19,6 @@ describe.each(['fill', 'fixed'] as const)('FEATURE: How often callbacks run with
   const cells = (id: string): string[] =>
     queryAll(fixture, `[data-testid="nat-table-cell-${id}"]`).map((node) => node.textContent.trim());
 
-  /** Runs a change and returns how often each callback ran for it. */
   const calls = async (change: () => void, ...callbacks: ReturnType<typeof vi.fn>[]): Promise<number[]> => {
     for (const callback of callbacks) callback.mockClear();
 

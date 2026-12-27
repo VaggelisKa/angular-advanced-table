@@ -1,6 +1,6 @@
 import { highlightElement } from '../../shared/prism.util';
 
-/** Keep all commands usable in raw Markdown and copy just the selected one in the browser. */
+/** Keeps all commands usable in raw Markdown and copies just the selected one in the browser. */
 export const addInstallOptions = (
   block: Element,
   code: HTMLElement,

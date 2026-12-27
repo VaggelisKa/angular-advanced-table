@@ -29,8 +29,7 @@ test.describe('FEATURE: Table to list accessibility', () => {
     test.describe('WHEN: the list renders its screen-reader summary', () => {
       test('THEN: it describes items and fields rather than rows and columns', async ({ page }) => {
         await page.goto('/examples/table-to-list/basic');
-        // The summary id regenerates when hydration claims the prerendered DOM,
-        // so resolve aria-describedby only against the settled client DOM.
+        // The summary id regenerates when hydration claims the prerendered DOM.
         await waitForHydration(page);
 
         const list = page.getByTestId('nat-list');
@@ -51,8 +50,7 @@ test.describe('FEATURE: Table to list accessibility', () => {
     test.describe('WHEN: selection is driven by keyboard only', () => {
       test('THEN: it selects an item with the keyboard and announces the change', async ({ page }) => {
         await page.goto('/examples/table-to-list/row-selection');
-        // Space pressed while the prerendered DOM is still being claimed can be
-        // swallowed by the hydration/event-replay window; settle first.
+        // Hydration can swallow a key press while it claims the prerendered DOM.
         await waitForHydration(page);
 
         const firstCheckbox = page.locator(`${listItems} input[type="checkbox"]`).first();
@@ -68,8 +66,8 @@ test.describe('FEATURE: Table to list accessibility', () => {
 
           await firstCheckbox.press('Space');
 
-          // Assert the shared state first: it settles after the surface's
-          // two-way round-trip, which also re-renders the checkbox.
+          // Assert the shared state first: it settles after the surface's two-way round-trip, which
+          // also re-renders the checkbox.
           await expect(selectedCount).toHaveText('1 selected');
           await expect(firstCheckbox).toBeChecked();
         });

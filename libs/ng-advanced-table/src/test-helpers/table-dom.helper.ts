@@ -19,9 +19,6 @@ export const queryRequired = <T extends HTMLElement = HTMLElement>(f: ComponentF
 export const queryAll = <T extends HTMLElement = HTMLElement>(f: ComponentFixture<unknown>, sel: string): T[] =>
   Array.from((f.nativeElement as HTMLElement).querySelectorAll<T>(sel));
 
-// Attaches the @angular/aria GridHarness to the rendered `ngGrid` table. Used
-// only where the harness assertion is equivalent-or-stronger than the raw DOM
-// query (e.g. aria-multiselectable); keyboard/selection/sizing tests stay DOM.
 export const getGridHarness = async (f: ComponentFixture<unknown>): Promise<GridHarness> =>
   TestbedHarnessEnvironment.loader(f).getHarness(GridHarness);
 
@@ -37,12 +34,10 @@ export const getHeaderColumnIds = (fixture: ComponentFixture<unknown>): string[]
   return queryAll(fixture, 'thead th[data-column-id]').map((header) => header.dataset['columnId'] ?? '');
 };
 
-// Derives the size of one axis from its start and (optional) end.
 const resolveAxisSize = (start: number, size: number | undefined, end: number | undefined): number => {
   return size ?? (end ?? start) - start;
 };
 
-// Resolves one axis (start/size/end) from any subset of its three values.
 const resolveAxis = (
   start: number | undefined,
   size: number | undefined,
@@ -75,8 +70,6 @@ export const mockClientRect = (element: HTMLElement, rect: Partial<DOMRectReadOn
   };
 };
 
-// Returns the last element of a recorded-events array, throwing if empty. Lets
-// assertions read the latest event without optional chaining on `.at(-1)`.
 export const requireLast = <T>(values: readonly T[]): T => {
   const last = values.at(-1);
 
@@ -87,8 +80,6 @@ export const requireLast = <T>(values: readonly T[]): T => {
   return last;
 };
 
-// Returns the element at an array index, throwing if absent. Lets assertions
-// read element properties without optional chaining on each indexed access.
 export const requireAt = <T>(values: readonly T[], index: number): T => {
   const value = values.at(index);
 
@@ -101,7 +92,6 @@ export const requireAt = <T>(values: readonly T[], index: number): T => {
 
 const idSelector = (id: string | undefined): string => `#${id ?? ''}`;
 
-// `#`-prefixed id selectors for a table's first and last aria-describedby targets.
 export const describedBySelectors = (table: HTMLElement): { readonly first: string; readonly last: string } => {
   const ids = table.getAttribute('aria-describedby')?.split(' ') ?? [];
 

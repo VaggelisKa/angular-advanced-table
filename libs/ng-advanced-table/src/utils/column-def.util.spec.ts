@@ -12,7 +12,6 @@ import {
 
 type FixtureRow = { readonly id: string };
 
-/** Minimal ColumnDef shape: only the fields read by `resolveColumnDefId` and the sizing hints. */
 type FixtureColumnDef = {
   readonly id?: string;
   readonly accessorKey?: string;
@@ -152,8 +151,6 @@ describe('FEATURE: Column definition utilities', () => {
     });
 
     it('THEN: it keeps the first column sizing when a later column resolves to the same id', () => {
-      // First declaration wins: the earlier column's `hasSize: true` is preserved
-      // rather than being clobbered by the later duplicate.
       const columns = asColumnDefs([
         { id: 'dup', size: 10 },
         { id: 'dup', minSize: 5 }
@@ -225,9 +222,7 @@ describe('FEATURE: Column definition utilities', () => {
     });
 
     it('THEN: it falls back to the default line count for negative Infinity', () => {
-      // Only a positive non-finite value (+Infinity) means "unlimited". -Infinity is
-      // not a usable line count, so it deliberately falls back to the default like any
-      // other out-of-range value.
+      // Only +Infinity means "unlimited".
       expect(normalizeCellMaxLines(-Infinity)).toBe(DEFAULT_CELL_MAX_LINES);
     });
   });

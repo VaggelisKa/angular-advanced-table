@@ -4,13 +4,11 @@ import type { ElementRef, Signal } from '@angular/core';
 type PagerButton = Signal<ElementRef<HTMLButtonElement> | undefined>;
 
 /**
- * Reaching the first or last page disables a pager button, and a disabled
- * button drops focus to `<body>`. When the button that a render disables held
- * focus, hand it to its sibling, so keyboard users stay in the pager. This
- * follows the rendered page rather than the click, because an app that
- * controls the page may accept it much later. `trackBoundaries` reads the
- * signals that disable the buttons. Must be called in the injection
- * context. Shared by `NatTablePager` and `NatTablePagination`.
+ * Reaching the first or last page disables a pager button, and a disabled button drops focus to
+ * `<body>`, so hand focus to its sibling. This follows the rendered page rather than the click,
+ * because an app that controls the page may accept it much later.
+ *
+ * `trackBoundaries` reads the signals that disable the buttons.
  */
 export const keepNatPagerFocusOnBoundary = (
   previousButton: PagerButton,

@@ -62,27 +62,15 @@ import { resolveListFieldWidth } from './utils/list-flow-layout.util';
 import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
 
 /**
- * SPIKE: list renderer sharing the table engine (`NatTableState`).
+ * SPIKE: list renderer on the shared table engine. Renders each row as a stacked list item whose
+ * fields follow the visible column order.
  *
- * Renders each row as a stacked list item whose fields follow the visible
- * column order, so sorting, filtering, column order, and column visibility
- * state drive the list exactly as they drive the table. Implements
- * `NatTableUiController`, so surface-bound companion controls resolve it.
- *
- * `enableItemNavigation` opts into the table's composite grid pattern
- * (`@angular/aria/grid` + the cell-interaction model) with one gridcell per
- * item.
- *
- * Deliberately omitted: column resizing, pinning, header measurement, and
- * reorder DOM affordances — consumers drive sorting and field order through
- * surface state / `patchState`.
+ * Leaves out column resizing, pinning, header measurement and reorder DOM affordances: consumers
+ * drive sorting and field order through surface state / `patchState`.
  */
 @Component({
   selector: 'nat-list',
   exportAs: 'natList',
-  // A runtime state binding, not a theme default — exempt from the "never
-  // declare --nat-table-* tokens on hosts" rule, and it targets the internal
-  // `--sys-*` bridge anyway.
   host: {
     '[attr.data-item-layout]': 'itemLayout()',
     '[style.--sys-nat-table-list-item-areas]': 'defaultItemAreas()'
@@ -105,42 +93,32 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
   styleUrl: './list.css'
 })
 export class NatList<TData extends RowData = RowData> implements NatTableUiController<TData> {
-  // ─── Inputs ───
-
-  /** Row data rendered by the list. */
   public readonly data = input.required<readonly TData[]>();
-  /** TanStack column definitions for the current row type. */
   public readonly columns = input.required<readonly ColumnDef<TData, unknown>[]>();
   /** Accessible name announced for the list. */
   public readonly accessibleName = input<string | undefined>(undefined);
   /** Data lifecycle status. The list renders state items; consumers still own loading, retry, and error handling. */
   public readonly dataStatus = input<NatTableDataStatus>(NAT_TABLE_DATA_STATUS.success);
-  /** Optional error payload. */
   public readonly error = input<unknown>(null);
-  /** Optional override for the global filter implementation. */
   public readonly globalFilterFn = input<FilterFn<TData>>();
   /** Optional row id resolver. Defaults to a string/number `row.id`, then a namespaced positional fallback. */
   public readonly getRowId = input<NatTableRowIdGetter<TData>>();
   /**
-   * Enables row selection state. Pair with a selection column (for example
-   * `withNatTableSelectionColumn(...)`) to render a per-item checkbox; the
-   * item then carries `data-selected` for styling.
+   * Pair with a selection column (for example `withNatTableSelectionColumn(...)`) to render a
+   * per-item checkbox. The item then carries `data-selected` for styling.
    */
   public readonly enableRowSelection = input(false, { transform: booleanAttribute });
   /** Selection cardinality when enabled: `'multiple'` (default) or `'single'`. */
   public readonly selectionMode = input<'single' | 'multiple'>('multiple');
   /**
-   * Makes items activatable: each item renders a stretched activator button
-   * that emits `rowActivate` on click and Enter/Space.
+   * Each item renders a stretched activator button that emits `rowActivate` on click and
+   * Enter/Space. Opt-in because it adds a tab stop per item.
    *
-   * A real `<button>` rather than a focusable `<li>`: a focusable listitem
-   * exposes no interactive role, so assistive technology would announce it as
-   * plain text with no way to discover that Enter does anything (WCAG 4.1.2).
-   * Opt-in because it adds a tab stop per item.
+   * A real `<button>` rather than a focusable `<li>`: a focusable listitem exposes no interactive
+   * role, so assistive technology would announce it as plain text (WCAG 4.1.2).
    *
-   * With `enableItemNavigation` the activator is not rendered: the focusable
-   * gridcell already carries an interactive role, so items activate on click
-   * and on the `rowActivate` shortcut directly, exactly like table rows.
+   * With `enableItemNavigation` the activator is not rendered: items activate on click and on the
+   * `rowActivate` shortcut directly, like table rows.
    */
   public readonly enableRowActivation = input(false, { transform: booleanAttribute });
   /**
@@ -157,50 +135,28 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
    */
   public readonly subHeaderOrder = input<readonly unknown[] | undefined>(undefined);
   /**
-   * Renderer-level sub-header gate, on by default. Set to `false` to ignore
-   * `subHeaderColumn`/`subHeaderOrder` on this list only — useful when the
-   * same bound config drives another renderer that should keep its groups.
+   * On by default. Set to `false` to ignore `subHeaderColumn`/`subHeaderOrder` on this list only, for
+   * example when the same bound config drives another renderer that should keep its groups.
    */
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
   /**
-   * Enables composite item navigation (the APG layout-grid pattern, shared
-   * with `NatGrid`): the list becomes one tab stop, Up/Down arrows move a
-   * roving focus between items, Enter steps into an item's controls, Tab
-   * cycles through them, and Escape returns to the item. Items render as
-   * `role="row"`/`role="gridcell"` instead of plain list items, items emit
-   * `rowActivate` on click and on the `rowActivate` shortcut, and native
-   * controls inside fields are managed into the roving tab order.
+   * Turns the list into one tab stop (the APG layout-grid pattern, shared with `NatGrid`): Up/Down
+   * arrows move between items, Enter steps into an item's controls, Tab cycles through them, and
+   * Escape returns to the item. Items render as `role="row"`/`role="gridcell"` and emit
+   * `rowActivate` on click and on the `rowActivate` shortcut.
    *
-   * Opt-in: the default plain list keeps browse-mode-friendly `role="list"`
-   * semantics, which suit short lists; composite navigation suits long lists
-   * where one tab stop per item would make keyboard traversal expensive.
+   * The default plain list keeps browse-mode-friendly `role="list"` semantics, which suit short
+   * lists. Item navigation suits long lists, where one tab stop per item would make keyboard
+   * traversal expensive.
    */
-  // One tab stop for the whole list, roving focus between items via
-  // `@angular/aria`'s grid, one gridcell per item, and the cell-interaction
-  // model for controls inside items. The `<ul>` keeps HTML validity (ul only
-  // permits li children), while `role="grid"`/`role="row"`/`role="gridcell"`
-  // replace list semantics. (Notes on the template live here because the
-  // package ships template comments.)
   public readonly enableItemNavigation = input(false, { transform: booleanAttribute });
 
-  /**
-   * How fields are laid out inside one item. `grid` (default) places each
-   * field in a named grid area; `flow` renders the fields as a wrapping row of
-   * slots sized by `--nat-list-field-width-<column-id>`: fields that fit stay
-   * aligned across items, a field whose value is wider than its slot widens
-   * to it, and the fields that no longer fit the line wrap to the next line
-   * in that item only. See `NatListItemLayout`.
-   */
+  /** Defaults to `grid`. See `NatListItemLayout`. */
   public readonly itemLayout = input<NatListItemLayout>(NAT_LIST_ITEM_LAYOUT.grid);
-
-  // ─── Outputs ───
 
   /** Emits when an item's activator button is clicked or keyboard-activated. */
   public readonly rowActivate = output<NatTableRowActivateEvent<TData>>();
 
-  // ─── Injected services ───
-
-  // Optional so a missing provider fails with an actionable message, not a raw NG0201.
   private readonly natTableService = requireNatTableService(
     inject<NatTableService<TData>>(NatTableService, { optional: true }),
     'nat-list'
@@ -210,8 +166,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
   private readonly destroyRef = inject(DestroyRef);
 
-  // ─── NatTableUiController contract ───
-
   public readonly enablePagination = this.state.enablePagination;
   public readonly enableGlobalFilter = this.state.enableGlobalFilter;
   public readonly table = this.state.table;
@@ -220,25 +174,18 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     this.state.flushTableOptions();
   }
 
-  /** Stable DOM id for the rendered `<ul>` element. */
   public readonly tableElementId = this.state.tableElementId;
   /** Scrollable wrapper around the rendered list for companion scroll controls. */
   public readonly tableScrollContainer = computed(() => this.listRegionRef()?.nativeElement ?? null);
-  /** Resolved locale id (from the surface or the built-in English default). */
   public readonly localeId = this.state.localeId;
-
-  // ─── State-derived template aliases ───
 
   protected readonly bodyRows = this.state.bodyRows;
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
 
   /**
-   * Whether at least one visible column still participates in row activation.
-   * Keyboard activation targets the whole item (focus never sits on a field),
-   * so when every visible column sets `meta.rowActivation: false` the item has
-   * no activatable surface at all: composite Enter/Space and item-padding
-   * clicks stop emitting, and plain mode renders no activator button.
+   * Keyboard activation targets the whole item, so when every visible column sets
+   * `meta.rowActivation: false` the item has no activatable surface at all.
    */
   protected readonly hasActivatableField = computed(
     () =>
@@ -246,26 +193,15 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       this.itemTemplateRef() !== null || this.visibleColumns().some((column) => column.columnDef.meta?.rowActivation !== false)
   );
 
-  /** Plain-mode activator gate: the consumer opt-in plus at least one activatable field. */
-  // The activator is a real button, so the activation affordance has an
-  // interactive role (WCAG 4.1.2): a focusable listitem announces as plain
-  // text. A stretched sibling rather than a wrapper: nesting the fields (and
-  // e.g. a selection checkbox) inside a button would be invalid HTML and can
-  // hide the nested controls from assistive technology. Interactive
-  // descendants stack above it in CSS, which replaces the old event-origin
-  // guard. Named by the item's FIRST visible field (label + value), so screen
-  // readers get a concise name instead of re-hearing the whole item; the id is
-  // index-keyed because row ids are consumer input and may contain characters
-  // invalid in an id list. Trade-off, documented in the docs topic: the
-  // stretched overlay owns mousedown, so field text cannot be mouse-selected
-  // while activation is enabled.
+  // The button is named by the item's first visible field, so that screen readers get a concise
+  // name instead of re-hearing the whole item. Trade-off, documented in the docs topic: the
+  // stretched button owns mousedown, so field text cannot be mouse-selected while activation is
+  // enabled.
   protected readonly rendersActivator = computed(() => this.enableRowActivation() && this.hasActivatableField());
 
   /**
-   * Default stacked `grid-template-areas` for a list item: one row per visible
-   * column, named by column id. Written to the internal `--sys-*` bridge so a
-   * consumer's `--nat-list-item-areas` (plus `-columns`) can lay out the
-   * named field areas freely; each field carries `grid-area: <column-id>`.
+   * Written to the internal `--sys-*` bridge so that a consumer's `--nat-list-item-areas` can lay
+   * out the field areas.
    */
   protected readonly defaultItemAreas = computed(() =>
     this.visibleColumns()
@@ -275,13 +211,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly isFlowLayout = computed(() => this.itemLayout() === NAT_LIST_ITEM_LAYOUT.flow);
 
-  /**
-   * Per-column `flex-basis` values for the `flow` layout, written to each
-   * field's `--sys-nat-table-list-field-width` bridge: the consumer's
-   * `--nat-list-field-width-<column-id>` token, defaulting to an equal split
-   * of the visible fields. `null` in the `grid` layout, so no inline style is
-   * rendered.
-   */
+  /** `null` in the `grid` layout, so that no inline style is rendered. */
   private readonly flowFieldWidths = computed(() => {
     if (!this.isFlowLayout()) {
       return null;
@@ -304,10 +234,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly resolvedListKeyboardInstructions = this.state.resolvedListKeyboardInstructions;
   protected readonly listAriaLabel = this.state.tableAriaLabel;
 
-  /**
-   * Rendered loading/empty/error item, or `null` while rows are shown. Keeps
-   * the three states on one markup shape so they share a base design.
-   */
   protected readonly stateView = computed(() =>
     resolveListStateView(this.bodyState(), {
       [NAT_TABLE_BODY_STATE.loading]: this.resolvedLoadingState(),
@@ -316,8 +242,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     })
   );
 
-  // ─── Consumer state templates (same directives the table accepts) ───
-
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
@@ -325,12 +249,10 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly itemTemplate = contentChild(NatListItemTemplate);
 
-  // ─── Sub-header groups (delegated to state) ───
-
   /** Unused here. A class that extends the list can read it. */
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
 
-  /** Sub-headers and rows in display order. A row brings its index among the rows. */
+  /** A row brings its index among the rows. */
   protected readonly bodyItems = computed(() =>
     this.bodyRows().flatMap((row, index) => {
       const item = { id: row.id, subHeader: null, row, index };
@@ -346,15 +268,12 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return templateRef ? (templateRef as TemplateRef<NatTableSubHeaderTemplateContext<TData>>) : null;
   });
 
-  /** Projected `natTableCell` templates by column id; a column without one renders its column definition. */
+  /** A column without a template renders its column definition. */
   protected readonly cellTemplates = computed(() =>
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  /**
-   * Template ids to check against the columns. Reads the column definitions so
-   * the check re-runs when they change.
-   */
+  /** Reads the column definitions so that the check re-runs when they change. */
   private readonly knownCellTemplateIds = computed(() => {
     this.columns();
 
@@ -365,21 +284,17 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return this.state.getCellTemplateContext(cell, rowIndex, 'list');
   }
 
-  // ─── Item template (`natListItem`) ───
-
-  /** Projected `natListItem` template, or `null` to render the built-in fields. */
   protected readonly itemTemplateRef = computed<TemplateRef<NatListItemTemplateContext<TData>> | null>(() => {
     const templateRef = this.itemTemplate()?.templateRef;
 
     return templateRef ? (templateRef as TemplateRef<NatListItemTemplateContext<TData>>) : null;
   });
 
-  /** Visible column ids in display order; one stable array per column change, so item contexts stay cached. */
+  /** One stable array per column change, so that item contexts stay cached. */
   private readonly visibleColumnIds = computed<readonly string[]>(() => this.visibleColumns().map((column) => column.id));
 
   private readonly itemOutlets = viewChildren(NatListItemOutlet);
 
-  /** Render indexes of templated items that hold no `natListItemLabel` element. */
   private readonly unlabelledItemIndexes = computed(
     () =>
       new Set(
@@ -393,7 +308,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   private readonly itemTemplateContexts = new WeakMap<Row<TData>, NatListItemTemplateContext<TData>>();
 
-  /** Cached per row so an unchanged item hands the outlet the same object on every pass. */
+  /** Cached per row so that an unchanged item hands the outlet the same object on every pass. */
   protected getItemTemplateContext(row: Row<TData>, rowIndex: number): NatListItemTemplateContext<TData> {
     const selected = row.getIsSelected();
     const visibleColumnIds = this.visibleColumnIds();
@@ -417,18 +332,13 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return context;
   }
 
-  /**
-   * Whether the activator falls back to a generated name: the item renders a
-   * `natListItem` template that marked no `natListItemLabel` element.
-   */
   protected usesFallbackActivatorName(index: number): boolean {
     return this.itemTemplateRef() !== null && this.unlabelledItemIndexes().has(index);
   }
 
   /**
-   * Fallback activator name for a templated item without a label: the first
-   * visible column holding text or a number, so a leading selection or action
-   * column does not turn the name into the row id.
+   * The first visible column holding text or a number, so that a leading selection or action column
+   * does not turn the name into the row id.
    */
   protected fallbackActivatorName(row: Row<TData>): string {
     for (const column of this.visibleColumns()) {
@@ -451,11 +361,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return this.state.getSubHeaderAnnouncement(group, 'list');
   }
 
-  /**
-   * Active consumer state template plus its context, or `null` to fall back to
-   * the built-in indicator and message. The template replaces the state item's
-   * content while keeping the shared `list-state` shell and its style tokens.
-   */
   protected readonly stateTemplateView = computed(() => {
     const bodyState = this.bodyState();
 
@@ -475,8 +380,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       : null;
   });
 
-  // ─── A11y (delegated to service) ───
-
   protected readonly listSummary = this.a11yService.listSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;
 
@@ -491,8 +394,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       ids.push(this.tableDescriptionId());
     }
 
-    // Keyboard instructions only exist in composite mode — a plain list has
-    // no grid keyboard model to describe.
+    // Only composite mode has a grid keyboard model to describe.
     if (this.enableItemNavigation() && this.resolvedListKeyboardInstructions().trim()) {
       ids.push(this.tableKeyboardInstructionsId());
     }
@@ -500,17 +402,12 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return ids.length ? ids.join(' ') : null;
   });
 
-  // ─── DOM-coupled state ───
-
   private readonly listRegionRef = viewChild<ElementRef<HTMLElement>>('listRegion');
-
-  // ─── Template-bound util aliases ───
 
   protected readonly resolveColumnLabel = resolveColumnLabel<TData>;
 
   protected readonly cellForColumn = findRowCell<TData>;
 
-  /** The field's `flow` width value, or `null` in the `grid` layout. */
   protected fieldWidth(columnId: string): string | null {
     return this.flowFieldWidths()?.get(columnId) ?? null;
   }
@@ -520,24 +417,17 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly isSrOnlyLabel = isSrOnlyLabel<TData>;
 
   /**
-   * Selected flag for a list item, or `null` when selection is disabled.
-   *
-   * Exposed as `data-selected` rather than `aria-selected`: `aria-selected` is
-   * invalid on `role="listitem"`, and the selection control inside the item
-   * (a real checkbox) already conveys state to assistive technology. In
-   * composite mode the item row additionally carries `aria-selected` (valid on
-   * `role="row"`) via `rowAriaSelected`, mirroring the table.
+   * `data-selected` rather than `aria-selected`, which is invalid on `role="listitem"`. The
+   * checkbox inside the item already conveys the state to assistive technology.
    */
   protected rowSelectedAttribute(row: Row<TData>): string | null {
     return this.enableRowSelection() ? String(row.getIsSelected()) : null;
   }
 
-  /** `aria-selected` for a composite-mode item row, mirroring `NatGrid`. */
   protected rowAriaSelected(row: Row<TData>): boolean | null {
     return this.enableRowSelection() ? row.getIsSelected() : null;
   }
 
-  /** Leaf header contexts by column id, for rendering non-string header defs as field labels. */
   protected readonly leafHeaderContexts = computed<Map<string, HeaderContext<TData, unknown>>>(() => {
     const leafHeaders = this.state.headerGroups().at(-1)?.headers ?? [];
 
@@ -546,37 +436,24 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     );
   });
 
-  // ─── Constructor ───
-
   public constructor() {
-    // Prepares native controls inside `[natTableCellInteraction]` gridcells (roving
-    // `tabindex="-1"` + managed-widget marker). Inert in plain list mode:
-    // only the composite branch renders `[natTableCellInteraction]` elements, so the
-    // manager finds no owned cells until item navigation is enabled.
+    // Inert in plain list mode, which renders no `[natTableCellInteraction]` elements.
     inject(NatTableCellControlManager).startCellControlPreparation();
     // Listens from the moment it is created.
     inject(NatTableClosedPopupExit);
 
     this.natTableService.setController(this);
 
-    // ── Accessibility copy ──
-    // The shared a11y effects self-register in the service constructor; the
-    // list selects its announcement copy (items/fields, not rows/columns) and
-    // registers the list-renderer set — the `aria-multiselectable` writer
-    // (self-gating on a rendered `[role="grid"]`) and keybinding validation.
-    // Column-resize announcements stay `registerGridEffects`-only.
     this.a11yService.setRenderer('list');
     this.a11yService.registerListEffects();
 
-    // ── Signal-based input bridging (same pattern as NatGrid) ──
     connectInputs(this.state, this);
 
     effect(() => this.state.tableRegionRef.set(this.listRegionRef()));
 
-    // After render, so every item's template (and the labels inside it) exists
-    // before the check runs.
+    // After render, so that every item's template and the labels inside it exist before the check
+    // runs.
     afterRenderEffect(() => {
-      // Item navigation renders no activator button, so there is nothing to name.
       if (!isDevMode() || this.warnedMissingItemLabel || this.enableItemNavigation() || !this.rendersActivator()) {
         return;
       }
@@ -592,7 +469,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       );
     });
 
-    // They come before any effect that reads the table.
+    // These come before any effect that reads the table.
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
 
@@ -601,22 +478,16 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     });
   }
 
-  // ─── Row activation ───
-
   /**
-   * Id of the item's first visible field, naming the activator button via
-   * `aria-labelledby`. Keyed by render index, not `row.id`: row ids come from
-   * the consumer's `getRowId` and may contain whitespace or other characters
-   * that break an id reference (`aria-labelledby` is a space-separated list),
-   * which would leave the activator with no accessible name.
+   * Keyed by render index, not `row.id`: row ids come from the consumer's `getRowId` and may
+   * contain whitespace, which breaks an `aria-labelledby` reference.
    */
   protected activatorLabelId(index: number): string {
     return `${this.tableElementId()}-item-${index}-label`;
   }
 
-  // No interactive-descendant guard here: the activator is a stretched sibling
-  // of the fields, so events from controls inside fields never reach it — they
-  // stack above it in CSS.
+  // No interactive-descendant guard: controls inside fields stack above the activator in CSS, so
+  // their events never reach it.
   protected onActivatorClick(event: MouseEvent, row: Row<TData>): void {
     if (event.defaultPrevented || event.button !== 0) {
       return;
@@ -630,21 +501,15 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
       return;
     }
 
-    // Emit through the configured keybinding (so a surface rebind applies to
-    // the list) and suppress the button's own native activation: without this,
-    // Enter/Space would synthesize a click and emit twice, and Space would
-    // scroll the page.
+    // Emits through the configured keybinding and suppresses the native activation of the button:
+    // Enter/Space would otherwise synthesize a click and emit twice, and Space would scroll the
+    // page.
     event.preventDefault();
     this.rowActivate.emit({ rowData: row.original, row, originalEvent: event });
   }
 
-  // ─── Composite-mode item activation (mirrors NatGrid's row handlers) ───
-
-  // Bound on the item row (not the gridcell) so the cell-interaction model on
-  // the cell handles Enter/Tab/Escape first and stops propagation when it
-  // does; only unhandled events bubble here. Emits unconditionally like table
-  // rows — the focusable gridcell is the activation affordance, so
-  // `enableRowActivation` (a plain-mode tab-stop trade-off) does not gate it.
+  // Not gated by `enableRowActivation`, which only trades a tab stop in plain mode: in composite
+  // mode the focusable gridcell is the activation affordance, as in the table.
   protected onItemClick(event: MouseEvent, row: Row<TData>): void {
     if (event.button !== 0 || event.defaultPrevented || !this.hasActivatableField()) {
       return;
@@ -658,15 +523,9 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   }
 
   /**
-   * Plain mode: item content that forms its own layer (a projected template, a
-   * cell component with a positioned or transformed wrapper) paints over the
-   * stretched activator, so a click on it never reaches the button. The button
-   * stays the keyboard and assistive-technology affordance; this only keeps
-   * pointer activation working. Fields that opt out through
-   * `meta.rowActivation: false` and interactive controls are skipped by
-   * `onItemClick`; labels and focusable elements are skipped here, matching the
-   * controls the stylesheet raises above the activator. Composite mode already
-   * listens on the item.
+   * Plain mode only: item content that forms its own layer paints over the stretched activator, so
+   * a click on it never reaches the button. Labels and focusable elements are skipped here,
+   * matching the controls that the stylesheet raises above the activator.
    */
   protected onItemSurfaceClick(event: MouseEvent, row: Row<TData>, withActivator: boolean): void {
     if (withActivator && !originatesFromRaisedControl(event)) {
@@ -693,8 +552,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
     this.rowActivate.emit({ rowData: row.original, row, originalEvent: event });
   }
-
-  // ─── NatTableUiController implementation (delegates to state) ───
 
   public patchState(
     updaters: Partial<{

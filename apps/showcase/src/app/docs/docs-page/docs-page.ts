@@ -44,8 +44,8 @@ type RenderedDocsMarkdownBlock = DocsMarkdownBlock & {
 type RenderedDocsTopicBlock = RenderedDocsMarkdownBlock | DocsTopicExampleBlock;
 
 const readDocsRouteData = (data: Data): DocsRouteData => ({ docId: data['docId'] });
-/* Must exceed the largest `scroll-margin-top` on anchor targets so a
-   just-scrolled-to section registers as the active one. */
+/* Must exceed the largest `scroll-margin-top` on anchor targets, so that a just-scrolled-to section
+   registers as the active one. */
 const TOC_ACTIVE_OFFSET_PX = 100;
 const PAGE_BOTTOM_EPSILON_PX = 2;
 
@@ -133,10 +133,8 @@ export class DocsPage {
 
     const fragment = path.slice(1);
 
-    /* The router's own anchor scrolling is instant and ignores
-       `scroll-margin-top`, so opt this navigation out of it and scroll once
-       the router settles — smoothly, and clear of the sticky mobile header.
-       This also covers same-fragment re-navigations, which the router skips. */
+    /* The router's own anchor scrolling is instant, ignores `scroll-margin-top` and skips
+       same-fragment re-navigations. */
     void this.router
       .navigate([], { fragment, relativeTo: this.route, scroll: 'manual' })
       .then(() => this.scrollToFragment(fragment, this.sectionScrollBehavior()));

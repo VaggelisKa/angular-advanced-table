@@ -21,8 +21,8 @@ type RenderMeta = Pick<
   | 'rowActivationAttribute'
 >;
 
-// A stable definition can still read signals through metadata getters.
-// Resolve the values before reuse so Angular keeps tracking those signals.
+// A stable definition can still read signals through metadata getters. Resolve the values before
+// reuse so that Angular keeps tracking those signals.
 export const readRenderMeta = <TData extends RowData>(column: Column<TData, unknown>, resizedDimension: string | null): RenderMeta => {
   const meta = column.columnDef.meta;
 

@@ -43,7 +43,6 @@ export class GridRowHost {
   public activated?: Product;
 }
 
-/** A rendered grid with four rows that records which cell views Angular checks. */
 export class GridRows {
   private readonly rendered: string[] = [];
 
@@ -75,7 +74,6 @@ export class GridRows {
   public readonly cells = (id: string): HTMLElement[] => queryAll(this.fixture, `[data-testid="nat-table-cell-${id}"]`);
   public readonly texts = (id: string): string[] => this.cells(id).map((cell) => cell.textContent.trim());
 
-  /** Applies a change and returns the column id of every cell view that Angular checked for it. */
   public readonly checkedBy = async (change: () => void): Promise<string[]> => {
     this.rendered.length = 0;
     change();

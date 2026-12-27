@@ -56,11 +56,8 @@ const searchRoutes = (
     .map((match) => toRouteResult(document, match.route));
 };
 
-/*
- * Tool `execute` callbacks run in the providing injector's context (Angular
- * wraps them in `runInInjectionContext`), so they resolve `DOCUMENT` and
- * `Router` lazily per call instead of capturing them at registration time.
- */
+/* Angular runs the `execute` callbacks in the providing injector's context, so they `inject()`
+   lazily per call. */
 export const showcaseWebMcpTools = [
   {
     name: 'angular_advanced_table.get_current_page',
@@ -134,8 +131,7 @@ export const showcaseWebMcpTools = [
           route: toRouteResult(document, route)
         };
       } catch {
-        /* A failed navigation is reported to the agent instead of surfacing
-           as an unhandled tool error. */
+        /* Reported to the agent instead of surfacing as an unhandled tool error. */
         return { ok: false, error: 'Navigation failed.', route: toRouteResult(document, route) };
       }
     }
@@ -143,8 +139,7 @@ export const showcaseWebMcpTools = [
 ];
 
 /**
- * Registers the showcase WebMCP tools through Angular's experimental WebMCP
- * support. Angular skips registration during SSR and in browsers without a
- * `modelContext`, and unregisters the tools when the app injector is destroyed.
+ * Angular skips registration during SSR and in browsers without a `modelContext`, and unregisters
+ * the tools when the app injector is destroyed.
  */
 export const provideShowcaseWebMcpTools = (): EnvironmentProviders => provideExperimentalWebMcpTools(showcaseWebMcpTools);

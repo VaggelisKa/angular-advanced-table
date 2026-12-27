@@ -1,12 +1,9 @@
 import { Directive, input } from '@angular/core';
 
 /**
- * Assigns a list field to its named grid area (the column id), letting
- * consumers position fields via `--nat-list-item-areas`, and, in the `flow`
- * item layout, writes the field's width value (the consumer's
- * `--nat-list-field-width-<column-id>` token with its default) to the
- * `--sys-*` bridge the flex-basis rule reads (`null` in the `grid` layout, so
- * nothing is written).
+ * Consumers position fields via `--nat-list-item-areas`. In the `flow` item layout this also writes
+ * the consumer's `--nat-list-field-width-<column-id>` token to the `--sys-*` bridge that the
+ * flex-basis rule reads.
  */
 @Directive({
   selector: '[natListFieldArea]',
@@ -17,6 +14,6 @@ import { Directive, input } from '@angular/core';
 })
 export class NatListFieldArea {
   public readonly natListFieldArea = input.required<string>();
-  /** `flow` layout only: the field's `flex-basis` value, a `var()` of the per-column width token. */
+  /** `null` in the `grid` layout. */
   public readonly natListFieldWidth = input<string | null>(null);
 }

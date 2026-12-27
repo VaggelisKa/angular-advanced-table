@@ -5,14 +5,9 @@ import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface, NatTableToolbar, NatToolbarItem, withNatTableHeaderActions } from 'ng-advanced-table/components';
 
 /**
- * A stand-in for a Stencil (or any web-component) design-system button the
- * consumer does not author and cannot annotate from the inside.
- *
- * It is a real custom element: open shadow root, a `<button>` rendered inside,
- * the label slotted through, and an `activate` event composed across the
- * boundary. `delegates-focus` toggles `delegatesFocus` on the shadow root — the
- * shape Stencil emits for `shadow: { delegatesFocus: true }` — so the example
- * covers both kinds of sealed control with the same bare `natToolbarItem`.
+ * Stands in for a Stencil (or any web-component) button the consumer cannot annotate from the
+ * inside. `delegates-focus` toggles `delegatesFocus` on the shadow root, the shape Stencil emits
+ * for `shadow: { delegatesFocus: true }`.
  */
 const STENCIL_BUTTON_TAG = 'demo-stencil-button';
 
@@ -45,16 +40,16 @@ const STENCIL_BUTTON_TEMPLATE = `
 `;
 
 /**
- * Registers the custom element once, and only in a browser: `HTMLElement` is
- * absent on the prerender server, so the class must not exist at module scope.
+ * Only in a browser: `HTMLElement` is absent on the prerender server, so the class must not exist
+ * at module scope.
  */
 const defineStencilButton = (): void => {
   if (typeof customElements === 'undefined' || customElements.get(STENCIL_BUTTON_TAG)) return;
 
   class DemoStencilButton extends HTMLElement {
     public connectedCallback(): void {
-      // Attributes are not yet set when Angular constructs the element, so the
-      // shadow root (and its delegatesFocus flag) is attached on connect.
+      // Attributes are not yet set when Angular constructs the element, so the shadow root is
+      // attached on connect.
       if (this.shadowRoot) return;
 
       const root = this.attachShadow({ mode: 'open', delegatesFocus: this.hasAttribute('delegates-focus') });
@@ -89,11 +84,6 @@ const STENCIL_DEMO_DATA: StencilDemoItem[] = [
   { id: 's-3', name: 'Edge cache', owner: 'Infrastructure', status: 'Healthy' }
 ];
 
-/**
- * Example card for bare `natToolbarItem` on custom elements — no
- * `natToolbarItemFocusTarget` selector. Kept in its own component so the shared
- * toolbar demo template stays within the file-length budget.
- */
 @Component({
   selector: 'app-stencil-toolbar-example',
   imports: [NatGrid, NatTableSurface, NatTableToolbar, NatToolbarItem],

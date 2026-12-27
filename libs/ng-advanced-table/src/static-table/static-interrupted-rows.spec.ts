@@ -49,7 +49,6 @@ describe('FEATURE: Text rows after an error in the middle of an update', () => {
   let fixture: ComponentFixture<InterruptedRowsHost>;
   let host: InterruptedRowsHost;
 
-  /** The column and the pinned offset of each cell, row by row. */
   const cells = (): (string | undefined)[][][] =>
     queryAll(fixture, '[data-testid="nat-table-row"]').map((row) =>
       Array.from(row.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]'), (cell) => [

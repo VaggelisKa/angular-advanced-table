@@ -4,8 +4,8 @@ import { Renderer2, afterRenderEffect, inject } from '@angular/core';
 type RegionName = { label: string | null; labelledBy: string | null };
 type Measure = () => (() => void) | undefined;
 
-// Share one size watch across mounted tables. Even a fitting table can grow
-// or its parent shrink without an Angular render or a window resize.
+// One size watch for all mounted tables. Even a fitting table can grow, or its parent shrink,
+// without an Angular render or a window resize.
 const measurements = new WeakMap<Element, Measure>();
 let observer: ResizeObserver | undefined;
 let tables = 0;
@@ -37,8 +37,8 @@ function updateTabStop(region: HTMLElement, renderer: Renderer2, overflowing: bo
     return undefined;
   }
 
-  // Removing tabindex from the active element drops focus to the document.
-  // Leave the tab sequence immediately, then clear the attribute on exit.
+  // Removing tabindex from the active element drops focus to the document, so leave the tab
+  // sequence now and clear the attribute on exit.
   renderer.setAttribute(region, 'tabindex', '-1');
   const stop = renderer.listen(region, 'blur', () => {
     stop();
@@ -72,16 +72,15 @@ function themeParent(element: Element): Element | null {
 }
 
 function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): MutationObserver {
-  // Changing an inherited overflow token need not resize either box. Reset
-  // just this target so the next layout delivers a fresh measurement through
-  // the shared read/write batch, without forcing layout inside a microtask.
+  // Changing an inherited overflow token need not resize either box. Resetting this target makes
+  // the next layout deliver a fresh measurement without forcing layout inside a microtask.
   const styles = new MutationObserver(() => {
     sizes.unobserve(region);
     sizes.observe(region);
   });
 
-  // Tokens can come from a wrapper outside the surface or the document root.
-  // Subscribe only on the inheritance path, never on a subtree or its cells.
+  // Tokens can come from a wrapper outside the surface or the document root, so subscribe on the
+  // inheritance path, never on a subtree or its cells.
   const options = { attributeFilter: ['class', 'style', 'data-theme'] };
 
   for (let node: Element | null = region; node; node = themeParent(node)) {
@@ -93,7 +92,6 @@ function watchOverflowStyles(region: HTMLElement, sizes: ResizeObserver): Mutati
 
 function watchOverflow(region: HTMLElement, table: HTMLTableElement, measure: Measure): () => void {
   observer ??= new ResizeObserver((entries) => {
-    // A single delivery can contain both the table and its scrollport.
     const pending = new Set(entries.map((entry) => measurements.get(entry.target)));
 
     const writes = Array.from(pending, (read) => read?.());
@@ -121,8 +119,8 @@ function watchOverflow(region: HTMLElement, table: HTMLTableElement, measure: Me
   };
 }
 
-// Keep size subscriptions stable when a label changes. Writing only to the
-// wrapper avoids another Angular check of the table's rows and cells.
+// Size subscriptions stay when a label changes. Writing only to the wrapper avoids another Angular
+// check of the table's rows and cells.
 export function observeTableOverflow(container: Signal<HTMLElement | null>, readName: () => RegionName): void {
   const renderer = inject(Renderer2);
   let active: HTMLElement | undefined;

@@ -5,10 +5,8 @@ import { loadDocsExamplePreview } from '../support/docs-example';
 
 type HeaderFrame = { order: string; shifted: boolean; dragging: boolean };
 
-/** Frames recorded after the drag preview disappears. */
 const SETTLED_FRAME_COUNT = 30;
 
-/** Bounding box of `locator`, throwing if it is not laid out. */
 const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {
   const box = await locator.boundingBox();
 
@@ -18,10 +16,9 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
 };
 
 /**
- * Records, once per animation frame, the leaf header order, whether any header
- * is still offset by a transform, and whether a drag preview is showing. It
- * keeps recording through the drag and stops a fixed number of frames after the
- * preview is gone, however long the drag and drop animation take.
+ * Records, once per animation frame, the leaf header order, whether any header is still offset by a
+ * transform, and whether a drag preview is showing. It keeps recording through the drag and stops a
+ * fixed number of frames after the preview is gone.
  */
 const recordHeaderFrames = async (table: Locator): Promise<void> =>
   table.evaluate((element, settledFrameCount) => {

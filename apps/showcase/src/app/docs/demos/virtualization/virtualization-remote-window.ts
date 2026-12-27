@@ -135,8 +135,8 @@ export class VirtualizationRemoteWindow {
     }
 
     if (this.isFetching()) {
-      // Remember only the latest landing spot; refetch once the in-flight
-      // window resolves if the reader is still outside it.
+      // Only the latest landing spot; refetch once the in-flight window resolves if the reader is
+      // still outside it.
       this.pendingRange = range;
 
       return;
@@ -145,7 +145,6 @@ export class VirtualizationRemoteWindow {
     this.loadWindowAround(range);
   }
 
-  /** Whether the loaded window covers the mounted range with the edge margin to spare. */
   private isWindowCovering(range: NatTableVirtualRangeChange): boolean {
     const start = this.offset();
     const end = start + this.rows().length;
@@ -162,8 +161,8 @@ export class VirtualizationRemoteWindow {
     this.isFetching.set(true);
 
     void fetchWindow(offset).then((window) => {
-      // The old window stays in place until this point, so the reader keeps
-      // real rows while the fetch runs; jumping replaces it in one step.
+      // The old window stays in place until this point, so that the reader keeps real rows while
+      // the fetch runs.
       this.rows.set(window);
       this.offset.set(offset);
       this.windowsFetched.update((count) => count + 1);

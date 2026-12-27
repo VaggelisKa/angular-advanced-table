@@ -7,7 +7,6 @@ export {
   NAT_SV_LOCALE_ID
 } from './locale-id.const';
 
-// per-locale dictionaries, split by domain like the English ones
 export { NAT_DA_CONTROLS_LOCALE_LABELS } from './languages/da/controls.const';
 
 export { NAT_DA_RENDER_METRICS_LOCALE_LABELS } from './languages/da/render-metrics.const';
@@ -32,7 +31,6 @@ export { NAT_SV_RENDER_METRICS_LOCALE_LABELS } from './languages/sv/render-metri
 
 export { NAT_SV_LOCALE_LABELS } from './languages/sv/accessibility.const';
 
-// accessibility boundary (core grid)
 export { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from './accessibility.const';
 
 export type {
@@ -62,7 +60,6 @@ export type {
   NatTableNumberFormatter
 } from './accessibility.type';
 
-// controls boundary (companion components controls)
 export { NAT_EN_CONTROLS_LOCALE_LABELS, NAT_TABLE_BUILT_IN_CONTROLS_LOCALES } from './controls.const';
 
 export type {
@@ -106,7 +103,6 @@ export type {
   NatTableControlsLocalesProviderSource
 } from './controls-provider.type';
 
-// render-metrics boundary
 export {
   NAT_EN_RENDER_METRICS_LOCALE_LABELS,
   NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES,

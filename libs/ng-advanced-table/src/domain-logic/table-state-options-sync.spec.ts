@@ -4,8 +4,8 @@ import type { ComponentFixture } from '@angular/core/testing';
 
 import { TableHost, createTableHostFixture, getInternalStore } from '../test-helpers/table-hosts.helper';
 
-// v9's injectTable forwards options from an effect; NatTableState owns the
-// sync instead, through one deduplicated, untracked flushTableOptions().
+// v9's injectTable forwards options from an effect; NatTableState owns the sync instead, through
+// one untracked flushTableOptions().
 describe('FEATURE: TanStack table options sync', () => {
   let fixture: ComponentFixture<TableHost>;
 

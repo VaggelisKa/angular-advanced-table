@@ -1,4 +1,4 @@
-/** Accept one insertion, deletion, replacement or adjacent transposition. */
+/** Accepts one insertion, deletion, replacement or adjacent transposition. */
 export const isNearTitle = (query: string, title: string): boolean => {
   if (query === title || Math.abs(query.length - title.length) > 1) {
     return false;

@@ -12,8 +12,8 @@ type RegisteredTool = {
   readonly execute: (args: Record<string, unknown>, client: WebMcpClient) => unknown;
 };
 
-// Angular now ships a global, read-only `Document.modelContext` type. The spec
-// installs its own fake, so it writes through a narrower view of the document.
+// Angular ships a global, read-only `Document.modelContext` type, so the fake is written through a
+// narrower view.
 type ModelContextDocument = {
   modelContext?: {
     readonly registerTool: (tool: RegisteredTool, options: { readonly signal: AbortSignal }) => Promise<void>;
@@ -42,8 +42,7 @@ describe('FEATURE: Showcase WebMCP tools', () => {
   let navigatedUrls: string[];
   let navigationError: Error | undefined;
 
-  /* Tool callbacks resolve their dependencies with `inject()`, which Angular
-     makes available by running them in the providing injector's context. */
+  /* Angular runs the tool callbacks in the providing injector's context. */
   const executeTool = async (name: string, args: Record<string, unknown>): Promise<Record<string, unknown>> =>
     expectRecord(
       await TestBed.runInInjectionContext(() => (getTool(name).execute as RegisteredTool['execute'])(args, createClient()))

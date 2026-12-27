@@ -1,6 +1,5 @@
 import type { NatTableAccessibilitySummaryContext } from '../common/accessibility.type';
 
-/* Empty, subset, and complete views at both singular and plural counts. */
 export const SUMMARY_CONTEXTS: readonly NatTableAccessibilitySummaryContext[] = [
   {
     visibleRowsValue: 0,

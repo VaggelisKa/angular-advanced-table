@@ -264,7 +264,6 @@ const createAgentMarkdownDocument = ({ body, canonicalUrl, description, title })
 const readDocMarkdownSource = (docId) => readFileSync(new URL(`${docId}.md`, docsDirectory), 'utf8');
 
 const createDocMarkdownDocument = ({ canonicalUrl, docId, description, title }) => {
-  // Docs already live as Markdown; only add discovery metadata and canonical route context.
   return createAgentMarkdownDocument({
     body: readDocMarkdownSource(docId),
     canonicalUrl,

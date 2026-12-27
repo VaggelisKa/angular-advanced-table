@@ -1,7 +1,6 @@
 @if (controller(); as ctrl) {
   @if (ctrl.enablePagination()) {
     <div class="pagination-row">
-      <!-- Page Size Selection -->
       <div [attr.aria-label]="resolvedPageSizeAriaLabel()" class="page-size-container" role="group">
         <select
           [attr.aria-controls]="tableElementId()"
@@ -22,7 +21,6 @@
         </select>
       </div>
 
-      <!-- Pager Navigation -->
       <div [attr.aria-label]="resolvedPagerAriaLabel()" class="pager" role="group">
         <button
           #previousButton

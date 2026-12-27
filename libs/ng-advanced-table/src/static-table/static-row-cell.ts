@@ -10,17 +10,12 @@ import type { PlainValue, StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 
-/** The row view around the cells. */
 export type StaticRow = {
   readonly contents: StaticContents;
   liveContext<T>(context: T): T;
 };
 
-/**
- * Context of a projected `natTableCell` template. It stays with its cell and
- * takes over each new row. Building the TanStack cell creates every cell in the
- * row, so leave that until a template asks for it.
- */
+/** Building the TanStack cell creates every cell in the row, so leave that until a template asks for it. */
 class StaticTemplateContext<TData extends RowData> implements NatTableCellTemplateContext<TData> {
   public $implicit: unknown;
   public value: unknown;
@@ -48,10 +43,8 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
 
 export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
 
-/** The templates of the cell elements. */
 export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>>>;
 
-/** What the cells need besides their own row and columns. */
 export type StaticCellSource = {
   readonly body: StaticRow;
   readonly templates: StaticCellTemplates;
@@ -60,17 +53,13 @@ export type StaticCellSource = {
   readonly untrackedFields: boolean;
 };
 
-/** One body cell and its view: text, or an element around a renderer. */
 export class StaticCell<TData extends RowData = RowData> {
   public view?: EmbeddedViewRef<unknown>;
   /** The field that the element of this view was last styled for. */
   public styled?: StaticField<TData>;
-  /** Whether the view renders text. */
   public isText = false;
   public text: PlainValue = '';
-  /** Value for the column's `staticValueComponent`. */
   public value: unknown;
-  /** The accessor of a projected template or value component threw. Leaves the cell blank. */
   public failed = false;
   public tone: NatTableCellTone | null = null;
   public context?: StaticTemplateContext<TData>;
@@ -120,7 +109,6 @@ export class StaticCell<TData extends RowData = RowData> {
     return false;
   }
 
-  /** Reads what a value component or a projected template shows. */
   private readContent(rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
     const { field, row } = this;
     const { column, component, id, template } = field;

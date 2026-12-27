@@ -3,7 +3,6 @@ import { flexRenderComponent } from 'ng-advanced-table';
 
 import { OrderStatusBadge } from '../../../ui/order-status-badge/order-status-badge';
 
-/** Shared order shape for the list docs demos. */
 export type ListDemoOrder = {
   id: string;
   customer: string;
@@ -22,7 +21,6 @@ const DEMO_CUSTOMERS = [
 
 const DEMO_STATUSES: readonly ListDemoOrder['status'][] = ['Ready', 'Review', 'Queued'];
 
-/** Deterministic demo rows: ids count up, customers and statuses rotate. */
 export const buildListDemoRows = (count: number): ListDemoOrder[] =>
   Array.from({ length: count }, (_, index) => ({
     id: `ORD-${String(201 + index)}`,
@@ -40,14 +38,12 @@ export const LIST_DEMO_ROWS: ListDemoOrder[] = [
   { id: 'ORD-206', customer: 'Fjord Trading', status: 'Review', total: 5150 }
 ];
 
-/** Shared currency formatting so every list demo renders `total` identically. */
 export const listDemoTotalFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   minimumFractionDigits: 2
 });
 
-/** Shared columns: text cells plus the status badge rendered through flexRender. */
 export const LIST_DEMO_COLUMNS: ColumnDef<ListDemoOrder, unknown>[] = [
   { accessorKey: 'id', header: 'Order', meta: { label: 'Order' } },
   { accessorKey: 'customer', header: 'Customer', meta: { label: 'Customer' } },

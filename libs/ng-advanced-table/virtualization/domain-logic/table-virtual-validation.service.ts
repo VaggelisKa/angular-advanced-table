@@ -8,13 +8,11 @@ import type { NatTableRowWindowHost, NatTableVirtualItem } from 'ng-advanced-tab
 
 import { NAT_TABLE_INITIAL_VIRTUAL_ROW_COUNT } from '../utils/table-virtualization.util';
 
-/** Body row kinds the fixed-height contract covers, with the label used in the warning. */
 const ROW_KINDS = [
   ['tr.data-row', 'data'],
   ['tr.sub-header-row', 'sub-header']
 ] as const;
 
-/** Development diagnostics for the fixed-row virtualization contract. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one instance is scoped to NatTableVirtualize.
 @Injectable()
 export class NatTableVirtualValidationService<TData extends RowData = RowData> {
@@ -25,18 +23,16 @@ export class NatTableVirtualValidationService<TData extends RowData = RowData> {
   private regionResizeObserver: ResizeObserver | null = null;
   private rowHeight: Signal<number> | null = null;
   private items: Signal<readonly NatTableVirtualItem[]> | null = null;
-  /** Logical rows the window spans — the remote total under remote windowing, else the row model. */
+  /** The remote total under remote windowing, else the row model. */
   private logicalRowCount: Signal<number> | null = null;
 
   public constructor() {
-    // Not development-only: an unbounded region makes the window converge on
-    // every row, and it is the failure most likely to surface only in
-    // production. Two property reads behind a once-per-table latch.
+    // Not development-only: an unbounded region makes the window converge on every row, and it is
+    // the failure most likely to surface only in production.
     this.registerBoundedRegionValidationEffect();
 
-    // The rest are development diagnostics: production builds register nothing,
-    // so the scroll hot path never pays for the render-effect wakeups or the
-    // per-window DOM measurements they perform.
+    // Development only, so that the scroll hot path never pays for the DOM measurements in
+    // production.
     if (!isDevMode()) {
       return;
     }
@@ -68,11 +64,8 @@ export class NatTableVirtualValidationService<TData extends RowData = RowData> {
 
     afterRenderEffect({
       earlyRead: () => {
-        // The logical extent, not the loaded rows: under remote windowing an
-        // unbounded region converges the window on the whole remote range —
-        // exactly when this warning matters most — while the loaded window can
-        // sit at or below the bootstrap count (even empty) and would suppress
-        // it. Before `connect`, fall back to the row model.
+        // The logical extent, not the loaded rows: under remote windowing the loaded window can sit
+        // at or below the bootstrap count and would suppress the warning.
         const rowCount = this.logicalRowCount === null ? this.state.bodyRows().length : this.logicalRowCount();
         const region = this.state.tableRegionRef()?.nativeElement;
 
@@ -101,15 +94,10 @@ export class NatTableVirtualValidationService<TData extends RowData = RowData> {
     });
   }
 
-  /**
-   * The fixed-height contract covers every body `<tr>` the engine sizes: data
-   * rows and sub-header rows alike, since both occupy one composite slot on
-   * the fixed row grid.
-   */
+  /** Covers data rows and sub-header rows alike, since both occupy one slot on the fixed row grid. */
   private registerRowHeightValidationEffect(): void {
-    // Latched per row kind: one latch would report a data-row mismatch, get
-    // fixed, then hide a sub-header one for the session. Only the first mounted
-    // row of each kind is measured — this runs on every window move.
+    // Latched per row kind, so that a data-row warning does not hide a sub-header one. Only the
+    // first mounted row of each kind is measured, because this runs on every window move.
     const warnedKinds = new Set<string>();
 
     afterRenderEffect({

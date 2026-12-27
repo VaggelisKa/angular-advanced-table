@@ -74,12 +74,8 @@ class TestSearch {
   }
 }
 
-// Resolves a single state slice from the controlled binding, then the initial
-// state, then a hard default. Kept tiny so the seed below stays branch-free.
 const pickSlice = <T>(bound: T | undefined, initial: T | undefined, fallback: T): T => bound ?? initial ?? fallback;
 
-// Seeds the "previous state" baseline from whichever slices the host controls,
-// falling back to the surface's initial state and then to empty defaults.
 const seedPreviousState = (bound: Partial<NatTableUserState>, initial: Partial<NatTableUserState>): NatTableUserState => ({
   sorting: pickSlice(bound.sorting, initial.sorting, []),
   globalFilter: pickSlice(bound.globalFilter, initial.globalFilter, ''),
@@ -94,7 +90,6 @@ const seedPreviousState = (bound: Partial<NatTableUserState>, initial: Partial<N
 
 const sliceChanged = (a: unknown, b: unknown): boolean => JSON.stringify(a) !== JSON.stringify(b);
 
-// Emits `next[slice]` on `emitter` only when that slice differs from `prev`.
 const emitIfChanged = <K extends keyof NatTableUserState>(
   prev: NatTableUserState,
   next: NatTableUserState,
@@ -112,9 +107,6 @@ const emitIfChanged = <K extends keyof NatTableUserState>(
   providers: [NatTableService]
 })
 export class TestTableSurface {
-  // The surface takes a one-way controlled `state` input and emits a separately
-  // computed next-state through `stateChange`; a two-way model would feed the
-  // emitted value back into the binding and change the controlled-state semantics.
   // eslint-disable-next-line @angular-eslint/prefer-signal-model -- one-way controlled input + computed change output, not two-way
   public readonly state = input<Partial<NatTableUserState>>({});
 
@@ -132,8 +124,6 @@ export class TestTableSurface {
   public readonly columnSizingMode = input<'fill' | 'fixed'>('fill');
   public readonly enableColumnResizing = input(false, { transform: booleanAttribute });
   public readonly enableReordering = input(false, { transform: booleanAttribute });
-  // Sorting/pinning default on so the shared specs exercise a surface with those
-  // controls enabled (the library defaults them off; a consumer opts the surface in).
   public readonly enableSorting = input(true, { transform: booleanAttribute });
   public readonly enablePinning = input(true, { transform: booleanAttribute });
   public readonly direction = input<'ltr' | 'rtl'>();
@@ -206,7 +196,6 @@ export class TestTableSurface {
     });
   }
 
-  // Emits one granular slice output per slice that differs between prev and next.
   private emitSliceChanges(prev: NatTableUserState, next: NatTableUserState): void {
     emitIfChanged(prev, next, 'sorting', (value) => this.sortingChange.emit(value));
     emitIfChanged(prev, next, 'globalFilter', (value) => this.globalFilterChange.emit(value));
@@ -541,9 +530,6 @@ export type RecreateHostOptions = {
   readonly getRowId?: NatTableRowIdGetter<Row>;
 };
 
-// Creates a fresh TableHost fixture and applies the supplied option overrides.
-// `state` drives a signal, the rest are plain fields; only keys the caller
-// supplied are applied so omitted options keep the host's defaults.
 export const createTableHostFixture = async (
   options: RecreateHostOptions = {}
 ): Promise<{ readonly fixture: ComponentFixture<TableHost>; readonly host: TableHost }> => {
@@ -554,9 +540,6 @@ export const createTableHostFixture = async (
   const entries = Object.entries(fieldOverrides) as [string, unknown][];
   const providedFields = Object.fromEntries(entries.filter(([, value]) => value !== undefined));
 
-  // Reorder specs need columns that opt into `meta.reorderable`; when a host
-  // enables reordering without supplying its own columns, feed the reorderable
-  // fixture so existing reorder assertions keep passing under the per-column gate.
   if (options.enableReordering && options.columns === undefined) {
     providedFields['columns'] = reorderableColumns;
   }

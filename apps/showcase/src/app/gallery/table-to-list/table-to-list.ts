@@ -10,12 +10,9 @@ import { DemoCode } from '../../ui';
 
 const mockOrderRows = generateMockOrderRows(12);
 
-// The row-actions column renders an `ngGridCellWidget` cell component, which
-// requires the table's Aria grid-cell context and cannot render inside the
-// list view — this demo shares one column set, so it drops that column.
+// Its `ngGridCellWidget` cell requires the grid's context and cannot render inside the list.
 const demoColumns = mockOrderColumns.filter((column) => column.id !== 'actions');
 
-// Field ids/labels for the consumer-owned reorder chips, in definition order.
 const DEMO_FIELDS = [
   { id: 'id', label: 'Order' },
   { id: 'customer', label: 'Customer' },
@@ -56,15 +53,6 @@ protected moveField(columnOrder: string[]): void {
 
 type DemoViewMode = 'table' | 'list';
 
-/**
- * SPIKE demo: one `nat-table-surface` driving either the table or the list
- * renderer. Both consume the same engine state, so sorting, column order, and
- * column visibility survive toggling between the two views. The list has no
- * header UI — the demo sorts and reorders it through the surface state signal
- * (consumer-owned controls), while column visibility reuses the library's
- * `nat-table-column-visibility` companion, which resolves either renderer as
- * its controller.
- */
 @Component({
   selector: 'app-table-to-list',
   imports: [DemoCode, NatList, NatGrid, NatTableSurface],
@@ -82,7 +70,7 @@ export class TableToList {
   protected readonly exampleMarkup = EXAMPLE_MARKUP;
   protected readonly exampleTs = EXAMPLE_TS;
 
-  /** Current field order: the state's columnOrder first, then any unlisted fields in definition order. */
+  /** The state's columnOrder first, then any unlisted fields in definition order. */
   protected readonly fieldOrder = computed<string[]>(() => {
     const knownIds = DEMO_FIELDS.map((field) => field.id);
     const ordered = (this.state().columnOrder ?? []).filter((columnId): columnId is (typeof knownIds)[number] =>

@@ -24,7 +24,6 @@ type VirtualLayoutMeasurements = {
   readonly viewportHeight: number;
 };
 
-/** Measures native table offsets and the scrollport needed by the windowing engine. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one instance is scoped to NatTableVirtualize.
 @Injectable()
 export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
@@ -39,18 +38,15 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
 
   /** Distance from the region's scroll origin to the top of `<tbody>`, in CSS pixels. */
   public readonly bodyOffset = signal(0);
-  /** Height of the sticky header overlay covering the top of the scrollport. */
   public readonly stickyOverlayHeight = signal(0);
-  /** Client height of the scrollable table region. */
   public readonly viewportHeight = signal(0);
 
   public constructor() {
     afterRenderEffect({
       earlyRead: () => {
         this.state.resolvedCaption();
-        // A primitive on purpose: the header-group array changes identity on
-        // unrelated state changes, and size-only changes are covered by the
-        // ResizeObserver.
+        // A primitive on purpose: the header-group array changes identity on unrelated state
+        // changes. The ResizeObserver covers size-only changes.
         this.state.headerRowCount();
         this.state.stickyHeader();
 
@@ -71,9 +67,8 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
   }
 
   /**
-   * Imperative re-measure for window resets that must not wait a render.
-   * Unlike the render-effect path this can run during server rendering, where
-   * the DOM implements no layout — so it must bail outside the browser.
+   * Can run during server rendering, where the DOM implements no layout, so it must bail outside
+   * the browser.
    */
   public measure(): void {
     if (!this.isBrowser) {
@@ -84,11 +79,8 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
   }
 
   /**
-   * Window resizes and orientation changes may move the region without
-   * resizing it, which the region-scoped ResizeObserver cannot see. Both
-   * events are observed passively outside the Angular zone and coalesced to
-   * one re-measure per animation frame. Runs from `afterNextRender`, so the
-   * cleanup it registers only ever exists where `window` does.
+   * Window resizes and orientation changes may move the region without resizing it, which the
+   * ResizeObserver cannot see.
    */
   private observeViewport(): void {
     this.ngZone.runOutsideAngular(() => {
@@ -134,15 +126,13 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
   }
 
   /**
-   * The caption lives under `@if`, so toggling it replaces the node and would
-   * leave the observer watching a detached element. The render effect above
-   * re-runs on `resolvedCaption()` changes and re-targets the observer here.
+   * The caption lives under `@if`, so toggling it would leave the observer watching a detached
+   * element. The render effect re-runs on `resolvedCaption()` changes and re-targets the observer
+   * here.
    */
   private syncCaptionObservation(): void {
-    // Ownership-scoped, unlike the measurements below: those read elements
-    // this table always renders, so its own come first in document order. A
-    // caption sits behind `@if`, so an absent one would resolve to a nested
-    // table's — a node that mounts and unmounts as rows scroll.
+    // Ownership-scoped, unlike the measurements below: an absent caption would resolve to a nested
+    // table's, which mounts and unmounts as rows scroll.
     const caption = queryOwnedNatTableElements(this.elementRef.nativeElement, 'table caption').at(0) ?? null;
 
     if (!this.resizeObserver || caption === this.observedCaption) {

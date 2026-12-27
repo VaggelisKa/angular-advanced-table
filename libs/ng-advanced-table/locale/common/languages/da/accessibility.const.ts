@@ -19,7 +19,6 @@ import {
   visibleColumns
 } from './text.const';
 
-/** Built-in Danish table labels shipped with `ng-advanced-table/locale`. */
 export const NAT_DA_LOCALE_LABELS: NatTableIntl = {
   accessibilityText: {
     listKeyboardInstructions,

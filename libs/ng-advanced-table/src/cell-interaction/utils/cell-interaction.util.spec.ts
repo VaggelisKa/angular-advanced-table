@@ -3,7 +3,6 @@ import type { NatTableKeyboard } from '../../hotkey-a11y/common/keybindings.type
 import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from './cell-interaction.util';
 
-/** Mirrors the default keybindings' cell-interaction shortcuts (Enter / Escape / Tab / Shift+Tab). */
 const cellInteraction: NatTableKeyboard['cellInteraction'] = {
   enter: (event) => event.key === 'Enter',
   exit: (event) => event.key === 'Escape',
@@ -11,11 +10,7 @@ const cellInteraction: NatTableKeyboard['cellInteraction'] = {
   previous: (event) => event.key === 'Tab' && event.shiftKey
 };
 
-/**
- * Builds a grid cell attached to `document.body` so `.focus()` and `.closest()`
- * behave like production, where `@angular/aria` maintains a roving tabindex on
- * every cell (mirrored here with `tabIndex = -1`).
- */
+/** `tabIndex = -1` mirrors the roving tabindex that `@angular/aria` keeps on every cell. */
 const buildCell = (innerHtml: string, role: 'gridcell' | 'columnheader' = 'gridcell'): HTMLElement => {
   const cell = document.createElement(role === 'columnheader' ? 'th' : 'td');
 
@@ -27,11 +22,7 @@ const buildCell = (innerHtml: string, role: 'gridcell' | 'columnheader' = 'gridc
   return cell;
 };
 
-/**
- * Dispatches a real keydown on `dispatchTarget` and routes it through
- * `handleCellInteractionKeydown` via a listener bound to `listenElement`
- * (mirrors the directive binding the handler on the cell root).
- */
+/** The listener sits on `listenElement`, as the directive binds the handler on the cell root. */
 const pressKeydown = (
   listenElement: HTMLElement,
   dispatchTarget: HTMLElement,
@@ -52,7 +43,6 @@ const pressKeydown = (
   return { handled, event };
 };
 
-/** Dispatches a real focusin on `dispatchTarget`, routed through `handleCellInteractionFocusIn`. */
 const fireFocusIn = (listenElement: HTMLElement, dispatchTarget: HTMLElement, relatedTarget?: HTMLElement): boolean => {
   const event = new FocusEvent('focusin', { bubbles: true, relatedTarget });
   let handled = false;
@@ -615,9 +605,8 @@ describe('FEATURE: NatGrid cell-interaction keyboard model', () => {
       });
     });
 
-    // Shift+Tab walks backwards out of a delegated cell *through the cell element*.
-    // Delegating then throws focus back into the control, and the two ping-pong
-    // forever — the cell becomes impossible to leave backwards (#311).
+    // Delegating again would throw focus back into the control forever, so the cell becomes
+    // impossible to leave backwards (#311).
     describe('WHEN: focus arrives at the cell from a control inside it', () => {
       it('THEN: it does not redirect, so a backward exit can leave the cell', () => {
         const cell = buildCell('<button id="only" type="button">Sort</button>');

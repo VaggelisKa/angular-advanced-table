@@ -93,9 +93,6 @@ describe('FEATURE: NatGrid announcement utilities', () => {
 
     describe('WHEN: a column exists in the next snapshot but not the previous one', () => {
       it('THEN: it reports the newly-added column with its arrival visibility state', () => {
-        // A newly-added column has no `previousColumn` match, so it announces its
-        // arrival using the `next` visibility state - the change that triggered the
-        // diff is included instead of silently dropped.
         const next: TableColumnAccessibilityState[] = [...columns, { id: 'region', label: 'Region', visible: true }];
         const text: NatTableAccessibilityText = {
           columnVisibilityChange: ({ changedColumns, totalColumnsText }) =>

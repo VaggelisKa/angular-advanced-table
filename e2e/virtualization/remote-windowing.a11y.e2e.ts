@@ -89,11 +89,9 @@ test.describe('FEATURE: Remote windowing accessibility', () => {
         await scrollToRow(region, REMOTE_TOTAL / 2);
         await expect(demo.getByTestId('remote-fetches')).toHaveText('1');
 
-        // Jump again and immediately drive the keyboard so mounted placeholder
-        // cells (the second fetch is still in flight) take part in navigation.
-        // Naming a row at the new position waits for the grid to mount it: a
-        // cell of the old window would scroll the grid back when focused. Two
-        // rows down is clear of the sticky header, so focusing does not scroll.
+        // The second fetch is still in flight, so placeholder cells take part in navigation. A cell
+        // of the old window would scroll the grid back when focused, so name a row at the new
+        // position. Two rows down is clear of the sticky header, so focusing does not scroll.
         const landingRow = table
           .getByTestId(/^nat-table-row(-placeholder)?$/)
           .and(table.locator(`[data-row-index="${REMOTE_TOTAL / 4 + 2}"]`));
@@ -115,7 +113,6 @@ test.describe('FEATURE: Remote windowing accessibility', () => {
           )
           .toStrictEqual({ columnId: 'region', inRow: true });
 
-        // After the second fill the focused slot must still be reachable and real.
         await expect(demo.getByTestId('remote-fetches')).toHaveText('2');
         await expect(tableHost.getByTestId('nat-table-row-placeholder')).toHaveCount(0);
       });

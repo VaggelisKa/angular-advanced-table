@@ -174,9 +174,8 @@ describe('FEATURE: virtual grid keyboard navigation', () => {
   describe('GIVEN: a modified or unrelated key on a mounted body cell', () => {
     describe('WHEN: navigation is resolved', () => {
       it('THEN: it declines every one so the grid keeps its default handling', () => {
-        // The capture handler calls preventDefault AND stopImmediatePropagation
-        // on any request, so a false positive silently swallows range selection
-        // and browser shortcuts inside every virtualized table.
+        // The capture handler stops propagation on any request, so a false positive silently
+        // swallows range selection and browser shortcuts.
         const declined = ['ArrowDown', 'ArrowUp', 'PageDown'].flatMap((key) => [
           new KeyboardEvent('keydown', { key, shiftKey: true }),
           new KeyboardEvent('keydown', { key, altKey: true })

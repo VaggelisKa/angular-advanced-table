@@ -4,7 +4,6 @@ class FilterToken {
   public readonly value = 'same';
 }
 
-/** `hasNatTableStateValueChanged` returns `true` when the values differ. */
 const changed = hasNatTableStateValueChanged;
 
 describe('FEATURE: table state value equality', () => {

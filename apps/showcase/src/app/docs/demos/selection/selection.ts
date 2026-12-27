@@ -32,11 +32,8 @@ export class Selection {
   protected readonly modeOptions = MODE_OPTIONS;
 
   /**
-   * Row selection derived from the current data and cardinality. Using a
-   * `linkedSignal` keeps the selection self-healing: rows removed from `data`
-   * are pruned, switching selection mode clears the selection, and the user's
-   * other still-valid choices survive data changes. User toggles flow back in
-   * through `set()` (see `onRowSelectionChange`).
+   * A `linkedSignal`, so that rows removed from `data` lose their selection, a new selection mode
+   * clears it, and other valid choices survive data changes.
    */
   protected readonly rowSelection = linkedSignal<RowSelectionSource, RowSelectionState>({
     source: () => ({
@@ -64,12 +61,7 @@ export class Selection {
       .map((item) => item.name);
   });
 
-  /**
-   * Name of the row most recently activated by `(rowActivate)` — a primary
-   * click or Enter/Space on a non-interactive cell. Demonstrates that the
-   * selection checkbox is an interactive descendant, so toggling it does not
-   * also activate the row.
-   */
+  /** The selection checkbox is an interactive descendant, so toggling it does not activate the row. */
   protected readonly lastActivatedName = signal<string | null>(null);
 
   protected readonly facts = computed<DemoFact[]>(() => {
@@ -95,7 +87,6 @@ export class Selection {
   }
 
   protected setMode(mode: SelectionMode): void {
-    // The linkedSignal collapses any multi-selection to the new cardinality.
     this.selectionMode.set(mode);
   }
 
@@ -105,14 +96,12 @@ export class Selection {
 
   protected deleteSelected(): void {
     const selection = this.rowSelection();
-    // v9 selection maps hold selected ids only (`Record<string, true>`).
     const selectedIds = new Set(Object.keys(selection));
 
     if (selectedIds.size === 0) {
       return;
     }
 
-    // Removing the rows from the data prunes their selection through the linkedSignal.
     this.data.update((items) => items.filter((item) => !selectedIds.has(item.id)));
   }
 

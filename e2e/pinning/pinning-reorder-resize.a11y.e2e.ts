@@ -9,7 +9,6 @@ test.use({ viewport: { width: 640, height: 900 } });
 const DEFAULT_BUILDER_COLUMN_ORDER = ['name', 'category', 'status', 'owner', 'value'] as const;
 const SWAPPED_PINNED_BUILDER_COLUMN_ORDER = ['category', 'name', 'status', 'owner', 'value'] as const;
 
-/** Left-to-right visible order of the leaf header cells, by column id (single DOM pass). */
 const geometricColumnOrder = async (grid: Locator): Promise<string[]> =>
   grid.locator('thead th[data-column-id]').evaluateAll((cells) =>
     cells
@@ -18,7 +17,6 @@ const geometricColumnOrder = async (grid: Locator): Promise<string[]> =>
       .map((entry) => entry.id)
   );
 
-/** Document (source) order of the leaf header cells, by column id. */
 const documentColumnOrder = async (grid: Locator): Promise<string[]> =>
   grid.locator('thead th[data-column-id]').evaluateAll((cells) => cells.map((cell) => cell.getAttribute('data-column-id') ?? ''));
 
@@ -26,11 +24,8 @@ const headerWidth = async (grid: Locator, columnId: string): Promise<number> =>
   grid.locator(`thead th[data-column-id="${columnId}"]`).evaluate((cell) => cell.getBoundingClientRect().width);
 
 /**
- * Configures the live Table Builder preview through its public controls, pinning
- * `category` left so the pinned zone holds two adjacent columns.
- *
- * Mirrors the pointer spec's setup so the keyboard path is exercised against the
- * same configuration, not an easier one.
+ * Mirrors the pointer spec's setup, so that the keyboard path is exercised against the same
+ * configuration.
  */
 const configureBuilder = async (page: Page): Promise<Locator> => {
   await page.goto('/examples/builder');
@@ -48,8 +43,8 @@ const configureBuilder = async (page: Page): Promise<Locator> => {
 
   await grid.getByTestId('nat-table-header-actions-menu-category').click();
   await page.getByTestId('nat-table-header-pin-left-category').click();
-  // Pinning the second column leaves DOM order unchanged. Wait for its offset
-  // before checking restored focus, which the menu also sets during dismissal.
+  // Pinning the second column leaves DOM order unchanged. Wait for its offset before checking
+  // restored focus, which the menu also sets during dismissal.
   await expect(grid.getByTestId('nat-table-header-category')).toHaveCSS('inset-inline-start', /^[1-9]\d*(?:\.\d+)?px$/);
   await expect(grid.getByTestId('nat-table-header-actions-menu-category')).toBeFocused();
   await expect.poll(async () => documentColumnOrder(grid)).toStrictEqual([...DEFAULT_BUILDER_COLUMN_ORDER]);

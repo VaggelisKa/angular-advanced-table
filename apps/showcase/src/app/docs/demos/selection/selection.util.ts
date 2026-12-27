@@ -6,12 +6,11 @@ export const computeRowSelection = (
   source: RowSelectionSource,
   previous: { readonly source: RowSelectionSource; readonly value: RowSelectionState } | undefined
 ): RowSelectionState => {
-  // Switching selection mode starts the new mode with an empty selection.
   if (previous && previous.source.multiple !== source.multiple) {
     return {};
   }
 
-  // Same mode: keep rows that still exist so the selection self-heals after data changes.
+  // Keep rows that still exist, so that the selection self-heals after data changes.
   const previousSelection = previous?.value ?? {};
   const next: RowSelectionState = {};
 

@@ -9,7 +9,6 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
   let fixture: ComponentFixture<PlainTableHost>;
   let host: PlainTableHost;
   let reset: boolean;
-  /** Whether the browser has lost the position by now. */
   let lost: () => boolean;
   let anchoring: boolean;
   let apple: boolean;
@@ -30,7 +29,7 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
 
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-static-region"]');
 
-  /** Places an element 40 pixels high, before and after the browser loses the position. */
+  /** 40 pixels high, before and after the browser loses the position. */
   const placed = (element: HTMLElement, before: number, after: number): void => {
     vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, lost() ? after : before, 100, 40));
   };
@@ -209,7 +208,7 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
       const text = { id: 'one', amount: 0, category: 'A' };
       const general = { ...text, amount: { label: 'zero' } };
 
-      /** Resolves once the table replaced the amount cell, and returns the calls that put the position back. */
+      /** Returns the calls that put the position back. */
       const replace = async (scrollTop: number, change: () => void): Promise<unknown[][]> => {
         const cell = queryRequired(fixture, '[data-testid="nat-table-cell-amount"]');
 

@@ -302,8 +302,7 @@ describe('FEATURE: NatTable', () => {
         fixture.componentInstance.dataStatus.set('loading');
         await fixture.whenStable();
 
-        // With rows already present the body keeps showing them; the loading
-        // state row only renders for an empty dataset.
+        // The loading state row only renders for an empty dataset.
         expect(queryTable(fixture).getAttribute('aria-busy')).toBe('true');
       });
 

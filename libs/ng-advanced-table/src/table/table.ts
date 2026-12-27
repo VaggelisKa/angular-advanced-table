@@ -85,26 +85,12 @@ import { NatGridRowCells, NatGridRowHeader, guardCellRenderer, reuseGridFields }
 import { NatGridScroll } from './grid-scroll.directive';
 import { RenderCycle, createBodyItems, createBodyRenderPlan } from './table-body-plan';
 
-/**
- * Track expression for the body: the id of a sub-header, the reusable view
- * slot key of a row when the plan carries one (a windowed body), else the
- * row's own identity.
- */
 const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBodyItem<TData>): string | symbol =>
   item.kind === 'sub-header' ? item.id : (item.trackKey ?? getNatTableBodyRowIdentity(item));
 
 /**
- * Signals-first Angular table primitive built on TanStack Table.
- *
- * The core component renders the table structure only. Optional controls,
- * header actions, and themed surfaces live in companion packages.
- *
- * State ownership, TanStack wiring, column widths, resize/reorder state logic
- * and derived computeds are delegated to the injected `NatTableState`.
- * Accessibility announcements are handled by `NatTableA11yService`.
- * Resize DOM interactions are handled by `NatTableResizeService`.
- * Reorder scroll-into-view is handled by `NatTableReorderService`.
- * Header measurement is handled by `NatTableHeaderMeasurementService`.
+ * Signals-first Angular table built on TanStack Table. Renders the table structure only: optional
+ * controls, header actions and themed surfaces live in companion packages.
  */
 @Component({
   selector: 'nat-grid',
@@ -147,11 +133,7 @@ const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBody
   styleUrls: ['../ui/table-base.css', './grid.css']
 })
 export class NatGrid<TData extends RowData = RowData> implements NatTableUiController<TData> {
-  // ─── Inputs ───
-
-  /** Row data rendered by the table. */
   public readonly data = input.required<readonly TData[]>();
-  /** TanStack column definitions for the current row type. */
   public readonly columns = input.required<readonly ColumnDef<TData, unknown>[]>();
   /** Accessible name announced for the grid when no visible caption is rendered. */
   public readonly accessibleName = input<string | undefined>(undefined);
@@ -165,7 +147,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   public readonly enableRowSelection = input(false, { transform: booleanAttribute });
   /** Selection cardinality when enabled: `'multiple'` (default) or `'single'`. */
   public readonly selectionMode = input<'single' | 'multiple'>('multiple');
-  /** Optional override for the global filter implementation. */
   public readonly globalFilterFn = input<FilterFn<TData>>();
   /** Optional row id resolver. Defaults to a string/number `row.id`, then a namespaced positional fallback. */
   public readonly getRowId = input<NatTableRowIdGetter<TData>>();
@@ -185,37 +166,23 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
    */
   public readonly subHeaderOrder = input<readonly unknown[] | undefined>(undefined);
   /**
-   * Renderer-level sub-header gate, on by default. Set to `false` to ignore
-   * `subHeaderColumn`/`subHeaderOrder` on this table only — useful when the
-   * same bound config drives another renderer that should keep its groups.
+   * On by default. Set to `false` to ignore `subHeaderColumn`/`subHeaderOrder` on this table only, for
+   * example when the same bound config drives another renderer that should keep its groups.
    */
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
 
   /**
-   * Layout mode for the sub-header row.
-   * - `'colspan'` (default): Renders a single cell spanning the entire row.
-   * - `'cells'`: Renders individual cells matching the column structure, preserving pinned column boundaries.
+   * `'colspan'` (default) renders one cell spanning the row. `'cells'` renders a cell per column,
+   * because a colspan cell cannot be pinned: pinned offsets and backgrounds would stop at every
+   * group row.
    */
-  // `cells` renders one td per visible column. A colspan cell cannot be pinned,
-  // so with that layout a horizontally scrolled table shows pinned columns'
-  // sticky offsets and backgrounds stopping at every group row. Here each td
-  // takes its own column's layout state (width, pinned offset, pinned
-  // background) via natTableBodyCellLayout, so the pinned zones run unbroken
-  // through the sub-header row. The group label renders once, inside the first
-  // cell; the rest stay empty. (Notes on the template live here because the
-  // package ships template comments.)
   public readonly subHeaderLayout = input<'colspan' | 'cells'>('colspan');
-
-  // ─── Outputs ───
 
   /** Emits per-row paint timings when `emitRowRenderEvents` is enabled. */
   public readonly rowRendered = output<NatTableRowRenderedEvent>();
   /** Emits on row click or Enter/Space unless the event started on an interactive descendant. */
   public readonly rowActivate = output<NatTableRowActivateEvent<TData>>();
 
-  // ─── Injected services and directives ───
-
-  // Optional so a missing provider fails with an actionable message, not a raw NG0201.
   private readonly natTableService = requireNatTableService(
     inject<NatTableService<TData>>(NatTableService, { optional: true }),
     'nat-grid'
@@ -229,9 +196,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly destroyRef = inject(DestroyRef);
   private readonly mousePress = inject(NatTableMousePress);
 
-  // ─── State-derived template aliases ───
-  // These expose state signals to the template with the same names the template expects.
-
   /** Public: NatTableUiController consumers (surface `[for]="grid"`) need these. */
   public readonly enablePagination = this.state.enablePagination;
   public readonly enableGlobalFilter = this.state.enableGlobalFilter;
@@ -241,11 +205,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.state.flushTableOptions();
   }
 
-  /** Stable DOM id for the rendered `<table>` element. */
   public readonly tableElementId = this.state.tableElementId;
-  /** Scrollable wrapper around the rendered `<table>` for companion scroll controls. */
   public readonly tableScrollContainer = computed(() => this.tableRegionRef()?.nativeElement ?? null);
-  /** Resolved locale id (from the surface or the built-in English default). */
   public readonly localeId = this.state.localeId;
 
   protected readonly headerGroups = this.state.headerGroups;
@@ -277,8 +238,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
   protected readonly resolvedErrorState = this.state.resolvedErrorState;
 
-  // ─── ARIA computeds (delegated to state, except ariaDescribedBy which bridges state + service) ───
-
   protected readonly tableCaptionId = this.state.tableCaptionId;
   protected readonly tableSummaryId = this.state.tableSummaryId;
   protected readonly tableDescriptionId = this.state.tableDescriptionId;
@@ -304,8 +263,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     return ids.length ? ids.join(' ') : null;
   });
-
-  // ─── Template ref queries (component-owned, DOM-coupled) ───
 
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
@@ -344,18 +301,16 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     return templateRef ? (templateRef as TemplateRef<NatTableRowPlaceholderTemplateContext<TData>>) : null;
   });
 
-  // ─── Sub-header groups (delegated to state) ───
-
   /** Unused here. A class that extends the grid can read it. */
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
   protected readonly subHeaderRowOffsets = this.state.subHeaderRowOffsets;
 
-  /** Projected `natTableCell` templates by column id; a column without one renders its column definition. */
+  /** A column without a template renders its column definition. */
   protected readonly cellTemplates = computed(() =>
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  /** Body columns, shared by every row. Unchanged columns keep their object, so their cells need no check. */
+  /** Unchanged columns keep their object, so their cells need no check. */
   protected readonly bodyFields = linkedSignal<readonly NatGridField<TData>[], readonly NatGridField<TData>[]>({
     source: () => {
       const templates = this.cellTemplates();
@@ -381,19 +336,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     computation: (fields, previous) => reuseGridFields(fields, previous?.value ?? [])
   }).asReadonly();
 
-  /**
-   * What each column puts in its cells, in column order. Unlike a new width or
-   * sort indicator, a change here can replace the content of every row.
-   */
+  /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
   protected readonly cellContent = computed(
     () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
     { equal: (a: readonly unknown[], b) => a.length === b.length && a.every((value, index) => value === b[index]) }
   );
 
-  /**
-   * Template ids to check against the columns. Reads the column definitions so
-   * the check re-runs when they change.
-   */
+  /** Reads the column definitions so that the check re-runs when they change. */
   private readonly knownCellTemplateIds = computed(() => {
     this.columns();
 
@@ -404,7 +353,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     return this.state.getCellTemplateContext(cell, rowIndex, 'table');
   }
 
-  /** Returns `null` for a cell whose accessor throws, which leaves the cell blank. */
+  /** `null` for a cell whose accessor throws, which leaves the cell blank. */
   protected readTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> | null {
     try {
       return this.getCellTemplateContext(cell, rowIndex);
@@ -423,7 +372,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     return this.state.getSubHeaderAnnouncement(group, 'table');
   }
 
-  /** Template context for one placeholder cell of an unfetched logical row slot. */
   protected getRowPlaceholderContext(
     logicalIndex: number,
     column: Column<TData, unknown>
@@ -431,7 +379,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     return { $implicit: logicalIndex, logicalIndex, column, table: this.table };
   }
 
-  /** Screen-reader text rendered inside a placeholder row for an unfetched logical slot. */
   protected getRowPlaceholderAriaText(logicalIndex: number): string {
     const formatter = this.state.resolvedAccessibilityText().placeholderRow;
 
@@ -447,7 +394,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     });
   }
 
-  /** Bound to the body `@for` track; see `trackNatTableBodyItem`. */
   protected readonly bodyRowTrackId = trackNatTableBodyItem<TData>;
 
   protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
@@ -473,21 +419,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     };
   });
 
-  // ─── A11y (delegated to service) ───
-
   protected readonly tableSummary = this.a11yService.tableSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;
-
-  // ─── Resize (delegated to service) ───
 
   protected readonly columnResizeGuide = this.resizeService.columnResizeGuide;
   protected readonly isColumnResizing = this.resizeService.isColumnResizing;
 
-  // ─── DOM-coupled state ───
-
   private readonly tableRegionRef = viewChild<ElementRef<HTMLElement>>('tableRegion');
-
-  // ─── Template-bound util aliases ───
 
   protected readonly getHeaderRowColumnIds = getHeaderRowColumnIds<TData>;
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
@@ -501,12 +439,9 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     !header.isPlaceholder && this.reorderService.canReorderHeader(header.column);
 
   /**
-   * Whether a header's column is user-sortable, for the `is-sortable` styling
-   * hook. Mirrors the header-actions gate rather than bare `getCanSort()`:
-   * TanStack sorting is always on at table level so programmatic sorting keeps
-   * working, so availability resolves as `column.enableSorting ?? surface`,
-   * and the active sub-header column is excluded because its forced sort is
-   * hidden and its sort button is never rendered.
+   * Not the bare `getCanSort()`: TanStack sorting is always on at table level so that programmatic
+   * sorting keeps working. The active sub-header column is left out because its forced sort is
+   * hidden.
    */
   protected readonly canSortHeader = (header: Header<TData, unknown>): boolean =>
     !header.isPlaceholder &&
@@ -515,11 +450,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     header.column.getCanSort();
 
   /**
-   * Region focusin: when keyboard focus lands on a body/header cell (or a
-   * control inside one) that a sticky pinned zone covers, center it in the
-   * unobscured span. Runs after the browser's own focus scroll, which only
-   * brings the cell inside the region box, not out from under pinned columns.
-   * A mouse press leaves the scroll position alone, see {@link NatTableMousePress}.
+   * The browser's own focus scroll only brings the cell inside the region box, not out from under
+   * pinned columns. A mouse press leaves the scroll position alone, see {@link NatTableMousePress}.
    */
   protected onRegionFocusIn(event: FocusEvent, keepsScroll: boolean): void {
     const region = this.tableRegionRef()?.nativeElement;
@@ -532,10 +464,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     scrollCellIntoUnobscuredView(region, cell);
   }
 
-  // ─── Constructor ───
-
   public constructor() {
-    // NatTableHeaderMeasurementService is self-contained; injecting triggers its constructor lifecycle.
+    // Injecting it starts its constructor lifecycle.
     inject<NatTableHeaderMeasurementService<TData>>(NatTableHeaderMeasurementService);
     inject(NatTableCellControlManager).startCellControlPreparation();
     // Listens from the moment it is created.
@@ -543,23 +473,15 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     this.natTableService.setController(this);
 
-    // ── Accessibility effects ──
-    // The shared effects self-register in the service constructor; only the
-    // grid-only trio (resize announcements, aria-multiselectable, keybinding
-    // validation) is opt-in.
     this.a11yService.registerGridEffects();
 
-    // ── Signal-based input bridging ──
-    // Sync component inputs → state writable signals via effects (no ngOnChanges).
     connectInputs(this.state, this);
     effect(() => this.state.caption.set(this.caption()));
 
-    // ── Wire table region ref to state (read by all services) ──
     effect(() => this.state.tableRegionRef.set(this.tableRegionRef()));
 
-    // ── Lifecycle effects (delegated to state) ──
-    // They come right after the input bridges and before any
-    // effect that reads the table, so those reads see the current options.
+    // These come right after the input bridges and before any effect that reads the table, so that
+    // those reads see the current options.
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
     this.renderCycle.register(this.emitRowRenderEvents, this.bodyRows, this.bodyRenderPlan);
@@ -569,8 +491,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     });
   }
 
-  // ─── NatTableUiController implementation (public API, delegates to state) ───
-
   public patchState(
     updaters: Partial<{
       [K in keyof NatTableUserState]: Updater<NatTableUserState[K]>;
@@ -579,8 +499,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.state.patchState(updaters);
   }
 
-  // ─── Template event handlers ───
-
   protected onHeaderDrop(event: CdkDragDrop<string[]>, headerGroup: HeaderGroup<TData>): void {
     this.reorderService.onHeaderDrop(event, headerGroup);
   }
@@ -588,8 +506,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected onHeaderKeydown(event: KeyboardEvent, column: Column<TData, unknown>): void {
     const keyboard = this.natTableService.keyboard();
 
-    // `defaultPrevented` also covers the NatTableCellInteraction host listener on the same
-    // header cell, so a key it consumed can never fall through to resize/reorder.
+    // `defaultPrevented` also covers the NatTableCellInteraction host listener on the same header
+    // cell, so a key it consumed never falls through to resize or reorder.
     if (event.defaultPrevented) return;
 
     if (handleCellInteractionKeydown(event, keyboard.cellInteraction)) return;

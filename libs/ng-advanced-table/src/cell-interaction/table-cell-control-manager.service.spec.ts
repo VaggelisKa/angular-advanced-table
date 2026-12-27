@@ -182,8 +182,8 @@ describe('FEATURE: NatGrid cell-control mutation management', () => {
         const cell = queryRequired<HTMLTableCellElement>(fixture, 'tbody td');
         const contentAdded = waitForMutation(cell, { childList: true });
 
-        // tabIndex 0 so preparation does not treat the element as an author opt-out
-        // once the interactive selector starts matching after the attribute flip.
+        // tabIndex 0, so that preparation does not treat the element as an author opt-out once the
+        // attribute flips.
         cell.innerHTML = '<span tabindex="0">Role later</span><a tabindex="0">Link later</a><div tabindex="0">Edit later</div>';
         await contentAdded;
 

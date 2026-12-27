@@ -1,7 +1,5 @@
 import type { RowRenderTone } from '../../render-metrics.type';
 
-/* Shared Danish (`da`) wording helpers for the built-in Danish locale dictionaries. */
-
 export const rows = (count: number): string => (count === 1 ? 'række' : 'rækker');
 
 export const items = (count: number): string => (count === 1 ? 'element' : 'elementer');

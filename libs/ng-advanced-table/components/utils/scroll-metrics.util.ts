@@ -4,7 +4,6 @@ import { formatNatTableAccessibilityNumber } from './accessibility-number.util';
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
-/** Builds the horizontal scroll-position context passed to generated label formatters. */
 export const buildScrollPositionContext = (
   scrollLeft: number,
   maxScrollLeft: number,

@@ -1,10 +1,6 @@
 #!/usr/bin/env node
-// Removes the `nx` key from built library manifests before they are packed/published.
-//
-// Why: the 4 libs carry their Nx project config in `package.json` under an `nx` key
-// (Nx idiom). ng-packagr copies unknown top-level keys verbatim into the dist manifest
-// (its strip-list does NOT include `nx` — see ng-packagr write-package.transform.js),
-// so without this step the `nx` build config would ship inside the published npm tarball.
+// ng-packagr copies unknown top-level keys verbatim into the dist manifest, so without this step
+// the `nx` build config would ship inside the npm tarball.
 //
 // Usage: node tools/strip-nx-manifest.mjs <distPackageRoot> [<distPackageRoot> ...]
 //   e.g. node tools/strip-nx-manifest.mjs dist/libs/ng-advanced-table

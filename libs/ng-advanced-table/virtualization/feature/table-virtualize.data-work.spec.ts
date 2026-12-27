@@ -12,7 +12,6 @@ import { NatTableVirtualize } from './table-virtualize.directive';
 
 const ROW_COUNT = 1000;
 
-/** Ids of the records whose values the table has read since the last reset. */
 const readIds = new Set<string>();
 
 const stableRowId = (row: Row): string => row.id;
@@ -65,9 +64,8 @@ const idsOfRowsWithCaches = (fixture: ComponentFixture<DataWorkHost>): string[] 
 };
 
 /**
- * Guards the speed of data changes by counting work, not by timing it. When
- * one of these fails, a data change does work for every record again: either
- * the library reads all rows somewhere, or a TanStack release changed its rows
+ * Counts work instead of timing it. When one of these fails, a data change does work for every
+ * record again: either the library reads all rows somewhere, or a TanStack release changed its rows
  * and `core-row-model.util.ts` fell back to TanStack's slower ones.
  */
 describe('FEATURE: work per data change in a virtualized grid', () => {

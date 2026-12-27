@@ -1,8 +1,8 @@
 import type { TemplateRef } from '@angular/core';
 
 /**
- * Indexes projected cell templates by column id. The first template declared
- * for an id wins, so a duplicate never swaps the rendered template at runtime.
+ * The first template declared for an id wins, so that a duplicate never swaps the rendered template
+ * at runtime.
  */
 export const indexCellTemplates = <TContext>(
   templates: readonly { readonly columnId: () => string; readonly templateRef: TemplateRef<unknown> }[]

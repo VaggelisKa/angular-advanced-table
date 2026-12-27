@@ -15,14 +15,13 @@ export const DEFAULT_SEARCH_LIMIT = 5;
 
 export const MAX_SEARCH_LIMIT = 10;
 
-/* Bounds agent-supplied search text; the schema advertises it, and the
-   reader enforces it because browsers do not validate tool arguments. */
+/* Enforced by the reader too, because browsers do not validate tool arguments. */
 export const MAX_SEARCH_QUERY_LENGTH = 200;
 
 const MAX_SEARCH_TERMS = 8;
 
-/* Every route title carries the site name, so scoring it would make generic
-   queries such as "table" match every route equally. */
+/* Every route title carries the site name, so scoring it would make generic queries such as "table"
+   match every route equally. */
 const SITE_TITLE_SUFFIX = / \| Angular Advanced Table(?: Docs)?$/u;
 
 export const ROUTE_DESCRIPTORS = [...showcaseDocRouteDescriptors, ...showcaseExampleRouteDescriptors];
@@ -102,10 +101,8 @@ export const readSearchLimit = (input: WebMcpToolInput): number => {
 };
 
 /**
- * Resolves a site-relative path (or a same-site absolute URL) to a route path
- * without leading or trailing slashes. Returns `undefined` for malformed
- * input and for URLs on another origin, so a foreign URL is never silently
- * reinterpreted as a local route.
+ * Returns `undefined` for malformed input and for URLs on another origin, so that a foreign URL is
+ * never silently reinterpreted as a local route.
  */
 export const normalizeRoutePath = (value: string, origin: string = SITE_ORIGIN): string | undefined => {
   let url: URL;
@@ -175,7 +172,6 @@ const getTermScore = (route: ShowcaseRouteDescriptor, term: string): number => {
   );
 };
 
-/** Sums per-term scores, so routes matching more of the query's words rank first. */
 export const getSearchScore = (route: ShowcaseRouteDescriptor, terms: readonly string[]): number =>
   terms.reduce((score, term) => score + getTermScore(route, term), 0);
 

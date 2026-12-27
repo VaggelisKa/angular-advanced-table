@@ -31,8 +31,8 @@ describe('FEATURE: ng-advanced-table public table contracts', () => {
   describe('GIVEN: the core public contract mirror is available', () => {
     describe('WHEN: keeps public table contracts aligned with the internal contract library', () => {
       it('THEN: it type-checks the published table contracts', () => {
-        // Compile-time contract assertions: the tuple type only resolves when each public
-        // type structurally matches its internal counterpart, so a drift fails the build.
+        // Compile-time only: the tuple type resolves when each public type matches its internal
+        // counterpart.
         const contractChecks: [
           NatTableStateMatchesInternalContract,
           NatTableColumnMetaMatchesInternalContract,

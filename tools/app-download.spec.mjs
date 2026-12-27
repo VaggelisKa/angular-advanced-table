@@ -1,6 +1,5 @@
-// Guards what an app downloads before it shows a table. The package check can't
-// see this: only an app's own build decides which code is in the first scripts.
-// Run after build:packages.
+// The package check can't see what an app downloads first: only an app's own build decides which
+// code is in the first scripts. Run after build:packages.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +10,6 @@ import { createConsumerApp, runNg } from './consumer-app.mjs';
 
 const { maxGzipBytes } = JSON.parse(readFileSync(new URL('./package-size-budget.json', import.meta.url), 'utf8')).sortableTableApp;
 
-/** Code that only an open column menu needs. */
 const MENU_CODE = {
   'column menu': /ng-advanced-table-components-table-header-menu-[^/]+\.mjs$/,
   'ARIA menu': /@angular\/aria\/fesm2022\/(?:_menu-chunk|menu)\.mjs$/,
@@ -48,7 +46,6 @@ const SORTABLE_TABLE_APP = `
   }
 `;
 
-/** Builds the app and returns which source files are in the first scripts, and which load later. */
 function build(app, component) {
   writeFileSync(join(app, 'src/app/app.ts'), component);
   runNg(app, 'build', '--output-path=dist', '--output-hashing=none', '--no-progress', '--stats-json');

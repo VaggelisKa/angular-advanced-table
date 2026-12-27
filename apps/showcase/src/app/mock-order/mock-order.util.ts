@@ -30,7 +30,7 @@ const channels: MockOrderRow['channel'][] = ['Online', 'Retail', 'Wholesale'];
 const regions = ['West', 'Midwest', 'Northeast', 'South'];
 const statuses: MockOrderRow['status'][] = ['Ready', 'Review', 'Queued'];
 
-/** One contiguous window of the deterministic mock dataset: rows for logical indexes `[offset, offset + count)`. */
+/** Rows for logical indexes `[offset, offset + count)`. */
 export const generateMockOrderRowWindow = (offset: number, count: number): MockOrderRow[] => {
   return Array.from({ length: count }, (_, position) => {
     const i = offset + position;

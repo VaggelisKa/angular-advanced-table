@@ -1,34 +1,22 @@
 name: Release
 
-# Cuts a stable release: consumes the pending `.nx/version-plans/` files,
-# writes the changelog and release commit, tags it, and publishes to npm under
-# `latest`.
+# Cuts a stable release: consumes the pending `.nx/version-plans/` files, writes the changelog and
+# release commit, tags it, and publishes to npm under `latest`.
 #
-# Two triggers, one release path:
-#   - schedule — a Friday window, so pending work ships on its own instead of
-#     waiting for someone to remember the button. The window opens weekly; the
-#     soak gate below decides which of those Fridays actually cuts a release.
-#   - workflow_dispatch — the same release on demand, for anything that should
-#     not wait for the next scheduled window.
-#
-# The scheduled run does exactly what the manual one does, but a preflight job
-# gates it first, because nobody is watching it: it releases only when there is
-# something pending, CI is green on the commit it would ship, AND that commit
-# has soaked in `@next` (see the soak gate below). A manual dispatch stays
-# a deliberate act — it skips both gates, and it fails loudly rather than
-# silently no-opping when nothing is pending.
+# The Friday run releases only when there is something pending, CI is green on the commit it would
+# ship, and that commit has soaked in `@next` (see the soak gate below). A manual dispatch skips
+# the CI and soak gates, and it fails loudly when nothing is pending.
 
 on:
   schedule:
-    # Fridays at 09:00 UTC, inside the European working day so a failed release
-    # is seen the same day. GitHub only runs scheduled workflows from the
-    # default branch, and disables them after 60 days without repo activity.
+    # GitHub only runs scheduled workflows from the default branch, and disables them after 60 days
+    # without repo activity.
     #
-    # This is when a release MAY be cut, not how often one is: most Fridays the
-    # soak gate declines, which is what turns a weekly trigger into a slower
-    # real cadence. Keeping the trigger weekly also avoids encoding "every
-    # other Friday" in cron, which cannot express it — and week-number parity
-    # skips or doubles a release on 53-week years such as 2026.
+    # 09:00 UTC falls in the European working day, so a failed release is seen the same day.
+    #
+    # This is when a release MAY be cut: most Fridays the soak gate declines. Cron cannot express
+    # "every other Friday", and week-number parity skips or doubles a release on 53-week years such
+    # as 2026.
     - cron: '0 9 * * 5'
   workflow_dispatch:
 
@@ -36,17 +24,13 @@ permissions:
   contents: read
 
 env:
-  # Soak gate thresholds, in days. A scheduled release waits until the nightly
-  # built from this exact commit has been installable from `@next` for
-  # RELEASE_SOAK_DAYS — verified against the registry, not inferred from commit
-  # timestamps. Any merge publishes a newer nightly and restarts the wait.
+  # In days. A scheduled release waits until the nightly built from this exact commit has been
+  # installable from `@next` for RELEASE_SOAK_DAYS. Any merge publishes a newer nightly and restarts
+  # the wait.
   #
-  # On a repo with steady merges that alone would starve: something new lands
-  # before the window closes, every week, forever. RELEASE_MAX_WAIT_DAYS is the
-  # backstop — once the OLDEST pending plan is that old, the release goes out
-  # regardless, and it is deliberately NOT a soak guarantee (it logs a warning
-  # when it fires unsoaked). In practice the backstop, not the soak window, is
-  # what sets the usual cadence; lower it to release more often.
+  # With steady merges that alone would never release, so once the OLDEST pending plan is
+  # RELEASE_MAX_WAIT_DAYS old, the release goes out regardless, with a warning when it is unsoaked.
+  # In practice this sets the usual cadence; lower it to release more often.
   RELEASE_SOAK_DAYS: 7
   RELEASE_MAX_WAIT_DAYS: 21
 
@@ -75,12 +59,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          # Pin the commit this run reasons about. This is already the default
-          # (checkout falls back to `github.sha`), but both jobs state it so the
-          # preflight verdict and the released tree provably refer to one sha.
+          # Already the default, but both jobs state it so that the preflight verdict and the
+          # released tree provably refer to one sha.
           ref: ${{ github.sha }}
-          # The soak gate dates each version plan from its commits, which a
-          # shallow clone does not carry.
+          # The soak gate dates each version plan from its commits, which a shallow clone does not
+          # carry.
           fetch-depth: 0
           persist-credentials: false
 
@@ -92,11 +75,9 @@ jobs:
           echo "Pending version plans: ${#plans[@]}"
           echo "count=${#plans[@]}" >> "$GITHUB_OUTPUT"
 
-      # A scheduled release ships whatever `main` points at, so it has to check
-      # that commit is green itself. The push-event CI run for this exact sha is
-      # the one that validated the tree; anything else (missing, still running,
-      # failed) means the commit is unverified and the release waits for the
-      # next window — or goes out by hand once CI is sorted.
+      # A scheduled release ships whatever `main` points at, so it has to check that commit is green
+      # itself. A missing, running or failed push-event CI run for this exact sha means the release
+      # waits for the next window, or goes out by hand.
       - name: Check CI on the commit this would release
         id: ci
         if: github.event_name == 'schedule' && steps.plans.outputs.count != '0'
@@ -109,20 +90,12 @@ jobs:
           echo "CI conclusion for ${GITHUB_SHA}: ${conclusion}"
           echo "conclusion=${conclusion}" >> "$GITHUB_OUTPUT"
 
-      # Has the tree we are about to ship actually been installable as a
-      # prerelease, and for how long?
+      # Ask the registry, not git, whether this commit could be installed: nightly.yml skips a sha when main advances before its
+      # run starts, and its publish can fail after CI passed, so a green commit is not always an
+      # installable one.
       #
-      # The registry answers this, not git. A green commit is NOT the same as a
-      # published one: nightly.yml skips a sha when main advances before its run
-      # starts, and its build or publish can fail on their own after CI passed.
-      # Dating the soak from commit timestamps would call that "soaked" when
-      # consumers never had a version to install.
-      #
-      # Two facts have to line up before this counts as soaked:
-      #   - the `next` dist-tag's provenance names THIS commit as its source, and
-      #   - that nightly went out at least RELEASE_SOAK_DAYS ago.
-      # Satisfying the second implies nothing has landed since — any newer
-      # commit publishes a newer nightly and moves the tag.
+      # Soaked means that the provenance of the `next` dist-tag names THIS commit, and that nightly
+      # went out at least RELEASE_SOAK_DAYS ago. Any newer commit moves the tag.
       - name: Check the pending work is live on `@next`, and for how long
         id: soak
         if: github.event_name == 'schedule' && steps.plans.outputs.count != '0'
@@ -241,7 +214,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          # The exact commit preflight validated — see the preflight checkout.
+          # The exact commit preflight validated.
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
@@ -266,11 +239,9 @@ jobs:
       - name: Validate release preview
         run: pnpm exec nx release --dry-run
 
-      # npm publishes are permanent and the release commit still has to fast-
-      # forward `main`. If `main` moved after this run started, the push at the
-      # end would be rejected and the version would already be on the registry
-      # with no commit, tag, or changelog behind it. Check as late as possible,
-      # and fail before publishing rather than after.
+      # npm publishes are permanent. If `main` moved after this run started, the push at the end
+      # would be rejected and the version would already be on the registry with no commit, tag or
+      # changelog behind it. Check as late as possible.
       - name: Require main to still be at the validated commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -283,10 +254,8 @@ jobs:
           fi
           echo "main is still at ${GITHUB_SHA}."
 
-      # No npm token: Nx publishes through `pnpm publish`, which uses npm
-      # trusted publishing (OIDC) natively and attaches a provenance
-      # attestation for this public repo. The package's Trusted Publisher entry
-      # on npmjs.com must name THIS file (`release.yml`) — renaming it breaks
+      # Nx publishes through `pnpm publish`, which uses npm trusted publishing (OIDC). The package's
+      # Trusted Publisher entry on npmjs.com must name THIS file (`release.yml`): renaming it breaks
       # publishing until that entry is updated.
       - name: Release packages
         run: pnpm exec nx release --yes

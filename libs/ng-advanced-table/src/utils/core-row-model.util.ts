@@ -20,11 +20,10 @@ const SHARED_FIELDS: ReadonlySet<PropertyKey> = new Set([
   'columnFiltersMeta'
 ]);
 
-/** An empty lookup that inherits nothing from `Object.prototype`, as TanStack makes for its row caches. */
+/** As TanStack makes for its row caches: inherits nothing from `Object.prototype`. */
 const isEmptyDictionary = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !('toString' in value) && Reflect.ownKeys(value).length === 0;
 
-/** Creates the dictionary the first time a row reads it, instead of once per row up front. */
 const defineLazyDictionary = (rowPrototype: object, field: PropertyKey, dictionaryPrototype: object | null): void => {
   const slot = `lazy:${String(field)}`;
 
@@ -39,14 +38,12 @@ const defineLazyDictionary = (rowPrototype: object, field: PropertyKey, dictiona
 };
 
 /**
- * Builds rows that behave like TanStack's `constructRow` rows, but create
- * their value and filter caches on first use. Those caches are most of the
- * time and memory of a data change on a large dataset, where few rows are
- * ever read.
+ * Rows that behave like TanStack's `constructRow` rows, but create their value and filter caches on
+ * first use. Those caches are most of the time and memory of a data change on a large dataset,
+ * where few rows are ever read.
  *
- * TanStack 9.x releases differ in which shared fields a row has, so they are
- * taken from a sample row. Null when the sample has a field this file does not
- * know; the caller then uses TanStack's own rows.
+ * TanStack 9.x releases differ in which shared fields a row has, so they are taken from a sample
+ * row. Null when the sample has a field this file does not know: use TanStack's own rows then.
  */
 const createLazyRowFactory = <TData extends RowData>(table: Table<TData>): RowFactory<TData> | null => {
   const record: object = {};
@@ -115,10 +112,9 @@ const buildFlatRowModel = <TData extends RowData>(table: Table<TData>, createRow
 };
 
 /**
- * Drop-in replacement for TanStack's `createCoreRowModel()`. Every data
- * change still builds a fresh row for every record, so records edited in
- * place are read again, but the rows and the id lookup do their work on first
- * use. Data with sub-rows falls back to TanStack's implementation.
+ * Drop-in replacement for TanStack's `createCoreRowModel()`. Every data change still builds a fresh
+ * row for every record, so that records edited in place are read again. Data with sub-rows falls
+ * back to TanStack's implementation.
  */
 export const natGetCoreRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
@@ -140,7 +136,7 @@ export const natGetCoreRowModel =
 
         return buildFlatRowModel(table, createRow);
       }
-      // No auto-reset hooks: the library turns off the page-index reset, leaves
-      // the sorting reset off, and registers neither expansion nor cell selection.
+      // No auto-reset hooks: the library turns off the page-index reset, leaves the sorting reset
+      // off, and registers neither expansion nor cell selection.
     });
   };

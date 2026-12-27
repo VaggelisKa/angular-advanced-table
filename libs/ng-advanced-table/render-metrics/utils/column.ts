@@ -18,12 +18,6 @@ import { isRenderFilterValue } from './tone';
 const resolveRenderMetricsIntlConfig = (intlConfig: NatTableRenderMetricsIntlConfig | undefined): NatTableRenderMetricsIntlConfig =>
   intlConfig ?? injectNatTableRenderMetricsIntl();
 
-/**
- * Builds the metrics column filter predicate that keeps rows whose latest
- * render tone matches the active filter value.
- *
- * @param store Shared metrics store used to look up per-row tone.
- */
 const createMetricsFilterFn = <TData extends RowData>(store: NatTableRenderMetricsStore): FilterFn<TData> => {
   return (row, _columnId, filterValue) => {
     const activeFilter = isRenderFilterValue(filterValue) ? filterValue : 'all';
@@ -42,12 +36,9 @@ const createMetricsFilterFn = <TData extends RowData>(store: NatTableRenderMetri
   };
 };
 
-/** Resolved render-metrics intl bundle used when rendering metric cells. */
 type ResolvedUtilsIntl = ReturnType<typeof resolveNatTableRenderMetricsIntl>;
-/** Resolved render-metrics column intl used when rendering metric cells. */
 type ResolvedColumnIntl = ReturnType<typeof mergeRenderMetricsColumnIntl>;
 
-/** Resolved configuration passed to the metrics column cell renderer. */
 type MetricsCellConfig = {
   readonly store: NatTableRenderMetricsStore;
   readonly utilsIntl: ResolvedUtilsIntl;
@@ -57,10 +48,6 @@ type MetricsCellConfig = {
   readonly unitSuffix: string;
 };
 
-/**
- * Builds the metrics column cell renderer that formats the latest per-row
- * render duration, falling back to the pending label when no metric exists.
- */
 const createMetricsCell = <TData extends RowData>(config: MetricsCellConfig): ((info: CellContext<TData, unknown>) => unknown) => {
   const { store, utilsIntl, columnIntl, locale, pendingLabel, unitSuffix } = config;
 
@@ -91,23 +78,13 @@ const createMetricsCell = <TData extends RowData>(config: MetricsCellConfig): ((
 };
 
 /**
- * Returns a new column definition array with a synthetic "render" column
- * appended. The column renders the latest per-row render time from the given
- * store and installs a filter function driven by row-render tone.
+ * Appends a "render" column that shows each row's latest render time and filters by its tone. Feed
+ * `store` from `<nat-grid (rowRendered)>`.
  *
- * @param columns Existing table columns.
- * @param store Shared metrics store populated from `<nat-grid (rowRendered)>`.
- * @param options Optional labels, sizing, and identifier overrides.
- *
- * Call this helper from an Angular injection context to apply
- * `provideNatTableRenderMetricsIntl(...)` defaults. For a reactive column
- * builder, capture the config with `injectNatTableRenderMetricsIntl()` during
- * construction and pass it through `options.intlConfig`; this lets the
- * surrounding `computed(...)` track provider and locale changes. Calls outside
- * DI without an explicit config still use built-in defaults plus the explicit
- * labels passed here.
- *
- * @returns A shallow copy of `columns` with the metrics column appended.
+ * Call it from an injection context to apply the `provideNatTableRenderMetricsIntl(...)` defaults.
+ * For a reactive column builder, capture the config with `injectNatTableRenderMetricsIntl()` during
+ * construction and pass it as `options.intlConfig`, so that the surrounding `computed(...)` tracks
+ * provider and locale changes. Without either, the built-in defaults apply.
  */
 export const withRenderMetricsColumn = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],

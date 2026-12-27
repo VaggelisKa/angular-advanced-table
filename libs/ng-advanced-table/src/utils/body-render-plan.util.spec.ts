@@ -66,14 +66,12 @@ describe('FEATURE: NatGrid body render planning', () => {
   describe('GIVEN: a strategy reporting global metrics the plan cannot use', () => {
     describe('WHEN: the body render plan is built', () => {
       it('THEN: it falls back to the full-row renderer for each unusable shape', () => {
-        // A third-party strategy can reach these; the directive normalizes its
-        // own options long before they arrive here.
+        // A third-party strategy can reach these; the directive normalizes its own options.
         const items = signal([{ index: 0, start: 0, end: 40 }]);
         const unusable: NatTableRowRenderStrategy[] = [
           { items, totalSize: signal(400), rowHeight: signal(0) },
           { items, totalSize: signal(400), rowHeight: signal(Number.NaN) },
           { items, totalSize: signal(Number.POSITIVE_INFINITY), rowHeight: signal(40) },
-          // totalSize below rows.length * rowHeight cannot describe the model.
           { items, totalSize: signal(80), rowHeight: signal(40) }
         ];
 
@@ -136,7 +134,6 @@ describe('FEATURE: NatGrid body render planning', () => {
           rowWindowOffset: signal(9)
         });
 
-        // Extent below the loaded rows: the loaded rows win the count.
         expect(shortExtentPlan.rows.map((item) => [item.kind, item.logicalIndex])).toStrictEqual([['row', 0]]);
         // Offset 9 + 3 loaded rows exceeds 10; clamped to 7, so logical 9 is row-2.
         expect(

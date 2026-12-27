@@ -27,22 +27,18 @@ export const isPlainField = <TData extends RowData>(column: Column<TData>): bool
   );
 };
 
-/**
- * A cell callback that only its own row, column and signals can change. The
- * table reads tones itself, so they need a template pass for each row.
- */
+/** The table reads tones itself, so they need a template pass for each row. */
 export const isCallbackField = <TData extends RowData>({ columnDef }: Column<TData>): boolean =>
   typeof columnDef.cell === 'function' && !columnDef.meta?.cellTone;
 
-/** Whether rows with this column gain from a component boundary around their cells. */
 export const needsComponentRow = <TData extends RowData>(column: Column<TData>): boolean =>
   !!column.columnDef.meta?.staticValueComponent || (isCallbackField(column) && !hasDefaultCell(column));
 
-/** Stands in for a value whose accessor threw. It differs from every real value and renders as nothing. */
+/** Differs from every real value and renders as nothing. */
 export const failedValue = { toString: (): string => '' };
 
-// A row component must not subscribe to the entire model through getValue.
-// The record and column plan already invalidate immutable direct accessors.
+// A row component must not subscribe to the entire model through getValue: the record and column
+// plan already invalidate direct accessors.
 export const readField = <TData extends RowData>(
   row: Row<TData>,
   id: string,
@@ -63,9 +59,7 @@ type StaticCellContent<TData extends RowData> = PlainValue | CellContext<TData>;
 export const isPlainValue = (value: unknown): value is PlainValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint';
 
-// The cached slots only hold primitive or failed values. An equal prefix needs no
-// type checks. After the first difference, only read and validate the rest.
-// `read` can take a field from elsewhere. It gets the value shown so far.
+// The cached slots only hold primitive or failed values, so an equal prefix needs no type checks.
 export const comparePlainValues = <TData extends RowData>(
   row: Row<TData>,
   fields: RowPlan['values'],
@@ -104,9 +98,8 @@ export const comparePlainValues = <TData extends RowData>(
 };
 
 /**
- * Share accessor reads with sorting and filtering, including getter-backed
- * records. Only ask TanStack for cells when a renderer needs the canonical
- * cell identity or the default treatment of nullish and non-primitive values.
+ * Only ask TanStack for cells when a renderer needs the canonical cell identity or the default
+ * treatment of nullish and non-primitive values.
  */
 export const readStaticCell = <TData extends RowData>(
   row: Row<TData>,
@@ -128,8 +121,8 @@ export const readStaticCell = <TData extends RowData>(
 };
 
 /**
- * The context TanStack passes to a cell callback. Building one through the row
- * creates every cell in it, so leave that until a callback asks for its cell.
+ * Building the context through the row creates every cell in it, so leave that until a callback
+ * asks for its cell.
  */
 export const cellContext = <TData extends RowData>(row: Row<TData>, column: Column<TData>): CellContext<TData> => {
   const { table } = column;
@@ -167,11 +160,7 @@ export const staticValueComponent = <TData extends RowData>(column: Column<TData
 
 type FixedTextField = { readonly id: string; readonly state: TableColumnRenderState; readonly style: CellStyle | null };
 
-/**
- * Splits text columns around their row headers, so that a row renders each part
- * without choosing an element per cell. Pinning can move data in front of the
- * headers. Data between two headers has no such split and returns `null`.
- */
+/** Data between two row headers has no such split and returns `null`. */
 export const planFixedText = <Field extends FixedTextField>(
   fields: readonly Field[]
 ): { leading: Field[]; headers: Field[]; data: Field[]; fields: Map<string, Field>; styled: boolean } | null => {

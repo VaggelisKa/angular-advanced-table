@@ -35,7 +35,6 @@ const resizeBoundSuffix = (atMinimum?: boolean, atMaximum?: boolean): string => 
   return '';
 };
 
-/** Built-in English labels shipped with the table locale package. */
 export const NAT_EN_LOCALE_LABELS: NatTableIntl = {
   accessibilityText: {
     listSubHeaderRow,
@@ -68,9 +67,8 @@ export const NAT_EN_LOCALE_LABELS: NatTableIntl = {
     }) => {
       let summary: string;
 
-      // The subset phrasing fires whenever the shown rows are fewer than the
-      // represented total — filtered views, paginated pages, and remote
-      // windows alike — so the summary can never contradict aria-rowcount.
+      // "Showing x of y" also covers paginated pages and remote windows, so that the summary never
+      // contradicts the grid's aria-rowcount.
       if (visibleRowsValue === 0) {
         summary = `No rows shown. ${visibleColumnsText} visible ${pluralize('column', visibleColumnsValue)}.`;
       } else if (totalRowsValue !== visibleRowsValue) {
@@ -152,11 +150,8 @@ export const NAT_EN_LOCALE_LABELS: NatTableIntl = {
 
       return `${groupLabel}, ${rowCountText} ${pluralize('row', rowCountValue)}.`;
     },
-    // Deliberately position-free: the grid already announces the row's
-    // position through aria-rowindex/aria-rowcount, and those are counted in
-    // grid coordinates (header row included) — restating the position here
-    // would read out a second, off-by-one number for the same row. The context
-    // still carries position and total for consumers who override this.
+    // No position: aria-rowindex/aria-rowcount already announce it, counted with the header row, so
+    // a position here would read out a second, off-by-one number.
     placeholderRow: () => 'Loading.',
     shortcutLabel: ({ label, shortcutText }) => `${label} (Shortcut: ${shortcutText})`
   },
@@ -164,11 +159,8 @@ export const NAT_EN_LOCALE_LABELS: NatTableIntl = {
 };
 
 /**
- * Table locale registry shipped by `ng-advanced-table/locale`.
- *
- * English only. The translated dictionaries ship as individual exports that
- * `provideNatTableLocales()` registers on request, so an app bundles just the
- * languages it uses.
+ * English only. An app registers the translated dictionaries it uses with
+ * `provideNatTableLocales()`, so that it bundles no others.
  */
 export const NAT_TABLE_BUILT_IN_LOCALES: NatTableLocalesMap = {
   [NAT_EN_LOCALE_ID]: NAT_EN_LOCALE_LABELS

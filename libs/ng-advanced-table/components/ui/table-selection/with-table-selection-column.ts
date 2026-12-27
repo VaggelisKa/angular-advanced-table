@@ -8,13 +8,9 @@ import type { NatTableSelectionColumnOptions } from '../../common/selection.type
 import { NatTableSelectionCheckbox } from './table-selection';
 
 /**
- * Prepends a leading selection column with a select-all header checkbox and a
- * per-row checkbox. Pair with `<nat-grid [enableRowSelection]="true">`.
- *
- * Follows the same `(columns) => columns` shape as
- * `withNatTableHeaderActions(...)` so it composes with the other helpers.
- * Generated English copy lives in `ng-advanced-table/locale`; pass explicit
- * label options only to override the active locale.
+ * Prepends a leading selection column with a select-all header checkbox and a per-row checkbox.
+ * Pair with `<nat-grid [enableRowSelection]="true">`. Pass explicit label options only to override
+ * the active locale.
  */
 export const withNatTableSelectionColumn = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],

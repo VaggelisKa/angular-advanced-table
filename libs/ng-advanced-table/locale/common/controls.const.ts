@@ -2,7 +2,6 @@ import type { NatTableControlsIntl, NatTableControlsLocalesMap } from './control
 import { DEFAULT_NUMBER_FORMATTER } from './locale-formatter.const';
 import { NAT_EN_LOCALE_ID } from './locale-id.const';
 
-/** Built-in English labels shipped with `ng-advanced-table/locale`. */
 export const NAT_EN_CONTROLS_LOCALE_LABELS: NatTableControlsIntl = {
   search: {
     label: 'Search rows',
@@ -45,24 +44,23 @@ export const NAT_EN_CONTROLS_LOCALE_LABELS: NatTableControlsIntl = {
   },
   headerActions: {
     accessibilityLabels: {
-      // The visible priority badge is aria-hidden, so fold the ordinal into the
-      // accessible name; otherwise AT cannot tell primary from secondary sort.
+      // The visible priority badge is aria-hidden, so the accessible name has to tell primary from
+      // secondary sort.
       sortButton: ({ label, sortState, sortPriority, sortCount }) => {
         if (sortState === 'none') {
           return `Sort by ${label}`;
         }
 
-        // The sort state stays in the name even though the header carries
-        // aria-sort: VoiceOver on macOS and TalkBack ignore aria-sort, so
-        // dropping it here would leave those users without the current sort.
+        // VoiceOver on macOS and TalkBack ignore the header's aria-sort, so the name keeps the sort
+        // state.
         const sortDescription = `Sort by ${label}, sorted ${sortState}`;
 
         return sortPriority !== null && sortCount > 1 ? `${sortDescription}, sort ${sortPriority} of ${sortCount}` : sortDescription;
       },
       menuButton: ({ label }) => `${label} column actions`,
       menuLabel: ({ label }) => `${label} column actions`,
-      // The menu is already named for its column, so the item labels drop it.
-      // They match their visible text exactly, which keeps SC 2.5.3 satisfied.
+      // The menu is already named for its column, so the item labels drop it. They match their
+      // visible text exactly (WCAG 2.5.3).
       pinButton: ({ toggleAction, pinSide }) => `${toggleAction === 'unpin' ? 'Unpin' : 'Pin'} ${pinSide}`,
       pinButtonText: ({ pinSide, toggleAction }) => `${toggleAction === 'unpin' ? 'Unpin' : 'Pin'} ${pinSide}`,
       moveButton: ({ direction }) => `Move ${direction}`,
@@ -83,11 +81,8 @@ export const NAT_EN_CONTROLS_LOCALE_LABELS: NatTableControlsIntl = {
 };
 
 /**
- * Companion components locale registry shipped by `ng-advanced-table/locale`.
- *
- * English only. The translated dictionaries ship as individual exports that
- * `provideNatTableControlsLocales()` registers on request, so an app bundles just the
- * languages it uses.
+ * English only. An app registers the translated dictionaries it uses with
+ * `provideNatTableControlsLocales()`, so that it bundles no others.
  */
 export const NAT_TABLE_BUILT_IN_CONTROLS_LOCALES: NatTableControlsLocalesMap = {
   [NAT_EN_LOCALE_ID]: NAT_EN_CONTROLS_LOCALE_LABELS

@@ -3,8 +3,8 @@ import type { ViewContainerRef, ViewRef } from '@angular/core';
 type CellField = { readonly id: string; readonly state: { readonly rowHeader: boolean } };
 
 /**
- * Finds the cell of each field. A row header is another element, so it needs its
- * own cell. Each cell is used once, even if two column definitions share an id.
+ * A row header is another element, so it needs its own cell. Each cell is used once, even if two
+ * column definitions share an id.
  */
 export const matchCells = <TField extends CellField, TCell extends { readonly field: TField }>(
   fields: readonly TField[],
@@ -28,9 +28,8 @@ export const matchCells = <TField extends CellField, TCell extends { readonly fi
 };
 
 /**
- * Moves a view to its index, once the views before it are in place. Returns
- * whether it moved. Detaching a view blurs a control in it, so a view that keeps
- * its place stays put.
+ * Returns whether it moved. Detaching a view blurs a control in it, so a view that keeps its place
+ * stays put.
  */
 export const placeView = (container: ViewContainerRef, view: ViewRef, index: number): boolean => {
   // The cell in this place moved back. Take it out instead of moving every cell after it.

@@ -1,27 +1,25 @@
 import { recordScrollPositions } from './scroll-position.util';
 
-/** How far the end of a table above the view may move, as what follows the table can change with it. */
+/** What follows the table can change with it, so its end may move this far. */
 const MOVED_END_PX = 100;
 
-/** How far a row is from the start of its table. Scrolling does not change it. */
+/** Scrolling does not change it. */
 const getDistance = (row: Element): number =>
   row.getBoundingClientRect().top - (row.closest('table')?.getBoundingClientRect().top ?? 0);
 
-/** How high the rows in front of `row` are together, at their current heights. */
 const getHeightAbove = (row: Element, rows: Element[]): number =>
   rows.slice(0, rows.indexOf(row)).reduce((sum, element) => sum + element.getBoundingClientRect().height, 0);
 
 const getRows = (region: HTMLElement): Element[] => Array.from(region.querySelectorAll('tbody tr'));
 
 /**
- * Remembers the first visible row of a table region. The returned function tells
- * whether it is still in place. When the table above it changed, it may move by
- * its own height, because the browser can hold on to the row next to it. A row
- * that a sort took to another part of the table is not in place, even if the
- * browser scrolled along with it. Rows added or removed above it are no sort.
+ * The returned function tells whether the first visible row is still in place. When the table above
+ * it changed, it may move by its own height, because the browser can hold on to the row next to it.
+ * A row that a sort took to another part of the table is not in place, even if the browser scrolled
+ * along with it. Rows added or removed above it are no sort.
  *
- * When the user looks at something below the table, the end of the table has to
- * stay in place instead. Without either, the browser decides.
+ * When the user looks at something below the table, the end of the table has to stay in place
+ * instead. Without either, the browser decides.
  */
 const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
   const { top, bottom } = region.getBoundingClientRect();
@@ -60,14 +58,12 @@ const watchVisibleRow = (region: HTMLElement): (() => boolean) => {
 };
 
 /**
- * Call it before a table changes. Returns a function that puts back the scroll
- * offsets that WebKit lost in that change, or `null` in other browsers and on a
- * server, which has no `CSS`.
+ * Returns a function that puts back the scroll offsets that WebKit lost, or `null` in other
+ * browsers and on a server, which has no `CSS`.
  *
- * Safari 27 has scroll anchoring: it moves the offset itself to keep the
- * visible content in place, but it can still lose the position. There, put the
- * vertical offset back only if the visible row moved away. Other browsers
- * with scroll anchoring do not lose the position.
+ * Safari 27 has scroll anchoring but can still lose the position. There, put the vertical offset
+ * back only if the visible row moved away. Other browsers with scroll anchoring do not lose the
+ * position.
  */
 export const recordLostScroll = (region: HTMLElement): (() => void) | null => {
   if (typeof CSS === 'undefined') return null;

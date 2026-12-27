@@ -8,8 +8,8 @@ export type Row = {
   readonly throughput: number;
 };
 
-// Multi-select status filter: selecting every status keeps the whole row set,
-// which is how the reset spec changes filter state without changing row ids.
+// Selecting every status keeps the whole row set, which changes filter state without changing row
+// ids.
 const statusFilter: FilterFn<Row> = (row, columnId, filterValue) => {
   const selectedStatuses = (filterValue ?? []) as Row['status'][];
 
@@ -56,7 +56,7 @@ export const columns: ColumnDef<Row, unknown>[] = [
   }
 ];
 
-/** One contiguous loaded window of a remote dataset: rows for logical indexes `[offset, offset + size)`. */
+/** Rows for logical indexes `[offset, offset + size)`. */
 export const buildRowWindow = (offset: number, size: number): Row[] => {
   const statuses: Row['status'][] = ['Healthy', 'Pending', 'Alert'];
 

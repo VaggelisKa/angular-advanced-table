@@ -72,7 +72,6 @@ class FailingCellHost {
 const ids = ['a', 'b', 'c'];
 const publish = (value: string): Order[] => ids.map((id) => ({ id, note: value, status: value }));
 
-/** A record whose status cannot be read. */
 const unreadable = (record: Order): Order =>
   Object.defineProperty({ ...record }, 'status', {
     enumerable: true,

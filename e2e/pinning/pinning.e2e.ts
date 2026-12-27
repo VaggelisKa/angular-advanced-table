@@ -21,7 +21,6 @@ test.describe('FEATURE: Column pinning', () => {
         });
 
         await test.step('THEN: the Name column starts pinned to the start', async () => {
-          // "Name" starts pinned to the start
           await expect(nameStartBtn).toHaveClass(/active/);
           await expect(nameNoneBtn).not.toHaveClass(/active/);
         });

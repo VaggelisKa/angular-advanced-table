@@ -20,11 +20,9 @@ type RetainedRowMetrics = Readonly<{
   readonly rowMetricOrder: readonly string[];
 }>;
 
-/** Retention policy for row-level render metrics. */
 type NatTableRenderMetricsStoreOptions = Readonly<{
   /**
-   * Maximum row metrics retained across render cycles. Defaults to 1000.
-   * Set to `Infinity` only when the table's row ids are known to be bounded.
+   * Defaults to 1000. Set to `Infinity` only when the table's row ids are known to be bounded.
    * Non-positive and non-finite values fall back to the default.
    */
   readonly maxRetainedRowMetrics?: number;
@@ -64,10 +62,8 @@ const normalizeMaxRetainedRowMetrics = (value: number | undefined): number => {
 };
 
 /**
- * Holds per-row render timings plus a rolling aggregate for the most recent
- * render cycle. A single store instance is shared between
- * `<nat-grid>` (which feeds it via `(rowRendered)`), the metrics column
- * factory, and the panel / filter companion components.
+ * Share one instance between `<nat-grid>` (which feeds it via `(rowRendered)`), the metrics column,
+ * and the panel and filter components.
  */
 export class NatTableRenderMetricsStore {
   private readonly state = signal<StoreState>(INITIAL_STATE);
@@ -77,12 +73,11 @@ export class NatTableRenderMetricsStore {
     this.maxRetainedRowMetrics = normalizeMaxRetainedRowMetrics(options.maxRetainedRowMetrics);
   }
 
-  /** Latest retained metric for each row keyed by row id. */
   public readonly rowMetrics: Signal<RowRenderMetrics> = computed(() => this.state().rowMetrics);
 
   /**
-   * Aggregate measurement for the latest completed render cycle on the current
-   * page, or `null` when no samples have been recorded yet.
+   * Covers the latest completed render cycle on the current page. `null` when no samples have been
+   * recorded yet.
    */
   public readonly measurement: Signal<RowRenderMeasurement | null> = computed(() => {
     const cycleMetrics = this.state().cycleMetrics;
@@ -106,11 +101,6 @@ export class NatTableRenderMetricsStore {
     });
   });
 
-  /**
-   * Records a row render timing emitted by `<nat-grid>`.
-   *
-   * @param event Row-level render event payload from the table.
-   */
   public record(event: NatTableRenderMetricsEvent): void {
     const metric = freezeMetric({
       durationMs: event.durationMs,
@@ -139,16 +129,10 @@ export class NatTableRenderMetricsStore {
     });
   }
 
-  /**
-   * Returns the latest metric captured for a specific row.
-   *
-   * @param rowId Stable row identifier.
-   */
   public rowMetric(rowId: string): RowRenderMetric | undefined {
     return this.state().rowMetrics[rowId];
   }
 
-  /** Clears all recorded row and cycle measurements. */
   public reset(): void {
     this.state.set(INITIAL_STATE);
   }

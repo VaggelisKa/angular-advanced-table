@@ -30,13 +30,7 @@ import {
 } from '../../utils/header-menu-labels.util';
 import { NAT_HEADER_MENU_MOVE_DIRECTIONS, NAT_HEADER_MENU_PIN_SIDES, NAT_HEADER_MENU_POSITIONS } from './table-header-menu.const';
 
-/**
- * The open column menu. It exists only while the menu is open.
- *
- * Import this file only with `import()`, through `NatTableHeaderMenuLoader`. It
- * brings in the CDK overlay and the ARIA menu, which a table without a column
- * menu should not download.
- */
+/** Brings in the CDK overlay and the ARIA menu, which a table without a column menu should not download. */
 @Component({
   selector: 'nat-table-header-menu',
   imports: [Menu, MenuContent, MenuItem, CdkConnectedOverlay],
@@ -44,14 +38,13 @@ import { NAT_HEADER_MENU_MOVE_DIRECTIONS, NAT_HEADER_MENU_PIN_SIDES, NAT_HEADER_
   styleUrl: './table-header-menu.css'
 })
 export class NatTableHeaderMenu {
-  /** The menu button: the menu's anchor, and where focus returns. */
   public readonly trigger = input.required<HTMLElement>();
   /** A signal, so that the open menu follows a change. */
   public readonly options = input.required<Signal<NatTableHeaderMenuOptions>>();
   public readonly menuId = input.required<string>();
   public readonly initialFocus = input.required<NatTableHeaderMenuFocus>();
 
-  /** Asks the trigger to close the menu. `true` returns focus to the trigger. */
+  /** `true` returns focus to the trigger. */
   public readonly dismissed = output<boolean>();
 
   protected readonly pinSides = NAT_HEADER_MENU_PIN_SIDES;
@@ -65,9 +58,8 @@ export class NatTableHeaderMenu {
   private readonly items = viewChildren<MenuItem<string>>(MenuItem);
 
   public constructor() {
-    // The menu renders its items after it opens and then marks one active. Focus
-    // that arrives before that leaves the menu without an active item, and the
-    // arrow keys do nothing.
+    // The menu renders its items after it opens and then marks one active. Focus that arrives
+    // before that leaves the menu without an active item, and the arrow keys do nothing.
     const initialFocus = afterRenderEffect({
       write: () => {
         if (!this.items().some((item) => item.active())) return;
@@ -156,16 +148,15 @@ export class NatTableHeaderMenu {
       if (value === `move:${direction}`) this.moveColumn(direction);
     }
 
-    // Pinning or moving a column re-inserts its <th> elsewhere in the DOM, which
-    // drops the focus that was just returned. The trigger moves with its column,
-    // so focus it again after the render. This menu is already destroyed, so its
-    // own injector can't schedule that.
+    // Pinning or moving a column re-inserts its <th> elsewhere in the DOM, which drops the focus
+    // that was just returned, so focus the trigger again after the render. This menu is already
+    // destroyed, so its own injector can't schedule that.
     afterNextRender({ write: () => trigger.focus() }, { injector: this.environmentInjector });
   }
 
   private togglePin(side: NatTablePinSide): void {
-    // The menu keeps physical "Pin left/right" copy; TanStack v9 pins to the
-    // logical start/end regions, which match left/right in a left-to-right table.
+    // TanStack v9 pins to the logical start/end regions, which match left/right in a left-to-right
+    // table.
     const position = side === 'left' ? 'start' : 'end';
 
     this.column().pin(this.isPinned(side) ? false : position);

@@ -5,20 +5,18 @@ import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
 
 /**
- * Keeps focus on an element that moves with its keyed row or column.
- *
- * Moving a view detaches it, which drops focus to the page. Bind the values
- * that decide the order. A change captures focus before the nested repeaters
- * run. `@angular/aria` 22.3.5 stopped restoring focus to a moved grid cell.
+ * Moving a view detaches it, which drops focus to the page, and `@angular/aria` 22.3.5 stopped
+ * restoring focus to a moved grid cell. Bind the values that decide the order: a change captures
+ * focus before the nested repeaters run.
  */
 @Directive({ selector: '[natMovedFocus]', exportAs: 'natMovedFocus' })
 export class NatMovedFocus implements OnChanges {
   public readonly natMovedFocus = input.required<readonly unknown[]>();
 
   /**
-   * True while focus returns to a cell that should not scroll into view: the
-   * reader did not navigate. A cell that was pinned is the exception, because
-   * unpinning takes it from a place that is always visible to one that may not be.
+   * True while focus returns to a cell that should not scroll into view, because the reader did not
+   * navigate. A cell that was pinned is the exception: unpinning takes it from a place that is
+   * always visible to one that may not be.
    */
   public keepsScroll = false;
 
@@ -31,8 +29,8 @@ export class NatMovedFocus implements OnChanges {
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
-    // A live range leaves the element only if its subtree is detached.
-    // An editor can also blur itself during an ordinary data refresh.
+    // A live range leaves the element only if its subtree is detached. An editor can also blur
+    // itself during an ordinary data refresh.
     const marker = document.createRange();
     const restoreScroll = recordScrollPositions(this.host.parentElement);
     // Read now: the cell gets its new pinned state before focus returns.
@@ -47,8 +45,8 @@ export class NatMovedFocus implements OnChanges {
 
     afterNextRender(
       {
-        // WebKit can reset a scrolling ancestor as the element is detached. Undo
-        // that before later phases, where a reorder scrolls to the moved header.
+        // WebKit can reset a scrolling ancestor as the element is detached. Undo that before later
+        // phases, where a reorder scrolls to the moved header.
         // Read the new layout before focus, even if every offset was zero.
         earlyRead: () => {
           if (lostFocus()) restoreScroll();

@@ -10,7 +10,6 @@ import { DEFAULT_NUMBER_FORMATTER } from '../common/locale-formatter.const';
 import { NAT_EN_LOCALE_ID } from '../common/locale-id.const';
 import { matchNatTableLocaleId } from './locale-lookup.util';
 
-/** Merges the description and keyboard instruction text, override values winning. */
 const mergeAccessibilityInstructions = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -20,7 +19,6 @@ const mergeAccessibilityInstructions = (
   listKeyboardInstructions: override?.listKeyboardInstructions ?? parent?.listKeyboardInstructions
 });
 
-/** Merges the body state messages, override values winning. */
 const mergeAccessibilityStateText = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -30,7 +28,6 @@ const mergeAccessibilityStateText = (
   errorState: override?.errorState ?? parent?.errorState
 });
 
-/** Merges the reorder and resize instruction text, override values winning. */
 const mergeAccessibilityGestureText = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -39,7 +36,6 @@ const mergeAccessibilityGestureText = (
   resizeKeyboardInstructions: override?.resizeKeyboardInstructions ?? parent?.resizeKeyboardInstructions
 });
 
-/** Merges the summary and sort/filter announcement formatters, override values winning. */
 const mergeAccessibilitySummaryAnnouncers = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -50,7 +46,6 @@ const mergeAccessibilitySummaryAnnouncers = (
   filteringChange: override?.filteringChange ?? parent?.filteringChange
 });
 
-/** Merges the visibility and pagination announcement formatters (grid and list variants), override values winning. */
 const mergeAccessibilityPaginationAnnouncers = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -63,7 +58,6 @@ const mergeAccessibilityPaginationAnnouncers = (
   listPageChange: override?.listPageChange ?? parent?.listPageChange
 });
 
-/** Merges the column and selection announcement formatters, override values winning. */
 const mergeAccessibilityColumnAnnouncers = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -73,7 +67,6 @@ const mergeAccessibilityColumnAnnouncers = (
   selectionChange: override?.selectionChange ?? parent?.selectionChange
 });
 
-/** Merges the sub-header (grid and list variants) and placeholder row text formatters, override values winning. */
 const mergeAccessibilitySubHeaderText = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -83,7 +76,6 @@ const mergeAccessibilitySubHeaderText = (
   placeholderRow: override?.placeholderRow ?? parent?.placeholderRow
 });
 
-/** Merges the keyboard-shortcut label formatter, override values winning. */
 const mergeAccessibilityShortcutText = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -91,7 +83,6 @@ const mergeAccessibilityShortcutText = (
   shortcutLabel: override?.shortcutLabel ?? parent?.shortcutLabel
 });
 
-/** Merges table accessibility copy and formatter callbacks field by field. */
 export const mergeNatTableAccessibilityText = (
   parent?: NatTableAccessibilityText,
   override?: NatTableAccessibilityText
@@ -137,7 +128,6 @@ const normalizeIntlProviderConfig = (config: NatTableIntlStaticProviderConfig): 
   };
 };
 
-/** Merges a parent intl config with a provider override, field by field. */
 export const mergeNatTableIntlConfig = (
   parent: NatTableIntlConfig,
   override: NatTableIntlStaticProviderConfig
@@ -149,11 +139,9 @@ export const mergeNatTableIntlConfig = (
   };
 };
 
-/** Formats generated table accessibility numbers through the configured locale formatter. */
 export const formatNatTableNumber = (intl: NatTableIntl, value: number, options?: Intl.NumberFormatOptions, locale?: string): string =>
   (intl.formatNumber ?? DEFAULT_NUMBER_FORMATTER)(value, options, locale);
 
-/** Resolves a locale dictionary, falling back to built-in English defaults. */
 export const resolveNatTableIntl = (intl: NatTableIntlConfig, locale: string): NatTableIntl => {
   const englishIntl = intl.locales?.[NAT_EN_LOCALE_ID] ?? NAT_EN_LOCALE_LABELS;
   const matchedId = matchNatTableLocaleId(intl.locales, locale);

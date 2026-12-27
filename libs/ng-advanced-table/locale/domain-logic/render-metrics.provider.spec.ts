@@ -20,7 +20,8 @@ const configure = (...providers: Provider[]): void => {
   });
 };
 
-// The render-metrics merge writes every known key, so absent formatters come back as explicit undefined; toEqual ignores those.
+// The render-metrics merge writes every known key, so absent formatters come back as explicit
+// undefined, which toEqual ignores.
 const englishWidgets = expectDefined(NAT_EN_RENDER_METRICS_LOCALE_LABELS.renderMetrics, 'English render-metrics copy');
 
 const resolveWidgets = (localeId: string): NatTableRenderMetricsWidgetsIntl =>

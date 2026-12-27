@@ -4,22 +4,10 @@ import type { NatTableRowRenderedEvent } from '../common/row-render.type';
 
 const roundToSingleDecimal = (value: number): number => Number(value.toFixed(1));
 
-/**
- * Internal directive attached to each body row when row-render events are
- * enabled on `<nat-grid>`. Emits timing information relative to the current
- * render cycle's `renderStartedAt` timestamp.
- *
- * Not exported from the public API — consumers subscribe to the
- * `(rowRendered)` output on `<nat-grid>` instead.
- */
 @Directive({
   selector: 'tr[natTableRowRenderEmitter]'
 })
 export class NatTableRowRenderEmitter {
-  // Property names equal their binding names: each input/output is named for the
-  // namespaced host binding on the shared `tr[natTableRowRenderEmitter]` selector,
-  // so no alias is needed. `rowId`'s alias equals the directive selector, which
-  // no-input-rename permits — it stays aliased.
   public readonly rowId = input.required<string>({
     alias: 'natTableRowRenderEmitter'
   });

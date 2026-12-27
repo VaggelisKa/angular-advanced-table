@@ -8,39 +8,24 @@ import { NatTableState } from '../domain-logic/table.state';
 import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
 import { computeKeyboardResizeWidth } from './utils/column-resize.util';
 
-/**
- * Per-table service that manages column-resize DOM interactions.
- *
- * Owns the resize guide position state, pointer resize-start coordination,
- * and keyboard resize delegation. The `NatGrid` component keeps the template
- * event bindings and delegates to methods on this service.
- *
- * Provided alongside `NatTableState` in the component's `providers`.
- */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
 export class NatTableResizeService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
 
-  /** Pixel offset of the dragged column's resize edge within the scrollable region content box. */
   private readonly resizeGuideOrigin = signal<number | null>(null);
 
-  /** True when the column being resized is pinned (sticky), so the guide must compensate for scroll. */
   private readonly resizeGuidePinned = signal(false);
 
-  /** `region.scrollLeft` captured at drag start, the baseline for the pinned-guide scroll compensation. */
   private readonly resizeStartScrollLeft = signal(0);
 
-  /** Live `region.scrollLeft`, updated by the scroll listener while a drag is active. */
   private readonly regionScrollLeft = signal(0);
 
   public constructor() {
-    // A sticky (pinned) column edge stays viewport-fixed on horizontal scroll, but the
-    // absolutely-positioned guide scrolls with the content — so mid-drag scroll drifts the
-    // guide off the edge (#289). The guide recomputes on every pointer move, but a pure
-    // wheel/trackpad scroll fires no pointer event, so feed scrollLeft in as a signal to
-    // drive the recompute. Only written while resizing, to avoid change-detection churn on idle scroll.
+    // A wheel scroll during a drag fires no pointer event, so the guide of a pinned column would
+    // drift off its sticky edge (#289). Only written while resizing, to keep idle scrolls out of
+    // change detection.
     effect((onCleanup) => {
       const region = this.state.tableRegionRef()?.nativeElement;
 
@@ -55,7 +40,6 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     });
   }
 
-  /** Full-height drag guide position: column edge + live drag delta, or null when idle. */
   public readonly columnResizeGuide = computed<{ readonly left: number; readonly offset: number } | null>(() => {
     const info = this.state.table.atoms.columnResizing.get();
     const origin = this.resizeGuideOrigin();
@@ -63,9 +47,7 @@ export class NatTableResizeService<TData extends RowData = RowData> {
 
     if (resizingId === false || origin === null) return null;
 
-    // For a pinned (sticky) column the edge is viewport-fixed; cancel the guide's own scroll
-    // translation so it stays glued to that edge. Center columns scroll with the content and
-    // already track, so their origin stays in content space untouched.
+    // A pinned edge stays fixed in the viewport, so cancel the guide's own scroll translation.
     const left = this.resizeGuidePinned() ? origin + (this.regionScrollLeft() - this.resizeStartScrollLeft()) : origin;
 
     const widthDelta = info.deltaOffset ?? 0;
@@ -83,13 +65,8 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     };
   });
 
-  /** True while a pointer/touch column-resize drag is in progress. */
   public readonly isColumnResizing = computed(() => this.state.table.atoms.columnResizing.get().isResizingColumn !== false);
 
-  /**
-   * Start a pointer/touch column resize.
-   * Called by the component's template `(mousedown)` / `(touchstart)` handler.
-   */
   public startResize(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {
     if (!canResizeColumn(header, this.state.resizingEnabled())) return;
 
@@ -100,10 +77,6 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     this.state.resizeSeedSizing.set({});
   }
 
-  /**
-   * Resize a column from a keyboard event (Alt+Arrow).
-   * Called by the component's header keydown handler.
-   */
   public resizeFromKey(event: KeyboardEvent, column: Column<TData, unknown>): void {
     const result = this.resizeByKey(event, column);
 
@@ -112,10 +85,6 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     }
   }
 
-  /**
-   * Resize `column` by one keyboard step. Returns the new width for
-   * announcement by the caller, or null if no change occurred.
-   */
   private resizeByKey(
     event: KeyboardEvent,
     column: Column<TData, unknown>

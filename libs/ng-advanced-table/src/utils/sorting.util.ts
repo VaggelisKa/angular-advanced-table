@@ -1,6 +1,5 @@
 import type { ColumnFiltersState, SortingState } from '@tanstack/angular-table';
 
-/** Removes duplicate sort entries by id, keeping the first occurrence. */
 const dedupeSortEntries = (sorting: SortingState): SortingState => {
   const seen = new Set<string>();
   const deduped: SortingState = [];
@@ -25,7 +24,7 @@ export const normalizeSortingState = (sorting: SortingState, allowMulti: boolean
   const deduped = dedupeSortEntries(sorting);
 
   if (allowMulti) {
-    // No duplicates removed → preserve the original reference for change detection.
+    // Same reference when nothing was removed, for change detection.
     return deduped.length === sorting.length ? sorting : deduped;
   }
 
@@ -49,9 +48,8 @@ export const serializeSorting = (sorting: SortingState): string => {
   return sorting.map((entry) => `${entry.id}:${entry.desc ? 'desc' : 'asc'}`).join('|');
 };
 
-// Filter values are expected to be JSON-serializable consumer state. This guard
-// only keeps accessibility snapshotting from crashing when a consumer passes an
-// unsupported value; it does not try to define semantics for arbitrary objects.
+// Only keeps accessibility snapshotting from crashing on a value that JSON does not support. It
+// defines no semantics for arbitrary objects.
 const serializeColumnFilterValue = (value: unknown): string => {
   try {
     const serialized = JSON.stringify(value) as string | undefined;
@@ -66,10 +64,8 @@ export const serializeColumnFilters = (columnFilters: ColumnFiltersState): strin
   return columnFilters.map((entry) => `${entry.id}:${serializeColumnFilterValue(entry.value)}`).join('|');
 };
 
-/** Maps a `desc` flag to its sort-direction announcement value. */
 export const sortDirection = (desc: boolean): 'ascending' | 'descending' => (desc ? 'descending' : 'ascending');
 
-/** Maps active filter sources to the announcement filter-state value. */
 export const resolveFilterState = (
   hasGlobalFilter: boolean,
   hasColumnFilters: boolean

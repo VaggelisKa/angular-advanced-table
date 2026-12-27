@@ -6,41 +6,27 @@ import type { NatTableCellTone } from '../common/column-meta.type';
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR, ROW_ACTIVATE_OPT_OUT_SELECTOR } from '../common/interaction.const';
 import type { CellContext, Column, Header } from '../common/table-features.type';
 
-/** Keyboard keys that drive a column resize (Alt+Arrow steps; Alt+Home/End jump to bounds). */
 const RESIZE_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
-/** Whether a keyboard event's key is one of the column-resize keys. */
 export const isResizeKey = (event: KeyboardEvent): boolean => RESIZE_KEYS.has(event.key);
 
-/**
- * Whether a column resolves to resizable: its own `enableResizing` flag when set,
- * otherwise the surface enabler. Surface on → resizable unless the column opts out
- * with `enableResizing: false`; surface off → not resizable unless the column opts
- * in with `enableResizing: true`.
- */
+/** The column's own `enableResizing` wins over the surface. */
 export const isColumnResizable = <TData extends RowData>(column: Column<TData, unknown>, surfaceEnabled: boolean): boolean =>
   column.columnDef.enableResizing ?? surfaceEnabled;
 
-/**
- * Whether a column resolves to reorderable: its own `meta.reorderable` flag when set,
- * otherwise the surface enabler. Surface on → reorderable unless the column opts out
- * with `meta.reorderable: false`; surface off → not reorderable (drag, keyboard, menu)
- * unless the column opts in with `meta.reorderable: true`.
- */
+/** The column's own `meta.reorderable` wins over the surface. */
 export const isColumnReorderable = <TData extends RowData>(column: Column<TData, unknown>, surfaceEnabled: boolean): boolean =>
   column.columnDef.meta?.reorderable ?? surfaceEnabled;
 
-/** A non-placeholder header whose column resolves to resizable under the surface enabler. */
 export const canResizeColumn = <TData extends RowData>(header: Header<TData, unknown>, surfaceEnabled: boolean): boolean =>
   !header.isPlaceholder && isColumnResizable(header.column, surfaceEnabled);
 
-/** Resolves the per-cell tone from the column's `meta.cellTone` callback. */
 export const getCellTone = <TData extends RowData>(
   column: Column<TData, unknown>,
   context: CellContext<TData, unknown>
 ): NatTableCellTone | null => column.columnDef.meta?.cellTone?.(context) ?? null;
 
-/** Resolves which column id a header drag moved, falling back to the source row slot. */
+/** Falls back to the source row slot. */
 export const resolveDraggedColumnId = (event: CdkDragDrop<string[]>, rowColumnIds: readonly string[]): string | null => {
   const draggedColumnId: unknown = event.item.data;
 
@@ -51,11 +37,6 @@ export const resolveDraggedColumnId = (event: CdkDragDrop<string[]>, rowColumnId
   return rowColumnIds[event.previousIndex] ?? null;
 };
 
-/**
- * Whether the event originated from a descendant of the current target that must not trigger
- * row activation: an interactive control, or any element opted out through
- * `data-nat-row-activation="false"` (stamped by `meta.rowActivation: false`).
- */
 export const originatesFromInteractiveDescendant = (event: Event): boolean => {
   const target = event.target;
   const currentTarget = event.currentTarget;
@@ -74,8 +55,8 @@ export const originatesFromInteractiveDescendant = (event: Event): boolean => {
 };
 
 /**
- * Runs `render` with CSS transitions off on `elements`, then flushes styles
- * before restoring them, so the changes `render` makes apply without animating.
+ * Flushes styles before it restores the transitions, so that the changes `render` makes apply
+ * without animating.
  */
 export const renderWithoutTransitions = (elements: Iterable<HTMLElement>, render: () => void): void => {
   const targets = Array.from(elements);
@@ -100,9 +81,8 @@ export const isPinnedCell = (cell: Element): boolean =>
   cell.classList.contains(PINNED_LEFT_CLASS) || cell.classList.contains(PINNED_RIGHT_CLASS);
 
 /**
- * The horizontal span of `scrollContainer` not covered by the row's sticky pinned siblings.
- * `is-pinned-left`/`is-pinned-right` name the start/end zones, which stick to the physical
- * right/left edges in a right-to-left table.
+ * `is-pinned-left`/`is-pinned-right` name the start/end zones, which stick to the opposite physical
+ * edges in a right-to-left table.
  */
 const resolveUnobscuredSpan = (scrollContainer: HTMLElement, cell: HTMLElement): { left: number; right: number } => {
   const containerRect = scrollContainer.getBoundingClientRect();
@@ -127,10 +107,7 @@ const resolveUnobscuredSpan = (scrollContainer: HTMLElement, cell: HTMLElement):
   return { left, right };
 };
 
-/**
- * Scrolls a header or body cell just into view horizontally, out from under the
- * sticky pinned zones. A pinned cell only has to clear the region edges.
- */
+/** A pinned cell only has to clear the region edges. */
 export const scrollElementHorizontallyIntoView = (scrollContainer: HTMLElement, element: HTMLElement): void => {
   const span = isPinnedCell(element) ? scrollContainer.getBoundingClientRect() : resolveUnobscuredSpan(scrollContainer, element);
   const elementRect = element.getBoundingClientRect();
@@ -151,12 +128,9 @@ export const scrollElementHorizontallyIntoView = (scrollContainer: HTMLElement, 
 };
 
 /**
- * Centers a focused cell horizontally inside `scrollContainer` when a sticky
- * pinned zone (or the region edge) hides any part of it. The browser's own
- * focus scroll only brings a cell just inside the region box, which leaves it
- * under a pinned column; this re-centers it in the unobscured span between the
- * pinned zones. Pinned cells and cells already fully visible are left alone so
- * arrow navigation across the visible span never jumps.
+ * The browser's own focus scroll only brings a cell just inside the region box, which can leave it
+ * under a pinned column. Pinned cells and cells already fully visible are left alone, so that arrow
+ * navigation across the visible span never jumps.
  */
 export const scrollCellIntoUnobscuredView = (scrollContainer: HTMLElement, cell: HTMLElement): void => {
   if (isPinnedCell(cell)) {
@@ -175,9 +149,8 @@ export const scrollCellIntoUnobscuredView = (scrollContainer: HTMLElement, cell:
 };
 
 /**
- * Whether the event originated from a `label` or a focusable (`[tabindex]`) descendant of the
- * current target. The list raises both above its stretched activator next to the interactive
- * controls, so a click on them belongs to the control (a label toggles its checkbox), not the row.
+ * The list raises labels and focusable elements above its stretched activator, so a click on them
+ * belongs to the control, not the row.
  */
 export const originatesFromRaisedControl = (event: Event): boolean => {
   const target = event.target;

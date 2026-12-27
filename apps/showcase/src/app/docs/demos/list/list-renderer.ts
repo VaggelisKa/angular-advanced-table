@@ -16,9 +16,8 @@ const RENDERER_OPTIONS: readonly DemoToggleOption<DemoView>[] = [
 ];
 
 /**
- * Docs demo: one shared state driving either renderer. Sorting is written
- * through the surface query (the list has no header UI), so it survives
- * swapping the renderer.
+ * Sorting goes through the surface query because the list has no header UI, so it survives swapping
+ * the renderer.
  */
 @Component({
   selector: 'app-list-renderer',
@@ -64,7 +63,6 @@ export class ListRenderer {
     return direction === 'asc' ? 'Sort by total, sorted ascending' : 'Sort by total, sorted descending';
   }
 
-  /** Cycle: not sorted → descending → ascending → not sorted. */
   protected cycleSortByTotal(): void {
     const direction = this.sortDirection();
     let sorting: NatTableQueryState['sorting'] = [];

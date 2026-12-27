@@ -16,8 +16,8 @@ const mockRect = (element: Element, left: number, right: number): void => {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(rect(left, right));
 };
 
-// Mirrors the rendered shape — `nat-grid > region > table` — because the
-// reveal resolves the owning `nat-grid` to scope its pinned-zone lookups.
+// `nat-grid > region > table`, because the reveal resolves the owning `nat-grid` to scope its
+// pinned-zone lookups.
 const setupTable = (): { cell: HTMLTableCellElement; region: HTMLDivElement; table: HTMLTableElement } => {
   const host = document.createElement('nat-grid');
   const region = document.createElement('div');
@@ -110,7 +110,7 @@ describe('FEATURE: virtual table horizontal focus visibility', () => {
 
         scrollNatTableCellHorizontallyIntoView(region, cell);
 
-        // Bounds stay the region's own 0..800, so the reveal is 900 - 800.
+        // The region's own 0..800, so the reveal is 900 - 800.
         expect(region.scrollLeft).toBe(100);
       });
     });

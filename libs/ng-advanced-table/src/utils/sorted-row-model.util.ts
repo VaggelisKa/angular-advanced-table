@@ -8,12 +8,9 @@ import { resolveKeyedSortingFn } from './sort-key.util';
 import { lazyByIndex, readValues } from './sort-values.util';
 
 /**
- * A resolved sort entry for one column. Secondary values and keys are read
- * lazily per row index, so a row's accessor only runs when a comparison needs
- * it (as in TanStack): never for consumer sorting functions without
- * `sortUndefined`, and never for secondary columns when earlier columns break
- * every tie. The first built-in column compares every row anyway, so its keys
- * are read up front into `keys`.
+ * Secondary values and keys are read lazily per row index, so that an accessor only runs when a
+ * comparison needs it, as in TanStack. The first built-in column compares every row anyway, so its
+ * keys are read up front into `keys`.
  */
 type ResolvedSortEntry<TData extends RowData> = {
   readonly id: string;
@@ -29,7 +26,6 @@ type ResolvedSortEntry<TData extends RowData> = {
 
 type ValueAccess = Pick<ResolvedSortEntry<RowData>, 'value' | 'key' | 'keys'>;
 
-/** Up-front values and keys for an eagerly read built-in column, lazy reads otherwise. */
 const resolveValueAccess = <TData extends RowData>(
   rows: readonly Row<TData>[],
   id: string,
@@ -78,12 +74,7 @@ const resolveSortEntries = <TData extends RowData>(
   return entries;
 };
 
-/**
- * TanStack's `sortUndefined` handling when either value is undefined: a
- * placement that bypasses direction (`'first'`/`'last'`, or a tie when both
- * are undefined), a directional order (`1`/`-1`), or `null` to compare the
- * values normally.
- */
+/** `'first'`/`'last'` bypass the direction and `1`/`-1` follow it. `null` compares the values normally. */
 const compareUndefined = (
   sortUndefined: ColumnDefBase<RowData>['sortUndefined'],
   aUndefined: boolean,
@@ -93,8 +84,7 @@ const compareUndefined = (
     return null;
   }
 
-  // Both undefined: a tie on this entry, so the next sort entry decides. v9
-  // skips the entry here; v8 still applied `'first'`/`'last'` to the pair.
+  // A tie, so the next sort entry decides. v8 still applied `'first'`/`'last'` to the pair.
   if (aUndefined && bUndefined) {
     return { order: 0, placement: true };
   }
@@ -168,26 +158,23 @@ const sortFlatRows = <TData extends RowData>(
 };
 
 /**
- * Drop-in replacement for TanStack's `getSortedRowModel()` for flat row
- * models. Same order, same `sortUndefined`/`invertSorting`/multi-sort and
- * stable-index semantics, but:
+ * Drop-in replacement for TanStack's `getSortedRowModel()` with the same order and
+ * `sortUndefined`/`invertSorting`/multi-sort semantics, but:
  *
- * - rows are not cloned (TanStack spreads every row object on each sort,
- *   doubling row memory and dominating sort time on large datasets);
- * - built-in sorting functions compare keys derived once per row instead of
- *   re-reading and normalizing values per comparison.
+ * - rows are not cloned: spreading every row on each sort doubles row memory and dominates sort
+ *   time on large datasets;
+ * - built-in sorting functions compare keys derived once per row.
  *
- * Consumer sorting functions run unchanged against the row objects. Row
- * models with sub-rows fall back to TanStack's implementation.
+ * Consumer sorting functions run unchanged. Row models with sub-rows fall back to TanStack's
+ * implementation.
  */
 export const natGetSortedRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
   (table) =>
     tableMemo({
       feature: 'rowSortingFeature',
-      // `tableMemo`'s `table` option does not accept a table typed with a
-      // generic TData (TanStack's options types are invariant in it); the
-      // memo only uses it for debug naming and the reactivity hooks.
+      // `tableMemo`'s `table` option does not accept a table typed with a generic TData. The memo
+      // only uses it for debug naming and the reactivity hooks.
       table: table as never,
       fnName: 'table.getSortedRowModel',
       memoDeps: () => [table.atoms.sorting.get(), table.getPreSortedRowModel()],
@@ -200,15 +187,13 @@ export const natGetSortedRowModel =
         }
 
         if (rowModel.rows.some((row) => row.subRows.length > 0)) {
-          // A fresh TanStack model per recompute: a long-lived one keeps its own
-          // memo, which misses dependency changes made while this one short-
-          // circuited (cleared sorting) and would serve stale rows.
+          // A fresh TanStack model per recompute: a long-lived one keeps its own memo, which misses
+          // dependency changes made while this one short-circuited, and would serve stale rows.
           return createSortedRowModel<NatTableFeatures, TData>()(table)();
         }
 
         return sortFlatRows(table, sorting, rowModel);
       }
-      // No page-index reset hook: the library sets `autoResetPageIndex: false`
-      // and owns pagination resets itself, so v8's `_autoResetPageIndex()` call
-      // was a no-op here and v9 does not export its replacement.
+      // No page-index reset hook: the library sets `autoResetPageIndex: false` and resets
+      // pagination itself.
     });

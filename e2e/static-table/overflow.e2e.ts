@@ -34,8 +34,7 @@ async function expectTableSkipped(page: Page): Promise<void> {
   await expect(page.getByTestId('after')).toBeFocused();
 }
 
-// Native key scrolling can animate. Repeat the key until the scrollport
-// reaches its actual edge, independent of browser step size or frame rate.
+// Native key scrolling can animate, and browsers differ in step size.
 async function reachEdge(page: Page, region: Locator, key: 'PageDown' | 'ArrowRight'): Promise<void> {
   await expect
     .poll(

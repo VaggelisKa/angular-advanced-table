@@ -1,12 +1,6 @@
 #!/usr/bin/env node
-// Writes the GitHub Actions job summary for a nightly publish.
-//
-// Nightlies deliberately have no changelog of their own — one snapshot is one
-// commit, and its prose already exists as a pending Nx version plan that will
-// be rendered into CHANGELOG.md when a stable release is cut. So instead of
-// generating one, this surfaces what is already there: the commit, a compare
-// link against the last stable tag, and the pending plan entries, which are
-// exactly "what is in @next that is not in latest".
+// Writes the GitHub Actions job summary for a nightly publish: the commit, a compare link against
+// the last stable tag, and the pending version plans, which are what is in @next but not in latest.
 //
 // Usage: node tools/nightly-summary.mjs --version=<version> [--sha=<sha>]
 //   Writes to $GITHUB_STEP_SUMMARY, or stdout when that is unset (local runs).
@@ -36,13 +30,10 @@ let tag = '';
 try {
   tag = git('describe', '--tags', '--abbrev=0', '--match', 'v*');
 } catch {
-  // No tag is not worth failing the summary over — the publish already succeeded.
+  // The publish already succeeded, so a missing tag must not fail the summary.
 }
 
-/**
- * First prose line of each pending version plan: the sentence a PR author wrote
- * to describe the change, and the same text Nx renders into the changelog.
- */
+/** The first prose line of each plan, which Nx also renders into the changelog. */
 function pendingPlans() {
   const dir = '.nx/version-plans';
   if (!existsSync(dir)) return [];

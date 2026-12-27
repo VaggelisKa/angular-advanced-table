@@ -9,13 +9,7 @@ import { NatTableState } from './table.state';
 const getHeaderCells = (region: HTMLElement): NodeListOf<HTMLTableCellElement> =>
   region.querySelectorAll<HTMLTableCellElement>(':scope > table > thead > tr > th[data-column-id]');
 
-/**
- * Per-table service that manages header-cell ResizeObserver lifecycle and
- * viewport-width measurement. Writes measured widths back to the store
- * so the authoritative column-width layout stays in sync.
- *
- * Provided alongside `NatTableState` in the component's `providers`.
- */
+/** Writes measured widths back to the store, so that the authoritative column-width layout stays in sync. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
 export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
@@ -34,8 +28,6 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
       this.reattachHeaderObservers();
     });
   }
-
-  // ─── ResizeObserver lifecycle ───
 
   private initializeHeaderObservation(): void {
     if (typeof ResizeObserver === 'undefined' || this.headerResizeObserver) return;

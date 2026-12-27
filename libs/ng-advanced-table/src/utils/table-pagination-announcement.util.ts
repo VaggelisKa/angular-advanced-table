@@ -2,7 +2,6 @@ import type { NatTableAccessibilityPaginationAnnouncementContext, NatTableAccess
 
 import type { FormatAccessibilityNumber, NatTableRendererKind, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 
-/** Pagination context object shared by the page-size and page-index announcements. */
 export const getPaginationAnnouncementContext = (
   snapshot: TableAccessibilitySnapshot,
   formatNumber: FormatAccessibilityNumber
@@ -24,7 +23,6 @@ export const getPaginationAnnouncementContext = (
   };
 };
 
-/** Announcement text for a page-size change captured in the snapshot. */
 export const describePageSizeChange = (
   snapshot: TableAccessibilitySnapshot,
   text: NatTableAccessibilityText,
@@ -41,7 +39,6 @@ export const describePageSizeChange = (
   return '';
 };
 
-/** Announcement text for a page-index change captured in the snapshot. */
 export const describePageChange = (
   snapshot: TableAccessibilitySnapshot,
   text: NatTableAccessibilityText,

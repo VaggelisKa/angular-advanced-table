@@ -8,7 +8,6 @@ import { withNatTableHeaderActions } from '../ui/table-header-actions/with-table
 import { buildRows, reorderableColumns } from './table-data.helper';
 import type { Row } from './table-data.helper';
 
-/** Header-actions host with an active sub-header column and multi-sort enabled. */
 @Component({
   selector: 'nat-sub-header-actions-host',
   imports: [NatGrid, NatTableSurface],

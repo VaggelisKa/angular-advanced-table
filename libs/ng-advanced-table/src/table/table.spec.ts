@@ -299,8 +299,8 @@ describe('FEATURE: NatGrid', () => {
         expect(leftPinnedEdgeRule.cssText).toContain('inset -1px 0 0');
         expect(rightPinnedEdgeRule.cssText).toContain('inset 1px 0 0');
         expect(constrainedCellRule.style.overflow).toBe('hidden');
-        // The shared size token stays direction-agnostic; the library owns
-        // direction, casting the fade outward per zone (+size left, -size right).
+        // The size token stays direction-agnostic; the library casts the fade outward per zone
+        // (+size left, -size right).
         expect(cssText).toContain('--nat-table-pinned-edge-shadow-size');
         expect(leftPinnedEdgeRule.cssText).not.toContain('calc(-1 *');
         expect(rightPinnedEdgeRule.cssText).toContain('calc(-1 * var(--nat-table-pinned-edge-shadow-size');
@@ -374,7 +374,6 @@ describe('FEATURE: NatGrid', () => {
         const stateContentCss = stickyRuleCss('.table-state-content');
         const subHeaderContentCss = stickyRuleCss('.sub-header-content');
 
-        // Logical values follow the table `direction`, so RTL mirrors them.
         expect(alignEndRule?.style.getPropertyValue('text-align')).toBe('end');
         expect(stateContentCss).toContain('inset-inline-start: 0');
         expect(stateContentCss).not.toMatch(/(^|[ ;{])left:/u);
@@ -409,7 +408,6 @@ describe('FEATURE: NatGrid', () => {
       it('THEN: it moves the pinned-edge shadow class to the outermost cell of whichever zone the column is pinned to', async () => {
         fixture.detectChanges();
 
-        // Left-pinned by default: the name column's header is the outermost left cell.
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-left')).not.toBeNull();
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-right')).toBeNull();
 
@@ -418,8 +416,6 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // Re-pinned right: the mirrored right-edge class now applies instead, so the
-        // library-owned direction (asserted at the rule level above) lands on the right zone.
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-right')).not.toBeNull();
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-left')).toBeNull();
       });
@@ -572,15 +568,12 @@ describe('FEATURE: NatGrid', () => {
         const surface = destroyFixture.debugElement.query(By.directive(TestTableSurface));
         const service = surface.injector.get(NatTableService);
 
-        // then:
         expect(service.controller()).not.toBeNull();
 
-        // when:
         destroyFixture.componentInstance.showTable.set(false);
         destroyFixture.detectChanges();
         await destroyFixture.whenStable();
 
-        // then:
         expect(service.controller()).toBeNull();
 
         destroyFixture.destroy();
@@ -591,13 +584,10 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table whose state can be patched or controlled', () => {
     describe('WHEN: a caller patches state', () => {
       it('THEN: it lets callers patch state and emit the next state', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // when:
         table.patchState({
           globalFilter: 'gamma',
           pagination: (currentPagination) => ({
@@ -609,7 +599,6 @@ describe('FEATURE: NatGrid', () => {
 
         const lastState = requireLast(host.stateEvents);
 
-        // then:
         expect(lastState.globalFilter).toBe('gamma');
         expect(lastState.pagination?.pageIndex).toBe(0);
         expect(host.globalFilterEvents.at(-1)).toBe('gamma');
@@ -620,8 +609,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: state slices are patched', () => {
       it('THEN: it only emits granular slice outputs when the corresponding slice actually changed', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enablePagination: true });
         fixture.detectChanges();
 
@@ -635,11 +622,9 @@ describe('FEATURE: NatGrid', () => {
         host.columnOrderEvents.length = 0;
         host.columnPinningEvents.length = 0;
 
-        // when:
         table.patchState({ sorting: [{ id: 'name', desc: false }] });
         fixture.detectChanges();
 
-        // then:
         expect(host.sortingEvents).toStrictEqual([[{ id: 'name', desc: false }]]);
         expect(host.globalFilterEvents).toStrictEqual([]);
         expect(host.paginationEvents).toStrictEqual([]);
@@ -648,18 +633,14 @@ describe('FEATURE: NatGrid', () => {
         expect(host.columnOrderEvents).toStrictEqual([]);
         expect(host.columnPinningEvents).toStrictEqual([]);
 
-        // when:
         table.patchState({ sorting: [{ id: 'name', desc: false }] });
         fixture.detectChanges();
 
-        // then:
         expect(host.sortingEvents).toHaveLength(1);
 
-        // when:
         table.patchState({ globalFilter: 'gamma' });
         fixture.detectChanges();
 
-        // then:
         expect(host.globalFilterEvents).toStrictEqual(['gamma']);
         expect(host.sortingEvents).toHaveLength(1);
         expect(host.columnVisibilityEvents).toStrictEqual([]);
@@ -668,14 +649,11 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: the underlying TanStack filter changes', () => {
       it('THEN: it resets the page index and emits both globalFilterChange and paginationChange when the underlying TanStack filter changes', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enablePagination: true });
         fixture.detectChanges();
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // when:
         table.patchState({
           pagination: (currentPagination) => ({ ...currentPagination, pageIndex: 1 })
         });
@@ -684,11 +662,9 @@ describe('FEATURE: NatGrid', () => {
         host.paginationEvents.length = 0;
         host.globalFilterEvents.length = 0;
 
-        // when:
         table.table.setGlobalFilter('gamma');
         fixture.detectChanges();
 
-        // then:
         expect(host.globalFilterEvents).toStrictEqual(['gamma']);
         expect(host.paginationEvents.at(-1)?.pageIndex).toBe(0);
       });
@@ -696,8 +672,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: visible center columns are reordered', () => {
       it('THEN: it reorders visible center columns and emits the next column order when uncontrolled', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enableReordering: true });
         fixture.detectChanges();
 
@@ -708,11 +682,9 @@ describe('FEATURE: NatGrid', () => {
           throw new Error('Expected a leaf header group.');
         }
 
-        // when:
         table.onHeaderDrop(createDropEvent('region', 1, 2), leafHeaderGroup);
         fixture.detectChanges();
 
-        // then:
         expect(getHeaderColumnIds(fixture)).toStrictEqual(['name', 'status', 'region', 'throughput']);
         expect(host.stateEvents.at(-1)?.columnOrder).toStrictEqual(['name', 'status', 'region', 'throughput']);
       });
@@ -720,13 +692,10 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a global filter is applied without an id column', () => {
       it('THEN: it matches the stable row id during global filtering without requiring an id column', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // when:
         table.patchState({
           globalFilter: 'svc-00003',
           pagination: (currentPagination) => ({
@@ -736,7 +705,6 @@ describe('FEATURE: NatGrid', () => {
         });
         fixture.detectChanges();
 
-        // then:
         expect(queryAll(fixture, 'tbody tr')).toHaveLength(1);
         expect(query(fixture, 'tbody tr')?.textContent).toContain('Gamma');
       });
@@ -744,13 +712,10 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: no custom row id resolver is supplied', () => {
       it('THEN: it uses the row id property for table row identity', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // then:
         expect(table.table.getCoreRowModel().rows.map((row) => row.id)).toStrictEqual([
           'svc-00001',
           'svc-00002',
@@ -764,8 +729,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a custom row id resolver is supplied', () => {
       it('THEN: it overrides the row id property default', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({
           getRowId: (row) => `custom-${getRowIdValue(row)}`
         });
@@ -773,7 +736,6 @@ describe('FEATURE: NatGrid', () => {
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // then:
         expect(table.table.getCoreRowModel().rows.map((row) => row.id)).toStrictEqual([
           'custom-svc-00001',
           'custom-svc-00002',
@@ -787,8 +749,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a controlled state slice is set', () => {
       it('THEN: it respects controlled state slices without mutating the rendered table', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         host.state.set({
           columnVisibility: {
             region: false
@@ -798,10 +758,8 @@ describe('FEATURE: NatGrid', () => {
 
         const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // then:
         expect(query(fixture, 'thead')?.textContent).not.toContain('Region');
 
-        // when:
         table.patchState({
           columnVisibility: (currentVisibility) => ({
             ...currentVisibility,
@@ -810,7 +768,6 @@ describe('FEATURE: NatGrid', () => {
         });
         fixture.detectChanges();
 
-        // then:
         expect(query(fixture, 'thead')?.textContent).not.toContain('Region');
         expect(host.stateEvents.length).toBeGreaterThan(0);
       });
@@ -820,7 +777,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table resolving accessibility text and announcements', () => {
     describe('WHEN: accessibility summaries and live announcements are overridden', () => {
       it('THEN: it lets callers override accessibility summaries and live announcements', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
         const accessibilityText: NatTableAccessibilityText = {
           reorderKeyboardInstructions: 'Brug Control+Shift+Piletaster til at flytte kolonner. Brug Command+Shift på macOS.',
           tableSummary: ({ visibleRowsText, totalRowsText, visibleColumnsText, pageText, pageCountText }) =>
@@ -830,7 +786,6 @@ describe('FEATURE: NatGrid', () => {
           pageChange: ({ pageText, pageCountText, visibleRowsText }) => `Side ${pageText}/${pageCountText}:${visibleRowsText}`
         };
 
-        // when:
         await recreateHost({
           enableReordering: true,
           enablePagination: true,
@@ -845,22 +800,18 @@ describe('FEATURE: NatGrid', () => {
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
         const tableComponent = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
 
-        // then:
         expect(summary.textContent.trim()).toBe('Oversigt 2/6/4/1/3');
         expect(instructions.textContent).toContain(
           'Brug Control+Shift+Piletaster til at flytte kolonner. Brug Command+Shift på macOS.'
         );
 
-        // when:
         tableComponent.table.nextPage();
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('Side 2/3:2');
 
-        // when:
         tableComponent.patchState({
           globalFilter: 'gamma',
           pagination: (currentPagination) => ({
@@ -872,10 +823,8 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('Filter gamma:1');
 
-        // when:
         tableComponent.patchState({
           sorting: [{ id: 'name', desc: false }]
         });
@@ -883,19 +832,15 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('Sortering Service:ascending');
       });
     });
 
     describe('WHEN: provider defaults and table inputs supply accessibility text', () => {
       it('THEN: it reacts to provider accessibility defaults without remounting and lets table inputs override them', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         const providerFixture = TestBed.createComponent(ProviderAccessibilityHost);
         const providerHost = providerFixture.componentInstance;
 
-        // when:
         providerFixture.detectChanges();
 
         let summary = queryRequired<HTMLElement>(providerFixture, 'p[id$="-summary"]');
@@ -910,7 +855,6 @@ describe('FEATURE: NatGrid', () => {
         const statusHeader = queryRequired<HTMLTableCellElement>(providerFixture, 'thead th[data-column-id="status"]');
         const liveRegion = queryRequired<HTMLElement>(providerFixture, '[data-testid="nat-table-live-region"]');
 
-        // then:
         expect(tableElementId).not.toBe('');
         expect(surfaceController).toBe(tableComponent);
         expect(summary.textContent.trim()).toBe('Provider summary n0/n0');
@@ -919,7 +863,6 @@ describe('FEATURE: NatGrid', () => {
           'Provider keyboard instructions. Press Control+Shift with Left or Right Arrow to reorder a column within its pinned region. Use Command on macOS.'
         );
 
-        // when: existing controller state and a live-region message are established before the translation changes
         tableComponent.patchState({
           sorting: [{ id: 'name', desc: false }]
         });
@@ -930,11 +873,9 @@ describe('FEATURE: NatGrid', () => {
 
         const liveMessageBeforeProviderUpdate = liveRegion.textContent.trim();
 
-        // then:
         expect(liveMessageBeforeProviderUpdate).toBe('Sorted by Service ascending.');
         expect(document.activeElement).toBe(statusHeader);
 
-        // when: the consumer publishes a new provider value through its signal
         providerHost.providerIntl.set({
           formatNumber: (value) => `r${value}`,
           accessibilityText: {
@@ -950,7 +891,6 @@ describe('FEATURE: NatGrid', () => {
         await providerFixture.whenStable();
         providerFixture.detectChanges();
 
-        // then: the existing table, controller state, DOM, and focus remain in place without a new announcement
         expect(providerFixture.debugElement.query(By.directive(NatGrid)).componentInstance).toBe(tableComponent);
         expect(tableComponent.table).toBe(tableController);
         expect(tableService.controller()).toBe(surfaceController);
@@ -966,7 +906,6 @@ describe('FEATURE: NatGrid', () => {
           'Reactive provider keyboard instructions. Press Control+Shift with Left or Right Arrow to reorder a column within its pinned region. Use Command on macOS.'
         );
 
-        // when: the next user interaction requests a column move
         statusHeader.dispatchEvent(
           new KeyboardEvent('keydown', {
             key: 'ArrowRight',
@@ -980,11 +919,9 @@ describe('FEATURE: NatGrid', () => {
         await providerFixture.whenStable();
         providerFixture.detectChanges();
 
-        // then: its announcement uses the latest formatter and number formatting
         expect(getHeaderColumnIds(providerFixture)).toStrictEqual(['name', 'region', 'throughput', 'status']);
         expect(liveRegion.textContent.trim()).toBe('Reactive provider moved Status to r4/r4');
 
-        // when:
         providerHost.accessibilityText.set({
           emptyState: 'Input empty state',
           tableSummary: ({ visibleRowsText }) => `Input summary ${visibleRowsText}`
@@ -995,33 +932,28 @@ describe('FEATURE: NatGrid', () => {
         emptyState = queryRequired<HTMLElement>(providerFixture, '.empty-state');
         instructions = queryRequired<HTMLElement>(providerFixture, 'p[id$="-instructions"]');
 
-        // then:
         expect(summary.textContent.trim()).toBe('Input summary r0');
         expect(emptyState.textContent.trim()).toBe('Input empty state');
         expect(instructions.textContent.trim()).toBe(
           'Reactive provider keyboard instructions. Press Control+Shift with Left or Right Arrow to reorder a column within its pinned region. Use Command on macOS.'
         );
 
-        // when: table-owned loading and error rows render after the provider update
         providerHost.dataStatus.set(NAT_TABLE_DATA_STATUS.loading);
         providerFixture.detectChanges();
         await providerFixture.whenStable();
         providerFixture.detectChanges();
 
-        // then:
         expect(queryRequired<HTMLElement>(providerFixture, '.loading-state').textContent.trim()).toBe(
           'Reactive provider loading state'
         );
         expect(queryRequired<HTMLTableElement>(providerFixture, 'table')).toBe(tableElement);
         expect(liveRegion.textContent.trim()).toBe('Reactive provider loading state');
 
-        // when:
         providerHost.dataStatus.set(NAT_TABLE_DATA_STATUS.error);
         providerFixture.detectChanges();
         await providerFixture.whenStable();
         providerFixture.detectChanges();
 
-        // then:
         expect(queryRequired<HTMLElement>(providerFixture, '.error-state').textContent.trim()).toBe('Reactive provider error state');
         expect(queryRequired<HTMLTableElement>(providerFixture, 'table')).toBe(tableElement);
         expect(liveRegion.textContent.trim()).toBe('Reactive provider error state');
@@ -1038,15 +970,12 @@ describe('FEATURE: NatGrid', () => {
         const a11yService = fixture.debugElement.query(By.directive(NatGrid)).injector.get(NatTableA11yService);
         const liveRegion = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]');
 
-        // when: the first announcement lands, as an event handler would make it
         a11yService.announce('Name column width 120 pixels (minimum).');
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(liveRegion.textContent).toBe('Name column width 120 pixels (minimum).');
 
-        // when: the identical announcement is made again synchronously
         const renderedTexts: string[] = [];
         const observer = new MutationObserver(() => renderedTexts.push(liveRegion.textContent));
 
@@ -1057,7 +986,6 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         observer.disconnect();
 
-        // then: the DOM saw the empty state and then the message, so screen readers re-read it
         expect(renderedTexts).toStrictEqual(['', 'Name column width 120 pixels (minimum).']);
         expect(liveRegion.textContent).toBe('Name column width 120 pixels (minimum).');
       });
@@ -1082,7 +1010,6 @@ describe('FEATURE: NatGrid', () => {
 
         observer.observe(liveRegion, { childList: true, characterData: true, subtree: true });
 
-        // when: another message is replaced before it renders
         a11yService.announce('Sorted by region.');
         a11yService.announce('Sorted by name.');
         await fixture.whenStable();
@@ -1090,7 +1017,6 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         observer.disconnect();
 
-        // then:
         expect(renderedTexts).toStrictEqual(['', 'Sorted by name.']);
       });
     });
@@ -1108,7 +1034,6 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // when: a held shortcut repeats the message, then repeats it again inside the pause
         const renderedTexts: string[] = [];
         const observer = new MutationObserver(() => renderedTexts.push(liveRegion.textContent));
 
@@ -1119,7 +1044,6 @@ describe('FEATURE: NatGrid', () => {
         await Promise.resolve();
         await fixture.whenStable();
 
-        // then: the cleared region is not overwritten before the pause ends
         expect(liveRegion.textContent).toBe('');
 
         await new Promise<void>((resolve) => setTimeout(resolve, 150));
@@ -1135,8 +1059,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table in a loading, error, or empty state', () => {
     describe('WHEN: the data status changes to loading then error', () => {
       it('THEN: it renders built-in loading and error rows as spanning table body cells', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         host.rows.set([]);
         host.accessibilityText = {
           loadingState: 'Loading operations.',
@@ -1148,13 +1070,11 @@ describe('FEATURE: NatGrid', () => {
         const table = queryRequired<HTMLTableElement>(fixture, 'table');
         const loadingCell = queryRequired<HTMLTableCellElement>(fixture, '.loading-state');
 
-        // then:
         expect(table.getAttribute('aria-busy')).toBe('true');
         expect(queryAll(fixture, 'tbody tr')).toHaveLength(1);
         expect(loadingCell.colSpan).toBe(4);
         expect(loadingCell.textContent.trim()).toBe('Loading operations.');
 
-        // when:
         host.dataStatus.set(NAT_TABLE_DATA_STATUS.error);
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1163,7 +1083,6 @@ describe('FEATURE: NatGrid', () => {
         const errorCell = queryRequired<HTMLTableCellElement>(fixture, '.error-state');
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
 
-        // then:
         expect(table.getAttribute('aria-busy')).toBeNull();
         expect(queryAll(fixture, 'tbody tr')).toHaveLength(1);
         expect(errorCell.colSpan).toBe(4);
@@ -1174,17 +1093,13 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: the data status changes to background loading', () => {
       it('THEN: it keeps existing rows visible during background loading while exposing aria-busy', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
-        // when:
         host.dataStatus.set(NAT_TABLE_DATA_STATUS.loading);
         fixture.detectChanges();
 
         const table = queryRequired<HTMLTableElement>(fixture, 'table');
 
-        // then:
         expect(table.getAttribute('aria-busy')).toBe('true');
         expect(query(fixture, '.loading-state')).toBeNull();
         expect(queryAll(fixture, 'tbody tr')).toHaveLength(6);
@@ -1193,12 +1108,9 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: an error state hides cached rows', () => {
       it('THEN: it reports rendered row counts when an error state hides cached rows', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         const stateFixture = TestBed.createComponent(StateTemplatesHost);
         const stateHost = stateFixture.componentInstance;
 
-        // when:
         stateHost.rows.set(buildRows(6));
         stateHost.dataStatus.set(NAT_TABLE_DATA_STATUS.error);
         stateHost.error.set(new Error('Cached refresh failed'));
@@ -1210,25 +1122,20 @@ describe('FEATURE: NatGrid', () => {
         const errorCell = queryRequired<HTMLElement>(stateFixture, '.error-state');
         const errorButton = errorCell.querySelector('.custom-error') as HTMLButtonElement;
 
-        // then:
         expect(queryAll(stateFixture, 'tbody tr')).toHaveLength(1);
         expect(queryAll(stateFixture, 'tbody tr.data-row')).toHaveLength(0);
         expect(summary.textContent.trim()).toBe('No rows shown. 4 visible columns.');
         expect(errorButton.dataset['rowCounts']).toBe('0/0');
 
-        // when:
         stateFixture.destroy();
       });
     });
 
     describe('WHEN: caller-provided state templates render across states', () => {
       it('THEN: it renders caller-provided state templates with table state context', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         const stateFixture = TestBed.createComponent(StateTemplatesHost);
         const stateHost = stateFixture.componentInstance;
 
-        // when:
         stateHost.dataStatus.set(NAT_TABLE_DATA_STATUS.loading);
         stateFixture.detectChanges();
 
@@ -1237,11 +1144,9 @@ describe('FEATURE: NatGrid', () => {
         const table = queryRequired<HTMLTableElement>(stateFixture, 'table');
         const loadingContent = queryRequired<HTMLElement>(stateFixture, '.custom-loading');
 
-        // then:
         expect(loadingContent.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('loading 0');
         expect(controllerProbe.textContent.trim()).toBe(table.id);
 
-        // when:
         stateHost.dataStatus.set(NAT_TABLE_DATA_STATUS.success);
         stateHost.state.set({ globalFilter: 'missing' });
         stateFixture.detectChanges();
@@ -1250,10 +1155,8 @@ describe('FEATURE: NatGrid', () => {
 
         const emptyStateCell = queryRequired<HTMLElement>(stateFixture, '.empty-state');
 
-        // then:
         expect(emptyStateCell.textContent.replaceAll(/\s+/g, ' ').trim()).toBe('Filtered empty 4');
 
-        // when:
         stateHost.dataStatus.set(NAT_TABLE_DATA_STATUS.error);
         stateHost.error.set(new Error('API unavailable'));
         stateFixture.detectChanges();
@@ -1263,13 +1166,11 @@ describe('FEATURE: NatGrid', () => {
         const stateCell = queryRequired<HTMLElement>(stateFixture, '.error-state');
         const errorButton = stateCell.querySelector('.custom-error') as HTMLButtonElement;
 
-        // then:
         expect(stateCell.textContent.trim()).toBe('API unavailable');
         expect(errorButton.textContent).toContain('API unavailable');
         expect(errorButton.getAttribute(NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE)).toBe('');
         expect(errorButton.tabIndex).toBe(-1);
 
-        // when:
         stateCell.focus();
         stateCell.dispatchEvent(
           new KeyboardEvent('keydown', {
@@ -1280,10 +1181,8 @@ describe('FEATURE: NatGrid', () => {
         );
         stateFixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(errorButton);
 
-        // when:
         stateFixture.destroy();
       });
     });
@@ -1315,8 +1214,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: many sorting entries are patched in single-sort mode', () => {
       it('THEN: it normalizes many sorting entries to the first column and announces a single-column sort', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ initialState: {} });
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1324,7 +1221,6 @@ describe('FEATURE: NatGrid', () => {
 
         const table = getInternalTable(fixture);
 
-        // when:
         table.patchState({
           sorting: [
             { id: 'name', desc: false },
@@ -1337,13 +1233,11 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(table.table.atoms.sorting.get()).toStrictEqual([{ id: 'name', desc: false }]);
         expect(host.sortingEvents.at(-1)).toStrictEqual([{ id: 'name', desc: false }]);
 
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('Sorted by Service ascending.');
       });
     });
@@ -1376,8 +1270,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: multiple sort columns are patched with enableMultiSort', () => {
       it('THEN: it emits the full sorting array and announces a multi-column sort when enableMultiSort is true', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enableMultiSort: true, initialState: {} });
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1385,7 +1277,6 @@ describe('FEATURE: NatGrid', () => {
 
         const table = getInternalTable(fixture);
 
-        // when:
         table.patchState({
           sorting: [
             { id: 'name', desc: false },
@@ -1396,7 +1287,6 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(host.sortingEvents.at(-1)).toStrictEqual([
           { id: 'name', desc: false },
           { id: 'region', desc: true }
@@ -1404,7 +1294,6 @@ describe('FEATURE: NatGrid', () => {
 
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('Sorted by Service ascending, then Region descending.');
       });
     });
@@ -1413,14 +1302,11 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: row selection is enabled', () => {
     describe('WHEN: row selection is disabled', () => {
       it('THEN: it does not expose aria-selected unless enableRowSelection is true', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const row = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row');
         const grid = await getGridHarness(fixture);
 
-        // then:
         expect(row.getAttribute('aria-selected')).toBeNull();
         expect(await grid.isMultiSelectable()).toBe(false);
       });
@@ -1428,19 +1314,14 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: the selection mode changes', () => {
       it('THEN: it marks the grid aria-multiselectable only for multiple-mode row selection', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enableRowSelection: true });
         fixture.detectChanges();
 
-        // then:
         expect(await (await getGridHarness(fixture)).isMultiSelectable()).toBe(true);
 
-        // when:
         await recreateHost({ enableRowSelection: true, selectionMode: 'single' });
         fixture.detectChanges();
 
-        // then:
         expect(await (await getGridHarness(fixture)).isMultiSelectable()).toBe(false);
       });
     });
@@ -1475,7 +1356,7 @@ describe('FEATURE: NatGrid', () => {
         );
 
         expect(selected).toHaveLength(1);
-        // Deterministic by sort order: svc-00001 wins even though svc-00002 was inserted first.
+        // By sort order: svc-00001 wins even though svc-00002 was inserted first.
         expect(getInternalTable(fixture).table.atoms.rowSelection.get()).toStrictEqual({ 'svc-00001': true });
       });
     });
@@ -1489,15 +1370,12 @@ describe('FEATURE: NatGrid', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        // The disabled flag must not wipe the controlled slice (continuity for runtime toggles).
         expect(getInternalTable(fixture).table.atoms.rowSelection.get()).toStrictEqual({ 'svc-00001': true });
       });
     });
 
     describe('WHEN: a row is selected via patchState', () => {
       it('THEN: it emits rowSelectionChange and announces the selection', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enableRowSelection: true, initialState: {} });
         fixture.detectChanges();
         await fixture.whenStable();
@@ -1505,26 +1383,21 @@ describe('FEATURE: NatGrid', () => {
 
         const table = getInternalTable(fixture);
 
-        // when:
         table.patchState({ rowSelection: { 'svc-00001': true } });
         fixture.detectChanges();
         await fixture.whenStable();
         fixture.detectChanges();
 
-        // then:
         expect(host.rowSelectionEvents.at(-1)).toStrictEqual({ 'svc-00001': true });
 
         const liveRegion = queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]');
 
-        // then:
         expect(liveRegion.textContent.trim()).toBe('1 row selected.');
       });
     });
 
     describe('WHEN: pagination changes after a row is selected', () => {
       it('THEN: it retains row selection across pagination changes', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({
           enableRowSelection: true,
           enablePagination: true,
@@ -1535,67 +1408,48 @@ describe('FEATURE: NatGrid', () => {
 
         const table = getInternalTable(fixture);
 
-        // when:
-        // Select a row rendered on the first page.
         table.patchState({ rowSelection: { 'svc-00001': true } });
         fixture.detectChanges();
 
-        // when:
-        // Page past it so the selected row is no longer rendered.
         table.patchState({ pagination: (pagination) => ({ ...pagination, pageIndex: 2 }) });
         fixture.detectChanges();
 
-        // then:
         expect(table.table.atoms.rowSelection.get()).toStrictEqual({ 'svc-00001': true });
 
-        // when:
-        // Returning to the first page still shows the row selected.
         table.patchState({ pagination: (pagination) => ({ ...pagination, pageIndex: 0 }) });
         fixture.detectChanges();
 
         const firstRow = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(firstRow.getAttribute('aria-selected')).toBe('true');
       });
     });
 
     describe('WHEN: a selected row is filtered out of view', () => {
       it('THEN: it retains row selection when a selected row is filtered out of view', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({ enableRowSelection: true });
         fixture.detectChanges();
         await fixture.whenStable();
 
         const table = getInternalTable(fixture);
 
-        // when:
-        // Select Alpha (svc-00001).
         table.patchState({ rowSelection: { 'svc-00001': true } });
         fixture.detectChanges();
 
-        // when:
-        // Filter to "gamma" so Alpha is no longer rendered.
         table.patchState({ globalFilter: 'gamma' });
         fixture.detectChanges();
 
         const visibleRows = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(visibleRows).toHaveLength(1);
         expect((visibleRows[0] as HTMLElement).textContent).toContain('Gamma');
-        // Selection is keyed by row id, so it survives the filter.
         expect(table.table.atoms.rowSelection.get()).toStrictEqual({ 'svc-00001': true });
 
-        // when:
-        // Clearing the filter brings Alpha back, still selected.
         table.patchState({ globalFilter: '' });
         fixture.detectChanges();
 
         const selectedRows = queryAll(fixture, 'tbody tr.data-row').filter((row) => row.getAttribute('aria-selected') === 'true');
 
-        // then:
         expect(selectedRows).toHaveLength(1);
         expect((selectedRows[0] as HTMLElement).textContent).toContain('Alpha');
       });
@@ -1605,45 +1459,35 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: a table whose rows activate and whose cells host controls', () => {
     describe('WHEN: a row is clicked or Enter / Space is pressed', () => {
       it('THEN: it emits rowActivate for primary clicks and Enter / Space presses on the row', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const table = getInternalTable(fixture);
         const firstRow = queryRequired<HTMLTableRowElement>(fixture, 'tbody tr.data-row');
         const expectedRowId = table.table.getRowModel().rows[0]?.original.id;
 
-        // then:
         expect(expectedRowId).toBeDefined();
 
-        // when:
         firstRow.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
         fixture.detectChanges();
 
-        // then:
         expect(host.rowActivateEvents).toHaveLength(1);
 
         const clickEvent = requireLast(host.rowActivateEvents);
 
-        // then:
         expect(clickEvent.rowData.id).toBe(expectedRowId);
         expect(clickEvent.originalEvent).toBeInstanceOf(MouseEvent);
 
-        // when:
         firstRow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         fixture.detectChanges();
 
-        // then:
         expect(host.rowActivateEvents).toHaveLength(2);
         expect(requireLast(host.rowActivateEvents).originalEvent).toBeInstanceOf(KeyboardEvent);
 
         const spaceEvent = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
 
-        // when:
         firstRow.dispatchEvent(spaceEvent);
         fixture.detectChanges();
 
-        // then:
         expect(host.rowActivateEvents).toHaveLength(3);
         expect(spaceEvent.defaultPrevented).toBe(true);
       });
@@ -1749,31 +1593,24 @@ describe('FEATURE: NatGrid', () => {
         const actionsCell = queryRequired<HTMLElement>(optOutFixture, 'tbody tr.data-row td[data-column-id="actions"]');
         const nameCell = queryRequired<HTMLElement>(optOutFixture, 'tbody tr.data-row th[data-column-id="name"]');
 
-        // then: the renderer stamps the opt-out on the cell, not on activation-enabled cells.
         expect(actionsCell.getAttribute('data-nat-row-activation')).toBe('false');
         expect(nameCell.hasAttribute('data-nat-row-activation')).toBe(false);
 
-        // when: the padding beside the cell content is clicked.
         actionsCell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
         actionsCell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         optOutFixture.detectChanges();
 
-        // then:
         expect(optOutFixture.componentInstance.events).toHaveLength(0);
 
-        // when: a cell that keeps row activation is clicked.
         nameCell.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
         optOutFixture.detectChanges();
 
-        // then:
         expect(optOutFixture.componentInstance.events).toHaveLength(1);
       });
     });
 
     describe('WHEN: Enter then Escape are pressed on a cell with a control', () => {
       it('THEN: it moves focus into a cell control with Enter and back to the cell with Escape', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const cell = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row td[data-column-id="region"]');
@@ -1783,7 +1620,6 @@ describe('FEATURE: NatGrid', () => {
 
         const [editButton] = Array.from(cell.querySelectorAll<HTMLButtonElement>('button.cell-action'));
 
-        // when:
         cell.focus();
 
         const enterEvent = new KeyboardEvent('keydown', {
@@ -1792,11 +1628,9 @@ describe('FEATURE: NatGrid', () => {
           cancelable: true
         });
 
-        // when:
         cell.dispatchEvent(enterEvent);
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(editButton);
         expect(enterEvent.defaultPrevented).toBe(true);
         expect(host.rowActivateEvents).toHaveLength(0);
@@ -1807,11 +1641,9 @@ describe('FEATURE: NatGrid', () => {
           cancelable: true
         });
 
-        // when:
         editButton.dispatchEvent(escapeEvent);
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(cell);
         expect(escapeEvent.defaultPrevented).toBe(true);
       });
@@ -1833,8 +1665,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe("WHEN: Tab and Shift+Tab walk a cell's controls", () => {
       it("THEN: it walks the cell's controls with Tab and Shift+Tab and releases Tab at the cell edges", () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const cell = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row td[data-column-id="region"]');
@@ -1844,8 +1674,6 @@ describe('FEATURE: NatGrid', () => {
         const firstButton = cell.querySelector('button.first') as HTMLButtonElement;
         const secondButton = cell.querySelector('button.second') as HTMLButtonElement;
 
-        // when:
-        // Plain Tab on a focused cell is not intercepted, so focus can leave the grid.
         cell.focus();
 
         const tabFromCell = new KeyboardEvent('keydown', {
@@ -1854,42 +1682,31 @@ describe('FEATURE: NatGrid', () => {
           cancelable: true
         });
 
-        // when:
         cell.dispatchEvent(tabFromCell);
         fixture.detectChanges();
 
-        // then:
         expect(tabFromCell.defaultPrevented).toBe(false);
 
-        // when:
-        // Tab from a control walks to the next control of the same cell.
         firstButton.focus();
         firstButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(secondButton);
 
-        // when:
-        // Shift+Tab walks back.
         secondButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(firstButton);
 
-        // Tab past the cell's last control is not handled, so focus can leave the grid.
         const leaveEvent = new KeyboardEvent('keydown', {
           key: 'Tab',
           bubbles: true,
           cancelable: true
         });
 
-        // when:
         secondButton.dispatchEvent(leaveEvent);
         fixture.detectChanges();
 
-        // then:
         expect(leaveEvent.defaultPrevented).toBe(false);
       });
     });
@@ -1910,8 +1727,8 @@ describe('FEATURE: NatGrid', () => {
         const firstButton = cell.querySelector('button.first') as HTMLButtonElement;
         const widgetButton = cell.querySelector('button.widget') as HTMLButtonElement;
 
-        // The roving widget sits at tabindex="-1" (flexRender keeps it unregistered),
-        // but the model still treats it as the cell's next control.
+        // flexRender keeps the roving widget at tabindex="-1" unregistered, but it is still the
+        // cell's next control.
         firstButton.focus();
         firstButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
         fixture.detectChanges();
@@ -1922,8 +1739,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: focus arrives on a header cell whose only content is its sort button', () => {
       it('THEN: it delegates focus to a header cell whose only content is its sort button', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const headerCell = queryRequired<HTMLElement>(fixture, 'thead th[data-column-id="region"]');
@@ -1932,12 +1747,9 @@ describe('FEATURE: NatGrid', () => {
 
         const sortButton = headerCell.querySelector('button') as HTMLButtonElement;
 
-        // when:
-        // Arriving on the cell moves focus straight to its sole control — no Enter needed.
         headerCell.focus();
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(sortButton);
 
         // The delegated control is the cell's focus stop, so Escape stays native.
@@ -1947,11 +1759,9 @@ describe('FEATURE: NatGrid', () => {
           cancelable: true
         });
 
-        // when:
         sortButton.dispatchEvent(escapeEvent);
         fixture.detectChanges();
 
-        // then:
         expect(escapeEvent.defaultPrevented).toBe(false);
         expect(document.activeElement).toBe(sortButton);
       });
@@ -1977,8 +1787,6 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: a single control sits next to other cell content', () => {
       it('THEN: it keeps the Enter model when a single control sits next to other cell content', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const cell = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row td[data-column-id="region"]');
@@ -1987,27 +1795,21 @@ describe('FEATURE: NatGrid', () => {
 
         const button = cell.querySelector('button.cell-action') as HTMLButtonElement;
 
-        // when:
-        // Focus stays on the cell so screen readers announce the text content too.
+        // Focus stays on the cell so that screen readers announce the text content too.
         cell.focus();
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(cell);
 
-        // when:
         cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(button);
       });
     });
 
     describe('WHEN: a single arrow-consuming control occupies a cell', () => {
       it('THEN: it keeps the Enter model for a single arrow-consuming control', () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
 
         const cell = queryRequired<HTMLElement>(fixture, 'tbody tr.data-row td[data-column-id="region"]');
@@ -2016,19 +1818,15 @@ describe('FEATURE: NatGrid', () => {
 
         const inputEl = cell.querySelector('input.cell-input') as HTMLInputElement;
 
-        // when:
         // A text input needs arrow keys for itself, so the grid keeps focus on the cell.
         cell.focus();
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(cell);
 
-        // when:
         cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
         fixture.detectChanges();
 
-        // then:
         expect(document.activeElement).toBe(inputEl);
       });
     });
@@ -2089,15 +1887,11 @@ describe('FEATURE: NatGrid', () => {
 
     describe('WHEN: stickyHeader is toggled', () => {
       it('THEN: it applies sticky class and toggles vertical sticky header positioning', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         fixture.detectChanges();
         let tableElement = queryRequired<HTMLTableElement>(fixture, 'table');
 
-        // then:
         expect(tableElement.classList.contains('has-sticky-header')).toBe(true);
 
-        // then:
         await recreateHost({ stickyHeader: false });
         fixture.detectChanges();
         tableElement = queryRequired<HTMLTableElement>(fixture, 'table');
@@ -2109,8 +1903,6 @@ describe('FEATURE: NatGrid', () => {
   describe('GIVEN: manual mode', () => {
     describe('WHEN: state changes are triggered in manual mode', () => {
       it('THEN: it does not paginate, sort, or filter client-side, but still tracks and emits state changes', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({
           mode: 'manual',
           enablePagination: true,
@@ -2121,61 +1913,42 @@ describe('FEATURE: NatGrid', () => {
           manualPageCount: 3
         });
 
-        // when:
         fixture.detectChanges();
 
-        // In manual mode, all rows must be rendered since client-side pagination, sorting, and filtering are disabled.
         const rows = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(rows).toHaveLength(6);
 
-        // then:
-        // Verify the rendered order is the original order (Alpha first), not sorted by throughput descending
         expect(rows[0].textContent).toContain('Alpha');
 
-        // Trigger pagination change
         const table = getInternalTable(fixture);
 
-        // when:
         table.patchState({
           pagination: { pageIndex: 1, pageSize: 2 }
         });
         fixture.detectChanges();
 
-        // then:
-        // State should have updated, raising the output event
         expect(host.paginationEvents.at(-1)).toStrictEqual({ pageIndex: 1, pageSize: 2 });
 
-        // Rows must still not be sliced client-side
         const rowsAfterPage = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(rowsAfterPage).toHaveLength(6);
 
-        // when:
-        // Trigger sorting change
         table.patchState({
           sorting: [{ id: 'name', desc: false }]
         });
         fixture.detectChanges();
 
-        // then:
-        // State should have updated, raising the output event
         expect(host.sortingEvents.at(-1)).toStrictEqual([{ id: 'name', desc: false }]);
 
-        // Rows must still not be sorted client-side (Alpha first)
         const rowsAfterSort = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(rowsAfterSort[0].textContent).toContain('Alpha');
       });
     });
 
     describe('WHEN: pagination changes in mixed mode', () => {
       it('THEN: it supports mixed mode configuration (e.g. manual pagination, auto sorting)', async () => {
-        // sequential flow kept whole — splitting re-runs setup and risks ordering
-        // when:
         await recreateHost({
           mode: {
             pagination: 'manual',
@@ -2189,38 +1962,25 @@ describe('FEATURE: NatGrid', () => {
           manualPageCount: 3
         });
 
-        // when:
         fixture.detectChanges();
 
-        // In mixed mode: pagination is manual, sorting is auto.
-        // So sorting should be applied client-side (throughput desc).
-        // But pagination is manual, so data should NOT be sliced client-side (all 6 rows rendered).
         const rows = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(rows).toHaveLength(6);
 
-        // then:
-        // Verify the rendered order is sorted by throughput descending (Zeta has highest throughput)
         expect(rows[0].textContent).toContain('Zeta');
 
-        // Trigger pagination change
         const table = getInternalTable(fixture);
 
-        // when:
         table.patchState({
           pagination: { pageIndex: 1, pageSize: 2 }
         });
         fixture.detectChanges();
 
-        // then:
-        // State should have updated, raising the output event
         expect(host.paginationEvents.at(-1)).toStrictEqual({ pageIndex: 1, pageSize: 2 });
 
-        // Rows must still not be sliced client-side
         const rowsAfterPage = queryAll(fixture, 'tbody tr.data-row');
 
-        // then:
         expect(rowsAfterPage).toHaveLength(6);
       });
     });

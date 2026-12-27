@@ -55,8 +55,8 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
   const region = (): HTMLElement => queryRequired(fixture, '[data-testid="nat-table-region"]');
 
   /**
-   * Lays out the region from 0 to 400, and rows from 10 pixels above it. The
-   * first is 40 pixels high, the others are `height`. `shift` moves the rows.
+   * Lays out the region from 0 to 400, and rows from 10 pixels above it. The first is 40 pixels
+   * high, the others are `height`. `shift` moves the rows.
    */
   const layOut = (shift: () => number, height = 40): void => {
     region().getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 100, 400);

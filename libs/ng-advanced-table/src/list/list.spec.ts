@@ -96,8 +96,7 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
       it('THEN: it renders every row without providing any row-render strategy', async () => {
         await render();
 
-        // The list is deliberately outside virtualization: it provides no
-        // strategy registry, so the shared state must render the full row set.
+        // The list provides no row-render strategy registry, so it must render the full row set.
         const listInjector = fixture.debugElement.query(By.directive(NatList)).injector;
 
         expect(listInjector.get(NatTableRowRenderStrategyRegistry, null)).toBeNull();
@@ -267,8 +266,8 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         const activator = item.querySelector('[data-testid="nat-list-item-activator"]');
         const firstField = item.querySelector('.list-field');
 
-        // Named from the FIRST field only, so a screen reader hears a concise
-        // name ("Service Alpha") instead of the whole item content twice.
+        // Named from the first field only, so that a screen reader does not hear the whole item
+        // twice.
         expect(firstField?.id).toBeTruthy();
         expect(activator?.getAttribute('aria-labelledby')).toBe(firstField?.id);
         expect(firstField?.textContent).toContain('Alpha');
@@ -283,9 +282,8 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         const activator = item.querySelector('[data-testid="nat-list-item-activator"]');
         const labelledby = activator?.getAttribute('aria-labelledby') ?? '';
 
-        // aria-labelledby is a space-separated id list: an id derived from a
-        // whitespace-bearing row id would split into unresolvable tokens and
-        // leave the button with no accessible name.
+        // aria-labelledby is a space-separated id list, so whitespace in an id would leave the
+        // button with no accessible name.
         expect(labelledby).toBeTruthy();
         expect(labelledby).not.toContain(' ');
         expect(item.querySelector(`[id="${labelledby}"]`)?.textContent).toContain('Alpha');
@@ -295,11 +293,9 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         host.enableRowActivation.set(true);
         await render();
 
-        // CSS cannot import ROW_ACTIVATE_INTERACTIVE_SELECTOR, so this locks
-        // the parity by hand: every control the event guard exempts must also
-        // be raised above the stretched activator. Normalized because the
-        // emulated-encapsulation compiler interleaves _ngcontent attribute
-        // selectors and drops attribute-value quotes.
+        // CSS cannot import ROW_ACTIVATE_INTERACTIVE_SELECTOR: every control the event guard
+        // exempts must also be raised above the stretched activator. Normalized because the
+        // compiler interleaves _ngcontent selectors and drops attribute-value quotes.
         const normalize = (value: string): string => value.replaceAll(/\[_ngcontent-[^\]]*\]/g, '').replaceAll(/['"]/g, '');
         const guardRule = Array.from(globalThis.document.querySelectorAll('style'))
           .map((style) => style.textContent)
@@ -319,9 +315,8 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         host.enableRowActivation.set(true);
         await render();
 
-        // Projected templates and rendered components carry the consumer's
-        // style scope, so the control list must stay unscoped (`::ng-deep`):
-        // a scoped `button[_ngcontent-…]` would never match them.
+        // Projected content carries the consumer's style scope, so a scoped `button[_ngcontent-…]`
+        // would never match it.
         const guardRule = Array.from(globalThis.document.querySelectorAll('style'))
           .map((style) => style.textContent)
           .join('\n')
@@ -346,8 +341,8 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         await render();
 
         expect(host.activated()).toHaveLength(1);
-        // preventDefault suppresses the button's own native activation, which
-        // would synthesize a click (double emit) and let Space scroll the page.
+        // The button's own native activation would synthesize a click (double emit) and let Space
+        // scroll the page.
         expect(enter.defaultPrevented).toBe(true);
 
         activator.dispatchEvent(space);
@@ -365,16 +360,13 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
         const activator = item.querySelector('[data-testid="nat-list-item-activator"]');
         const field = item.querySelector<HTMLElement>('.list-field');
 
-        // The activator must never wrap the fields: nested interactive content
-        // inside a button is invalid HTML, and sibling structure (plus the
-        // z-index raise in CSS) is what keeps e.g. a selection checkbox
-        // operable without triggering activation.
+        // Nested interactive content inside a button is invalid HTML, and the sibling structure
+        // keeps e.g. a selection checkbox operable.
         expect(field).toBeTruthy();
         expect(activator?.contains(field)).toBe(false);
 
-        // A click that lands on a field (only possible when its content forms a
-        // layer over the activator) activates once through the field fallback,
-        // never a second time through the sibling button.
+        // A click on a field, whose content forms a layer over the activator, activates once and
+        // never a second time through the button.
         field?.click();
         await render();
 

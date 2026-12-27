@@ -128,15 +128,11 @@ ${columnsBlock}${stateFields}
 export const buildComponentSource = (flags: TableBuilderFlags, currentState: Partial<NatTableUserState>): string => {
   const uiImports = buildUiImports(flags);
   const extraImports = uiImports
-    // Only Angular declarables belong in `@Component({ imports })`; exclude the
-    // already-listed surface and every `with*` column helper (they are functions
-    // used in the columns field, not directives).
+    // The `with*` column helpers are functions, not Angular declarables.
     .filter((imp) => imp !== 'NatTableSurface' && !imp.startsWith('with'))
     .map((imp) => `\n    ${imp},`)
     .join('');
-  // Sorting and pinning are surface-driven now, so the helper needs no options for them.
-  // The reorder menu is the exception: `enableColumnReorderActions` defaults to false, so
-  // opt it in explicitly when reordering is on to expose the move-left/move-right menu items.
+  // `enableColumnReorderActions` defaults to false.
   const headerOptions = flags.withColumnReorder
     ? `, {
     enableColumnReorderActions: true,

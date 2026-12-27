@@ -12,7 +12,6 @@ import { StaticCell } from './static-row-cell';
 
 type StaticCellViewContext = { $implicit: StaticCell };
 
-/** Types the templates of the cell elements. */
 @Directive({ selector: 'ng-template[natStaticCell]' })
 export class NatStaticCell {
   public static ngTemplateContextGuard(_directive: NatStaticCell, _context: unknown): _context is StaticCellViewContext {
@@ -24,11 +23,10 @@ export class NatStaticCell {
 }
 
 /**
- * Renders the cells of one row, each in a single view. An `@for` around an `@if`
- * for every kind of cell would add views and anchor nodes to each of them, and
- * one custom column would make all of its neighbors slow. Each row declares its
- * own templates: Angular lists the views that leave their declaration, and
- * destroying a view searches that list.
+ * Each cell is a single view: an `@for` around an `@if` for every kind of cell would add views and
+ * anchor nodes to each of them.
+ * Each row declares its own templates, because destroying a view searches the list of views of its
+ * declaration.
  */
 @Directive({ selector: 'ng-template[natStaticRowCells]', exportAs: 'natStaticRowCells' })
 export class NatStaticRowCells {
@@ -77,7 +75,6 @@ export class NatStaticRowCells {
     }
   }
 
-  /** Matches the views to the columns. New cells have no view yet. */
   private arrange(fields: readonly StaticField[], templates: StaticCellTemplates): void {
     const { cells, unused } = matchCells(fields, this.cells, (field) => new StaticCell(field, templates, this.table));
 

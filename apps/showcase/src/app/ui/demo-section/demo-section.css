@@ -30,8 +30,7 @@
   padding: var(--sc-space-5);
 }
 
-/* Table and list regions draw their own border and radius; padding around them
-   would double the inset. */
+/* Table and list regions draw their own border and radius; padding around them would double the inset. */
 .demo-section-body--flush {
   padding: 0;
 }

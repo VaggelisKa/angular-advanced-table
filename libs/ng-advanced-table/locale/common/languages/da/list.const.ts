@@ -1,14 +1,6 @@
 import type { NatTableAccessibilityText } from '../../accessibility.type';
 import { items, visibilityVerb, visibleFields } from './text.const';
 
-/**
- * Built-in Danish accessibility copy specific to the list renderer.
- *
- * A list has no columns or rows, so these mirror the grid formatters while
- * phrasing the same counts as items and fields. Exported entry by entry and
- * referenced by name; the English `accessibility-list.const.ts` records why
- * they are never spread into the dictionary.
- */
 export const listKeyboardInstructions: NatTableAccessibilityText['listKeyboardInstructions'] =
   'Brug Pil op og Pil ned til at flytte mellem elementer. Tryk på Enter for at bruge kontrollerne i et element, Tab og Skift+Tab for at flytte mellem dem og Esc for at vende tilbage til elementet.';
 

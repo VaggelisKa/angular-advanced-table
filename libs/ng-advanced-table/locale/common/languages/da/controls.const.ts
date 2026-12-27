@@ -2,7 +2,6 @@ import type { NatTableControlsIntl } from '../../controls.type';
 import { DEFAULT_NUMBER_FORMATTER } from '../../locale-formatter.const';
 import { pinSideText, rows, side, sortDirection } from './text.const';
 
-/** Built-in Danish companion-control labels shipped with `ng-advanced-table/locale`. */
 export const NAT_DA_CONTROLS_LOCALE_LABELS: NatTableControlsIntl = {
   search: {
     label: 'Søg i rækker',

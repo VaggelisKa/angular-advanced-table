@@ -10,7 +10,7 @@ import { NAT_TABLE_FEATURES } from './table-features.const';
 type Item = { readonly id: string; readonly name: string; readonly amount: number };
 type ItemOptions = Partial<Omit<TableOptions<NatTableFeatures, Item>, 'features'>>;
 
-/** The library's feature set with TanStack's own row models, the reference for the custom ones. */
+/** TanStack's own row models, the reference for the custom ones. */
 const TANSTACK_FEATURES = tableFeatures({
   ...NAT_TABLE_FEATURES,
   coreRowModel: createCoreRowModel(),
@@ -38,7 +38,6 @@ const createTable = (options: () => ItemOptions, features: NatTableFeatures = NA
     }))
   );
 
-/** The same table twice: with the library's row models, and with TanStack's. */
 const createTablePair = (options: () => ItemOptions): Table<Item>[] =>
   [NAT_TABLE_FEATURES, TANSTACK_FEATURES].map((features) => createTable(options, features));
 

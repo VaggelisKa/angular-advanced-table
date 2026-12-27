@@ -20,7 +20,6 @@ export type Scenario = {
   readonly immutableRows?: boolean;
   readonly rowCount: number;
   readonly columns: readonly ColumnDef<Item, unknown>[];
-  /** Renders every fourth field with a `natTableCell` template. */
   readonly cellTemplates?: boolean;
   /** Run in this order, after the table opens and before it closes. */
   readonly steps: Readonly<Record<string, Step>>;

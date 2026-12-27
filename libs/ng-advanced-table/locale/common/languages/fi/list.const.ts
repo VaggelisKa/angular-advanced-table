@@ -1,14 +1,6 @@
 import type { NatTableAccessibilityText } from '../../accessibility.type';
 import { fields, items, visibilityVerb } from './text.const';
 
-/**
- * Built-in Finnish accessibility copy specific to the list renderer.
- *
- * A list has no columns or rows, so these mirror the grid formatters while
- * phrasing the same counts as items and fields. Exported entry by entry and
- * referenced by name; the English `accessibility-list.const.ts` records why
- * they are never spread into the dictionary.
- */
 export const listKeyboardInstructions: NatTableAccessibilityText['listKeyboardInstructions'] =
   'Siirry kohteiden välillä Nuoli ylös - ja Nuoli alas -näppäimillä. Käytä kohteen ohjaimia painamalla Enter, siirry niiden välillä sarkaimella ja näppäinyhdistelmällä Vaihto+Sarkain ja palaa kohteeseen painamalla Esc.';
 

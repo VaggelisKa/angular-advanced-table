@@ -6,7 +6,6 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Row } from './table-features.type';
 import type { NatTableBodyState } from './table-status.type';
 
-/** What the table tells about its body. */
 export type NatTableRowStepsBody<TData extends RowData = RowData> = {
   readonly bodyState: Signal<NatTableBodyState>;
   /** Every row of the page, also while the body shows a state instead. */
@@ -15,9 +14,7 @@ export type NatTableRowStepsBody<TData extends RowData = RowData> = {
   readonly gridRowCount: Signal<number>;
 };
 
-/** Draws the rows of a table in steps. */
 export type NatTableRowSteps<TData extends RowData = RowData> = {
-  /** The rows to draw now, from the first. */
   readonly drawnRows: Signal<readonly Row<TData>[]>;
   /** Tells assistive technology how many rows there are while some are missing. */
   readonly rowCount: Signal<number | null>;
@@ -29,7 +26,7 @@ export type NatTableRowSteps<TData extends RowData = RowData> = {
 };
 
 /**
- * Lets `natTableFirstRows` from `ng-advanced-table/virtualization` decide how
- * many rows `NatTable` draws. A table without it draws every row at once.
+ * Lets `natTableFirstRows` from `ng-advanced-table/virtualization` decide how many rows `NatTable`
+ * draws. A table without it draws every row at once.
  */
 export const NAT_TABLE_ROW_STEPS = new InjectionToken<NatTableRowSteps>('NAT_TABLE_ROW_STEPS');

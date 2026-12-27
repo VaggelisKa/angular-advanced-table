@@ -39,7 +39,6 @@ const findDocRoute = (path: string): ShowcaseDocRouteDescriptor => {
   return route;
 };
 
-/** Builds a lazily loaded example route from its registered descriptor. */
 const exampleRoute = (path: string, loadComponent: Route['loadComponent']): Route => {
   const descriptor = findExampleRoute(path);
 

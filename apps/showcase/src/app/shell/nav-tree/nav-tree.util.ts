@@ -41,7 +41,7 @@ export const readStoredExpandedNavTreeBranchIds = (storage: Storage): ReadonlySe
       parsed.filter((branchId): branchId is string => typeof branchId === 'string' && SHOWCASE_NAV_BRANCH_ID_SET.has(branchId))
     );
   } catch {
-    // Storage access can throw in private/sandboxed contexts; default to top-level branches.
+    // Storage access can throw in private/sandboxed contexts.
     return new Set(DEFAULT_EXPANDED_NAV_TREE_BRANCH_IDS);
   }
 };

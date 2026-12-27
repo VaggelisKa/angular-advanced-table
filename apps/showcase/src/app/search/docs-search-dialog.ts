@@ -12,11 +12,8 @@ import { searchDocsCorpus } from './docs-search.util';
 const ANNOUNCE_DEBOUNCE_MS = 150;
 
 /**
- * Docs search palette content, opened through `Dialog` from the app shell. The
- * CDK dialog owns the modal shell: focus trap, `role`/`aria-modal`, backdrop,
- * Escape dismissal, and scroll blocking. Closing resolves a boolean result —
- * `false` when focus must stay where navigation put it, `true` (or `undefined`
- * for CDK-initiated closes) when the shell should restore trigger focus.
+ * Closes with `false` when focus must stay where navigation put it, and with `true` (or `undefined`
+ * for CDK-initiated closes) when the shell should restore focus to the trigger.
  */
 @Component({
   selector: 'app-docs-search-dialog',
@@ -47,7 +44,7 @@ export class DocsSearchDialog {
 
   protected readonly resultGroups = computed(() => buildDocsSearchResultGroupViews(this.results()));
 
-  /** Flattened in DOM (group) order so `aria-activedescendant` navigation follows what the user sees. */
+  /** In DOM order, so that `aria-activedescendant` navigation follows what the user sees. */
   protected readonly flatResults = computed(() => this.resultGroups().flatMap((group) => group.results));
 
   protected readonly hasQuery = computed(() => this.query().trim().length > 0);
@@ -68,12 +65,11 @@ export class DocsSearchDialog {
   public constructor() {
     this.store.preloadCorpus();
 
-    /* CDK's first-tabbable autofocus also targets the input; this direct write
-       keeps the focus handoff deterministic across environments. */
+    /* CDK's first-tabbable autofocus also targets the input; this keeps the focus handoff
+       deterministic across environments. */
     afterNextRender({ write: () => this.searchInput()?.nativeElement.focus() });
 
-    /* The visible results update instantly per keystroke; only the live-region
-       announcement is debounced so assistive technology is not spammed. */
+    /* Only the live-region announcement is debounced, not the visible results. */
     effect(() =>
       this.scheduleAnnouncement(
         getDocsSearchAnnouncement({
@@ -131,10 +127,8 @@ export class DocsSearchDialog {
 
   protected activateResult(result: DocsSearchResult): void {
     void this.router.navigate([result.routePath], { fragment: result.fragment ?? undefined }).then((navigated) => {
-      /* The router skips a same-URL navigation, so the anchor scroll it would
-         normally run on NavigationEnd must happen here. Cross-page fragment
-         navigation needs no extra handling: the docs page re-scrolls to the
-         current fragment once its markdown renders. */
+      /* The router skips a same-URL navigation, so the anchor scroll it would normally run on
+         NavigationEnd must happen here. */
       if (!navigated && result.fragment) {
         this.viewportScroller.scrollToAnchor(result.fragment);
       }

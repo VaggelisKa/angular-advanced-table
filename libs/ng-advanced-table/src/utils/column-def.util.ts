@@ -4,11 +4,7 @@ import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { ColumnDef, SortingFn } from '../common/table-features.type';
 
-/**
- * Reads a column-keyed record entry, honestly typed `T | undefined`: a column id
- * absent from the record is `undefined` at runtime despite the value type. Lets
- * callers guard the result without a `no-unnecessary-condition` suppression.
- */
+/** Typed `T | undefined`, because a column id can be absent from the record despite its value type. */
 export const readColumnEntry = <T>(record: Record<string, T>, columnId: string): T | undefined => record[columnId];
 
 const resolveColumnDefId = <TData extends RowData>(column: ColumnDef<TData, unknown>): string | null => {
@@ -40,9 +36,8 @@ export const getColumnDefLeafIds = <TData extends RowData>(columns: readonly Col
 };
 
 /**
- * Whether any leaf column definition satisfies `predicate`. Recurses into grouped
- * columns so nested leaves are checked. Reads the raw column defs (not the TanStack
- * table), so it is safe to call from within the table's options factory.
+ * Reads the raw column defs, not the TanStack table, so it is safe to call from the table's options
+ * factory.
  */
 export const someLeafColumnDef = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],
@@ -59,10 +54,8 @@ export const someLeafColumnDef = <TData extends RowData>(
   });
 
 /**
- * Returns a copy of `columns` where the leaf definition matching `columnId`
- * carries `sortingFn`, recursing into grouped columns. Only the changed path
- * is copied; when no leaf matches, the input array is returned unchanged so
- * reference equality keeps downstream computeds stable.
+ * When no leaf matches, returns the input array itself, so that reference equality keeps downstream
+ * computeds stable.
  */
 export const patchLeafColumnDefSorting = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],
@@ -94,10 +87,7 @@ export const getUserColumnSizing = <TData extends RowData>(
 ): Record<string, TableColumnSizingState> => {
   const result: Record<string, TableColumnSizingState> = {};
 
-  // First declaration wins: when two columns resolve to the same id, keep the
-  // earlier column's sizing hints rather than letting a later duplicate clobber
-  // them. Surfacing a collision as data loss would be worse than deterministically
-  // honouring the column the consumer declared first.
+  // When two columns resolve to the same id, the one declared first keeps its sizing hints.
   const keepFirst = (columnId: string, sizing: TableColumnSizingState): void => {
     if (!(columnId in result)) {
       result[columnId] = sizing;
@@ -122,9 +112,8 @@ export const getUserColumnSizing = <TData extends RowData>(
 
     if (!columnId) continue;
 
-    // TanStack applies default `size`, `minSize`, and `maxSize` to runtime
-    // column definitions. Read the original input defs so only user-provided
-    // sizing becomes rendered CSS.
+    // TanStack applies default `size`, `minSize` and `maxSize` to runtime column definitions, so
+    // read the original input defs: only user-provided sizing becomes rendered CSS.
     keepFirst(columnId, {
       hasSize: column.size !== undefined,
       hasMinSize: column.minSize !== undefined,
@@ -150,9 +139,8 @@ export const normalizeColumnDimension = (value: number | string | undefined): st
 };
 
 export const normalizeCellMaxLines = (value: number): number | null => {
-  // Only a positive, non-finite value (i.e. +Infinity) means "unlimited lines".
-  // -Infinity and NaN are not usable line counts, so they fall back to the default
-  // alongside zero and negative finite values.
+  // Only +Infinity means "unlimited lines". -Infinity and NaN fall back to the default, like zero
+  // and negative values.
   if (!Number.isFinite(value) && value > 0) {
     return null;
   }

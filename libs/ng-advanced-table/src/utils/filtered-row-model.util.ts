@@ -4,10 +4,9 @@ import { createFilteredRowModel, tableMemo } from '@tanstack/angular-table';
 import type { NatTableFeatures, RowModel, Table } from '../common/table-features.type';
 
 /**
- * TanStack's `createFilteredRowModel()` without its work on unfiltered
- * tables, where it passes every row through but first resets the filter
- * results of each one. Fresh rows already start with empty filter results,
- * so only rows that an earlier filter marked need that reset.
+ * TanStack's `createFilteredRowModel()` passes every row of an unfiltered table through, but first
+ * resets the filter results of each one. Here only rows that an earlier filter marked get that
+ * reset.
  */
 export const natGetFilteredRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
@@ -34,8 +33,8 @@ export const natGetFilteredRowModel =
 
         markedModel = hasFilter ? rowModel : null;
 
-        // A fresh TanStack model per recompute, for the reason given in
-        // `natGetSortedRowModel`: a long-lived one would also keep old rows alive.
+        // A fresh TanStack model per recompute, as in `natGetSortedRowModel`: a long-lived one
+        // would also keep old rows alive.
         return createFilteredRowModel<NatTableFeatures, TData>()(table)();
       }
       // No page-index reset hook, as in `natGetSortedRowModel`.

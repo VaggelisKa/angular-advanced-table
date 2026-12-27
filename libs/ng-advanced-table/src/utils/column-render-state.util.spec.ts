@@ -7,7 +7,6 @@ import type { Column } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { buildColumnRenderState } from './column-render-state.util';
 
-/** Minimal row shape used to satisfy the `Column<TData, unknown>` generic in stubs. */
 type Row = { readonly id: string };
 
 type ColumnStubOptions = {
@@ -20,7 +19,6 @@ type ColumnStubOptions = {
   readonly meta?: NatTableColumnMeta<Row, unknown>;
 };
 
-/** Stubs only the `Column` surface `buildColumnRenderState` actually reads: `.id`, `.getSize()`, `.columnDef`. */
 const createColumn = (options: ColumnStubOptions = {}): Column<Row, unknown> => {
   const { id, size, header, accessorKey, minSize, maxSize, meta } = { id: 'name', size: 0, ...options };
 
@@ -31,7 +29,6 @@ const createColumn = (options: ColumnStubOptions = {}): Column<Row, unknown> => 
   } as unknown as Column<Row, unknown>;
 };
 
-/** A bare column reference (`.id` only), enough for the `leftVisibleColumns` / `rightVisibleColumns` zone arrays. */
 const columnRef = (id: string): Column<Row, unknown> => ({ id }) as unknown as Column<Row, unknown>;
 
 const createState = (overrides: Partial<NatTableUserState> = {}): NatTableUserState => ({

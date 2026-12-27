@@ -64,7 +64,6 @@ describe('FEATURE: Selection', () => {
 
         clickButton('Single');
         await flush();
-        // Switching cardinality clears the selection instead of collapsing it.
         expect(selectedRowCount()).toBe(0);
 
         rowCheckbox(2).click();
@@ -73,7 +72,6 @@ describe('FEATURE: Selection', () => {
 
         clickButton('Multiple');
         await flush();
-        // Switching back to multiple clears again.
         expect(selectedRowCount()).toBe(0);
 
         rowCheckbox(0).click();
@@ -119,7 +117,6 @@ describe('FEATURE: Selection', () => {
         await flush();
         expect(selectedRowCount()).toBe(2);
 
-        // Delete only the selected rows; the remaining rows stay unselected.
         clickButton('Delete selected');
         await flush();
 

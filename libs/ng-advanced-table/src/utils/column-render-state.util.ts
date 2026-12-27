@@ -6,10 +6,8 @@ import { readColumnEntry } from './column-def.util';
 import { matchesRenderMeta, readRenderMeta } from './column-render-meta.util';
 import { buildColumnWidths } from './column-render-width.util';
 
-/** Resizable column sort entry (the `desc` flag is all the aria mapping needs). */
 type ColumnSortEntry = { readonly desc: boolean };
 
-/** Pinned-edge flags and sticky offsets for a column within its zone. */
 type ColumnPinnedEdges = {
   readonly pinnedLeft: boolean;
   readonly pinnedRight: boolean;
@@ -19,7 +17,6 @@ type ColumnPinnedEdges = {
   readonly right: number | null;
 };
 
-/** Scalar render flags derived once, shared by the class-map builders and the render state. */
 type ColumnRenderFlags = {
   readonly alignEnd: boolean;
   readonly isRowHeader: boolean;
@@ -28,7 +25,6 @@ type ColumnRenderFlags = {
   readonly headerConstrainedWidth: boolean;
 };
 
-/** Pinned-edge flags and sticky offsets for a column within its zone. */
 const buildPinnedEdges = <TData extends RowData>(
   column: Column<TData, unknown>,
   context: ColumnRenderStateContext<TData>
@@ -46,7 +42,7 @@ const buildPinnedEdges = <TData extends RowData>(
   };
 };
 
-/** The primary (first) sort entry for a column, or null when it is not the primary sort. */
+/** `null` when the column is not the primary sort. */
 const findPrimarySortEntry = <TData extends RowData>(
   context: ColumnRenderStateContext<TData>,
   columnId: string
@@ -58,7 +54,6 @@ const findPrimarySortEntry = <TData extends RowData>(
   return context.state.sorting.find((entry) => entry.id === columnId) ?? null;
 };
 
-/** Maps the primary sort entry to its aria-sort value. */
 const resolveAriaSort = (primarySortEntry: ColumnSortEntry | null): 'ascending' | 'descending' | null => {
   if (!primarySortEntry) {
     return null;
@@ -67,10 +62,8 @@ const resolveAriaSort = (primarySortEntry: ColumnSortEntry | null): 'ascending' 
   return primarySortEntry.desc ? 'descending' : 'ascending';
 };
 
-/** Joins truthy entries into a space-separated class string. */
 const buildClassMap = (entries: (string | false)[]): string => entries.filter(Boolean).join(' ');
 
-/** Header class map for a column's `<th>`. */
 const buildHeaderClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): string =>
   buildClassMap([
     'header-cell',
@@ -82,7 +75,6 @@ const buildHeaderClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags)
     flags.headerConstrainedWidth && 'is-width-constrained'
   ]);
 
-/** Cell class map for a column's `<td>` / row-header `<th>`. */
 const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): string =>
   buildClassMap([
     'data-cell',
@@ -107,7 +99,6 @@ const matchesPositionAndSort = (
   previous.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
   previous.hasPinnedEdgeRight === edges.hasPinnedEdgeRight;
 
-/** Builds one column's full render state from the shared context. */
 export const buildColumnRenderState = <TData extends RowData>(
   column: Column<TData, unknown>,
   context: ColumnRenderStateContext<TData>,

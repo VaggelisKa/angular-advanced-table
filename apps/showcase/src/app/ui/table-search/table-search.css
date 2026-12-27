@@ -41,7 +41,6 @@
   }
 }
 
-/* Toolbar variant: compact, sits inline among the toolbar items. */
 .table-search-input--toolbar {
   width: clamp(180px, 28vw, 280px);
   min-height: 2.25rem;

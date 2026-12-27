@@ -125,8 +125,8 @@ describe('FEATURE: NatList accessibility copy', () => {
         });
         const snapshot = buildPaginationSnapshot();
 
-        // The built-in list formatter still exists after the merge, so a
-        // consumer targeting every renderer must clear it explicitly.
+        // The built-in list formatter still exists after the merge, so a consumer targeting every
+        // renderer must clear it explicitly.
         expect(describePageChange(snapshot, merged, formatNumber, 'list')).toBe('Page 2 of 4. 5 items shown.');
         expect(describePageChange(snapshot, { ...merged, listPageChange: undefined }, formatNumber, 'list')).toBe('Shared page 2');
       });

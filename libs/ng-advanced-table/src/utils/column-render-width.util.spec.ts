@@ -4,7 +4,6 @@ import { buildColumnWidths, buildHeaderWidths, normalizeMetaDimension } from './
 
 type FixtureRow = Record<string, unknown>;
 
-/** Minimal Column stub exposing only `id`, `getSize()`, and `columnDef.{minSize,maxSize}` — the only properties these utils read. */
 const createColumn = (
   id: string,
   size: number,
@@ -108,13 +107,8 @@ describe('FEATURE: column render-width utilities', () => {
 
     describe('WHEN: sizing declares hasMinSize but the column def omits minSize', () => {
       it('THEN: minWidth resolves to null even though width itself is defined', () => {
-        // NOTE: `resolveSizedDimension` takes the explicit-bound branch whenever
-        // hasMinSize is true, calling `normalizeColumnDimension(column.columnDef.minSize)`
-        // directly instead of falling back to the resolved width. When minSize is
-        // undefined that normalizes to null, not to the (perfectly valid) width. In
-        // practice hasMinSize is only ever true when minSize was set upstream
-        // (getUserColumnSizing derives it from the same columnDef), so this combination
-        // should be unreachable via the real column pipeline - locked defensively.
+        // Not reachable through the real column pipeline, where hasMinSize is only true when
+        // minSize is set. Locked defensively.
         const column = createColumn('price', 999, {});
         const sizing: TableColumnSizingState = { hasSize: false, hasMinSize: true, hasMaxSize: false };
 

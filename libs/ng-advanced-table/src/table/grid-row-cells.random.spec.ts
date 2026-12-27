@@ -7,7 +7,7 @@ type Random = () => number;
 /** Values that look alike to a loose comparison. */
 const values = [0, 1, '', '0', '1', ' ', false, true, 'true', null, undefined, NaN, 'NaN', 2.5, 'text'];
 
-/** A small seeded generator, so a failing run can be repeated. */
+/** Seeded, so that a failing run can be repeated. */
 const randomFrom = (seed: number): Random => {
   let state = seed;
 
@@ -67,7 +67,7 @@ const changes: Record<string, (host: GridRows['host'], random: Random) => void> 
   }
 };
 
-/** Column ids from left to right: pinned to the start, then the rest in order, then pinned to the end. */
+/** From left to right: pinned to the start, then the rest in order, then pinned to the end. */
 const expectedColumns = (host: GridRows['host']): string[] => {
   const { columnOrder = fields, columnPinning, columnVisibility } = host.state();
   const { start = [], end = [] } = columnPinning ?? {};
@@ -82,7 +82,7 @@ const expectedText = (host: GridRows['host'], row: Product, id: string): string 
   return host.columns()[fields.indexOf(id)].cell ? `<${String(row[id])}>` : String(row[id] ?? '').trim();
 };
 
-/** What each cell must show, worked out from the inputs and not from the table. */
+/** Worked out from the inputs and not from the table. */
 const expectedCells = (host: GridRows['host']): unknown[][] =>
   host
     .rows()
