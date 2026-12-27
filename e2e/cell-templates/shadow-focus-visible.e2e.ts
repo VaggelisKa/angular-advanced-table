@@ -97,5 +97,23 @@ test.describe('FEATURE: Visible focus inside a web component in a cell', () => {
         });
       });
     });
+
+    test.describe(`GIVEN: focus on a field inside a web component in a ${renderer} cell that can have focus itself`, () => {
+      test.describe('WHEN: the reader clicks the component next to its controls', () => {
+        test('THEN: the visible focus of the field goes away', async ({ page }) => {
+          await page.goto(`/?fixture=shadow-focus&renderer=${renderer}&kind=focusable`);
+          await page.getByTestId('note').first().focus();
+          await expectVisibleFocus(page, true);
+
+          await page
+            .getByTestId('field')
+            .first()
+            .click({ position: { x: 5, y: 8 } });
+
+          await expect(page.getByTestId('note').first()).not.toBeFocused();
+          await expectVisibleFocus(page, false);
+        });
+      });
+    });
   }
 });

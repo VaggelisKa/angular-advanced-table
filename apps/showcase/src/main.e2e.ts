@@ -186,6 +186,9 @@ const SHADOW_FIELD = '<button data-testid="clear">Clear</button><input aria-labe
         @case ('recreated') {
           <e2e-recreated-field data-testid="field" />
         }
+        @case ('focusable') {
+          <e2e-shadow-field data-testid="field" style="padding-inline-start: 20px" tabindex="0" />
+        }
         @case ('refocusing') {
           <e2e-refocusing-field data-testid="field" />
         }

@@ -3,7 +3,7 @@ export const innermostFocus = (host: HTMLElement, onMove?: () => void): HTMLElem
   const root = host.shadowRoot;
   const inner = root?.activeElement;
 
-  if (onMove) root?.addEventListener('focusin', onMove, true);
+  if (onMove) for (const type of ['focusin', 'focusout']) root?.addEventListener(type, onMove, true);
 
   return inner instanceof HTMLElement ? innermostFocus(inner, onMove) : host;
 };
