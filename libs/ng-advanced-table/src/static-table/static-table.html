@@ -13,10 +13,6 @@
   }
 
   @let renderedState = bodyState();
-  @if (rowSteps?.undrawnHeight(); as height) {
-    <div [natTablePxHeight]="height" class="undrawn-rows" data-testid="nat-table-undrawn-rows"></div>
-  }
-
   @let rows = renderedState === 'rows' ? (rowSteps?.drawnRows() ?? bodyRows()) : [];
   <table
     [attr.aria-busy]="tableAriaBusy()"
@@ -85,6 +81,11 @@
         </tr>
       }
     </thead>
+    @if (rowSteps?.undrawnHeight(); as height) {
+      <tfoot aria-hidden="true">
+        <tr [natTablePxHeight]="height" data-testid="nat-table-undrawn-rows"></tr>
+      </tfoot>
+    }
     <tbody data-testid="nat-table-static-body">
       @switch (renderedState) {
         @case ('rows') {
