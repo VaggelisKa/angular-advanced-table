@@ -176,6 +176,53 @@ describe('FEATURE: Angular components in static callback cells', () => {
     });
   });
 
+  describe.each([
+    { kind: 'inherited', bound: true },
+    { kind: 'non-enumerable', bound: true },
+    { kind: 'own', bound: true },
+    { kind: 'inherited', bound: false },
+    { kind: 'non-enumerable', bound: false }
+  ])('GIVEN: a published output with a $kind replacement and initial listener $bound', ({ kind, bound }) => {
+    describe('WHEN: fresh component definitions reuse the replacement on consecutive row changes', () => {
+      it('THEN: the same button emits once to the current handler after each change', async () => {
+        const subscribe = vi.spyOn(OutputEmitterRef.prototype, 'subscribe');
+        const first = vi.fn();
+        const second = vi.fn();
+        const replacement: { picked?: (value: number) => void } = {};
+
+        if (kind === 'inherited') Object.setPrototypeOf(replacement, { picked: second });
+        else Object.defineProperty(replacement, 'picked', { value: second, enumerable: kind === 'own' });
+
+        host.rows.update(([row]) => [row]);
+        host.columns.set([
+          custom(doneColumn, ({ row }) =>
+            flexRenderComponent(ScoreButton, {
+              inputs: { score: row.original.done },
+              outputs: row.original.done === 1 ? { picked: bound ? first : undefined } : replacement
+            })
+          )
+        ]);
+        await fixture.whenStable();
+        const [button] = queryAll(fixture, '[data-testid="score"]');
+
+        button.click();
+
+        for (const done of [2, 3]) {
+          host.rows.update(([row]) => [{ ...row, done }]);
+          await fixture.whenStable();
+          expect(queryAll(fixture, '[data-testid="score"]')[0]).toBe(button);
+          button.click();
+        }
+
+        const component = fixture.debugElement.query(By.css('[data-testid="score-button"]')).componentInstance as ScoreButton;
+
+        expect(subscribe.mock.contexts.filter((emitter) => emitter === component.picked)).toHaveLength(1);
+        expect(first).toHaveBeenCalledTimes(Number(bound));
+        expect(second.mock.calls).toStrictEqual([[20], [30]]);
+      });
+    });
+  });
+
   describe('GIVEN: a callback with an input read from a getter', () => {
     describe('WHEN: the app edits and then deletes bindings on a cached definition', () => {
       it('THEN: it uses the latest bindings and keeps the last input after deletion', async () => {
@@ -195,7 +242,7 @@ describe('FEATURE: Angular components in static callback cells', () => {
         const component = fixture.debugElement.query(By.css('[data-testid="score-button"]')).componentInstance as ScoreButton;
         const subscriptions = (): number => subscribe.mock.contexts.filter((emitter) => emitter === component.picked).length;
 
-        expect(subscriptions()).toBe(0);
+        expect(subscriptions()).toBe(1);
         outputs.picked = first;
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
@@ -212,7 +259,6 @@ describe('FEATURE: Angular components in static callback cells', () => {
 
         delete inputs.score;
         delete outputs.picked;
-        Object.setPrototypeOf(outputs, { picked: first });
         host.rows.update((rows) => [...rows]);
         await fixture.whenStable();
         button.click();
@@ -222,6 +268,14 @@ describe('FEATURE: Angular components in static callback cells', () => {
         expect(second).toHaveBeenCalledTimes(1);
         expect(first).toHaveBeenCalledTimes(1);
         expect(created).toHaveBeenCalledTimes(1);
+
+        Object.setPrototypeOf(outputs, { picked: first });
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        button.click();
+        expect(first.mock.calls).toStrictEqual([[10], [20]]);
+        expect(second).toHaveBeenCalledTimes(1);
+        expect(subscriptions()).toBe(1);
       });
     });
 

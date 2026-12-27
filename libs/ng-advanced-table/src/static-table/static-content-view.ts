@@ -95,23 +95,24 @@ class ComponentView implements StaticContentView {
   private setOutputs({ outputs }: FlexRenderComponentInstance): void {
     this.listeners ??= new Map();
     const { listeners } = this;
-    const next = (outputs ?? {}) as Record<string, Listener | undefined>;
 
     for (const name of listeners.keys()) listeners.set(name, undefined);
 
-    for (const name of Object.keys(next)) {
-      const listener = next[name];
+    if (!outputs) return;
 
-      if (!listener) continue;
+    for (const name of Object.keys(outputs)) {
+      if (listeners.has(name)) continue;
 
-      if (!listeners.has(name)) {
-        const output: unknown = Reflect.get(this.component.instance as object, name);
+      const output: unknown = Reflect.get(this.component.instance as object, name);
 
-        if (output instanceof OutputEmitterRef) output.subscribe((value: unknown) => listeners.get(name)?.(value));
+      if (output instanceof OutputEmitterRef) {
+        listeners.set(name, undefined);
+        output.subscribe((value: unknown) => listeners.get(name)?.(value));
       }
-
-      listeners.set(name, listener);
     }
+
+    // A published name can later resolve through a prototype or a non-enumerable property.
+    for (const name of listeners.keys()) listeners.set(name, (outputs as Record<string, Listener | undefined>)[name]);
   }
 }
 
