@@ -46,7 +46,7 @@
   outline-offset: -2px;
 }
 
-.table-region:has(:focus-visible) {
+.table-region:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   border-color: var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
 }
 
@@ -145,8 +145,8 @@
 
 /* Keeps focus rings visible inside clipped headers. Each renderer does the same for the body cells
    that can hold controls. */
-.header-cell.is-width-constrained:has(:focus-visible),
-.header-cell.is-width-constrained:has(:focus-visible) .header-cell-primary {
+.header-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)),
+.header-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)) .header-cell-primary {
   overflow: visible;
 }
 
@@ -173,15 +173,13 @@
   background: var(--nat-table-row-background, var(--sys-nat-table-row-background, transparent));
 }
 
-.data-row:has(:focus-visible) {
+.data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   background: var(--nat-table-row-background-focus, var(--sys-nat-table-row-background-focus, rgb(128 128 128 / 12%)));
 }
 
-.data-row:has(:focus-visible) .is-pinned-left,
-.data-row:has(:focus-visible) .is-pinned-right {
+.data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) :is(.is-pinned-left, .is-pinned-right) {
   background-image: linear-gradient(
-    var(--nat-table-row-background-focus-pinned, var(--sys-nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%))),
-    var(--nat-table-row-background-focus-pinned, var(--sys-nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)))
+    var(--nat-table-row-background-focus-pinned, var(--sys-nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%))) 0 0
   );
 }
 
@@ -190,11 +188,9 @@
     background: var(--nat-table-row-background-hover, var(--sys-nat-table-row-background-hover, rgb(128 128 128 / 8%)));
   }
 
-  .data-row:hover .is-pinned-left,
-  .data-row:hover .is-pinned-right {
+  .data-row:hover :is(.is-pinned-left, .is-pinned-right) {
     background-image: linear-gradient(
-      var(--nat-table-row-background-hover-pinned, var(--sys-nat-table-row-background-hover-pinned, rgb(128 128 128 / 12%))),
-      var(--nat-table-row-background-hover-pinned, var(--sys-nat-table-row-background-hover-pinned, rgb(128 128 128 / 12%)))
+      var(--nat-table-row-background-hover-pinned, var(--sys-nat-table-row-background-hover-pinned, rgb(128 128 128 / 12%))) 0 0
     );
   }
 }

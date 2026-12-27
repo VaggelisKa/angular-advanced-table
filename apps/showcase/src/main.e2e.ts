@@ -186,6 +186,12 @@ const SHADOW_FIELD = '<button data-testid="clear">Clear</button><input aria-labe
         @case ('recreated') {
           <e2e-recreated-field data-testid="field" />
         }
+        @case ('focusable') {
+          <e2e-labelled-field data-testid="field" tabindex="0" />
+        }
+        @case ('refocusing') {
+          <e2e-refocusing-field data-testid="field" />
+        }
         @default {
           <e2e-shadow-field data-testid="field" />
         }
@@ -203,7 +209,7 @@ class ShadowFocusFixture {
   protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [
     { accessorKey: 'id', header: 'Id' },
     { id: 'name', header: 'Name', accessorFn: ({ id }) => `Order ${id}` },
-    { id: 'field', header: 'Field' }
+    { id: 'field', header: 'Field', size: 280 }
   ];
 
   public constructor() {
@@ -211,6 +217,12 @@ class ShadowFocusFixture {
     defineShadowField('e2e-nested-field', { mode: 'open' }, '<e2e-shadow-field></e2e-shadow-field>');
     defineShadowField('e2e-delegating-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD);
     defineShadowField('e2e-recreated-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD, true);
+    defineShadowField('e2e-labelled-field', { mode: 'open' }, `<span data-testid="label">Note</span>${SHADOW_FIELD}`);
+    defineShadowField(
+      'e2e-refocusing-field',
+      { mode: 'open' },
+      SHADOW_FIELD.replace('<button', '<button onclick="setTimeout(() => this.nextElementSibling.focus(), 100)"')
+    );
   }
 
   protected reverse(): void {

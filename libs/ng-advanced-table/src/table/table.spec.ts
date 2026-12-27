@@ -315,7 +315,7 @@ describe('FEATURE: NatGrid', () => {
           Array.from(styleSheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
         );
         const focusSelectors = tableStyles
-          .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
+          .filter((rule) => rule.selectorText.includes(':has(:focus-visible') && rule.style.overflow === 'visible')
           .map((rule) => rule.selectorText)
           .join(', ');
 
