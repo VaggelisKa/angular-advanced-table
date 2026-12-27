@@ -1,8 +1,9 @@
-import { Component, computed, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 
 import type { ColumnDef } from 'ng-advanced-table';
-import { NatGrid, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
+import { NatGrid, NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 @Component({
@@ -128,6 +129,95 @@ class LeaveAnimationFixture {
   ];
 }
 
+const defineShadowField = (name: string, init: ShadowRootInit, content: string, recreates = false): void => {
+  customElements.define(
+    name,
+    class extends HTMLElement {
+      private readonly root = this.attachShadow(init);
+
+      public constructor() {
+        super();
+        this.root.innerHTML = content;
+      }
+
+      public connectedCallback(): void {
+        if (recreates) this.root.innerHTML = content;
+      }
+    }
+  );
+};
+
+const SHADOW_FIELD = '<button data-testid="clear">Clear</button><input aria-label="Note" data-testid="note">';
+
+@Component({
+  selector: 'app-root',
+  imports: [NatGrid, NatList, NatTable, NatTableCellTemplate, NatTableSurface, NgTemplateOutlet],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <button data-testid="reverse" type="button" (click)="reverse()">Reverse rows</button>
+    <button data-testid="move" type="button" (click)="columnOrder.set(['field', 'id', 'name'])">Move field first</button>
+    <nat-table-surface [attr.data-order]="order()" [state]="{ columnOrder: columnOrder() }" data-testid="surface">
+      @switch (renderer) {
+        @case ('NatTable') {
+          <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders">
+            <ng-template natTableCell="field"><ng-container [ngTemplateOutlet]="field" /></ng-template>
+          </nat-table>
+        }
+        @case ('NatGrid') {
+          <nat-grid [columns]="columns" [data]="rows()" accessibleName="Orders">
+            <ng-template natTableCell="field"><ng-container [ngTemplateOutlet]="field" /></ng-template>
+          </nat-grid>
+        }
+        @default {
+          <nat-list [columns]="columns" [data]="rows()" accessibleName="Orders">
+            <ng-template natTableCell="field"><ng-container [ngTemplateOutlet]="field" /></ng-template>
+          </nat-list>
+        }
+      }
+    </nat-table-surface>
+    <ng-template #field>
+      @switch (kind) {
+        @case ('nested') {
+          <e2e-nested-field data-testid="field" />
+        }
+        @case ('delegating') {
+          <e2e-delegating-field data-testid="field" />
+        }
+        @case ('recreated') {
+          <e2e-recreated-field data-testid="field" />
+        }
+        @default {
+          <e2e-shadow-field data-testid="field" />
+        }
+      }
+    </ng-template>
+  `
+})
+class ShadowFocusFixture {
+  protected readonly renderer = new URLSearchParams(location.search).get('renderer');
+  protected readonly kind = new URLSearchParams(location.search).get('kind');
+  protected readonly columnOrder = signal(['id', 'name', 'field']);
+  protected readonly rows = signal([1, 2, 3].map((id) => ({ id })));
+  protected readonly order = computed(() => [...this.columnOrder(), ...this.rows().map(({ id }) => id)].join());
+
+  protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [
+    { accessorKey: 'id', header: 'Id' },
+    { id: 'name', header: 'Name', accessorFn: ({ id }) => `Order ${id}` },
+    { id: 'field', header: 'Field' }
+  ];
+
+  public constructor() {
+    defineShadowField('e2e-shadow-field', { mode: 'open' }, SHADOW_FIELD);
+    defineShadowField('e2e-nested-field', { mode: 'open' }, '<e2e-shadow-field></e2e-shadow-field>');
+    defineShadowField('e2e-delegating-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD);
+    defineShadowField('e2e-recreated-field', { mode: 'open', delegatesFocus: true }, SHADOW_FIELD, true);
+  }
+
+  protected reverse(): void {
+    this.rows.update((rows) => rows.toReversed());
+  }
+}
+
 // Only the Playwright server builds this entry point.
 if (location.search === '?fixture=static-table') {
   document.documentElement.setAttribute('data-testid', 'document-root');
@@ -136,6 +226,8 @@ if (location.search === '?fixture=static-table') {
   void bootstrapApplication(PinnedColumnsFixture);
 } else if (location.search === '?fixture=leave-animation') {
   void bootstrapApplication(LeaveAnimationFixture);
+} else if (location.search.startsWith('?fixture=shadow-focus')) {
+  void bootstrapApplication(ShadowFocusFixture);
 } else {
   void import('./main');
 }
