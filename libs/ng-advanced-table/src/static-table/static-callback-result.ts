@@ -3,7 +3,7 @@ import { computed, runInInjectionContext, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import type { Column, Row } from '../common/table-features.type';
+import type { CellContext, Column, Row } from '../common/table-features.type';
 import type { RowPlan } from './static-cell.type';
 import { cellContext, failedValue } from './static-cell.util';
 
@@ -54,16 +54,6 @@ export const keepResult = (row: object, column: object, result: CallbackResult):
   results.set(row, known.set(column, result));
 };
 
-/** Only a result that is still current. Follows its signals in the caller's reactive context. */
-export const takeResult = (row: object, column: object): CallbackResult | undefined => {
-  const known = results.get(row);
-  const result = known?.get(column);
-
-  known?.delete(column);
-
-  return result?.stale() ? undefined : result;
-};
-
 export const callAhead = <TData extends RowData>(row: Row<TData>, column: Column<TData>, injector: Injector): CallbackResult => {
   const { cell } = column.columnDef;
   let content: unknown;
@@ -100,13 +90,18 @@ export const readTexts = (
 export const keepText = (row: Row, column: Column<RowData>, text: unknown, stale: Check): void =>
   keepResult(row, column, { content: text === failedValue ? null : text, stale });
 
-export const callCell = (row: Row, column: Column<RowData>): unknown => {
+export const callCell = <TData extends RowData>(row: Row<TData>, column: Column<TData>, context?: CellContext<TData>): unknown => {
   const { cell } = column.columnDef;
-  const known = takeResult(row, column);
+  const known = results.get(row);
+  const result = known?.get(column);
 
-  if (known?.failure) throw known.failure.error;
+  known?.delete(column);
 
-  if (known) return known.content;
+  if (result && !result.stale()) {
+    if (result.failure) throw result.failure.error;
 
-  return typeof cell === 'function' ? cell(cellContext(row as unknown as Row<RowData>, column)) : cell;
+    return result.content;
+  }
+
+  return typeof cell === 'function' ? cell(context ?? cellContext(row, column)) : cell;
 };

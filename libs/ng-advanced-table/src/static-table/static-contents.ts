@@ -10,14 +10,16 @@ import type { NatStaticContent } from './static-content.directive';
 export class StaticContents {
   private readonly cells = new Set<NatStaticContent>();
   private watcher?: EffectRef;
-  private state?: NatTableState;
+  private readonly data;
   private seen?: readonly unknown[];
   private pending = false;
 
   public sources?: StaticTextSources;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
-  public constructor(public readonly injector: Injector) {}
+  public constructor(public readonly injector: Injector) {
+    this.data = injector.get(NatTableState).data;
+  }
 
   public add(cell: NatStaticContent): void {
     this.cells.add(cell);
@@ -28,14 +30,18 @@ export class StaticContents {
     if (this.pending) return;
 
     this.pending = true;
-    this.state ??= this.injector.get(NatTableState);
-    const { state } = this;
 
     this.watcher?.destroy();
     this.watcher = effect(
       () => {
+        // Columns added after mount can bind their rows after this effect runs.
+        const seen = this.seen;
+
+        this.seen = this.cells.size ? this.data() : undefined;
+
+        if (!this.pending && this.seen !== seen) return;
+
         this.pending = false;
-        this.seen = this.cells.size ? state.data() : undefined;
 
         for (const content of this.cells) content.refresh();
       },
@@ -53,6 +59,7 @@ export class StaticContents {
     for (const cell of this.cells) cell.setRow(row);
 
     // New data already scheduled this row. A new row model over the same data still needs a pass.
-    if (this.state && this.seen === untracked(this.state.data)) untracked(() => this.refresh());
+    if (this.seen === untracked(this.data)) untracked(() => this.refresh());
+    else this.pending = true;
   }
 }

@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 import { FlexRenderComponentInstance } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import { takeResult } from './static-callback-result';
+import { callCell } from './static-callback-result';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 
@@ -26,7 +26,7 @@ export const isShown = (column: Column<RowData>): boolean => {
 };
 
 // A callback can change the inputs or listeners of a cached component definition.
-export const sameContent = (previous: unknown, next: unknown): boolean =>
+const sameContent = (previous: unknown, next: unknown): boolean =>
   Object.is(previous, next) && !(next instanceof FlexRenderComponentInstance);
 
 /** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
@@ -35,39 +35,24 @@ export class StaticContentSource {
   public calls = 0;
 
   /** Throws while the callback fails. */
-  public readonly read = computed(
-    () => {
-      this.calls++;
-
-      return this.call();
-    },
-    { equal: sameContent }
-  );
+  public readonly read: Signal<unknown>;
 
   public constructor(
     public readonly row: Row,
-    public readonly column: Column<RowData>,
-    private readonly injector: Injector
+    column: Column<RowData>,
+    injector: Injector
   ) {
-    this.context = cellContext(row as unknown as Row<RowData>, column);
-  }
+    this.context = cellContext(row, column);
+    this.read = computed(
+      () => {
+        this.calls++;
 
-  private call(): unknown {
-    const { cell } = this.column.columnDef;
+        if (!isShown(column)) return unavailable;
 
-    if (typeof cell !== 'function') return cell;
-
-    // An effect may run before the cells of a replaced or hidden column are gone: do not call their
-    // callbacks again.
-    if (!isShown(this.column)) return unavailable;
-
-    const known = takeResult(this.row, this.column);
-
-    if (!known) return runInInjectionContext(this.injector, () => cell(this.context) as unknown);
-
-    if (known.failure) throw known.failure.error;
-
-    return known.content;
+        return runInInjectionContext(injector, () => callCell(row, column, this.context));
+      },
+      { equal: sameContent }
+    );
   }
 }
 

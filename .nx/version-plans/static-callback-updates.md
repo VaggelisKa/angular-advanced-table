@@ -2,4 +2,4 @@
 ng-advanced-table: patch
 ---
 
-`NatTable` shares a visibility check across cells in a column and reuses each mounted cell’s injector. Publishing rows refreshes the callbacks without an extra notification per row. Each callback still sees the current record, including edits made in place.
+`NatTable` shares a visibility check across cells in a column and reuses each mounted cell’s injector. Publishing rows refreshes callbacks without an extra notification per row, including when you edit records in place. If you add a component column to a text table, changing a signal and the data together now calls the renderer only for the current rows.

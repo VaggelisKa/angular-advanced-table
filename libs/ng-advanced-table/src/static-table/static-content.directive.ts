@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
-import { StaticContentSource, sameContent, unavailable } from './static-content-source';
+import { StaticContentSource, unavailable } from './static-content-source';
 import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
 import { ColumnContentView, createStaticContentView } from './static-content-view';
 import type { StaticContents } from './static-contents';
@@ -25,7 +25,6 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   private bound?: BoundCell;
   // Replaced with each row: that costs less than a context signal per cell.
   private source?: StaticContentSource;
-  private rendered: unknown = unavailable;
   private renderedAt = 0;
   private view: StaticContentView | null = null;
   private columnView?: ColumnContentView;
@@ -45,7 +44,6 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       this.bound.contents.delete(this);
       this.bound = undefined;
       this.source = undefined;
-      this.rendered = unavailable;
     }
 
     untracked(() => {
@@ -78,8 +76,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     untracked(() => {
       if (replaced || this.columnView) this.clear();
 
-      if (bound) contents.refresh();
-      else contents.add(this);
+      contents.add(this);
 
       this.refresh();
     });
@@ -105,7 +102,6 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     if (!this.source) {
       const { row, column, contents } = this.bound;
 
-      this.rendered = unavailable;
       this.renderedAt = 0;
       this.source = contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
     }
@@ -120,10 +116,9 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       content = null;
     }
 
-    if (content === unavailable || this.renderedAt === this.source.calls || sameContent(this.rendered, content)) return;
+    if (content === unavailable || this.renderedAt === this.source.calls) return;
 
     this.renderedAt = this.source.calls;
-    this.rendered = content;
     untracked(() => {
       try {
         if (this.view?.update(content, context)) return;
