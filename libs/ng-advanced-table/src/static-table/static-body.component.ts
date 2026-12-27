@@ -35,6 +35,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   }
 
   public unstyled?: { styleCells(): void };
+  /** An error ended the last pass, so any row can still show what it did before that. */
   public interrupted = false;
   private checking = false;
   private announced = false;

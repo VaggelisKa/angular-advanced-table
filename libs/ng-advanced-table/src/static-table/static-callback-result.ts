@@ -18,8 +18,10 @@ export type Check = () => boolean;
 
 export type KnownTexts = ReadonlyMap<Column<RowData>, { readonly text: unknown; readonly changed: Check }>;
 
+/** Results that no cell shows yet. A published record always comes with a new row. */
 const results = new WeakMap<object, Map<unknown, CallbackResult>>();
 
+/** Runs a function right away. Returns whether a signal that it read has changed, without running it again. */
 export const runOnce = (run: () => void): Check => {
   // A row keeps the check for as long as it is mounted, but not what the function holds.
   let pending: (() => void) | undefined = run;
@@ -39,6 +41,7 @@ export const runOnce = (run: () => void): Check => {
   return stale;
 };
 
+/** Holds on to nothing but the checks, because a row keeps it. */
 export const anyOf = (checks: Iterable<Check>): Check => {
   const list = [...new Set(checks)];
 
@@ -51,6 +54,7 @@ export const keepResult = (row: object, column: object, result: CallbackResult):
   results.set(row, known.set(column, result));
 };
 
+/** Only a result that is still current. Follows its signals in the caller's reactive context. */
 export const takeResult = (row: object, column: object): CallbackResult | undefined => {
   const known = results.get(row);
   const result = known?.get(column);

@@ -16,6 +16,7 @@ export const getColumnResizeBounds = <TData extends RowData>(
 ): ColumnResizeBounds => {
   const explicitMin = readColumnEntry(userColumnSizing, column.id)?.hasMinSize === true;
   const rawMin = explicitMin ? column.columnDef.minSize : minWidth;
+  // A NaN minSize would poison Math.max.
   const safeMin = typeof rawMin === 'number' && Number.isFinite(rawMin) ? rawMin : minWidth;
   const min = Math.max(Math.round(safeMin), 1);
   const rawMax = column.columnDef.maxSize;
@@ -26,6 +27,7 @@ export const getColumnResizeBounds = <TData extends RowData>(
 
 export const clampWidth = (width: number, bounds: ColumnResizeBounds): number => {
   const { min, max } = bounds;
+  // A NaN min would poison Math.max.
   const safeMin = Number.isFinite(min) ? min : 1;
   const clamped = Math.max(safeMin, max !== null ? Math.min(max, width) : width);
 

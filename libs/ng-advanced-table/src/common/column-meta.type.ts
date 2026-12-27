@@ -53,7 +53,7 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   /**
    * Set to `false` so that a click or Enter/Space anywhere inside this column's body cells no
    * longer emits `rowActivate`. Use it on action columns, so that the padding around a cell button
-   * is not a second, larger row target (WCAG 2.5.8 target spacing).
+   * is not a second, larger row target (WCAG 2.5.8 target spacing). Defaults to `true`.
    */
   readonly rowActivation?: boolean;
   readonly cellTone?: (context: CellContext<TData, TValue>) => NatTableCellTone | null;

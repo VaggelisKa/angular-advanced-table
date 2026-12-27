@@ -96,7 +96,10 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.source = undefined;
   }
 
-  /** A cell that fails stays blank, so that the other cells still update. */
+  /**
+   * Reads the callback in the caller's reactive context and renders outside it. A cell that fails
+   * stays blank, so that the other cells still update.
+   */
   public refresh(): void {
     if (!this.bound) return;
 

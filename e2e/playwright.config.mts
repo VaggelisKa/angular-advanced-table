@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env['BASE_URL'] ?? 'http://localhost:4201';
 
-// Supplies fullyParallel, CI retries, blob reports and an Nx-cached outputDir.
+// `nxE2EPreset` supplies fullyParallel, CI retries, blob reports and an Nx-cached outputDir.
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './', openHtmlReport: 'never' }),
   // Without this the Atomizer and the runner fall back to Playwright's *.spec.ts default and find
@@ -23,7 +23,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm exec nx run showcase:serve-e2e --port 4201',
     url: baseURL,
-    // CI pre-starts a server.
+    // Reuses the server that CI starts first, or a local dev server.
     reuseExistingServer: true,
     timeout: 180_000
   }

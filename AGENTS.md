@@ -14,8 +14,9 @@ Only rules that lint, tests, the build, or the surrounding code will not teach y
 
 ## Comments
 
-- Do not comment what the code, names, types, tests or git history already say: no narration, section labels, change notes or restated signatures. Write a comment only for a reason or contract that would otherwise be lost, in as few words as it takes.
+- Do not comment what the code, names, types or tests already say, or what changed: no narration, section labels, change notes or restated signatures. Write a comment only for a reason or contract that would otherwise be lost, in as few words as it takes.
 - When a comment would state a rule, enforce the rule with a type, a lint rule or a test instead.
+- On exported inputs and types, keep defaults, units and accepted values in the doc comment. Editors show it, and `.d.ts` files drop initializers.
 
 ## Checks
 

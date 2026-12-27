@@ -23,6 +23,9 @@ export class NatTableResizeService<TData extends RowData = RowData> {
   private readonly regionScrollLeft = signal(0);
 
   public constructor() {
+    // A wheel scroll during a drag fires no pointer event, so the guide of a pinned column would
+    // drift off its sticky edge (#289). Only written while resizing, to keep idle scrolls out of
+    // change detection.
     effect((onCleanup) => {
       const region = this.state.tableRegionRef()?.nativeElement;
 
@@ -44,6 +47,7 @@ export class NatTableResizeService<TData extends RowData = RowData> {
 
     if (resizingId === false || origin === null) return null;
 
+    // A pinned edge stays fixed in the viewport, so cancel the guide's own scroll translation.
     const left = this.resizeGuidePinned() ? origin + (this.regionScrollLeft() - this.resizeStartScrollLeft()) : origin;
 
     const widthDelta = info.deltaOffset ?? 0;

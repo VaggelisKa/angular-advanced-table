@@ -39,7 +39,10 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
    * `false` only blocks grabbing this column; a neighbor reordered past it can still displace it.
    */
   readonly reorderable?: boolean;
-  /** Set to `false` to exclude the column's body cells from row activation (see core `NatTableColumnMeta`). */
+  /**
+   * Set to `false` to exclude the column's body cells from row activation (see core
+   * `NatTableColumnMeta`). Defaults to `true`.
+   */
   readonly rowActivation?: boolean;
   readonly cellTone?: (context: CellContext<TData, TValue>) => 'positive' | 'negative' | 'neutral' | 'warning' | null;
   /** Pixels or any CSS length. Does not affect header cells. */

@@ -151,7 +151,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
    */
   public readonly enableItemNavigation = input(false, { transform: booleanAttribute });
 
-  /** See `NatListItemLayout`. */
+  /** Defaults to `grid`. See `NatListItemLayout`. */
   public readonly itemLayout = input<NatListItemLayout>(NAT_LIST_ITEM_LAYOUT.grid);
 
   /** Emits when an item's activator button is clicked or keyboard-activated. */
@@ -508,7 +508,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     this.rowActivate.emit({ rowData: row.original, row, originalEvent: event });
   }
 
-  // Emits without checking `enableRowActivation`, a plain-mode tab-stop trade-off: in composite
+  // Not gated by `enableRowActivation`, which only trades a tab stop in plain mode: in composite
   // mode the focusable gridcell is the activation affordance, as in the table.
   protected onItemClick(event: MouseEvent, row: Row<TData>): void {
     if (event.button !== 0 || event.defaultPrevented || !this.hasActivatableField()) {

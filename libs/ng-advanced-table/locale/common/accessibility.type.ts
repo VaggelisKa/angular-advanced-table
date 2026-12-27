@@ -144,8 +144,11 @@ export type NatTableAccessibilityText = {
    * `keyboardInstructions` when only that one is overridden.
    */
   readonly listKeyboardInstructions?: string;
+  /** Visible in the body, not only announced. */
   readonly emptyState?: string;
+  /** Visible in the body, not only announced. */
   readonly loadingState?: string;
+  /** Visible in the body, not only announced. */
   readonly errorState?: string;
   /** Appended when column reordering is enabled. */
   readonly reorderKeyboardInstructions?: string;

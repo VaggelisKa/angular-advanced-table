@@ -130,7 +130,7 @@
               </li>
             } @else {
               @let row = item.row;
-              <!-- On the row, not the gridcell: the cell-interaction model on the cell handles
+              <!-- The handlers sit on the row, not the gridcell: the cell-interaction model on the cell handles
                    Enter/Tab/Escape first and stops propagation when it does. -->
               <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
               <li

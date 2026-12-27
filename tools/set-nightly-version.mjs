@@ -121,7 +121,7 @@ function firstCommitRequesting(bump, tag, packageName) {
 }
 
 /**
- * 0 when none is. Git cannot see a version that history no longer maps to but the registry has
+ * The highest published `<base>-next.N`, or 0 when there is none. Git cannot see a version that history no longer maps to but the registry has
  * kept, and republishing it fails.
  */
 function highestPublishedCounter(packageName, base) {

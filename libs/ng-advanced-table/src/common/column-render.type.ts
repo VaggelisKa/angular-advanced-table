@@ -5,6 +5,7 @@ import type { NatTableUserState } from './table-state.type';
 
 export type ColumnReorderZone = 'left' | 'center' | 'right';
 
+/** -1 is left, 1 is right. */
 export type ColumnReorderKeyboardDirection = -1 | 1;
 
 export type NatTableColumnReorderResult = {
