@@ -114,15 +114,14 @@ export class NatStaticBody {
   public values: unknown[] | null = null;
 
   private plan?: RowPlan | null;
-  private version = 0;
-  private live = false;
+  private change: object = this;
 
   public bind<TData extends RowData>(
     row: Row<TData>,
     index: number,
     plan: RowPlan | null,
     template: TemplateRef<unknown>
-  ): object | number {
+  ): object {
     const previous = this.$implicit as Row | undefined;
 
     this.$implicit = row;
@@ -131,21 +130,19 @@ export class NatStaticBody {
 
     if (this.plan !== plan) {
       this.values = null;
-      this.live = true;
+      this.change = {};
       this.plan = plan;
     } else if (plan && previous !== this.$implicit) this.contents.update(row as Row);
 
-    if (!plan) return { row };
+    if (!plan) return {};
 
     if (plan.immutable) {
-      if (this.live || !Object.is(row.original, previous?.original)) this.version++;
+      if (!Object.is(row.original, previous?.original)) this.change = {};
     } else if (!(previous === this.$implicit && this.values) && !comparePlainValues(row, plan.values, this, this.contents)) {
-      this.version++;
+      this.change = {};
     }
 
-    this.live = false;
-
-    return this.version;
+    return this.change;
   }
 
   public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): object {
@@ -156,7 +153,8 @@ export class NatStaticBody {
   }
 
   public liveContext<T>(context: T): T {
-    this.live = true;
+    // Even an immutable record can expose a live renderer.
+    this.change = {};
 
     return context;
   }
