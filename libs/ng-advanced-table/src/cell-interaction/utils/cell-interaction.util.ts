@@ -188,6 +188,17 @@ export const handleCellInteractionKeydown = (event: KeyboardEvent, cellInteracti
   return true;
 };
 
+/**
+ * `@angular/aria` 22.3.5 looks for the cell from the innermost target of a focus event and never
+ * leaves a shadow root. Without this, its active cell stays another one, which it then focuses.
+ */
+export const hideShadowTarget = (event: FocusEvent): void => {
+  const { target } = event;
+  const path = event.composedPath();
+
+  if (target && path[0] !== target) event.composedPath = (): EventTarget[] => path.slice(path.indexOf(target));
+};
+
 /** Returns `true` when it redirected focus. */
 export const handleCellInteractionFocusIn = (event: FocusEvent, options?: FocusOptions): boolean => {
   const target = event.target;

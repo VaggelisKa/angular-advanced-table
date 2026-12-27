@@ -29,6 +29,13 @@ export class NatMovedFocus implements OnChanges {
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
+    let target = active;
+
+    // Focusing the host of a shadow root does nothing, or focuses its first control.
+    for (let inner = active.shadowRoot?.activeElement; inner instanceof HTMLElement; inner = inner.shadowRoot?.activeElement) {
+      target = inner;
+    }
+
     // A live range leaves the element only if its subtree is detached. An editor can also blur
     // itself during an ordinary data refresh.
     const marker = document.createRange();
@@ -55,7 +62,7 @@ export class NatMovedFocus implements OnChanges {
           if (!lostFocus()) return;
 
           this.keepsScroll = !wasPinned;
-          active.focus({ preventScroll: true });
+          (target.isConnected ? target : active).focus({ preventScroll: true });
           this.keepsScroll = false;
         }
       },
