@@ -65,7 +65,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
 
   public ngOnInit(): void {
     // Keep this repeater: replacing it when a neighboring column changes would discard focused
-    // controls and drafts.
+    // controls and drafts. Components added to a text row need live bindings in that original repeater.
     this.componentRows = this.natStaticTemplate();
     this.container.createEmbeddedView(this.template).detach();
   }

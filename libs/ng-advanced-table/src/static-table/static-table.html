@@ -181,7 +181,6 @@
               }
             }
           </ng-template>
-          <!-- Keep late-added components live in a body that started with text rows. -->
           @let bindings = factory.componentRows === useComponents ? plan : null;
           @if (factory.componentRows) {
             @for (item of items; track item.id) {
