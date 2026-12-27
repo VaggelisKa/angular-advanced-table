@@ -6,10 +6,9 @@ import { recordLostScroll } from '../utils/lost-scroll.util';
 type ScrollChanges = { natStaticScroll?: SimpleChange<string>; natStaticScrollRows?: SimpleChange<unknown> };
 
 /**
- * Goes on the outermost element of the table: WebKit moves the region or the page when many cells
- * are moved or replaced in one update.
- * Reading an offset lays out the page, and WebKit can keep the column widths of a half-updated
- * table.
+ * Puts back the scroll position that WebKit loses when many cells are moved or replaced in one
+ * update. Goes on the outermost element of the table: reading an offset lays out the page, and
+ * WebKit can keep the column widths of a half-updated table.
  */
 @Directive({ selector: '[natStaticScroll]' })
 export class NatStaticScroll implements OnChanges {

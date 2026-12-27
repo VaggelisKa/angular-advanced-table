@@ -179,7 +179,8 @@
 
 /* Forced colors drop the box-shadow focus ring above (WCAG 2.4.7), while `outline` survives. Use
    the system colour keyword, not `--nat-table-focus-ring-color`: custom properties are not
-   force-adjusted and could be invisible against the forced background. */
+   force-adjusted and could be invisible against the forced background. Safari ignores this block
+   and keeps the box-shadow ring. */
 @media (forced-colors: active) {
   [ngGridCell]:focus-visible {
     outline: 2px solid Highlight;

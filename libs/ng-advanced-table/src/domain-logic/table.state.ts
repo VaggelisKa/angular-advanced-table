@@ -441,7 +441,7 @@ export class NatTableState<TData extends RowData = RowData> {
     return buildSubHeaderRowGroups(this.bodyRows(), this.table.getPrePaginatedRowModel().rows, columnId);
   });
 
-  /** Another column starts over. */
+  /** Each group keeps its id across updates. Another sub-header column starts over. */
   public readonly subHeaderItems = linkedSignal<
     { readonly columnId: string | null; readonly groups: ReadonlyMap<string, NatTableSubHeaderGroup<TData>> },
     NatTableSubHeaderItems<TData>

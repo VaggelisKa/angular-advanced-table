@@ -22,6 +22,7 @@ type RowTemplates = {
   startRows(): void;
 };
 
+/** Runs when the next item binds, because the cells of the previous row exist by then. */
 const stylePreviousRow = (templates: RowTemplates): void => {
   templates.unstyled?.styleCells();
   templates.unstyled = undefined;

@@ -172,8 +172,9 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
 
   /**
-   * `'colspan'` renders one cell spanning the row. `'cells'` renders a cell per column, because a
-   * colspan cell cannot be pinned: pinned offsets and backgrounds would stop at every group row.
+   * `'colspan'` (default) renders one cell spanning the row. `'cells'` renders a cell per column,
+   * because a colspan cell cannot be pinned: pinned offsets and backgrounds would stop at every
+   * group row.
    */
   public readonly subHeaderLayout = input<'colspan' | 'cells'>('colspan');
 

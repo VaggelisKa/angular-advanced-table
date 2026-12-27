@@ -5,12 +5,14 @@ name: Release
 #
 # The Friday run releases only when there is something pending, CI is green on the commit it would
 # ship, and that commit has soaked in `@next` (see the soak gate below). A manual dispatch skips
-# both gates, and it fails loudly when nothing is pending.
+# the CI and soak gates, and it fails loudly when nothing is pending.
 
 on:
   schedule:
     # GitHub only runs scheduled workflows from the default branch, and disables them after 60 days
     # without repo activity.
+    #
+    # 09:00 UTC falls in the European working day, so a failed release is seen the same day.
     #
     # This is when a release MAY be cut: most Fridays the soak gate declines. Cron cannot express
     # "every other Friday", and week-number parity skips or doubles a release on 53-week years such
@@ -88,7 +90,7 @@ jobs:
           echo "CI conclusion for ${GITHUB_SHA}: ${conclusion}"
           echo "conclusion=${conclusion}" >> "$GITHUB_OUTPUT"
 
-      # The registry answers this, not git: nightly.yml skips a sha when main advances before its
+      # Ask the registry, not git, whether this commit could be installed: nightly.yml skips a sha when main advances before its
       # run starts, and its publish can fail after CI passed, so a green commit is not always an
       # installable one.
       #

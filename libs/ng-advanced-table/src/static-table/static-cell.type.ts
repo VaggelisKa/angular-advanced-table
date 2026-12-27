@@ -13,12 +13,14 @@ export type PlainValue = string | number | boolean | bigint;
 export type PlannedValue = {
   readonly id: string;
   readonly column: Column<RowData>;
+  /** Shows what the callback of the column returns instead of the plain value. */
   readonly text: boolean;
 };
 
 export type RowPlan = {
   readonly values: readonly PlannedValue[];
   readonly texts: ReadonlySet<Column<RowData>> | null;
+  /** Set when every value can render as fixed text. `styled` tells whether any of its cells has styles. */
   readonly fixed: { readonly fields: StyledFields; readonly styled: boolean } | null;
   readonly immutable: boolean;
 };
@@ -29,11 +31,13 @@ export type StaticField<TData extends RowData = RowData> = {
   readonly testId: string;
   readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
   readonly component: NatTableValueComponent | undefined;
+  /** Renders a callback that the row hands each new record to. */
   readonly custom: boolean;
   readonly plain: boolean;
   readonly state: TableColumnRenderState;
   readonly classes: string;
   readonly renderedClasses: string;
+  /** The cells need more than the column's classes and its colgroup width. */
   readonly styled: boolean;
   readonly style: Readonly<Record<string, string>> | null;
   readonly tone: ((context: CellContext<TData>) => NatTableCellTone | null | undefined) | undefined;

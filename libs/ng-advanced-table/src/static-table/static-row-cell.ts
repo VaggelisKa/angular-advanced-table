@@ -49,11 +49,13 @@ export type StaticCellSource = {
   readonly body: StaticRow;
   readonly templates: StaticCellTemplates;
   readonly cellErrors: NatTableCellErrors;
+  /** Reads fields without subscribing to the row model. */
   readonly untrackedFields: boolean;
 };
 
 export class StaticCell<TData extends RowData = RowData> {
   public view?: EmbeddedViewRef<unknown>;
+  /** The field that the element of this view was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
   public text: PlainValue = '';
@@ -74,6 +76,7 @@ export class StaticCell<TData extends RowData = RowData> {
     return this.isText ? this.field.classes : this.field.renderedClasses;
   }
 
+  /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
   public update(row: Row<TData>, rowIndex: number, source: StaticCellSource): boolean {
     const { body, cellErrors, untrackedFields } = source;
     const { field } = this;

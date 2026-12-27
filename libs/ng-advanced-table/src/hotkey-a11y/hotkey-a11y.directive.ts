@@ -21,6 +21,10 @@ import { mergeNatTableKeybindings, serializeShortcutValue } from './utils/keybin
 
 const readTrimmedText = (nativeEl: HTMLElement): string => (nativeEl.textContent || nativeEl.innerText || '').trim();
 
+/**
+ * Updates `aria-keyshortcuts` and appends shortcut descriptions to `aria-label`, keeping the
+ * element's base text.
+ */
 @Directive({
   selector: '[natHotkeyA11y], [natTableHotkeyA11y], [appHotkeyA11y]'
 })

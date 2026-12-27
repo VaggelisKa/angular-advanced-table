@@ -20,6 +20,7 @@ export type RowKind<TData extends RowData> = {
   readonly started: boolean | null;
 };
 
+/** Rows to look at before the table decides how to draw the cells of a callback. */
 const SAMPLE_SIZE = 5;
 
 /**

@@ -24,12 +24,15 @@ export type NatTableAccessibilityPagerLabels = {
   readonly groupAriaLabel?: string;
   readonly previousPageAriaLabel?: string;
   readonly nextPageAriaLabel?: string;
+  /** Visible text. */
   readonly pageIndicator?: (context: NatTableAccessibilityPagerContext) => string;
 };
 
 export type NatTableAccessibilityScrollControlPositionContext = {
+  /** In CSS pixels. */
   readonly scrollLeftValue: number;
   readonly scrollLeftText: string;
+  /** In CSS pixels. */
   readonly maxScrollLeftValue: number;
   readonly maxScrollLeftText: string;
   /** Rounded, from 0 to 100. */
@@ -42,6 +45,7 @@ export type NatTableAccessibilityScrollControlLabels = {
   readonly scrollLeftAriaLabel?: string;
   readonly scrollRightAriaLabel?: string;
   readonly scrollPositionAriaLabel?: string;
+  /** Visible, and announced for the slider. */
   readonly scrollPositionText?: (context: NatTableAccessibilityScrollControlPositionContext) => string;
 };
 
@@ -64,10 +68,13 @@ export type NatTableAccessibilityColumnVisibilityStateContext = {
 };
 
 export type NatTableAccessibilityColumnVisibilityLabels = {
+  /** Visible text. */
   readonly heading?: string;
   readonly groupAriaLabel?: string;
+  /** Visible text. */
   readonly visibilitySummary?: (context: NatTableAccessibilityColumnVisibilitySummaryContext) => string;
   readonly toggleColumnAriaLabel?: (context: NatTableAccessibilityColumnVisibilityActionContext) => string;
+  /** Visible text inside each chip. */
   readonly columnState?: (context: NatTableAccessibilityColumnVisibilityStateContext) => string;
 };
 
@@ -111,6 +118,7 @@ export type NatTableAccessibilityHeaderActionMoveContext = {
   readonly direction: NatTableColumnMoveDirection;
 };
 
+/** The `*Text` entries are visible menu item text, the others are `aria-label`s. */
 export type NatTableAccessibilityHeaderActionLabels = {
   readonly sortButton?: (context: NatTableAccessibilityHeaderActionSortContext) => string;
   readonly menuButton?: (context: NatTableAccessibilityHeaderActionMenuContext) => string;
@@ -122,11 +130,13 @@ export type NatTableAccessibilityHeaderActionLabels = {
 };
 
 type NatTableSearchIntl = {
+  /** Visible text. */
   readonly label?: string;
   readonly placeholder?: string;
 };
 
 export type NatTableColumnVisibilityIntl = {
+  /** Visible heading. */
   readonly label?: string;
   readonly groupAriaLabel?: string;
   readonly accessibilityLabels?: NatTableAccessibilityColumnVisibilityLabels;

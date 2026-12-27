@@ -73,11 +73,11 @@ export class NatTableSurface {
   public readonly locale = input<string | undefined>(undefined);
   public readonly accessibilityText = input<NatTableAccessibilityText>({});
   public readonly keybindings = input<NatTableKeybindings>({});
-  /** `'onEnd'` applies the width on pointer release, `'onChange'` live. */
+  /** `'onEnd'` (default) applies the width on pointer release, `'onChange'` live. */
   public readonly columnResizeMode = input<'onEnd' | 'onChange'>('onEnd');
   /**
-   * `'fill'` stretches the columns to fill the container. With `'fixed'`, column widths are
-   * authoritative and the region scrolls horizontally, giving pixel-exact resizing.
+   * `'fill'` (default) stretches the columns to fill the container. With `'fixed'`, column widths
+   * are authoritative and the region scrolls horizontally, giving pixel-exact resizing.
    */
   public readonly columnSizingMode = input<'fill' | 'fixed'>('fill');
   /** Off by default. A column overrides this with `enableResizing`. */

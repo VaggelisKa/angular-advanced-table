@@ -89,8 +89,8 @@ export class NatTableToolbar<TData extends RowData = RowData> {
   public readonly locale = input<string>();
 
   /**
-   * `'none'` disables all focus management, so that every projected control keeps its native Tab
-   * stop. Use it when projected controls are sealed custom elements (closed shadow root) that
+   * Defaults to `'roving'`: one Tab stop for the whole toolbar. `'none'` disables all focus
+   * management, so that every projected control keeps its native Tab stop. Use it when projected controls are sealed custom elements (closed shadow root) that
    * cannot register as `natToolbarItem`s.
    */
   public readonly focusManagement = input<NatToolbarFocusManagement>('roving');
@@ -160,7 +160,7 @@ export class NatTableToolbar<TData extends RowData = RowData> {
 
   /**
    * Works around stock behavior of the @angular/aria toolbar pattern that breaks this toolbar. The
-   * aria-integration spec checks both patches.
+   * aria-integration spec checks both patches. Verify them again when `@angular/aria` is updated.
    */
   private patchAriaToolbarPattern(): void {
     const pattern = this.pattern;

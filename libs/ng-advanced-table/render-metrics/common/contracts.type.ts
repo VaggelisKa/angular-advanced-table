@@ -84,7 +84,7 @@ export type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown
   readonly reorderable?: boolean;
   /**
    * Set to `false` to exclude the column's body cells from row activation (see core
-   * `NatTableColumnMeta`).
+   * `NatTableColumnMeta`). Defaults to `true`.
    */
   readonly rowActivation?: boolean;
   readonly cellTone?: (context: CellContext<TData, TValue>) => 'positive' | 'negative' | 'neutral' | 'warning' | null;

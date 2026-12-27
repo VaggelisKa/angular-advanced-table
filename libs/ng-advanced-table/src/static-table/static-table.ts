@@ -142,8 +142,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
    */
   public readonly enableSubHeaders = input(true, { transform: booleanAttribute });
   /**
-   * `'colspan'` renders one cell spanning the row. `'cells'` renders a cell per column and
-   * preserves pinned column boundaries.
+   * `'colspan'` (default) renders one cell spanning the row. `'cells'` renders a cell per column
+   * and preserves pinned column boundaries.
    */
   public readonly subHeaderLayout = input<'colspan' | 'cells'>('colspan');
 

@@ -209,7 +209,8 @@
   cursor: auto;
 }
 
-/* The opt-out rule is more specific and resets the cursor. */
+/* Content that paints over the activator still activates on click, so it shows the pointer too. The
+   opt-out rule above is more specific and resets it. */
 .list-item.is-activatable :is(.list-item-content, .list-item-fields) {
   cursor: pointer;
 }

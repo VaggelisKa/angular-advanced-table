@@ -8,6 +8,7 @@ import { takeResult } from './static-callback-result';
 import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 
+/** Nothing new to show, so a cell keeps its content. */
 export const unavailable = Symbol('unavailable');
 
 export const isShown = (column: Column<RowData>): boolean =>

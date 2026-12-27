@@ -1,4 +1,5 @@
 export type NatTableShortcut = {
+  /** As in `KeyboardEvent.key`, e.g. `'ArrowLeft'`, `'Enter'`, `'a'`. */
   readonly key: string;
   readonly ctrlKey?: boolean;
   readonly altKey?: boolean;
@@ -8,6 +9,7 @@ export type NatTableShortcut = {
   readonly cmdOrCtrlKey?: boolean;
 };
 
+/** A string is a shorthand such as `'Mod+Shift+ArrowLeft'`, where `Mod` stands for `cmdOrCtrlKey`. */
 export type NatTableShortcutValue = string | NatTableShortcut | (string | NatTableShortcut)[];
 
 export type NatTableKeybindings = {
