@@ -1,8 +1,9 @@
 import type { OnChanges } from '@angular/core';
-import { Directive, ElementRef, Injector, afterNextRender, inject, input } from '@angular/core';
+import { Directive, ElementRef, Injector, NgZone, afterNextRender, inject, input } from '@angular/core';
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
+import { innermostFocus, markShadowFocus } from '../utils/shadow-focus.util';
 
 /**
  * Moving a view detaches it, which drops focus to the page, and `@angular/aria` 22.3.5 stopped
@@ -23,18 +24,18 @@ export class NatMovedFocus implements OnChanges {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
+  public constructor() {
+    inject(NgZone).runOutsideAngular(() => markShadowFocus(this.host));
+  }
+
   public ngOnChanges(): void {
     const document = this.host.ownerDocument;
     const active = document.activeElement;
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
-    let target = active;
-
     // Focusing the host of a shadow root does nothing, or focuses its first control.
-    for (let inner = active.shadowRoot?.activeElement; inner instanceof HTMLElement; inner = inner.shadowRoot?.activeElement) {
-      target = inner;
-    }
+    const target = innermostFocus(active);
 
     // A live range leaves the element only if its subtree is detached. An editor can also blur
     // itself during an ordinary data refresh.

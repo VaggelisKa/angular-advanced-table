@@ -360,19 +360,19 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   }
 
   private registerKeybindingValidationEffect(): void {
-    // Lets a production build leave out the checks.
-    if (typeof ngDevMode !== 'undefined' && !ngDevMode) return;
+    // Production builds keep code that follows an early return.
+    if (typeof ngDevMode === 'undefined' || ngDevMode) {
+      effect(() => {
+        const bindings = this.natTableService.keybindings();
 
-    effect(() => {
-      const bindings = this.natTableService.keybindings();
+        if (isDevMode()) {
+          const warnings = validateKeybindings(bindings);
 
-      if (isDevMode()) {
-        const warnings = validateKeybindings(bindings);
-
-        for (const warning of warnings) {
-          console.warn(`[ng-advanced-table] ${warning}`);
+          for (const warning of warnings) {
+            console.warn(`[ng-advanced-table] ${warning}`);
+          }
         }
-      }
-    });
+      });
+    }
   }
 }

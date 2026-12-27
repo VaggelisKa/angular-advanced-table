@@ -203,7 +203,7 @@ class ShadowFocusFixture {
   protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [
     { accessorKey: 'id', header: 'Id' },
     { id: 'name', header: 'Name', accessorFn: ({ id }) => `Order ${id}` },
-    { id: 'field', header: 'Field' }
+    { id: 'field', header: 'Field', size: 280 }
   ];
 
   public constructor() {

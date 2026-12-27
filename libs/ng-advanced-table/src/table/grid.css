@@ -194,8 +194,8 @@
   position: relative;
 }
 
-.data-cell.is-width-constrained:has(:focus-visible),
-.data-cell:has(:focus-visible) .data-cell-content {
+.data-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)),
+.data-cell:has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
   overflow: visible;
 }
 

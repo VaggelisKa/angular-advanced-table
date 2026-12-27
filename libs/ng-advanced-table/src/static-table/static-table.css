@@ -14,9 +14,11 @@
 }
 
 /* Plain fields cannot hold focus, so they need no descendant check when rows move. */
-.rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible),
-.sub-header-cell.is-width-constrained:has(:focus-visible),
-.rendered-cell:where(:not(.is-plain)):has(:focus-visible) .data-cell-content {
+:is(.rendered-cell:where(:not(.is-plain)), .sub-header-cell).is-width-constrained:has(
+    :focus-visible,
+    :focus-within:where(.nat-focus-visible)
+  ),
+.rendered-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
   overflow: visible;
 }
 

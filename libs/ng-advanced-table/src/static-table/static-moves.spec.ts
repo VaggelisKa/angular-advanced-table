@@ -161,8 +161,8 @@ describe('FEATURE: Moving static table rows', () => {
 
         // jsdom's focus-visible heuristics are not reliable.
         const eligible = rules()
-          .filter((rule) => rule.selectorText.includes(':has(:focus-visible)') && rule.style.overflow === 'visible')
-          .map((rule) => rule.selectorText.replaceAll(':has(:focus-visible)', ''))
+          .filter((rule) => rule.selectorText.includes(':has(:focus-visible') && rule.style.overflow === 'visible')
+          .map((rule) => rule.selectorText.replaceAll(/:has\(:focus-visible(?:[^()]|\([^()]*\))*\)/g, ''))
           .join(', ');
         const [header, field] = cells();
 
