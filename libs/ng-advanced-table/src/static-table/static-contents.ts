@@ -1,15 +1,18 @@
-import type { Injector } from '@angular/core';
-import { effect, signal, untracked } from '@angular/core';
+import type { EffectRef, Injector } from '@angular/core';
+import { effect, untracked } from '@angular/core';
 
 import type { Row } from '../common/table-features.type';
+import { NatTableState } from '../domain-logic/table.state';
 import type { StaticTextSources } from './static-content-source';
 import type { NatStaticContent } from './static-content.directive';
 
 /** One effect per row follows the signals that all of its callbacks read. */
 export class StaticContents {
   private readonly cells = new Set<NatStaticContent>();
-  private readonly version = signal(0);
-  private watching = false;
+  private watcher?: EffectRef;
+  private state?: NatTableState;
+  private seen?: readonly unknown[];
+  private pending = false;
 
   public sources?: StaticTextSources;
 
@@ -18,17 +21,21 @@ export class StaticContents {
 
   public add(cell: NatStaticContent): void {
     this.cells.add(cell);
+    this.refresh();
+  }
 
-    if (this.watching) {
-      this.refresh();
+  public refresh(): void {
+    if (this.pending) return;
 
-      return;
-    }
+    this.pending = true;
+    this.state ??= this.injector.get(NatTableState);
+    const { state } = this;
 
-    this.watching = true;
-    effect(
+    this.watcher?.destroy();
+    this.watcher = effect(
       () => {
-        this.version();
+        this.pending = false;
+        this.seen = this.cells.size ? state.data() : undefined;
 
         for (const content of this.cells) content.refresh();
       },
@@ -45,10 +52,7 @@ export class StaticContents {
 
     for (const cell of this.cells) cell.setRow(row);
 
-    this.refresh();
-  }
-
-  public refresh(): void {
-    untracked(() => this.version.update((version) => version + 1));
+    // New data already scheduled this row. A new row model over the same data still needs a pass.
+    if (this.state && this.seen === untracked(this.state.data)) untracked(() => this.refresh());
   }
 }

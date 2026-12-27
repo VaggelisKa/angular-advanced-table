@@ -1,7 +1,8 @@
-import type { Injector } from '@angular/core';
+import type { Injector, Signal } from '@angular/core';
 import { computed, runInInjectionContext, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
+import { FlexRenderComponentInstance } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import { takeResult } from './static-callback-result';
@@ -11,14 +12,37 @@ import { cellContext } from './static-cell.util';
 /** Nothing new to show, so a cell keeps its content. */
 export const unavailable = Symbol('unavailable');
 
-export const isShown = (column: Column<RowData>): boolean =>
-  untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
+const visibility = new WeakMap<Column<RowData>, Signal<boolean>>();
+
+export const isShown = (column: Column<RowData>): boolean => {
+  let shown = visibility.get(column);
+
+  if (!shown) {
+    shown = computed(() => column.table.getColumn(column.id) === column && column.getIsVisible());
+    visibility.set(column, shown);
+  }
+
+  return untracked(shown);
+};
+
+// A callback can change the inputs or listeners of a cached component definition.
+export const sameContent = (previous: unknown, next: unknown): boolean =>
+  Object.is(previous, next) && !(next instanceof FlexRenderComponentInstance);
 
 /** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
 export class StaticContentSource {
   public readonly context: StaticCellContext;
+  public calls = 0;
+
   /** Throws while the callback fails. */
-  public readonly read = computed(() => this.call());
+  public readonly read = computed(
+    () => {
+      this.calls++;
+
+      return this.call();
+    },
+    { equal: sameContent }
+  );
 
   public constructor(
     public readonly row: Row,

@@ -5,8 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
-import type { StaticCellContext } from './static-cell-injector';
-import { StaticContentSource, unavailable } from './static-content-source';
+import { StaticContentSource, sameContent, unavailable } from './static-content-source';
 import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
 import { ColumnContentView, createStaticContentView } from './static-content-view';
 import type { StaticContents } from './static-contents';
@@ -21,14 +20,13 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   public readonly container = inject(ViewContainerRef);
   public readonly text = inject<TemplateRef<unknown>>(TemplateRef);
 
-  public get injector(): Injector {
-    return this.container.injector;
-  }
+  public readonly injector: Injector = this.container.injector;
 
   private bound?: BoundCell;
   // Replaced with each row: that costs less than a context signal per cell.
   private source?: StaticContentSource;
-  private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
+  private rendered: unknown = unavailable;
+  private renderedAt = 0;
   private view: StaticContentView | null = null;
   private columnView?: ColumnContentView;
 
@@ -46,7 +44,8 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     if (this.bound) {
       this.bound.contents.delete(this);
       this.bound = undefined;
-      this.rendered = undefined;
+      this.source = undefined;
+      this.rendered = unavailable;
     }
 
     untracked(() => {
@@ -106,11 +105,12 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     if (!this.source) {
       const { row, column, contents } = this.bound;
 
+      this.rendered = unavailable;
+      this.renderedAt = 0;
       this.source = contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
     }
 
     const { context } = this.source;
-    const { rendered } = this;
     let content: unknown;
 
     try {
@@ -120,11 +120,10 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       content = null;
     }
 
-    if (content === unavailable) return;
+    if (content === unavailable || this.renderedAt === this.source.calls || sameContent(this.rendered, content)) return;
 
-    if (rendered?.context === context && Object.is(rendered.content, content)) return;
-
-    this.rendered = { context, content };
+    this.renderedAt = this.source.calls;
+    this.rendered = content;
     untracked(() => {
       try {
         if (this.view?.update(content, context)) return;

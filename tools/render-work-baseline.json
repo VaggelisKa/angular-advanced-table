@@ -259,23 +259,23 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 130730,
+      "calls": 121910,
       "browserCalls": 0
     },
     "edit every tenth row": {
-      "calls": 135278,
+      "calls": 125933,
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 107456,
+      "calls": 97096,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 106856,
+      "calls": 97099,
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 114664,
+      "calls": 104705,
       "browserCalls": 0
     },
     "close": {
