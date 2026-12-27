@@ -1,7 +1,8 @@
 import type { ComponentRef } from '@angular/core';
-import { Component, DestroyRef, inject, input, output, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, DestroyRef, OutputEmitterRef, inject, input, output, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { flexRenderComponent } from '@tanstack/angular-table';
 
@@ -25,6 +26,7 @@ class Score {
 
 @Component({
   selector: 'test-score-button',
+  host: { 'data-testid': 'score-button' },
   template: '<button data-testid="score" type="button" (click)="picked.emit(score())">{{ score() }}</button>'
 })
 class ScoreButton extends Score {
@@ -175,6 +177,54 @@ describe('FEATURE: Angular components in static callback cells', () => {
   });
 
   describe('GIVEN: a callback with an input read from a getter', () => {
+    describe('WHEN: the app edits and then deletes bindings on a cached definition', () => {
+      it('THEN: it uses the latest bindings and keeps the last input after deletion', async () => {
+        const subscribe = vi.spyOn(OutputEmitterRef.prototype, 'subscribe');
+        const read = vi.fn(() => 1);
+        const first = vi.fn();
+        const second = vi.fn();
+        const inputs: { score?: number } = {};
+        const outputs: { picked?: (value: number) => void } = { picked: undefined };
+        const definition = flexRenderComponent(ScoreButton, { inputs, outputs });
+
+        Object.defineProperty(inputs, 'score', { get: read, configurable: true, enumerable: true });
+        host.rows.update(([row]) => [row]);
+        host.columns.set([custom(doneColumn, () => definition)]);
+        await fixture.whenStable();
+        const [button] = queryAll(fixture, '[data-testid="score"]');
+        const component = fixture.debugElement.query(By.css('[data-testid="score-button"]')).componentInstance as ScoreButton;
+        const subscriptions = (): number => subscribe.mock.contexts.filter((emitter) => emitter === component.picked).length;
+
+        expect(subscriptions()).toBe(0);
+        outputs.picked = first;
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        expect(subscriptions()).toBe(1);
+        button.click();
+        expect(first).toHaveBeenCalledExactlyOnceWith(10);
+        delete inputs.score;
+        inputs.score = 2;
+        outputs.picked = second;
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        button.click();
+        expect(second).toHaveBeenCalledExactlyOnceWith(20);
+
+        delete inputs.score;
+        delete outputs.picked;
+        Object.setPrototypeOf(outputs, { picked: first });
+        host.rows.update((rows) => [...rows]);
+        await fixture.whenStable();
+        button.click();
+        expect(button.textContent).toBe('20');
+        expect(read).toHaveBeenCalledTimes(2);
+        expect(subscriptions()).toBe(1);
+        expect(second).toHaveBeenCalledTimes(1);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(created).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('WHEN: records are copied, edited, removed and the table is closed', () => {
       it('THEN: it reads each result once, transforms only changes and destroys each instance once', async () => {
         const read = vi.fn((value: number) => value);

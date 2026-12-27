@@ -43,7 +43,8 @@ class TextView implements StaticContentView {
   }
 }
 
-class TemplateView extends StaticCellInjector implements StaticContentView {
+class TemplateView implements StaticContentView {
+  private readonly injector: StaticCellInjector;
   private readonly view: EmbeddedViewRef<{ $implicit: StaticCellContext }>;
 
   public constructor(
@@ -52,14 +53,14 @@ class TemplateView extends StaticCellInjector implements StaticContentView {
     private readonly template: TemplateRef<{ $implicit: StaticCellContext }>,
     context: StaticCellContext
   ) {
-    super(parent, context);
-    this.view = container.createEmbeddedView(template, { $implicit: context }, { injector: this });
+    this.injector = new StaticCellInjector(parent, context);
+    this.view = container.createEmbeddedView(template, { $implicit: context }, { injector: this.injector });
   }
 
   public update(content: unknown, context: StaticCellContext): boolean {
     if (content !== this.template) return false;
 
-    this.setContext(context);
+    this.injector.setContext(context);
     this.view.context.$implicit = context;
     this.view.markForCheck();
 
@@ -67,23 +68,21 @@ class TemplateView extends StaticCellInjector implements StaticContentView {
   }
 }
 
-class ComponentView extends StaticCellInjector implements StaticContentView {
+class ComponentView implements StaticContentView {
+  private readonly injector: StaticCellInjector;
   private readonly component: ComponentRef<unknown>;
+  private readonly key?: string | number;
   private listeners?: Map<string, Listener | undefined>;
   private checker?: ChangeDetectorRef;
   private firstName?: string;
   private firstValue: unknown = unset;
   private otherInputs?: Map<string, unknown>;
 
-  public constructor(
-    host: StaticContentHost,
-    private content: FlexRenderComponentInstance,
-    context: StaticCellContext
-  ) {
-    super(content.injector ?? host.injector, context);
-
+  public constructor(host: StaticContentHost, content: FlexRenderComponentInstance, context: StaticCellContext) {
+    this.key = content.key;
+    this.injector = new StaticCellInjector(content.injector ?? host.injector, context);
     this.component = host.container.createComponent(content.component as Type<unknown>, {
-      injector: this,
+      injector: this.injector,
       directives: content.directives as never,
       bindings: content.bindings as never
     });
@@ -93,20 +92,15 @@ class ComponentView extends StaticCellInjector implements StaticContentView {
   }
 
   public update(content: unknown, context: StaticCellContext): boolean {
-    const previous = this.content;
     const next = asComponent(content, context);
 
-    if (next?.component !== previous.component || !Object.is(next.key, previous.key)) return false;
+    if (next?.component !== this.component.componentType || !Object.is(next.key, this.key)) return false;
 
-    this.setContext(context);
+    this.injector.setContext(context);
 
-    if (next !== previous) {
-      this.content = next;
+    if (next.outputs || this.listeners) this.setOutputs(next);
 
-      if (next.outputs || this.listeners) this.setOutputs(next);
-
-      if (this.setInputs(next)) return true;
-    }
+    if (this.setInputs(next)) return true;
 
     // Equal inputs can still expose mutable state. Marking the component dirty would also
     // mark the row and table, drawing every cell a second time.
@@ -118,14 +112,16 @@ class ComponentView extends StaticCellInjector implements StaticContentView {
   }
 
   private setInputs({ inputs, metadata }: FlexRenderComponentInstance): boolean {
+    if (!inputs) return false;
+
     let changed = false;
 
-    for (const key of Object.keys(inputs ?? {})) {
+    for (const key of Object.keys(inputs)) {
       const name = metadata.inputNames.get(key);
 
       if (name === undefined) continue;
 
-      const value: unknown = Reflect.get(inputs as object, key);
+      const value: unknown = Reflect.get(inputs, key);
 
       // The previous definition may contain getters or share a mutable object with this one.
       this.firstName ??= name;
@@ -155,16 +151,20 @@ class ComponentView extends StaticCellInjector implements StaticContentView {
     const { listeners } = this;
     const next = (outputs ?? {}) as Record<string, Listener | undefined>;
 
-    for (const name of listeners.keys()) listeners.set(name, next[name]);
+    for (const name of listeners.keys()) listeners.set(name, undefined);
 
     for (const name of Object.keys(next)) {
-      if (listeners.has(name)) continue;
+      const listener = next[name];
 
-      const output: unknown = Reflect.get(this.component.instance as object, name);
+      if (!listener) continue;
 
-      if (output instanceof OutputEmitterRef) output.subscribe((value: unknown) => listeners.get(name)?.(value));
+      if (!listeners.has(name)) {
+        const output: unknown = Reflect.get(this.component.instance as object, name);
 
-      listeners.set(name, next[name]);
+        if (output instanceof OutputEmitterRef) output.subscribe((value: unknown) => listeners.get(name)?.(value));
+      }
+
+      listeners.set(name, listener);
     }
   }
 }
