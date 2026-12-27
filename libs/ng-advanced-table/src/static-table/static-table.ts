@@ -57,6 +57,7 @@ import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.
 import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
 import type { PlainValue, RowPlan } from './static-cell.type';
 import { isCallbackField, isPlainField, planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
+import { visibility } from './static-content-source';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import type { RowKind, RowKindSource } from './static-row-kind.util';
@@ -315,6 +316,13 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       const { id } = column;
       const template = templates.get(id);
       const state = states[id];
+
+      if (template) visibility.delete(column);
+      else if (!visibility.has(column))
+        visibility.set(
+          column,
+          computed(() => column.table.getColumn(id) === column && column.getIsVisible())
+        );
 
       const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
       const component = template ? undefined : staticValueComponent(column);

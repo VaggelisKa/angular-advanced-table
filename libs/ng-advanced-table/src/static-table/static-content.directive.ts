@@ -40,13 +40,14 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
   /** The cell's own pass refreshes this content, so it needs no effect. */
   private bindView(source: ColumnContent | null, value: unknown): void {
-    if (this.bound) {
-      this.bound.contents.delete(this);
-      this.bound = undefined;
-      this.source = undefined;
-    }
-
     untracked(() => {
+      if (this.bound) {
+        this.bound.contents.delete(this);
+        this.bound.contents.refresh();
+        this.bound = undefined;
+        this.source = undefined;
+      }
+
       if (source && this.columnView?.source === source) {
         this.columnView.update(value);
 
