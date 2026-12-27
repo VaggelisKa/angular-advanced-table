@@ -112,21 +112,26 @@ describe('FEATURE: a control with shadow DOM in a cell', () => {
     });
   });
 
-  describe.each<Renderer>(['NatGrid', 'NatList'])('GIVEN: an app that listens for focus events around a %s', (renderer) => {
+  describe.each<{ renderer: Renderer; rowTestId: string }>([
+    { renderer: 'NatGrid', rowTestId: 'nat-table-row' },
+    { renderer: 'NatList', rowTestId: 'nat-list-item' }
+  ])('GIVEN: an app with focus listeners on a $renderer and on its rows', ({ renderer, rowTestId }) => {
     describe('WHEN: the control gets and loses focus', () => {
-      it('THEN: the app sees the control inside the shadow root as the origin', async () => {
-        const origins: (EventTarget | undefined)[] = [];
-        const listener = (event: FocusEvent): void => void origins.push(event.composedPath()[0]);
-        const surface = fixture.nativeElement as HTMLElement;
+      it('THEN: they see the control inside the shadow root as the origin', async () => {
+        fixture.componentRef.setInput('renderer', renderer);
+        await fixture.whenStable();
 
-        surface.addEventListener('focusin', listener);
-        surface.addEventListener('focusout', listener);
+        const origins: (EventTarget | undefined)[] = [];
+
+        for (const element of [queryAll(fixture, `[data-testid="${rowTestId}"]`)[1], fixture.nativeElement as HTMLElement]) {
+          for (const type of ['focusin', 'focusout']) element.addEventListener(type, (event) => origins.push(event.composedPath()[0]));
+        }
 
         const button = (await focusButton(renderer, 1)).shadowRoot?.querySelector<HTMLElement>('[data-testid="archive"]');
 
         button?.blur();
 
-        expect(origins).toStrictEqual([button, button]);
+        expect(origins).toStrictEqual([button, button, button, button]);
       });
     });
   });

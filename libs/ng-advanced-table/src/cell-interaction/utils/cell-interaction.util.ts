@@ -198,9 +198,10 @@ export const hideShadowTargetFromGrid = (event: FocusEvent): void => {
 
   if (!(target instanceof Element) || path[0] === target) return;
 
-  event.composedPath = (): EventTarget[] => path.slice(path.indexOf(target));
-  // Runs after the listener of the grid itself, so that listeners of the app see the real path.
-  target.closest('[ngGrid]')?.addEventListener(event.type, () => Reflect.deleteProperty(event, 'composedPath'), { once: true });
+  const grid = target.closest('[ngGrid]');
+
+  event.composedPath = (): EventTarget[] =>
+    event.currentTarget === grid ? path.slice(path.indexOf(target)) : Event.prototype.composedPath.call(event);
 };
 
 /** Returns `true` when it redirected focus. */
