@@ -11,21 +11,8 @@ export type StaticCellContext = CellContext<RowData>;
 let flexContextToken: unknown;
 
 /** TanStack does not export this token, so learn it from the function that injects it. */
-const readFlexContextToken = (): unknown => {
-  if (flexContextToken === undefined) {
-    const probe = {
-      get: (token: unknown): object => {
-        flexContextToken = token;
-
-        return {};
-      }
-    };
-
-    runInInjectionContext(probe as unknown as Injector, injectFlexRenderContext);
-  }
-
-  return flexContextToken;
-};
+const readFlexContextToken = (): unknown =>
+  runInInjectionContext({ get: (token: unknown) => token } as unknown as Injector, injectFlexRenderContext);
 
 /** The reactive context is only built for the few components that inject it. */
 export class StaticCellInjector extends Injector {
@@ -44,17 +31,13 @@ export class StaticCellInjector extends Injector {
   }
 
   public override get<T>(token: ProviderToken<T>, notFoundValue?: T, options?: InjectOptions): T {
-    return (this.provide(token) as T | undefined) ?? this.parent.get(token, notFoundValue as T, options);
-  }
+    if (token === TanStackTableCellToken) return (() => this.proxy().cell) as T;
 
-  private provide(token: unknown): unknown {
-    if (token === TanStackTableCellToken) return () => this.proxy().cell;
+    if (token === TanStackTableToken) return (() => this.proxy().table) as T;
 
-    if (token === TanStackTableToken) return () => this.proxy().table;
+    if (token === (flexContextToken ??= readFlexContextToken())) return this.proxy() as T;
 
-    if (token === readFlexContextToken()) return this.proxy();
-
-    return undefined;
+    return this.parent.get(token, notFoundValue as T, options);
   }
 
   private proxy(): StaticCellContext {

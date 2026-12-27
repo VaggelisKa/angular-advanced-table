@@ -13,6 +13,8 @@ export type StaticContentView = {
 
 type Listener = (value: unknown) => void;
 
+const unset = Symbol('unset');
+
 const asComponent = (content: unknown, context: StaticCellContext): FlexRenderComponentInstance | null => {
   if (content instanceof FlexRenderComponentInstance) return content as FlexRenderComponentInstance;
 
@@ -41,8 +43,7 @@ class TextView implements StaticContentView {
   }
 }
 
-class TemplateView implements StaticContentView {
-  private readonly injector: StaticCellInjector;
+class TemplateView extends StaticCellInjector implements StaticContentView {
   private readonly view: EmbeddedViewRef<{ $implicit: StaticCellContext }>;
 
   public constructor(
@@ -51,14 +52,14 @@ class TemplateView implements StaticContentView {
     private readonly template: TemplateRef<{ $implicit: StaticCellContext }>,
     context: StaticCellContext
   ) {
-    this.injector = new StaticCellInjector(parent, context);
-    this.view = container.createEmbeddedView(template, { $implicit: context }, { injector: this.injector });
+    super(parent, context);
+    this.view = container.createEmbeddedView(template, { $implicit: context }, { injector: this });
   }
 
   public update(content: unknown, context: StaticCellContext): boolean {
     if (content !== this.template) return false;
 
-    this.injector.setContext(context);
+    this.setContext(context);
     this.view.context.$implicit = context;
     this.view.markForCheck();
 
@@ -66,11 +67,13 @@ class TemplateView implements StaticContentView {
   }
 }
 
-class ComponentView implements StaticContentView {
-  private readonly injector: StaticCellInjector;
+class ComponentView extends StaticCellInjector implements StaticContentView {
   private readonly component: ComponentRef<unknown>;
-  private readonly listeners = new Map<string, Listener | undefined>();
+  private listeners?: Map<string, Listener | undefined>;
   private checker?: ChangeDetectorRef;
+  private firstName?: string;
+  private firstValue: unknown = unset;
+  private otherInputs?: Map<string, unknown>;
 
   public constructor(
     container: ViewContainerRef,
@@ -78,16 +81,16 @@ class ComponentView implements StaticContentView {
     private content: FlexRenderComponentInstance,
     context: StaticCellContext
   ) {
-    const { component, injector, directives, bindings } = content;
+    super(content.injector ?? parent, context);
 
-    this.injector = new StaticCellInjector(injector ?? parent, context);
-    this.component = container.createComponent(component as Type<unknown>, {
-      injector: this.injector,
-      directives: directives as never,
-      bindings: bindings as never
+    this.component = container.createComponent(content.component as Type<unknown>, {
+      injector: this,
+      directives: content.directives as never,
+      bindings: content.bindings as never
     });
     this.setInputs(content);
-    this.setOutputs(content);
+
+    if (content.outputs) this.setOutputs(content);
   }
 
   public update(content: unknown, context: StaticCellContext): boolean {
@@ -96,30 +99,26 @@ class ComponentView implements StaticContentView {
 
     if (next?.component !== previous.component || !Object.is(next.key, previous.key)) return false;
 
-    this.injector.setContext(context);
+    this.setContext(context);
 
-    // A component with equal inputs, or a cached definition, can still show mutable state that no
-    // input reveals.
-    if (next === previous || !this.apply(next, previous)) this.check();
+    if (next !== previous) {
+      this.content = next;
+
+      if (next.outputs || this.listeners) this.setOutputs(next);
+
+      if (this.setInputs(next)) return true;
+    }
+
+    // Equal inputs can still expose mutable state. Marking the component dirty would also
+    // mark the row and table, drawing every cell a second time.
+    this.checker ??= this.component.injector.get(ChangeDetectorRef);
+    this.component.changeDetectorRef.detectChanges();
+    this.checker.detectChanges();
 
     return true;
   }
 
-  private apply(next: FlexRenderComponentInstance, previous: FlexRenderComponentInstance): boolean {
-    this.content = next;
-    this.setOutputs(next);
-
-    return this.setInputs(next, previous.inputs);
-  }
-
-  /** Marking it dirty would also mark its row and the table, and draw every cell a second time. */
-  private check(): void {
-    this.checker ??= this.component.injector.get(ChangeDetectorRef);
-    this.component.changeDetectorRef.detectChanges();
-    this.checker.detectChanges();
-  }
-
-  private setInputs({ inputs, metadata }: FlexRenderComponentInstance, previous?: object): boolean {
+  private setInputs({ inputs, metadata }: FlexRenderComponentInstance): boolean {
     let changed = false;
 
     for (const key of Object.keys(inputs ?? {})) {
@@ -129,31 +128,44 @@ class ComponentView implements StaticContentView {
 
       const value: unknown = Reflect.get(inputs as object, key);
 
+      // The previous definition may contain getters or share a mutable object with this one.
+      this.firstName ??= name;
+
+      if (name === this.firstName) {
+        if (Object.is(value, this.firstValue)) continue;
+
+        this.firstValue = value;
+      } else {
+        this.otherInputs ??= new Map();
+
+        if (this.otherInputs.has(name) && Object.is(value, this.otherInputs.get(name))) continue;
+
+        this.otherInputs.set(name, value);
+      }
+
       this.component.setInput(name, value);
-      changed ||= !!previous && key in previous && !Object.is(Reflect.get(previous, key), value);
+      changed = true;
     }
 
     return changed;
   }
 
   private setOutputs({ outputs }: FlexRenderComponentInstance): void {
-    if (!outputs && !this.listeners.size) return;
-
+    this.listeners ??= new Map();
+    const { listeners } = this;
     const next = (outputs ?? {}) as Record<string, Listener | undefined>;
 
-    for (const name of this.listeners.keys()) this.listeners.set(name, next[name]);
+    for (const name of listeners.keys()) listeners.set(name, next[name]);
 
     for (const name of Object.keys(next)) {
-      if (!this.listeners.has(name)) this.listen(name);
+      if (listeners.has(name)) continue;
 
-      this.listeners.set(name, next[name]);
+      const output: unknown = Reflect.get(this.component.instance as object, name);
+
+      if (output instanceof OutputEmitterRef) output.subscribe((value: unknown) => listeners.get(name)?.(value));
+
+      listeners.set(name, next[name]);
     }
-  }
-
-  private listen(name: string): void {
-    const output: unknown = Reflect.get(this.component.instance as object, name);
-
-    if (output instanceof OutputEmitterRef) output.subscribe((value: unknown) => this.listeners.get(name)?.(value));
   }
 }
 
