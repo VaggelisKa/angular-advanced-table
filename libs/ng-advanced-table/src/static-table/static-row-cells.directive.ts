@@ -1,9 +1,9 @@
+import type { TemplateRef } from '@angular/core';
 import { Directive, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import { NatTableState } from '../domain-logic/table.state';
 import { matchCells, newViewIndex, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
@@ -34,8 +34,11 @@ export class NatStaticRowCells {
   public readonly natStaticRowCells = input<unknown>();
 
   private readonly container = inject(ViewContainerRef);
-  private readonly table = inject(NatTableState).table;
   private cells: StaticCell[] = [];
+
+  public show(template: TemplateRef<unknown>, context: unknown): void {
+    if (!this.container.length) untracked(() => this.container.createEmbeddedView(template, context));
+  }
 
   public bind<TData extends RowData>(
     record: Row<TData>,
@@ -46,57 +49,60 @@ export class NatStaticRowCells {
     const row = record as unknown as Row;
     const fields = columns as unknown as readonly StaticField[];
 
-    const isArranged =
-      fields.length === this.cells.length &&
-      this.cells.every(({ field }, index) => field.id === fields[index].id && field.state.rowHeader === fields[index].state.rowHeader);
-
-    if (!isArranged) {
-      untracked(() => this.arrange(fields, source.templates));
+    if (!this.cells.length) {
+      this.cells = fields.map((field) => new StaticCell(field));
+    } else if (
+      fields.length !== this.cells.length ||
+      this.cells.some(({ field }, index) => field.id !== fields[index].id || field.state.rowHeader !== fields[index].state.rowHeader)
+    ) {
+      untracked(() => this.arrange(fields));
     }
 
-    for (const [index, cell] of this.cells.entries()) {
+    const values = source.body.values;
+    let slot = 0;
+
+    for (let index = 0; index < this.cells.length; index++) {
+      const cell = this.cells[index];
       const field = fields[index];
 
       cell.field = field;
 
-      const isText = cell.update(row, rowIndex, source);
+      const isText = cell.update(row, rowIndex, source, field.custom ? undefined : values?.[slot++]);
 
       if (!cell.view || cell.isText !== isText) {
         cell.isText = isText;
         cell.styled = undefined;
-        untracked(() => this.render(cell, index));
+        untracked(() => this.render(cell, index, source.templates));
       }
 
-      if (cell.styled?.style !== field.style || cell.styled.state !== field.state) {
-        styleCell(cell.view?.rootNodes[0] as HTMLElement, field, cell.styled?.style);
+      const shown = cell.styled;
+
+      if (
+        (shown?.style ?? null) !== field.style ||
+        (shown?.state.rowActivationAttribute ?? null) !== field.state.rowActivationAttribute
+      ) {
+        styleCell(cell.view?.rootNodes[0] as HTMLElement, field, shown?.style);
       }
 
       cell.styled = field;
     }
   }
 
-  private arrange(fields: readonly StaticField[], templates: StaticCellTemplates): void {
-    const { cells, unused } = matchCells(fields, this.cells, (field) => new StaticCell(field, templates, this.table));
+  private arrange(fields: readonly StaticField[]): void {
+    const { cells, unused } = matchCells(fields, this.cells, (field) => new StaticCell(field));
 
-    for (const { view } of unused) view?.destroy();
+    for (const cell of unused) cell.clear();
 
     placeCells(this.container, this.cells, cells);
     this.cells = cells;
   }
 
-  private render(cell: StaticCell, index: number): void {
+  private render(cell: StaticCell, index: number, templates: StaticCellTemplates): void {
     const kind = cell.isText ? 'text' : 'rendered';
-    const template = cell.templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
+    const template = templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
 
-    const { view } = cell;
+    if (cell.view) cell.clear();
 
-    // An app's `ngOnDestroy` can throw here.
-    cell.view = undefined;
-    view?.destroy();
-    cell.view = this.container.createEmbeddedView(
-      template,
-      { $implicit: cell },
-      { index: newViewIndex(this.container, this.cells, index) }
-    );
+    cell.view = this.container.createEmbeddedView(template, cell, newViewIndex(this.container, this.cells, index));
   }
 }

@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import type { AfterContentChecked, DoCheck, OnInit } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
@@ -10,6 +9,7 @@ import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
+import { NatStaticRowCells } from './static-row-cells.directive';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
@@ -100,67 +100,59 @@ export class NatStaticCells<TData extends RowData> {
 /** A component boundary lets child signals refresh without revisiting unchanged bindings. */
 @Component({
   selector: 'tr[natStaticBody]',
-  imports: [NgTemplateOutlet],
-  template: '<ng-container [ngTemplateOutlet]="natStaticBody()" [ngTemplateOutletContext]="context" />',
+  imports: [NatStaticRowCells],
+  template: '<ng-template #outlet="natStaticRowCells" [natStaticRowCells]="outlet.show(template, this)" />',
   exportAs: 'natStaticBody'
 })
 export class NatStaticBody {
-  public readonly natStaticBody = input.required<TemplateRef<unknown>>();
   public readonly record = input.required<unknown>();
-  public readonly plan = input.required<object | null>();
-  public readonly context: { $implicit?: object; rowIndex: number; body: NatStaticBody } = {
-    rowIndex: 0,
-    body: this
-  };
-
+  protected template!: TemplateRef<unknown>;
   public readonly contents = new StaticContents(inject(Injector));
+  public readonly body = this;
+  public rowIndex = 0;
+  public $implicit?: object;
+  public values: unknown[] | null = null;
 
+  private plan?: RowPlan | null;
+  private version = 0;
   private live = false;
-  private bound?: { row: Row; plan: RowPlan | null };
-  private mutable?: { plan: RowPlan; values: unknown[] | null; version: number };
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
-    this.context.$implicit = row;
-    this.context.rowIndex = index;
-    const live = this.live;
-    const known = this.updateContents(row as Row, plan);
+  public bind<TData extends RowData>(
+    row: Row<TData>,
+    index: number,
+    plan: RowPlan | null,
+    template: TemplateRef<unknown>
+  ): object | number {
+    const previous = this.$implicit as Row | undefined;
+
+    this.$implicit = row;
+    this.rowIndex = index;
+    this.template = template;
+
+    if (this.plan !== plan) {
+      this.values = null;
+      this.live = true;
+      this.plan = plan;
+    } else if (plan && previous !== this.$implicit) this.contents.update(row as Row);
+
+    if (!plan) return { row };
+
+    if (plan.immutable) {
+      if (this.live || !Object.is(row.original, previous?.original)) this.version++;
+    } else if (!(previous === this.$implicit && this.values) && !comparePlainValues(row, plan.values, this, this.contents)) {
+      this.version++;
+    }
 
     this.live = false;
 
-    if (plan?.immutable === false) return this.compare(row, plan, known);
-
-    if (this.mutable) this.mutable = undefined;
-
-    return plan && !live ? row.original : { row };
+    return this.version;
   }
 
-  public bindSubHeader(subHeader: object): object {
-    this.context.$implicit = subHeader;
+  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): object {
+    this.$implicit = subHeader;
+    this.template = template;
 
-    // Its template can read anything, so render it on every pass.
     return {};
-  }
-
-  private updateContents(row: Row, plan: RowPlan | null): boolean {
-    const { bound } = this;
-
-    if (bound?.row === row && bound.plan === plan) return true;
-
-    if (plan && bound?.plan === plan) this.contents.update(row);
-
-    this.bound = { row, plan };
-
-    return false;
-  }
-
-  /** A republished mutable row needs fresh accessor reads even if the record is identical. */
-  private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
-    if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
-
-    // The same row returns the values it cached.
-    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable, this.contents)) this.mutable.version++;
-
-    return this.mutable.version;
   }
 
   public liveContext<T>(context: T): T {
