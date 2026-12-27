@@ -71,8 +71,9 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
  * roving cell keyboard model, cell tab stops or managed in-cell controls. Controls inside cells
  * stay in the natural tab order.
  *
- * Leaves out column reordering and resizing, cell interaction and virtualization. Cells built on
- * `ngGridCellWidget` require the grid context and cannot render here.
+ * Leaves out column reordering and resizing, cell interaction and virtualization, and apps that only
+ * use this renderer do not download the code for them. Cells built on `ngGridCellWidget` require the
+ * grid context and cannot render here.
  */
 @Component({
   selector: 'nat-table',
