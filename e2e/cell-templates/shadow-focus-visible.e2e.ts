@@ -85,7 +85,7 @@ test.describe('FEATURE: Visible focus inside a web component in a cell', () => {
       });
     }
 
-    test.describe(`GIVEN: a web component in a ${renderer} cell with a button that moves focus to its field`, () => {
+    test.describe(`GIVEN: a web component in a ${renderer} cell with a button that moves focus to its field a moment later`, () => {
       test.describe('WHEN: the reader clicks the button', () => {
         test('THEN: the visible focus of the field shows', async ({ page }) => {
           await page.goto(`/?fixture=shadow-focus&renderer=${renderer}&kind=refocusing`);

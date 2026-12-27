@@ -1,26 +1,34 @@
-/** Looks into open shadow roots only. */
-export const innermostFocus = (host: HTMLElement): HTMLElement => {
-  const inner = host.shadowRoot?.activeElement;
+/** Looks into open shadow roots only. `onMove` hears of focus that moves inside them, which sends no event out. */
+export const innermostFocus = (host: HTMLElement, onMove?: () => void): HTMLElement => {
+  const root = host.shadowRoot;
+  const inner = root?.activeElement;
 
-  return inner instanceof HTMLElement ? innermostFocus(inner) : host;
+  if (onMove) root?.addEventListener('focusin', onMove, true);
+
+  return inner instanceof HTMLElement ? innermostFocus(inner, onMove) : host;
 };
 
 /**
  * Browsers do not match `:focus-visible` on the host of a focused control in a shadow root. The
  * styles pair the class with `:focus-within`: in `:has()`, WebKit misses changes of `:focus` on a host.
  */
-const markVisibleFocus = ({ target }: Event): void => {
-  if (!(target instanceof HTMLElement)) return;
-
-  // By then the browser and the component's own listeners have moved focus.
-  requestAnimationFrame(() => {
-    const inner = innermostFocus(target);
-
-    target.classList.toggle('nat-focus-visible', inner !== target && inner.matches(':focus-visible'));
-  });
-};
-
-/** Focus that moves inside one shadow root sends no `focusin` out of it, so follow the user's input too. */
 export const markShadowFocus = (table: HTMLElement): void => {
-  for (const type of ['focusin', 'focusout', 'keyup', 'mousedown', 'click']) table.addEventListener(type, markVisibleFocus, true);
+  let marked: Element | null = null;
+
+  const mark = (): void => {
+    const host = (table.getRootNode() as Document | ShadowRoot).activeElement;
+
+    if (marked !== host) marked?.classList.remove('nat-focus-visible');
+
+    marked = host;
+
+    if (!(host instanceof HTMLElement)) return;
+
+    const inner = innermostFocus(host, mark);
+
+    host.classList.toggle('nat-focus-visible', inner !== host && inner.matches(':focus-visible'));
+  };
+
+  // A key press can make the focus of an earlier click visible.
+  for (const type of ['focusin', 'focusout', 'keyup']) table.addEventListener(type, mark, true);
 };

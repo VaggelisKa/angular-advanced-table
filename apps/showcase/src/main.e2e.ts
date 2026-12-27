@@ -217,7 +217,7 @@ class ShadowFocusFixture {
     defineShadowField(
       'e2e-refocusing-field',
       { mode: 'open' },
-      SHADOW_FIELD.replace('<button', '<button onclick="this.nextElementSibling.focus()"')
+      SHADOW_FIELD.replace('<button', '<button onclick="setTimeout(() => this.nextElementSibling.focus(), 100)"')
     );
   }
 
