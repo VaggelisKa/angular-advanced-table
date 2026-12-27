@@ -222,6 +222,20 @@ describe('FEATURE: Plain and custom cells in one static row', () => {
         await fixture.whenStable();
         check('total', 'id', 'note', 'status');
         expect(text('status')).toStrictEqual(['back', 'paid']);
+
+        host.state.set({ columnOrder: ['total', 'status', 'note', 'id'] });
+        await fixture.whenStable();
+        check('total', 'status', 'note', 'id');
+
+        host.rows.update((rows) => rows.with(0, { ...rows[0], status: null }));
+        await fixture.whenStable();
+        check('total', 'status', 'note', 'id');
+
+        host.columns.update((shown) => [...shown, { ...total, id: 'late' }]);
+        host.state.set({ columnOrder: ['late', 'total', 'status', 'note', 'id'] });
+        await fixture.whenStable();
+        check('late', 'total', 'status', 'note', 'id');
+        expect(text('late')).toStrictEqual(['1', '2']);
       });
     });
   });

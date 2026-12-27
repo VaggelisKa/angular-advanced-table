@@ -10,7 +10,7 @@ import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.se
 import { reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { PlainValue } from '../static-table/static-cell.type';
 import { readStaticCell } from '../static-table/static-cell.util';
-import { matchCells, placeView } from '../utils/cell-views.util';
+import { matchCells, newViewIndex, placeCells } from '../utils/cell-views.util';
 
 /** A new object means that every cell in the column needs a check. */
 export type NatGridField<TData extends RowData> = {
@@ -177,16 +177,18 @@ export class NatGridRowCells<TData extends RowData> implements DoCheck {
 
     for (const { view } of unused) view?.destroy();
 
+    placeCells(this.container, this.cells, cells);
     this.cells = cells;
     cells.forEach((cell, index) => {
-      if (!cell.view) {
-        const template = cell.field.state.rowHeader ? this.rowHeader() : this.template;
+      if (cell.view) return;
 
-        cell.view = this.container.createEmbeddedView(template, { $implicit: cell }, { index });
-      } else if (placeView(this.container, cell.view, index)) {
-        // Angular checks an inserted view again.
-        cell.skipped = false;
-      }
+      const template = cell.field.state.rowHeader ? this.rowHeader() : this.template;
+
+      cell.view = this.container.createEmbeddedView(
+        template,
+        { $implicit: cell },
+        { index: newViewIndex(this.container, cells, index) }
+      );
     });
   }
 }

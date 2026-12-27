@@ -88,7 +88,7 @@ describe('FEATURE: grid row cells when columns change', () => {
 
         const checked = await checkedBy(() => host.rows.update((data) => data.with(1, { ...data[1], [fields[11]]: 81, price: 82 })));
 
-        expect(checked).toStrictEqual([fields[11], 'price']);
+        expect(checked.toSorted()).toStrictEqual([fields[11], 'price']);
         expect(texts(fields[11])[1]).toBe('81');
         expect(texts('price')[1]).toBe('82');
       });
