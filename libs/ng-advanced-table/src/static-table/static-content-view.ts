@@ -76,14 +76,13 @@ class ComponentView extends StaticCellInjector implements StaticContentView {
   private otherInputs?: Map<string, unknown>;
 
   public constructor(
-    container: ViewContainerRef,
-    parent: Injector,
+    host: StaticContentHost,
     private content: FlexRenderComponentInstance,
     context: StaticCellContext
   ) {
-    super(content.injector ?? parent, context);
+    super(content.injector ?? host.injector, context);
 
-    this.component = container.createComponent(content.component as Type<unknown>, {
+    this.component = host.container.createComponent(content.component as Type<unknown>, {
       injector: this,
       directives: content.directives as never,
       bindings: content.bindings as never
@@ -134,16 +133,17 @@ class ComponentView extends StaticCellInjector implements StaticContentView {
       if (name === this.firstName) {
         if (Object.is(value, this.firstValue)) continue;
 
+        this.component.setInput(name, value);
         this.firstValue = value;
       } else {
         this.otherInputs ??= new Map();
 
         if (this.otherInputs.has(name) && Object.is(value, this.otherInputs.get(name))) continue;
 
+        this.component.setInput(name, value);
         this.otherInputs.set(name, value);
       }
 
-      this.component.setInput(name, value);
       changed = true;
     }
 
@@ -197,16 +197,16 @@ export class ColumnContentView {
 }
 
 export const createStaticContentView = (
-  { container, injector, text }: StaticContentHost,
+  host: StaticContentHost,
   content: unknown,
   context: StaticCellContext
 ): StaticContentView | null => {
   if (content === null || content === undefined) return null;
 
   if (content instanceof TemplateRef)
-    return new TemplateView(container, injector, content as TemplateRef<{ $implicit: StaticCellContext }>, context);
+    return new TemplateView(host.container, host.injector, content as TemplateRef<{ $implicit: StaticCellContext }>, context);
 
   const component = asComponent(content, context);
 
-  return component ? new ComponentView(container, injector, component, context) : new TextView(container, text, content);
+  return component ? new ComponentView(host, component, context) : new TextView(host.container, host.text, content);
 };
