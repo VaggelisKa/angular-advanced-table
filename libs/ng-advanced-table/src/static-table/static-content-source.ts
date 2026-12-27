@@ -10,19 +10,14 @@ import type { StaticCellContext } from './static-cell-injector';
 import { cellContext } from './static-cell.util';
 
 /** Nothing new to show, so a cell keeps its content. */
-export const unavailable = Symbol('unavailable');
+export const unavailable = Symbol();
 
-const visibility = new WeakMap<Column<RowData>, Signal<boolean>>();
+export const visibility = new WeakMap<object, Signal<boolean>>();
 
 export const isShown = (column: Column<RowData>): boolean => {
-  let shown = visibility.get(column);
+  const shown = visibility.get(column);
 
-  if (!shown) {
-    shown = computed(() => column.table.getColumn(column.id) === column && column.getIsVisible());
-    visibility.set(column, shown);
-  }
-
-  return untracked(shown);
+  return !!shown && untracked(shown);
 };
 
 // A callback can change the inputs or listeners of a cached component definition.
