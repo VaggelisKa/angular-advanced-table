@@ -1,7 +1,7 @@
 // The package check can't see what an app downloads first: only an app's own build decides which
 // code is in the first scripts. Run after build:packages.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { gzipSync } from 'node:zlib';
@@ -15,6 +15,8 @@ const MENU_CODE = {
   'ARIA menu': /@angular\/aria\/fesm2022\/(?:_menu-chunk|menu)\.mjs$/,
   'CDK overlay': /@angular\/cdk\/fesm2022\/(?:_overlay-module-chunk|overlay)\.mjs$/
 };
+
+const GRID_CODE = ['@angular/aria/fesm2022/grid.mjs', '@angular/cdk/fesm2022/drag-drop.mjs'];
 
 const EMPTY_APP = `
   import { Component } from '@angular/core';
@@ -82,7 +84,7 @@ function build(app, component) {
 describe('FEATURE: What a table adds to the first download of an app', () => {
   describe('GIVEN: a new Angular CLI app that uses the packed library', () => {
     describe('WHEN: it shows a sortable table without a column menu', () => {
-      it('THEN: the menu code loads on demand and the first scripts stay within budget', (t) => {
+      it('THEN: the menu code loads on demand, the grid code is left out and the first scripts stay within budget', (t) => {
         const app = createConsumerApp(t, 'app-download');
         const empty = build(app, EMPTY_APP);
         const table = build(app, SORTABLE_TABLE_APP);
@@ -93,6 +95,14 @@ describe('FEATURE: What a table adds to the first download of an app', () => {
           assert.ok(
             table.lazyInputs.some((input) => pattern.test(input)),
             `Expected the ${name} code in a script that loads on demand`
+          );
+        }
+
+        for (const file of GRID_CODE) {
+          assert.ok(existsSync(join('node_modules', file)), `Expected ${file} to exist, or the check below passes by accident`);
+          assert.ok(
+            ![...table.initialInputs, ...table.lazyInputs].some((input) => input.endsWith(file)),
+            `An app that only uses NatTable must not contain ${file}`
           );
         }
 

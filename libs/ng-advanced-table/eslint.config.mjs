@@ -24,7 +24,7 @@ export default [
     }
   },
   {
-    files: ['**/src/common/index.ts'],
+    files: ['**/src/index.ts', '**/src/*/index.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -32,23 +32,10 @@ export default [
           selector:
             'ExportSpecifier[local.name=/^(NatTableRendered(DataRow|PlaceholderRow|BodyRow|SubHeader|BodyItem)|NatTableBodyRenderPlan|NatTableSubHeaderItems?)$/]',
           message: 'This type is the internal shape that core hands to its own body templates. Keep it out of the public API.'
-        }
-      ]
-    }
-  },
-  {
-    files: ['**/src/static-table/**/*.ts'],
-    ignores: ['**/*.spec.ts'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
+        },
         {
-          patterns: [
-            {
-              group: ['@angular/aria', '@angular/aria/*', '@angular/cdk/drag-drop'],
-              message: 'Apps that only use NatTable must be able to tree-shake the grid and drag code away.'
-            }
-          ]
+          selector: 'ExportAllDeclaration[source.value=/(row-render-strategy|sub-header)\\.type$/]',
+          message: 'This file also holds internal types. Export the public ones by name.'
         }
       ]
     }
