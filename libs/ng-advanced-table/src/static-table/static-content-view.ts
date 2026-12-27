@@ -1,4 +1,4 @@
-import type { ComponentRef, EmbeddedViewRef, Injector, Type, ViewContainerRef } from '@angular/core';
+import type { ComponentRef, Injector, Type, ViewContainerRef } from '@angular/core';
 import { ChangeDetectorRef, OutputEmitterRef, TemplateRef } from '@angular/core';
 
 import { FlexRenderComponentInstance } from '@tanstack/angular-table';
@@ -13,7 +13,7 @@ export type StaticContentView = {
 
 type Listener = (value: unknown) => void;
 
-const unset = Symbol('unset');
+const unset = Symbol();
 
 const asComponent = (content: unknown, context: StaticCellContext): FlexRenderComponentInstance | null => {
   if (content instanceof FlexRenderComponentInstance) return content as FlexRenderComponentInstance;
@@ -22,61 +22,14 @@ const asComponent = (content: unknown, context: StaticCellContext): FlexRenderCo
   return typeof content === 'function' ? new FlexRenderComponentInstance(content as Type<unknown>, context as never) : null;
 };
 
-class TextView implements StaticContentView {
-  private readonly view: EmbeddedViewRef<{ $implicit: unknown }>;
-
-  public constructor(container: ViewContainerRef, template: TemplateRef<unknown>, content: unknown) {
-    this.view = container.createEmbeddedView(template as TemplateRef<{ $implicit: unknown }>, { $implicit: content });
-  }
-
-  public update(content: unknown): boolean {
-    if (content === null || content === undefined || typeof content === 'function') return false;
-
-    if (content instanceof TemplateRef || content instanceof FlexRenderComponentInstance) return false;
-
-    if (!Object.is(content, this.view.context.$implicit)) {
-      this.view.context.$implicit = content;
-      this.view.detectChanges();
-    }
-
-    return true;
-  }
-}
-
-class TemplateView implements StaticContentView {
-  private readonly injector: StaticCellInjector;
-  private readonly view: EmbeddedViewRef<{ $implicit: StaticCellContext }>;
-
-  public constructor(
-    container: ViewContainerRef,
-    parent: Injector,
-    private readonly template: TemplateRef<{ $implicit: StaticCellContext }>,
-    context: StaticCellContext
-  ) {
-    this.injector = new StaticCellInjector(parent, context);
-    this.view = container.createEmbeddedView(template, { $implicit: context }, { injector: this.injector });
-  }
-
-  public update(content: unknown, context: StaticCellContext): boolean {
-    if (content !== this.template) return false;
-
-    this.injector.setContext(context);
-    this.view.context.$implicit = context;
-    this.view.markForCheck();
-
-    return true;
-  }
-}
-
 class ComponentView implements StaticContentView {
   private readonly injector: StaticCellInjector;
   private readonly component: ComponentRef<unknown>;
   private readonly key?: string | number;
   private listeners?: Map<string, Listener | undefined>;
   private checker?: ChangeDetectorRef;
-  private firstName?: string;
-  private firstValue: unknown = unset;
-  private otherInputs?: Map<string, unknown>;
+  private value: unknown = unset;
+  private values?: Map<string, unknown>;
 
   public constructor(host: StaticContentHost, content: FlexRenderComponentInstance, context: StaticCellContext) {
     this.key = content.key;
@@ -114,6 +67,8 @@ class ComponentView implements StaticContentView {
   private setInputs({ inputs, metadata }: FlexRenderComponentInstance): boolean {
     if (!inputs) return false;
 
+    if (metadata.inputNames.size > 1) this.values ??= new Map();
+
     let changed = false;
 
     for (const key of Object.keys(inputs)) {
@@ -124,21 +79,12 @@ class ComponentView implements StaticContentView {
       const value: unknown = Reflect.get(inputs, key);
 
       // The previous definition may contain getters or share a mutable object with this one.
-      this.firstName ??= name;
+      if (this.values ? this.values.has(name) && Object.is(value, this.values.get(name)) : Object.is(value, this.value)) continue;
 
-      if (name === this.firstName) {
-        if (Object.is(value, this.firstValue)) continue;
+      this.component.setInput(name, value);
 
-        this.component.setInput(name, value);
-        this.firstValue = value;
-      } else {
-        this.otherInputs ??= new Map();
-
-        if (this.otherInputs.has(name) && Object.is(value, this.otherInputs.get(name))) continue;
-
-        this.component.setInput(name, value);
-        this.otherInputs.set(name, value);
-      }
+      if (this.values) this.values.set(name, value);
+      else this.value = value;
 
       changed = true;
     }
@@ -203,10 +149,38 @@ export const createStaticContentView = (
 ): StaticContentView | null => {
   if (content === null || content === undefined) return null;
 
-  if (content instanceof TemplateRef)
-    return new TemplateView(host.container, host.injector, content as TemplateRef<{ $implicit: StaticCellContext }>, context);
-
   const component = asComponent(content, context);
 
-  return component ? new ComponentView(host, component, context) : new TextView(host.container, host.text, content);
+  if (component) return new ComponentView(host, component, context);
+
+  const template = content instanceof TemplateRef ? (content as TemplateRef<unknown>) : null;
+  const injector = template ? new StaticCellInjector(host.injector, context) : undefined;
+  const view = host.container.createEmbeddedView(
+    (template ?? host.text) as TemplateRef<{ $implicit: unknown }>,
+    { $implicit: template ? context : content },
+    { injector }
+  );
+
+  return {
+    update(next, current): boolean {
+      if (injector) {
+        if (next !== template) return false;
+
+        injector.setContext(current);
+        view.context.$implicit = current;
+        view.markForCheck();
+      } else {
+        if (next === null || next === undefined || typeof next === 'function') return false;
+
+        if (next instanceof TemplateRef || next instanceof FlexRenderComponentInstance) return false;
+
+        if (!Object.is(next, view.context.$implicit)) {
+          view.context.$implicit = next;
+          view.detectChanges();
+        }
+      }
+
+      return true;
+    }
+  };
 };
