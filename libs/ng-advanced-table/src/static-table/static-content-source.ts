@@ -14,8 +14,10 @@ export const unavailable = Symbol('unavailable');
 export const isShown = (column: Column<RowData>): boolean =>
   untracked(() => column.table.getColumn(column.id) === column && column.getIsVisible());
 
+/** Calls the `cell` of a column for one row, and again only when a signal that it read has changed. */
 export class StaticContentSource {
   public readonly context: StaticCellContext;
+  /** Throws while the callback fails. */
   public readonly read = computed(() => this.call());
 
   public constructor(

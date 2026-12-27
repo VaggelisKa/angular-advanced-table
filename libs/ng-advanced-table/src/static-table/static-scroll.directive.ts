@@ -12,7 +12,9 @@ type ScrollChanges = { natStaticScroll?: SimpleChange<string>; natStaticScrollRo
  */
 @Directive({ selector: '[natStaticScroll]' })
 export class NatStaticScroll implements OnChanges {
+  /** Changes when rows move, or with the visible columns, their order and the markup of their cells. */
   public readonly natStaticScroll = input.required<string>();
+  /** Changes whenever rows may replace their cells, or `null` while they never do. */
   public readonly natStaticScrollRows = input.required<unknown>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
