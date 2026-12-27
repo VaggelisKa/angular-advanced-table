@@ -110,8 +110,7 @@ describe('FEATURE: Cells that the server moved', () => {
         document.head.innerHTML = page.head.innerHTML;
         document.body.innerHTML = page.body.innerHTML;
 
-        const cells = (): HTMLElement[] =>
-          Array.from(document.querySelectorAll<HTMLElement>('[data-testid="nat-table-row"] > [data-column-id]'));
+        const cells = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>('[data-testid^="nat-table-cell-"]'));
         const served = cells();
 
         expect(served.map(({ dataset }) => dataset['columnId'])).toStrictEqual([...LAST_ORDER, ...LAST_ORDER]);

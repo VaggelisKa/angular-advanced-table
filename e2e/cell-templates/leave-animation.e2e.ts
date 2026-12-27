@@ -13,7 +13,10 @@ for (const { name, table } of [
           await page.goto('/?fixture=leave-animation');
 
           const surface = page.getByTestId(table);
-          const cells = surface.getByTestId('nat-table-row').first().locator('[data-column-id]');
+          const cells = surface
+            .getByTestId('nat-table-row')
+            .first()
+            .getByTestId(/^nat-table-cell-/);
 
           await expect(cells).toHaveText(['1', 'a1', 'b1']);
 
