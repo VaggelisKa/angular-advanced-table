@@ -116,12 +116,7 @@ export class NatStaticBody {
   private plan?: RowPlan | null;
   private change: object = this;
 
-  public bind<TData extends RowData>(
-    row: Row<TData>,
-    index: number,
-    plan: RowPlan | null,
-    template: TemplateRef<unknown>
-  ): object {
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null, template: TemplateRef<unknown>): object {
     const previous = this.$implicit as Row | undefined;
 
     this.$implicit = row;
