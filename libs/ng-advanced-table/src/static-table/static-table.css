@@ -18,12 +18,8 @@
 }
 
 /* Check descendants only in the focused cell when rows move. */
-:is(.rendered-cell:where(:not(.is-plain)), .sub-header-cell).is-width-constrained:where(:focus-within):has(
-    :focus-visible,
-    :focus-within:where(.nat-focus-visible)
-  ),
-.rendered-cell:where(:not(.is-plain)):where(:focus-within):has(:focus-visible, :focus-within:where(.nat-focus-visible))
-  .data-cell-content {
+.rendered-cell.is-width-constrained:where(:not(.is-plain):focus-within):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
+.rendered-cell:where(:not(.is-plain):focus-within):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
   overflow: visible;
 }
 
