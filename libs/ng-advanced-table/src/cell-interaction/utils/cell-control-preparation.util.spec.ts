@@ -1,3 +1,4 @@
+import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../../common/interaction.const';
 import { NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
 import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './cell-control-preparation.util';
 
@@ -14,6 +15,13 @@ describe('FEATURE: NatGrid cell-control preparation utilities', () => {
     describe('WHEN: the production filter is compared to preparation rules', () => {
       it('THEN: it watches exactly the attributes preparation depends on', () => {
         expect([...NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER]).toStrictEqual([...PREPARATION_RELEVANT_ATTRIBUTES]);
+      });
+
+      it('THEN: it watches every attribute the interactive selector reads', () => {
+        const attributes = Array.from(ROW_ACTIVATE_INTERACTIVE_SELECTOR.matchAll(/\[([a-z-]+)/gu), ([, attribute]) => attribute);
+
+        expect(attributes).not.toHaveLength(0);
+        expect(NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER).toStrictEqual(expect.arrayContaining(attributes));
       });
     });
   });

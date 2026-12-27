@@ -10,14 +10,13 @@ export type NatTableSubHeaderGroup<TData extends RowData = RowData> = {
   readonly row: Row<TData>;
 };
 
-/** Internal: no entry point exports it. */
 export type NatTableSubHeaderItem<TData extends RowData = RowData> = {
   /** Stays the same while the group is on screen; see `identifySubHeaders`. */
   readonly id: symbol;
   readonly subHeader: NatTableSubHeaderGroup<TData>;
 };
 
-/** By the id of the row below them, in page order. Internal: no entry point exports it. */
+/** By the id of the row below them, in page order. */
 export type NatTableSubHeaderItems<TData extends RowData = RowData> = ReadonlyMap<string, NatTableSubHeaderItem<TData>>;
 
 export type NatTableSubHeaderTemplateContext<TData extends RowData = RowData> = {

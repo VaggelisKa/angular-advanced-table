@@ -48,7 +48,6 @@ export type NatTableRowRenderStrategy = {
   readonly rowWindowOffset?: Signal<number>;
 };
 
-/** Internal: no entry point exports it. */
 export type NatTableRenderedDataRow<TData extends RowData> = {
   readonly kind: 'row';
   readonly row: Row<TData>;
@@ -58,11 +57,7 @@ export type NatTableRenderedDataRow<TData extends RowData> = {
   readonly trackKey?: string;
 };
 
-/**
- * A remote windowing gap, rendered as a fixed-height placeholder row.
- *
- * Internal: no entry point exports it.
- */
+/** A remote windowing gap, rendered as a fixed-height placeholder row. */
 export type NatTableRenderedPlaceholderRow = {
   readonly kind: 'placeholder';
   readonly logicalIndex: number;
@@ -71,10 +66,8 @@ export type NatTableRenderedPlaceholderRow = {
   readonly trackKey?: string;
 };
 
-/** Internal: no entry point exports it. */
 export type NatTableRenderedBodyRow<TData extends RowData> = NatTableRenderedDataRow<TData> | NatTableRenderedPlaceholderRow;
 
-/** Internal: no entry point exports it. */
 export type NatTableRenderedSubHeader<TData extends RowData> = NatTableSubHeaderItem<TData> & {
   readonly kind: 'sub-header';
   /** Logical index of the row that opens the group. */
@@ -83,10 +76,8 @@ export type NatTableRenderedSubHeader<TData extends RowData> = NatTableSubHeader
   readonly beforeSize: number;
 };
 
-/** Internal: no entry point exports it. */
 export type NatTableRenderedBodyItem<TData extends RowData> = NatTableRenderedBodyRow<TData> | NatTableRenderedSubHeader<TData>;
 
-/** Internal: no entry point exports it. */
 export type NatTableBodyRenderPlan<TData extends RowData> = {
   readonly rows: readonly NatTableRenderedBodyRow<TData>[];
   readonly afterSize: number;

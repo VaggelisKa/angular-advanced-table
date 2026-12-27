@@ -16,7 +16,6 @@ export const DOCS_SEARCH_INDEX_LOADER = new InjectionToken<() => Promise<DocsSea
     import('../docs/docs-search-index')
 });
 
-/** The generated search index lives in its own lazy chunk, so shell code must never import it statically. */
 @Injectable({
   providedIn: 'root'
 })
