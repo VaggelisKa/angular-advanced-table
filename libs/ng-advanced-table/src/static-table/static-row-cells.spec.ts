@@ -19,7 +19,7 @@ class Status {
   public readonly value = input<unknown>();
 }
 
-@Component({ selector: 'test-mark', template: '' })
+@Component({ selector: 'test-mark', host: { 'data-testid': 'mark' }, template: '' })
 class Mark {}
 
 @Component({
@@ -89,6 +89,27 @@ describe('FEATURE: Plain and custom cells in one static row', () => {
   });
 
   afterEach(() => vi.restoreAllMocks());
+
+  describe('GIVEN: a component in a fixed-width column', () => {
+    describe('WHEN: the column is pinned and unpinned', () => {
+      it('THEN: only the pinned cell needs a second scroll container around the clipped content', async () => {
+        await show(id, { ...mark, size: 120 });
+        const [cell] = cells('mark');
+
+        for (const pinned of [false, true, false]) {
+          host.state.set({ columnPinning: { start: [], end: pinned ? ['mark'] : [] } });
+          await fixture.whenStable();
+
+          expect(cells('mark')[0]).toBe(cell);
+          expect(getComputedStyle(cell).overflow).toBe(pinned ? 'hidden' : 'visible');
+          const wrapper = nodes('mark')[0].parentElement;
+
+          if (!wrapper) throw new Error('Expected the content wrapper.');
+          expect(getComputedStyle(wrapper).overflow).toBe('hidden');
+        }
+      });
+    });
+  });
 
   describe('GIVEN: a column with a cell template beside plain columns', () => {
     describe('WHEN: the rows render', () => {
