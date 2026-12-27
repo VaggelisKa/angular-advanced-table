@@ -21,13 +21,10 @@ describe('FEATURE: Static row layout', () => {
 
   describe('GIVEN: a component in a fixed-width column', () => {
     describe('WHEN: the column is pinned and unpinned', () => {
-      it('THEN: only the pinned cell keeps a second scroll container around the clipped content', async () => {
+      it('THEN: only the pinned cell creates a scroll container around the same editor', async () => {
         host.columns.set([{ accessorKey: 'id' }, { accessorKey: 'price', size: 132, cell: (): typeof PriceEditor => PriceEditor }]);
         await fixture.whenStable();
         const editor = queryRequired(fixture, '[data-testid="editor"]');
-        const wrapper = editor.parentElement;
-
-        if (!wrapper) throw new Error('Expected the content wrapper.');
 
         const checkClipping = async (end: string[], overflow: string): Promise<void> => {
           host.state.set({ columnPinning: { start: [], end } });
@@ -36,7 +33,6 @@ describe('FEATURE: Static row layout', () => {
 
           expect(cell.contains(editor)).toBe(true);
           expect(getComputedStyle(cell).overflow).toBe(overflow);
-          expect(getComputedStyle(wrapper).overflow).toBe('hidden');
         };
 
         await checkClipping([], 'visible');
