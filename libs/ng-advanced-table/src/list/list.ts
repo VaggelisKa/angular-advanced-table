@@ -231,7 +231,17 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly listSummaryId = this.state.tableSummaryId;
   protected readonly tableDescriptionId = this.state.tableDescriptionId;
   protected readonly tableKeyboardInstructionsId = this.state.tableKeyboardInstructionsId;
-  protected readonly resolvedListKeyboardInstructions = this.state.resolvedListKeyboardInstructions;
+
+  /**
+   * Falls back to the grid `keyboardInstructions` when only that one is overridden, like the other
+   * `list*` accessibility entries.
+   */
+  protected readonly resolvedListKeyboardInstructions = computed(() => {
+    const text = this.state.resolvedAccessibilityText();
+
+    return (text.listKeyboardInstructions ?? text.keyboardInstructions ?? '').trim();
+  });
+
   protected readonly listAriaLabel = this.state.tableAriaLabel;
 
   protected readonly stateView = computed(() =>

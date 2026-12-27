@@ -7,6 +7,7 @@ import type { ColumnReorderKeyboardDirection, ColumnReorderZone } from '../commo
 import type { Column, HeaderGroup } from '../common/table-features.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { someLeafColumnDef } from '../utils/column-def.util';
 import { getHeaderRowColumnIds } from '../utils/column-label.util';
 import { getColumnZone, moveItemInArrayCopy } from '../utils/column-order.util';
 import {
@@ -30,7 +31,7 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   }
 
   public isLeafHeaderRow(headerGroup: HeaderGroup<TData>): boolean {
-    return headerGroup.id === this.state.leafHeaderRowId();
+    return headerGroup.id === this.state.table.getHeaderGroups().at(-1)?.id;
   }
 
   public isReorderingEnabled(): boolean {
@@ -38,7 +39,7 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   }
 
   public hasReorderableColumns(): boolean {
-    return this.state.hasReorderableColumns();
+    return someLeafColumnDef(this.state.columnDefs(), (column) => column.meta?.reorderable ?? this.isReorderingEnabled());
   }
 
   public canReorderHeader(column: Column<TData, unknown>): boolean {
@@ -53,9 +54,7 @@ export class NatTableReorderService<TData extends RowData = RowData> {
     const rowColumnIds = getHeaderRowColumnIds<TData>(headerGroup);
     const movingColumnId = resolveDraggedColumnId(event, rowColumnIds);
 
-    if (!movingColumnId) {
-      return;
-    }
+    if (!movingColumnId) return;
 
     const movingColumn = this.state.table.getColumn(movingColumnId);
 

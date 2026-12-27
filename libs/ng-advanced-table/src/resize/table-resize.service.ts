@@ -5,8 +5,33 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Column, Header } from '../common/table-features.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { readColumnEntry } from '../utils/column-def.util';
 import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
 import { computeKeyboardResizeWidth } from './utils/column-resize.util';
+
+/** Uses the rendered width, before a pointer resize begins. */
+const seedColumnSizingFromMeasuredWidth = <TData extends RowData>(
+  state: NatTableState<TData>,
+  column: Column<TData, unknown>
+): void => {
+  const alreadyResized = readColumnEntry(state.mergedState().columnSizing, column.id) !== undefined;
+  const explicitlySized = readColumnEntry(state.userColumnSizing(), column.id)?.hasSize === true;
+
+  if (alreadyResized || (explicitlySized && !state.isFillFlexLayout())) {
+    return;
+  }
+
+  const measuredWidth = state.getColumnEffectiveWidth(column);
+
+  state.updateState({
+    columnSizing: (current) => ({ ...current, [column.id]: measuredWidth })
+  });
+
+  state.resizeSeedSizing.set({ [column.id]: measuredWidth });
+
+  // Flush the seed synchronously so the TanStack resize handler reads it.
+  state.flushTableOptions();
+};
 
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
 @Injectable()
@@ -71,7 +96,7 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     if (!canResizeColumn(header, this.state.resizingEnabled())) return;
 
     event.stopPropagation();
-    this.state.seedColumnSizingFromMeasuredWidth(header.column);
+    seedColumnSizingFromMeasuredWidth(this.state, header.column);
     this.captureGuideOrigin(event, header);
     header.getResizeHandler()(event);
     this.state.resizeSeedSizing.set({});

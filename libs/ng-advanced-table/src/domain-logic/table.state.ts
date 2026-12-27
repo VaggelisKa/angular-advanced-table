@@ -31,13 +31,7 @@ import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableBodyState, NatTableDataStatus } from '../common/table-status.type';
 import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds } from '../resize/utils/column-resize.util';
-import {
-  getColumnDefLeafIds,
-  getUserColumnSizing,
-  patchLeafColumnDefSorting,
-  readColumnEntry,
-  someLeafColumnDef
-} from '../utils/column-def.util';
+import { getColumnDefLeafIds, getUserColumnSizing, patchLeafColumnDefSorting, readColumnEntry } from '../utils/column-def.util';
 import {
   accumulatePinnedOffsets,
   getColumnMoveTargetIndex,
@@ -366,10 +360,6 @@ export class NatTableState<TData extends RowData = RowData> {
     this.allLeafColumns().some((column) => isColumnResizable(column, this.resizingEnabled()))
   );
 
-  public readonly hasReorderableColumns = computed(() =>
-    someLeafColumnDef(this.columnDefs(), (column) => column.meta?.reorderable ?? this.enableReordering())
-  );
-
   // Pinned zones follow their `columnPinning` array order, which `getVisibleLeafColumns()` ignores.
   // The `<colgroup>` maps widths to columns by position, so it must match the header/body order, or
   // a reordered pinned column resizes its neighbor (#273).
@@ -378,8 +368,6 @@ export class NatTableState<TData extends RowData = RowData> {
     ...this.table.getCenterVisibleLeafColumns(),
     ...this.table.getEndVisibleLeafColumns()
   ]);
-
-  public readonly leafHeaderRowId = computed(() => this.table.getHeaderGroups().at(-1)?.id ?? null);
 
   public readonly visibleColumnCount = computed(() => this.visibleColumns().length);
   public readonly visibleRowCount = computed(() => this.bodyRows().length);
@@ -398,12 +386,6 @@ export class NatTableState<TData extends RowData = RowData> {
 
     return this.enablePagination() ? Math.max(this.table.getPageCount(), 1) : 1;
   });
-
-  public readonly visibleColumnIds = computed(() =>
-    this.visibleColumns()
-      .map((column) => column.id)
-      .join('|')
-  );
 
   public readonly emptyStateColSpan = computed(() => Math.max(this.visibleColumnCount(), 1));
   public readonly tableAriaBusy = computed(() => (this.resolvedDataStatus() === NAT_TABLE_DATA_STATUS.loading ? 'true' : null));
@@ -485,34 +467,6 @@ export class NatTableState<TData extends RowData = RowData> {
   /** `NatGrid` uses it to scroll to the header; `NatTable` has no scroll handling. */
   public onColumnMoved: ((columnId: string) => void) | null = null;
 
-  public readonly resolvedKeyboardInstructions = computed(() => {
-    const text = this.resolvedAccessibilityText();
-    const instructions = (text.keyboardInstructions ?? '').trim();
-    const reorderInstructions = text.reorderKeyboardInstructions?.trim() ?? '';
-    const resizeInstructions = text.resizeKeyboardInstructions?.trim() ?? '';
-    const parts = [instructions];
-
-    if (this.hasReorderableColumns()) {
-      parts.push(reorderInstructions);
-    }
-
-    if (this.hasResizableColumns()) {
-      parts.push(resizeInstructions);
-    }
-
-    return parts.filter((value) => !!value).join(' ');
-  });
-
-  /**
-   * Falls back to the grid `keyboardInstructions` when only that one is overridden, like the other
-   * `list*` accessibility entries.
-   */
-  public readonly resolvedListKeyboardInstructions = computed(() => {
-    const text = this.resolvedAccessibilityText();
-
-    return (text.listKeyboardInstructions ?? text.keyboardInstructions ?? '').trim();
-  });
-
   public readonly tableAriaLabel = computed(() => {
     if (this.resolvedCaption()) {
       return null;
@@ -545,7 +499,7 @@ export class NatTableState<TData extends RowData = RowData> {
    * other columns flex, and a windowed body keeps its column widths when a different row window
    * mounts.
    */
-  private readonly isFillFlexLayout = computed(
+  public readonly isFillFlexLayout = computed(
     () => !this.isFixedLayout() && (this.hasResizableColumns() || this.hasRowRenderStrategy()) && this.regionViewportWidth() > 0
   );
 
@@ -722,27 +676,6 @@ export class NatTableState<TData extends RowData = RowData> {
 
   public getColumnEffectiveWidth(column: Column<TData, unknown>): number {
     return this.clampColumnWidth(column, this.resolvedColumnWidths()[column.id] ?? column.getSize());
-  }
-
-  /** Uses the rendered width, before a pointer resize begins. */
-  public seedColumnSizingFromMeasuredWidth(column: Column<TData, unknown>): void {
-    const alreadyResized = readColumnEntry(this.mergedState().columnSizing, column.id) !== undefined;
-    const explicitlySized = readColumnEntry(this.userColumnSizing(), column.id)?.hasSize === true;
-
-    if (alreadyResized || (explicitlySized && !this.isFillFlexLayout())) {
-      return;
-    }
-
-    const measuredWidth = this.getColumnEffectiveWidth(column);
-
-    this.updateState({
-      columnSizing: (current) => ({ ...current, [column.id]: measuredWidth })
-    });
-
-    this.resizeSeedSizing.set({ [column.id]: measuredWidth });
-
-    // Flush the seed synchronously so the TanStack resize handler reads it.
-    this.flushTableOptions();
   }
 
   public applyColumnSizingChange(updater: Updater<ColumnSizingState>): void {
