@@ -267,11 +267,11 @@
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 109997,
+      "calls": 107456,
       "browserCalls": 0
     },
     "equal copies of every record": {
-      "calls": 109397,
+      "calls": 106856,
       "browserCalls": 0
     },
     "reverse the rows": {
