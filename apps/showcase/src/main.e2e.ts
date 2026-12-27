@@ -2,7 +2,7 @@ import { Component, computed, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 
 import type { ColumnDef } from 'ng-advanced-table';
-import { NatTable, NatTableCellTemplate } from 'ng-advanced-table';
+import { NatGrid, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 
 @Component({
@@ -86,12 +86,56 @@ class PinnedColumnsFixture {
   }));
 }
 
+@Component({
+  selector: 'app-root',
+  imports: [NatGrid, NatTable, NatTableCellTemplate, NatTableSurface],
+  template: `
+    <button data-testid="move" type="button" (click)="columnOrder.set(['id', 'b', 'a'])">Move A last</button>
+    <nat-table-surface [state]="{ columnOrder: columnOrder() }" data-testid="static">
+      <nat-table [columns]="columns" [data]="rows" accessibleName="Orders">
+        <ng-template let-value natTableCell="a">
+          <span animate.leave="leaving" data-testid="animated">{{ value }}</span>
+        </ng-template>
+      </nat-table>
+    </nat-table-surface>
+    <nat-table-surface [state]="{ columnOrder: columnOrder() }" data-testid="grid">
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders">
+        <ng-template let-value natTableCell="a">
+          <span animate.leave="leaving" data-testid="animated">{{ value }}</span>
+        </ng-template>
+      </nat-grid>
+    </nat-table-surface>
+  `,
+  styles: `
+    .leaving {
+      animation: leaving 200ms;
+    }
+
+    @keyframes leaving {
+      to {
+        opacity: 0;
+      }
+    }
+  `
+})
+class LeaveAnimationFixture {
+  protected readonly columnOrder = signal(['id', 'a', 'b']);
+  protected readonly rows = [1, 2, 3].map((id) => ({ id, a: `a${id}`, b: `b${id}` }));
+  protected readonly columns: ColumnDef<{ id: number; a: string; b: string }, unknown>[] = [
+    { accessorKey: 'id', header: 'Id' },
+    { accessorKey: 'a', header: 'A' },
+    { accessorKey: 'b', header: 'B' }
+  ];
+}
+
 // Only the Playwright server builds this entry point.
 if (location.search === '?fixture=static-table') {
   document.documentElement.setAttribute('data-testid', 'document-root');
   void bootstrapApplication(StaticTableFixture);
 } else if (location.search === '?fixture=pinned-columns') {
   void bootstrapApplication(PinnedColumnsFixture);
+} else if (location.search === '?fixture=leave-animation') {
+  void bootstrapApplication(LeaveAnimationFixture);
 } else {
   void import('./main');
 }

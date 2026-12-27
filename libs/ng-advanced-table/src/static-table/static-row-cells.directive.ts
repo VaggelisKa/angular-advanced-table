@@ -4,7 +4,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
 import { NatTableState } from '../domain-logic/table.state';
-import { matchCells, placeView } from '../utils/cell-views.util';
+import { matchCells, newViewIndex, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
 import type { StaticCellSource, StaticCellTemplates } from './static-row-cell';
@@ -80,19 +80,23 @@ export class NatStaticRowCells {
 
     for (const { view } of unused) view?.destroy();
 
+    placeCells(this.container, this.cells, cells);
     this.cells = cells;
-    let index = 0;
-
-    for (const { view } of cells) {
-      if (view) placeView(this.container, view, index++);
-    }
   }
 
   private render(cell: StaticCell, index: number): void {
     const kind = cell.isText ? 'text' : 'rendered';
     const template = cell.templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
 
-    cell.view?.destroy();
-    cell.view = this.container.createEmbeddedView(template, { $implicit: cell }, { index });
+    const { view } = cell;
+
+    // An app's `ngOnDestroy` can throw here.
+    cell.view = undefined;
+    view?.destroy();
+    cell.view = this.container.createEmbeddedView(
+      template,
+      { $implicit: cell },
+      { index: newViewIndex(this.container, this.cells, index) }
+    );
   }
 }
