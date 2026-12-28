@@ -20,22 +20,14 @@ import {
 import type { ɵNatTableRowSteps as NatTableRowSteps, ɵNatTableRowStepsBody as NatTableRowStepsBody, Row } from 'ng-advanced-table';
 
 import { runAfterPaint } from '../utils/after-paint.util';
-import { DEFAULT_FIRST_ROWS, compareRows, measureRows, nextRowCount, showsMoreThanText } from '../utils/row-steps.util';
+import type { DrawnRows } from '../utils/next-rows.util';
+import { continueRows, firstRows, moreRows } from '../utils/next-rows.util';
+import type { RowGroups } from '../utils/row-steps.util';
+import { DEFAULT_FIRST_ROWS, measureRows } from '../utils/row-steps.util';
 
-/** Rows that keep changing can start over this often before every row is drawn. */
-const MOST_RESTARTS = 2;
+type PageRows = { readonly rows: readonly Row[]; readonly groups: RowGroups };
 
-type Drawn = {
-  readonly count: number;
-  /** 0 while it is unknown. */
-  readonly rowHeight: number;
-  /** How often rows had to leave to be drawn again. */
-  readonly redraws: number;
-  /** How often that happened since every row was last drawn. */
-  readonly restarts: number;
-};
-
-type NextRows = Pick<Drawn, 'count' | 'rowHeight'> & { readonly redrawn: boolean };
+const EMPTY_PAGE: PageRows = { rows: [], groups: new Map() };
 
 /** A class of its own, so that the directive shows only its input to apps. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one per table, provided by its directive.
@@ -63,23 +55,24 @@ export class NatTableRowStepper implements NatTableRowSteps {
     return body?.bodyState() === 'rows' ? body.bodyRows() : [];
   });
 
-  private readonly drawn = linkedSignal<readonly Row[], Drawn>({
-    source: this.rows,
-    computation: (rows, previous) => untracked(() => this.start(rows, previous?.source ?? [], previous?.value))
+  private readonly drawn = linkedSignal<PageRows, DrawnRows>({
+    source: () => ({ rows: this.rows(), groups: this.body()?.subHeaderGroups() ?? EMPTY_PAGE.groups }),
+    computation: (page, previous) => untracked(() => this.start(page, previous?.source, previous?.value))
   });
 
   private readonly unfinished = computed(() => this.drawn().count < this.rows().length);
 
-  public readonly drawnRows = computed(() => (this.unfinished() ? this.rows().slice(0, this.drawn().count) : this.rows()));
-  public readonly rowCount = computed(() => (this.unfinished() ? (this.body()?.gridRowCount() ?? null) : null));
-  public readonly redraws = computed(() => this.drawn().redraws);
-  public readonly undrawnHeight = computed(() => {
-    const { count, rowHeight } = this.drawn();
+  public readonly drawnRows = computed(() =>
+    this.unfinished() ? [...this.rows().slice(0, this.drawn().count), ...this.drawn().waiting] : this.rows()
+  );
 
-    return Math.round((this.rows().length - count) * rowHeight);
-  });
+  private readonly missing = computed(() => this.rows().length - this.drawnRows().length);
+  public readonly rowCount = computed(() => (this.missing() ? (this.body()?.gridRowCount() ?? null) : null));
+  public readonly redraws = computed(() => this.drawn().redraws);
+  public readonly undrawnHeight = computed(() => Math.round(this.missing() * this.drawn().rowHeight));
 
   private cancel?: () => void;
+  private stepStart = 0;
 
   private get first(): number {
     return untracked(() => this.firstRows?.() ?? DEFAULT_FIRST_ROWS);
@@ -114,32 +107,35 @@ export class NatTableRowStepper implements NatTableRowSteps {
     if (!this.unfinished()) return;
 
     this.stop();
-    this.drawn.update((drawn) => ({ ...drawn, count: this.rows().length }));
+    this.drawn.update(({ redraws }) => firstRows(this.rows().length, redraws));
     // An app can print from a render hook, where a tick of the whole app is not allowed.
     this.table.detectChanges();
   }
 
-  private start(rows: readonly Row[], previousRows: readonly Row[], previous: Drawn | undefined): Drawn {
+  private start({ rows, groups }: PageRows, before: PageRows = EMPTY_PAGE, previous?: DrawnRows): DrawnRows {
     const total = rows.length;
     const first = this.first;
-    const { redraws, restarts } = previous ?? { redraws: 0, restarts: 0 };
 
-    if (this.drawsAll(total)) return { count: total, rowHeight: 0, redraws, restarts: 0 };
+    if (this.drawsAll(total)) return firstRows(total, previous?.redraws);
 
-    const { count, rowHeight, redrawn } = previous?.count
-      ? this.continue(rows, previousRows.slice(0, previous.count), previous, first)
-      : { count: first, rowHeight: 0, redrawn: false };
+    const current = previous ? [...before.rows.slice(0, previous.count), ...previous.waiting] : [];
+    const next =
+      previous && current.length
+        ? continueRows(
+            this.host,
+            { rows, current, first, groups, currentGroups: before.groups },
+            previous,
+            previous.count < before.rows.length
+          )
+        : firstRows(first, previous?.redraws);
 
     // A last step for a handful of rows is not worth another layout.
-    if (total - count <= first) return { count: total, rowHeight, redraws, restarts: 0 };
+    if (total - next.count <= first) return firstRows(total, previous?.redraws);
 
     // Not after the render, which an error anywhere on the page can end early.
     this.schedule();
 
-    const unfinished = previous !== undefined && previous.count < previousRows.length;
-    const restarted = Number(redrawn);
-
-    return { count, rowHeight, redraws: redraws + restarted, restarts: unfinished ? restarts + restarted : 0 };
+    return next;
   }
 
   private drawsAll(total: number): boolean {
@@ -152,24 +148,9 @@ export class NatTableRowStepper implements NatTableRowSteps {
     return true;
   }
 
-  private continue(rows: readonly Row[], current: readonly Row[], previous: Drawn, first: number): NextRows {
-    const { drawn, changed } = compareRows(rows, current);
-    // Redrawing pays off only when many rows would have to be created or moved.
-    const keep = changed <= first || showsMoreThanText(this.host);
-    // Starting over every time would never reach the last row while the rows keep changing.
-    const least = previous.restarts < MOST_RESTARTS ? first : previous.count;
-    const count = Math.max(first, least, keep ? drawn : 0);
-    const redrawn = !keep || count < previous.count;
-
-    if (rows.length - count <= first) return { count, rowHeight: 0, redrawn };
-
-    // Rows that are in view now have to stay filled.
-    const { rowHeight, visible } = measureRows(this.host) ?? { rowHeight: 0, visible: 0 };
-
-    return { count: Math.max(count, visible), rowHeight, redrawn };
-  }
-
   private schedule(): void {
+    this.stepStart = performance.now();
+
     if (this.cancel) return;
 
     // Tests and tools that wait for the page also wait for the last row.
@@ -188,14 +169,19 @@ export class NatTableRowStepper implements NatTableRowSteps {
   }
 
   private draw(): void {
-    const { cancel } = this;
-    const total = untracked(this.rows).length;
-    const count = nextRowCount(untracked(this.drawn).count, total, this.first);
+    const { cancel, stepStart } = this;
+    const drawn = untracked(this.drawn);
+
+    // Rows that changed since the last render have just started over, because they were read.
+    if (this.stepStart === stepStart) {
+      const change = { rows: untracked(this.rows), first: this.first, time: performance.now() - stepStart };
+
+      this.drawn.set(moreRows(this.host, drawn, change));
+    }
 
     this.cancel = undefined;
-    this.drawn.update((drawn) => ({ ...drawn, count }));
 
-    if (count < total) this.schedule();
+    if (untracked(this.unfinished)) this.schedule();
 
     try {
       // Render in this task. Angular can also wait for the next frame, which would block the page

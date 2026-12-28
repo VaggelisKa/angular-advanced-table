@@ -12,6 +12,8 @@ export type NatTableRowStepsBody<TData extends RowData = RowData> = {
   readonly bodyRows: Signal<readonly Row<TData>[]>;
   /** What `aria-rowcount` says for all rows, with the header. */
   readonly gridRowCount: Signal<number>;
+  /** By the id of the row below each sub-header. */
+  readonly subHeaderGroups: Signal<ReadonlyMap<string, { readonly value: unknown }>>;
 };
 
 export type NatTableRowSteps<TData extends RowData = RowData> = {
@@ -20,7 +22,7 @@ export type NatTableRowSteps<TData extends RowData = RowData> = {
   readonly rowCount: Signal<number | null>;
   /** Height to leave free for the rows that are not drawn yet. */
   readonly undrawnHeight: Signal<number>;
-  /** Changes when rows leave to be drawn again in a later step. */
+  /** Changes with every step that replaces or moves rows. */
   readonly redraws: Signal<number>;
   connect(body: NatTableRowStepsBody<TData>): void;
 };

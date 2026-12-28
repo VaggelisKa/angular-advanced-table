@@ -281,9 +281,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     });
   });
 
-  /** `null` without sub-headers, which take up positions among the items. */
+  /** `null` unless sub-headers, or rows that wait for their step, take up positions among the items. */
   protected readonly groupedRowIndexes = computed(() =>
-    this.subHeaderGroups().size > 0 ? new Map(this.bodyRows().map((row, index) => [row.id, index])) : null
+    this.bodyItems() === this.bodyRows() ? null : new Map(this.bodyRows().map(({ id }, place) => [id, place]))
   );
 
   /** A column without a template renders its column definition. */

@@ -2,18 +2,15 @@ import { ErrorHandler, PLATFORM_ID, provideZonelessChangeDetection } from '@angu
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { NatTableService, flexRenderComponent } from 'ng-advanced-table';
+import { NatTableService } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
-import { DefaultFirstRowsHost, Draft, FIRST, FirstRowsHost, TOTAL, draftColumn } from '../test-helpers/first-rows-host.helper';
+import { DefaultFirstRowsHost, FIRST, FirstRowsHost, ROW_HEIGHT, TOTAL, layOut } from '../test-helpers/first-rows-host.helper';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
-const ROW_HEIGHT = 40;
 const descending: Partial<NatTableUserState> = { sorting: [{ id: 'name', desc: true }] };
-
-const rect = (top: number, bottom: number): DOMRect => new DOMRect(0, top, 100, bottom - top);
 
 describe('FEATURE: First rows of a large table', () => {
   let fixture: ComponentFixture<FirstRowsHost>;
@@ -34,15 +31,6 @@ describe('FEATURE: First rows of a large table', () => {
   const create = (): void => {
     fixture = TestBed.createComponent(FirstRowsHost);
     host = fixture.componentInstance;
-  };
-
-  /** jsdom has no layout. */
-  const layOut = (scrollTop: number, regionHeight: number): void => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: HTMLElement) {
-      return this.tagName === 'TBODY'
-        ? rect(-scrollTop, (this as HTMLTableSectionElement).rows.length * ROW_HEIGHT - scrollTop)
-        : rect(0, regionHeight);
-    });
   };
 
   beforeEach(() => {
@@ -296,58 +284,6 @@ describe('FEATURE: First rows of a large table', () => {
         await fixture.whenStable();
         expect(drawnRows().slice(0, TOTAL)).toStrictEqual(elements);
         expect(drawnIds()).toStrictEqual(ids(more));
-      });
-    });
-  });
-
-  describe('GIVEN: rows with content that can hold state', () => {
-    describe('WHEN: sorting moves the rows', () => {
-      it('THEN: every row stays, with its focus and draft', async () => {
-        host.columns.set([...columns, draftColumn]);
-        await fixture.whenStable();
-        document.body.append(fixture.nativeElement as HTMLElement);
-
-        const elements = new Set(drawnRows());
-        const [draft] = queryAll<HTMLInputElement>(fixture, '[data-testid="draft"]');
-
-        draft.value = 'Unsaved';
-        draft.focus();
-        patch(descending);
-        fixture.detectChanges();
-        expect(drawnRows()).toHaveLength(TOTAL);
-        expect(drawnRows().every((row) => elements.has(row))).toBe(true);
-        expect(queryAll<HTMLInputElement>(fixture, '[data-testid="draft"]').at(-1)).toBe(draft);
-        expect(document.activeElement).toBe(draft);
-      });
-    });
-
-    describe('WHEN: only one row shows a component', () => {
-      it('THEN: every row stays', async () => {
-        const [name, ...rest] = columns;
-
-        host.columns.set([
-          { ...name, cell: ({ row, getValue }): unknown => (row.index === 150 ? flexRenderComponent(Draft) : getValue<string>()) },
-          ...rest
-        ]);
-        await fixture.whenStable();
-        expect(queryAll(fixture, '[data-testid="draft"]')).toHaveLength(1);
-        patch(descending);
-        fixture.detectChanges();
-        expect(drawnRows()).toHaveLength(TOTAL);
-      });
-    });
-
-    describe('WHEN: group headers show a template', () => {
-      it('THEN: they stay with their rows', async () => {
-        host.grouped.set(true);
-        await fixture.whenStable();
-
-        const notes = queryAll(fixture, '[data-testid="group-note"]');
-
-        patch(descending);
-        fixture.detectChanges();
-        expect(notes.length).toBeGreaterThan(0);
-        expect(drawnRows()).toHaveLength(TOTAL);
       });
     });
   });

@@ -60,6 +60,61 @@ export const compareRows = (rows: readonly Row[], current: readonly Row[]): RowC
   return { drawn, changed: drawn - inOrder(next.filter((position) => position !== undefined)) };
 };
 
+/** In milliseconds, until the browser has painted the step. */
+const STEP_TIME = 100;
+/** The browser lays out the whole table after each step, so many small ones would take much longer in total. */
+const MOST_STEPS = 6;
+
+/** A component can take any time, so this sizes a step by how long the last one took. */
+export const nextSlowRowCount = (count: number, total: number, step: number, time: number): number => {
+  const next = Math.max(Math.ceil(total / MOST_STEPS), Math.round(step * Math.min(2, STEP_TIME / time)));
+
+  return total - count <= next * 1.5 ? total : count + next;
+};
+
+type RowUpdates = {
+  /** How many rows from the first show the same record at the same place. */
+  readonly unchanged: number;
+  /** How many rows are new, moved or show another record. */
+  readonly changed: number;
+  /** Every row stays where it is, only records changed. */
+  readonly inPlace: boolean;
+  /** The number of rows up to the last one that is on screen already. */
+  readonly drawn: number;
+};
+
+export const countUpdates = (rows: readonly Row[], current: readonly Row[]): RowUpdates => {
+  const places = new Map(current.map((row, place) => [row.id, { place, record: row.original }]));
+  const known = rows.map(({ id }) => places.get(id));
+  // New data makes new rows, also for records that are still the same.
+  const isSame = ({ original }: Row, index: number): boolean => known[index]?.record === original;
+  const different = rows.findIndex((row, index) => known[index]?.place !== index || !isSame(row, index));
+  const moved = known.length - inOrder(known.filter((row) => row !== undefined).map(({ place }) => place));
+
+  return {
+    unchanged: different < 0 ? rows.length : different,
+    changed: moved + rows.filter((row, index) => known[index] && !isSame(row, index)).length,
+    inPlace: rows.length === current.length && known.every((row, index) => row?.place === index),
+    drawn: known.findLastIndex((row) => row !== undefined) + 1
+  };
+};
+
+/** By the id of the row below each sub-header. */
+export type RowGroups = ReadonlyMap<string, { readonly value: unknown }>;
+
+export const isSameGroups = (groups: RowGroups, current: RowGroups): boolean =>
+  groups.size === current.size &&
+  Array.from(groups).every(([id, { value }]) => current.has(id) && Object.is(current.get(id)?.value, value));
+
+/** The rows of `current` that are still wanted, but not among the first ones. */
+export const rowsToKeep = (current: readonly Row[], rows: readonly Row[], first: number): readonly Row[] => {
+  if (!current.length || first >= rows.length) return [];
+
+  const later = new Set(rows.slice(first).map(({ id }) => id));
+
+  return current.filter(({ id }) => later.has(id));
+};
+
 type RowMeasure = {
   /** Average. */
   readonly rowHeight: number;
@@ -87,6 +142,32 @@ export const showsMoreThanText = (table: HTMLElement): boolean => {
   );
 };
 
+type RowsInView = {
+  readonly first: number;
+  /** Not in view itself. */
+  readonly last: number;
+};
+
+/** From the top when no row is in view. */
+export const rowsInView = (table: HTMLElement): RowsInView => {
+  const body = tableBody(table);
+  const region = body?.closest('.table-region');
+
+  if (!region || !body) return { first: 0, last: 0 };
+
+  const places = Array.from(body.querySelectorAll(':scope > .data-row'), (row) => row.getBoundingClientRect());
+  const { top, bottom } = region.getBoundingClientRect();
+  const end = Math.min(bottom, region.ownerDocument.defaultView?.innerHeight ?? 0);
+
+  return {
+    first: Math.max(
+      0,
+      places.findIndex((place) => place.bottom > Math.max(top, 0))
+    ),
+    last: places.findLastIndex((place) => place.top < end) + 1
+  };
+};
+
 /** `null` when there is nothing to measure. */
 export const measureRows = (table: HTMLElement): RowMeasure | null => {
   const body = tableBody(table);
@@ -102,4 +183,15 @@ export const measureRows = (table: HTMLElement): RowMeasure | null => {
   const bottom = Math.min(region.getBoundingClientRect().bottom, region.ownerDocument.defaultView?.innerHeight ?? 0);
 
   return { rowHeight, visible: withSpareRows((bottom - top) / rowHeight) };
+};
+
+/**
+ * A region that is as tall as its rows scrolls only to what the last row shows below itself, such as
+ * a hidden menu. The space for missing rows would cover that and end the scroll.
+ */
+export const isScrolledBelowRows = (table: HTMLElement): boolean => {
+  const region = tableBody(table)?.closest('.table-region');
+
+  // The browser rounds both heights.
+  return !!region?.scrollTop && region.clientHeight + 1 >= (region.querySelector('table')?.offsetHeight ?? 0);
 };

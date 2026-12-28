@@ -10,8 +10,9 @@ import { DEFAULT_FIRST_ROWS, firstRowsAttribute } from '../utils/row-steps.util'
  * short steps right after. Without it, no row appears before all are ready.
  *
  * Set it to a few more rows than fit on the screen. A bare attribute means 30,
- * and 0 turns it off. Sorting also shows the visible rows first, as long as the
- * rows hold only text. Rows with other content stay in place and move in one go.
+ * and 0 turns it off. Sorting also shows the visible rows first. Rows that hold
+ * more than text stay on the page meanwhile, and show new values in steps too.
+ * Between sub-headers, such rows move in one go.
  *
  * Until the last step, find in page reaches only the rows that are drawn.
  * Printing, server rendering and hydration always draw every row.
