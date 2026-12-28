@@ -91,11 +91,13 @@ export const isNatTableDelegatedCellControl = (cell: HTMLElement, target: HTMLEl
   delegatedCellControl(cell) === target;
 
 /** A menu item that opens a submenu is not one: the exit key there belongs to the menu around it. */
-export const isNatTableClosedPopupButton = (target: EventTarget | null): target is HTMLElement =>
+export const isNatTablePopupButton = (target: EventTarget | null): target is HTMLElement =>
   target instanceof HTMLElement &&
-  target.matches('[aria-haspopup][aria-expanded="false"]') &&
+  target.matches('[aria-haspopup][aria-expanded]') &&
   target.matches(DELEGATED_CONTROL_SELECTOR) &&
   !target.closest('[role="menu"], [role="menubar"]');
+
+export const isNatTableClosedPopupButton = (button: HTMLElement): boolean => button.getAttribute('aria-expanded') === 'false';
 
 const enterFirstCellControl = (event: KeyboardEvent, cell: HTMLElement, target: HTMLElement): boolean => {
   // Enter on a control keeps its native behavior.

@@ -1,4 +1,4 @@
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, Component, createComponent, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -31,6 +31,19 @@ const addMenuButton = (parent: HTMLElement, { expanded = false, role, usesKey = 
 
   return button;
 };
+
+@Component({
+  selector: 'button[testMenuButton]',
+  template: '',
+  host: {
+    'aria-haspopup': 'true',
+    '[attr.aria-expanded]': 'expanded()',
+    '(keydown)': '$event.stopPropagation()'
+  }
+})
+class RenderedMenuButton {
+  public readonly expanded = signal(true);
+}
 
 const pressEscape = (target: HTMLElement): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
@@ -90,6 +103,30 @@ describe('FEATURE: Escape on a menu button in a cell', () => {
         pressEscape(button);
 
         expect(document.activeElement).toBe(button);
+      });
+    });
+
+    describe('WHEN: the menu has closed but the button still says that it is open', () => {
+      it('THEN: focus returns to the cell', () => {
+        const button = document.createElement('button');
+        const appRef = TestBed.inject(ApplicationRef);
+
+        header.append(button);
+
+        const { hostView, instance } = createComponent(RenderedMenuButton, {
+          environmentInjector: appRef.injector,
+          hostElement: button
+        });
+
+        appRef.attachView(hostView);
+        appRef.tick();
+        instance.expanded.set(false);
+
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+
+        pressEscape(button);
+
+        expect(document.activeElement).toBe(header);
       });
     });
 
