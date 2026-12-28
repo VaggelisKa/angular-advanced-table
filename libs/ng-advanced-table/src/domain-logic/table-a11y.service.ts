@@ -345,18 +345,19 @@ export class NatTableA11yService<TData extends RowData = RowData> {
   }
 
   private registerAccessibleNameValidationEffect(): void {
-    if (typeof ngDevMode !== 'undefined' && !ngDevMode) return;
+    // Production builds keep code that follows an early return.
+    if (typeof ngDevMode === 'undefined' || ngDevMode) {
+      afterRenderEffect(() => {
+        if (!isDevMode() || this.state.resolvedCaption() || this.state.accessibleName()?.trim()) {
+          return;
+        }
 
-    afterRenderEffect(() => {
-      if (!isDevMode() || this.state.resolvedCaption() || this.state.accessibleName()?.trim()) {
-        return;
-      }
+        // Only the grid accepts a `caption`, so a list must not be told to add one.
+        const requirement = this.renderer === 'table' ? 'either `caption` or `accessibleName`' : '`accessibleName`';
 
-      // Only the grid accepts a `caption`, so a list must not be told to add one.
-      const requirement = this.renderer === 'table' ? 'either `caption` or `accessibleName`' : '`accessibleName`';
-
-      console.warn(`[ng-advanced-table] <nat-${this.renderer}> requires ${requirement} for an accessible name.`);
-    });
+        console.warn(`[ng-advanced-table] <nat-${this.renderer}> requires ${requirement} for an accessible name.`);
+      });
+    }
   }
 
   private registerKeybindingValidationEffect(): void {
