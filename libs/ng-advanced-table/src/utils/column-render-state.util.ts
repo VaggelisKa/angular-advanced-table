@@ -20,7 +20,7 @@ type ColumnPinnedEdges = {
 type ColumnRenderFlags = {
   readonly alignEnd: boolean;
   readonly isRowHeader: boolean;
-  readonly cellClamped: boolean;
+  readonly cellMaxLines: number | null;
   readonly constrainedWidth: boolean;
   readonly headerConstrainedWidth: boolean;
 };
@@ -82,7 +82,8 @@ const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): 
     edges.hasPinnedEdgeLeft && 'has-pinned-edge-left',
     edges.hasPinnedEdgeRight && 'has-pinned-edge-right',
     flags.alignEnd && 'is-align-end',
-    flags.cellClamped && 'is-cell-clamped',
+    flags.cellMaxLines !== null && 'is-cell-clamped',
+    flags.cellMaxLines === 1 && 'is-one-line',
     edges.pinnedLeft && 'is-pinned-left',
     edges.pinnedRight && 'is-pinned-right',
     flags.constrainedWidth && 'is-width-constrained'
@@ -123,7 +124,7 @@ export const buildColumnRenderState = <TData extends RowData>(
   const flags: ColumnRenderFlags = {
     alignEnd: meta.alignEnd,
     isRowHeader: meta.rowHeader,
-    cellClamped: meta.cellMaxLines !== null,
+    cellMaxLines: meta.cellMaxLines,
     constrainedWidth: width !== null || maxWidth !== null,
     headerConstrainedWidth: meta.headerWidth !== null || meta.headerMaxWidth !== null
   };
