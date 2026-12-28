@@ -6,12 +6,14 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
 import type { Cell, Column, Row, Table } from '../common/table-features.type';
 import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
-import type { PlainValue, StaticField } from './static-cell.type';
+import type { StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 
 export type StaticRow = {
   readonly contents: StaticContents;
+  /** What the row read to find out whether it changed: the value of each field without a callback. */
+  readonly values: readonly unknown[] | null;
   liveContext<T>(context: T): T;
 };
 
@@ -58,7 +60,6 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The field that the element of this view was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
-  public text: PlainValue = '';
   public value: unknown;
   public failed = false;
   public tone: NatTableCellTone | null = null;
@@ -66,18 +67,24 @@ export class StaticCell<TData extends RowData = RowData> {
   public row!: Row<TData>;
   public body!: StaticRow;
 
-  public constructor(
-    public field: StaticField<TData>,
-    public readonly templates: StaticCellTemplates,
-    private readonly table: Table<TData>
-  ) {}
+  /** The cell is the context of its own view, which saves an object per cell. */
+  public readonly $implicit = this;
 
-  public get classes(): string {
-    return this.isText ? this.field.classes : this.field.renderedClasses;
+  public constructor(public field: StaticField<TData>) {}
+
+  public clear(): void {
+    const { view } = this;
+
+    // An app's `ngOnDestroy` can throw here.
+    this.view = undefined;
+    view?.destroy();
   }
 
-  /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
-  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource): boolean {
+  /**
+   * Reads the row in the caller's reactive context, unless the row has read this value already.
+   * Returns whether the cell now renders text.
+   */
+  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource, known?: unknown): boolean {
     const { body, cellErrors, untrackedFields } = source;
     const { field } = this;
 
@@ -89,6 +96,12 @@ export class StaticCell<TData extends RowData = RowData> {
     // The row hands these cells their record, so they need nothing from this pass.
     if (field.custom) return false;
 
+    if (known !== undefined && known !== failedValue) {
+      this.value = known;
+
+      return !field.component;
+    }
+
     if ((field.component ?? field.template) && !field.tone) {
       this.readContent(rowIndex, source);
 
@@ -98,7 +111,7 @@ export class StaticCell<TData extends RowData = RowData> {
     const content = readStaticCell(row, field, untrackedFields, cellErrors);
 
     if (typeof content !== 'object') {
-      this.text = content;
+      this.value = content;
 
       return true;
     }
@@ -125,7 +138,7 @@ export class StaticCell<TData extends RowData = RowData> {
 
     if (!template) return;
 
-    this.context ??= new StaticTemplateContext(row, column, this.table);
+    this.context ??= new StaticTemplateContext(row, column, column.table);
     this.context.update(row, column, rowIndex, value);
   }
 }

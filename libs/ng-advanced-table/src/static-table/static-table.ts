@@ -303,7 +303,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       resolveRowKind(source, source.shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
   });
 
-  /** The template compares this with how the body started, to keep late-added components live. */
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
   protected readonly bodyColumns = computed(() => {

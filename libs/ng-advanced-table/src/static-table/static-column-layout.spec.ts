@@ -207,18 +207,6 @@ describe('FEATURE: Static table column layout', () => {
         expect(cell('c2').style.height).toBe('3rem');
         expect(cell('c3').classList.contains('is-cell-clamped')).toBe(false);
       });
-
-      it('THEN: it stops keeping cells on one line in columns that now size to their content', async () => {
-        host.columns.set([{ accessorKey: 'c1', meta: { cellMaxLines: 1 } }]);
-        await fixture.whenStable();
-
-        expect(cell('c1').classList.contains('is-one-line')).toBe(true);
-
-        host.mode.set('fill');
-        await fixture.whenStable();
-
-        expect(cell('c1').classList.contains('is-one-line')).toBe(false);
-      });
     });
   });
 

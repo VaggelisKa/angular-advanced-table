@@ -6,8 +6,6 @@
 
 .table-region {
   position: relative;
-  display: flex;
-  flex-direction: column;
   height: var(--nat-table-height, var(--sys-nat-table-height, inherit));
   min-height: var(--nat-table-min-height, var(--sys-nat-table-min-height, auto));
   max-height: var(--nat-table-max-height, var(--sys-nat-table-max-height, inherit));
@@ -57,6 +55,12 @@
   border-collapse: separate;
 }
 
+/* Chromium lays out a table in a flex box twice, each time a cell changes. */
+.table-region:has(.table-state) {
+  display: flex;
+  flex-direction: column;
+}
+
 /* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */
 .data-table:has(.table-state) {
   flex: 1 1 auto;
@@ -81,7 +85,6 @@
 .header-cell.is-width-constrained,
 .data-cell.is-width-constrained {
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .header-cell {
@@ -115,19 +118,15 @@
   gap: var(--nat-table-space-header-content-gap, var(--sys-nat-table-space-header-content-gap, 8px));
   align-items: center;
   justify-content: space-between;
-  min-width: 0;
-  max-width: 100%;
 }
 
 .header-cell-primary {
-  display: block;
-  flex: 1 1 auto;
+  flex: auto;
   inline-size: 100%;
   min-width: 0;
-  max-width: 100%;
 }
 
-.header-cell.is-width-constrained .header-cell-primary {
+.is-width-constrained .header-cell-primary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -166,13 +165,14 @@
 
 /* While WebKit lays out a button, input or select, it counts the text inside as lines of the cell. As
    many controls as the limit break the clamp, and equal rows get different heights. Below a stacked
-   block, a limit of one still works: the block takes the line first. */
+   block, a limit of one still works: the block takes the line first. `nowrap` would stretch a
+   column that sizes to its content. */
 @supports (hanging-punctuation: first) {
-  .is-cell-clamped .data-cell-content:has(:is(button, input, select) ~ :is(button, input, select)) {
+  .is-cell-clamped:not(.is-one-line) .data-cell-content:has(:is(button, input, select) ~ :is(button, input, select)) {
     display: block;
   }
 
-  .is-one-line .data-cell-content:has(button, input, select):not(:has(div ~ *)) {
+  .is-one-line:is(.is-fixed-layout *, .is-width-constrained) .data-cell-content:has(button, input, select):not(:has(div ~ *)) {
     display: block;
     white-space: nowrap;
   }

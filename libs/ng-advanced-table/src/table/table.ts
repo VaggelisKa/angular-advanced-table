@@ -244,7 +244,24 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly tableKeyboardInstructionsId = this.state.tableKeyboardInstructionsId;
   protected readonly tableAriaLabel = this.state.tableAriaLabel;
   protected readonly tableAriaLabelledBy = this.state.tableAriaLabelledBy;
-  protected readonly resolvedKeyboardInstructions = this.state.resolvedKeyboardInstructions;
+
+  protected readonly resolvedKeyboardInstructions = computed(() => {
+    const text = this.state.resolvedAccessibilityText();
+    const instructions = (text.keyboardInstructions ?? '').trim();
+    const reorderInstructions = text.reorderKeyboardInstructions?.trim() ?? '';
+    const resizeInstructions = text.resizeKeyboardInstructions?.trim() ?? '';
+    const parts = [instructions];
+
+    if (this.reorderService.hasReorderableColumns()) {
+      parts.push(reorderInstructions);
+    }
+
+    if (this.state.hasResizableColumns()) {
+      parts.push(resizeInstructions);
+    }
+
+    return parts.filter((value) => !!value).join(' ');
+  });
 
   protected readonly ariaDescribedBy = computed(() => {
     const ids: string[] = [];
