@@ -1,4 +1,4 @@
-<!-- eslint-disable max-lines -- single cohesive table template (header/body/state rows + resize guide); splitting into partials would fragment the grid structure. -->
+<!-- eslint-disable max-lines -- partials would split up one table. -->
 <div
   #tableRegion
   [class.is-resizing]="isColumnResizing()"
@@ -18,6 +18,7 @@
   }
 
   <table
+    #gridFocus="natGridFocus"
     #movedFocus="natMovedFocus"
     [attr.aria-busy]="tableAriaBusy()"
     [attr.aria-describedby]="ariaDescribedBy()"
@@ -29,9 +30,8 @@
     [id]="tableElementId()"
     [natMovedFocus]="[bodyRows(), visibleColumns()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
-    colWrap="nowrap"
-    ngGrid
-    rowWrap="nowrap">
+    natGridFocus
+    ngGrid>
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
         {{
@@ -62,9 +62,13 @@
               }
 
               @if (!hidePrimitiveHeaderLabel) {
-                <ng-container *flexRender="header.column.columnDef.header; props: headerContext; let rendered">
+                <ng-template
+                  [flexRender]="header.column.columnDef.header"
+                  [flexRenderProps]="headerContext"
+                  let-rendered
+                  natGridCellContent>
                   {{ rendered }}
-                </ng-container>
+                </ng-template>
               }
             </span>
           </div>
@@ -87,15 +91,17 @@
         @let isReorderableHeaderRow = hasReorderableColumns() && isLeafHeaderRow(headerGroup);
         @if (isReorderableHeaderRow) {
           <tr
+            [attr.aria-rowindex]="headerRowIndex + 1"
             [cdkDropListData]="getHeaderRowColumnIds(headerGroup)"
-            [rowIndex]="headerRowIndex + 1"
             cdkDropList
             cdkDropListOrientation="horizontal"
             ngGridRow
+            role="row"
             (cdkDropListDropped)="onHeaderDrop($event, headerGroup)">
-            @for (header of headerGroup.headers; track header.id) {
+            @for (header of headerGroup.headers; track header.id; let columnIndex = $index) {
               @let columnState = columnStates[header.column.id];
               <th
+                [attr.aria-colindex]="columnIndex + 1"
                 [attr.aria-sort]="columnState?.ariaSort"
                 [attr.data-column-id]="header.column.id"
                 [attr.data-testid]="`nat-table-header-${header.column.id}`"
@@ -105,6 +111,7 @@
                 [class.is-reorderable]="canReorderHeader(header)"
                 [class.is-sortable]="canSortHeader(header)"
                 [natTableHeaderCellLayout]="columnState"
+                aria-disabled="false"
                 cdkDrag
                 cdkDragLockAxis="x"
                 cdkDragPreviewContainer="parent"
@@ -112,6 +119,7 @@
                 ngGridCell
                 role="columnheader"
                 scope="col"
+                tabindex="-1"
                 (keydown)="onHeaderKeydown($event, header.column)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
@@ -121,10 +129,11 @@
             }
           </tr>
         } @else {
-          <tr [rowIndex]="headerRowIndex + 1" ngGridRow>
-            @for (header of headerGroup.headers; track header.id) {
+          <tr [attr.aria-rowindex]="headerRowIndex + 1" ngGridRow role="row">
+            @for (header of headerGroup.headers; track header.id; let columnIndex = $index) {
               @let columnState = columnStates[header.column.id];
               <th
+                [attr.aria-colindex]="columnIndex + 1"
                 [attr.aria-sort]="columnState?.ariaSort"
                 [attr.data-column-id]="header.column.id"
                 [attr.data-testid]="`nat-table-header-${header.column.id}`"
@@ -135,6 +144,7 @@
                 ngGridCell
                 role="columnheader"
                 scope="col"
+                tabindex="-1"
                 (keydown)="onHeaderKeydown($event, header.column)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
@@ -164,23 +174,26 @@
               </tr>
             }
             @if (renderedRow.kind === 'placeholder') {
-              <!-- An unfetched slot under remote windowing: told apart from data by aria-busy
-                   and the loading copy, never by fake content. -->
+              <!-- Told apart from data by aria-busy and the loading copy, never by fake content. -->
               <tr
+                [attr.aria-rowindex]="dataRowIndex"
                 [attr.data-row-index]="renderedRow.logicalIndex"
-                [rowIndex]="dataRowIndex"
                 aria-busy="true"
                 class="data-row placeholder-row"
                 data-testid="nat-table-row-placeholder"
-                ngGridRow>
+                ngGridRow
+                role="row">
                 @for (column of visibleColumns(); track column.id; let columnIndex = $index) {
                   @let columnState = columnStates[column.id];
                   <td
+                    [attr.aria-colindex]="columnIndex + 1"
                     [attr.data-column-id]="column.id"
                     [class]="columnState?.cellClassMap"
                     [natTableBodyCellLayout]="columnState"
                     natTableCellInteraction
-                    ngGridCell>
+                    ngGridCell
+                    role="gridcell"
+                    tabindex="-1">
                     <span class="data-cell-content">
                       @if (columnIndex === 0) {
                         @if (getRowPlaceholderAriaText(renderedRow.logicalIndex); as ariaText) {
@@ -210,20 +223,35 @@
                   }
                 </div>
               </ng-template>
-              <tr [rowIndex]="dataRowIndex - 1" class="sub-header-row" data-testid="nat-table-sub-header-row" ngGridRow>
+              <tr
+                [attr.aria-rowindex]="dataRowIndex - 1"
+                class="sub-header-row"
+                data-testid="nat-table-sub-header-row"
+                ngGridRow
+                role="row">
                 @if (subHeaderLayout() === 'colspan') {
-                  <td [colSpan]="emptyStateColSpan()" class="sub-header-cell" natTableCellInteraction ngGridCell>
+                  <td
+                    [colSpan]="emptyStateColSpan()"
+                    aria-colindex="1"
+                    class="sub-header-cell"
+                    natTableCellInteraction
+                    ngGridCell
+                    role="gridcell"
+                    tabindex="-1">
                     <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                   </td>
                 } @else {
-                  @for (field of fields; track field.id; let first = $first) {
+                  @for (field of fields; track field.id; let columnIndex = $index, first = $first) {
                     <td
+                      [attr.aria-colindex]="columnIndex + 1"
                       [attr.data-column-id]="field.id"
                       [class]="field.state.cellClassMap"
                       [class.sub-header-cell]="true"
                       [natTableBodyCellLayout]="field.state"
                       natTableCellInteraction
-                      ngGridCell>
+                      ngGridCell
+                      role="gridcell"
+                      tabindex="-1">
                       @if (first) {
                         <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                       }
@@ -234,20 +262,16 @@
             } @else {
               @let row = renderedRow.row;
               <tr
+                [attr.aria-rowindex]="dataRowIndex"
                 [attr.aria-selected]="rowAriaSelected(row)"
                 [attr.data-row-id]="row.id"
                 [attr.data-row-index]="renderedRow.logicalIndex"
-                [natTableRowRenderEmitter]="row.id"
-                [natTableRowRenderEnabled]="emitRowRenderEvents()"
-                [natTableRowRenderStartedAt]="renderCycleStartedAt()"
-                [natTableRowRenderToken]="renderCycleToken()"
-                [rowIndex]="dataRowIndex"
                 class="data-row"
                 data-testid="nat-table-row"
                 ngGridRow
+                role="row"
                 (click)="onRowClick($event, row)"
-                (keydown)="onRowKeydown($event, row)"
-                (natTableRowRendered)="onRowRendered($event)">
+                (keydown)="gridFocus.handleCellKeydown($event) || onRowKeydown($event, row)">
                 <ng-template #rowHeader [natGridRowHeader]="row" let-cell>
                   @let field = cell.field;
                   @let context = cell.context;
@@ -261,22 +285,22 @@
                     natTableCellInteraction
                     ngGridCell
                     role="rowheader"
-                    scope="row">
+                    scope="row"
+                    tabindex="-1">
                     <!-- No space before the @if: it would show in front of a renderer's content. -->
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
                           @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
-                            #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="templateContext && cellTemplate"
                             [ngTemplateOutletContext]="templateContext"
-                            [ngTemplateOutletInjector]="cellInjector.injector"
-                            natTableCellTemplateInjector />
+                            natGridCellContent
+                            ngTemplateOutletInjector="outlet" />
                         } @else {
-                          <ng-container *flexRender="field.renderer; props: context; let rendered">
+                          <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
                             {{ rendered }}
-                          </ng-container>
+                          </ng-template>
                         }
                       }
                     </span>
@@ -293,22 +317,23 @@
                     [class]="field.state.cellClassMap"
                     [natTableBodyCellLayout]="field.state"
                     natTableCellInteraction
-                    ngGridCell>
+                    ngGridCell
+                    role="gridcell"
+                    tabindex="-1">
                     <!-- No space before the @if: it would show in front of a renderer's content. -->
                     <!-- prettier-ignore -->
                     <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
                         @if (field.template; as cellTemplate) {
                           @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
-                            #cellInjector="natTableCellTemplateInjector"
                             [ngTemplateOutlet]="templateContext && cellTemplate"
                             [ngTemplateOutletContext]="templateContext"
-                            [ngTemplateOutletInjector]="cellInjector.injector"
-                            natTableCellTemplateInjector />
+                            natGridCellContent
+                            ngTemplateOutletInjector="outlet" />
                         } @else {
-                          <ng-container *flexRender="field.renderer; props: context; let rendered">
+                          <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
                             {{ rendered }}
-                          </ng-container>
+                          </ng-template>
                         }
                       }
                     </span>
@@ -328,8 +353,15 @@
           }
         }
         @case ('loading') {
-          <tr [rowIndex]="headerRowCount() + 1" ngGridRow>
-            <td [colSpan]="emptyStateColSpan()" class="table-state loading-state" natTableCellInteraction ngGridCell>
+          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
+            <td
+              [colSpan]="emptyStateColSpan()"
+              aria-colindex="1"
+              class="table-state loading-state"
+              natTableCellInteraction
+              ngGridCell
+              role="gridcell"
+              tabindex="-1">
               <div class="table-state-content">
                 @if (loadingTemplateRef(); as templateRef) {
                   <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="loadingTemplateContext()" />
@@ -341,8 +373,15 @@
           </tr>
         }
         @case ('error') {
-          <tr [rowIndex]="headerRowCount() + 1" ngGridRow>
-            <td [colSpan]="emptyStateColSpan()" class="table-state error-state" natTableCellInteraction ngGridCell>
+          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
+            <td
+              [colSpan]="emptyStateColSpan()"
+              aria-colindex="1"
+              class="table-state error-state"
+              natTableCellInteraction
+              ngGridCell
+              role="gridcell"
+              tabindex="-1">
               <div class="table-state-content">
                 @if (errorTemplateRef(); as templateRef) {
                   <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="errorTemplateContext()" />
@@ -354,8 +393,15 @@
           </tr>
         }
         @case ('empty') {
-          <tr [rowIndex]="headerRowCount() + 1" ngGridRow>
-            <td [colSpan]="emptyStateColSpan()" class="table-state empty-state" natTableCellInteraction ngGridCell>
+          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
+            <td
+              [colSpan]="emptyStateColSpan()"
+              aria-colindex="1"
+              class="table-state empty-state"
+              natTableCellInteraction
+              ngGridCell
+              role="gridcell"
+              tabindex="-1">
               <div class="table-state-content">
                 @if (emptyTemplateRef(); as templateRef) {
                   <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="emptyTemplateContext()" />

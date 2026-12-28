@@ -6,9 +6,8 @@ import { recordScrollPositions } from '../utils/scroll-position.util';
 import { innermostFocus, markShadowFocus } from '../utils/shadow-focus.util';
 
 /**
- * Moving a view detaches it, which drops focus to the page, and `@angular/aria` 22.3.5 stopped
- * restoring focus to a moved grid cell. Bind the values that decide the order: a change captures
- * focus before the nested repeaters run.
+ * Moving a view detaches it, which drops focus to the page. Bind the values that decide the order: a
+ * change captures focus before the nested repeaters run.
  */
 @Directive({ selector: '[natMovedFocus]', exportAs: 'natMovedFocus' })
 export class NatMovedFocus implements OnChanges {

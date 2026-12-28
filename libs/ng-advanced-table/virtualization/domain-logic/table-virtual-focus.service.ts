@@ -49,7 +49,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly controller = signal<NatTableVirtualizerController | null>(null);
   /**
    * Kept while focus stays anywhere inside the table host, also on a header cell or an in-cell
-   * control, so that the cell Angular Aria remembers is still in the DOM when focus returns.
+   * control, so that the grid's tab stop is still in the DOM when focus returns.
    */
   private readonly retainedRowId = signal<string | null>(null);
   /**
@@ -266,8 +266,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
         return;
       }
 
-      // After focus went to nothing, Angular Aria still focuses another cell, and scrolls to it, if
-      // the row or sub-header unmounts now. Safari reports a click on a button this way too. Only
+      // After focus went to nothing, the grid still focuses another cell, and scrolls to it, if the
+      // row or sub-header unmounts now. Safari reports a click on a button this way too. Only
       // `relatedTarget` tells: while the reader tabs or clicks to another control, `activeElement`
       // is still the body here.
       if (relatedTarget === null) {
@@ -295,7 +295,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return;
     }
 
-    // The row below a sub-header is always mounted, so Angular Aria can move there.
+    // The row below a sub-header is always mounted, so the grid can move there.
     if (subHeaderCell && event.key === 'ArrowDown') {
       return;
     }
@@ -350,7 +350,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
   /**
    * A changed window or row order can move the focused sub-header in the DOM, which drops its
-   * focus. Runs before Angular Aria, which would focus the cell and not the control inside it.
+   * focus. Runs before the grid, which would focus the cell and not the control inside it.
    */
   private registerSubHeaderFocusEffect(): void {
     afterRenderEffect({
@@ -426,10 +426,12 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return null;
     }
 
+    const rowIndex = this.focusedLogicalIndex();
+
     // One-shot: a successful recovery re-arms the position through its own focusin, and a stale one
     // could steal focus from the page on a later row-model change.
     this.retainedCellPosition.set(null);
 
-    return { rowIndex: retainedPosition.logicalIndex, columnId: retainedPosition.columnId };
+    return { rowIndex, columnId: retainedPosition.columnId };
   }
 }

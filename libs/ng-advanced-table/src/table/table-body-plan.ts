@@ -1,9 +1,10 @@
 import type { Signal } from '@angular/core';
-import { computed, effect, linkedSignal, signal } from '@angular/core';
+import { afterRenderEffect, computed, effect, linkedSignal, signal, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableBodyRenderPlan, NatTableRenderedBodyItem } from '../common/row-render-strategy.type';
+import type { NatTableRowRenderedEvent } from '../common/row-render.type';
 import type { Row } from '../common/table-features.type';
 import type { NatTableState } from '../domain-logic/table.state';
 import { buildNatTableBodyRenderPlan } from '../utils/body-render-plan.util';
@@ -73,6 +74,31 @@ export class RenderCycle<TData extends RowData> {
       if (rows !== previousRows) {
         previousRows = rows;
         this.token.update((token) => token + 1);
+      }
+    });
+  }
+
+  /** Emits once a cycle for each row in the page. A row that left the page and comes back counts again. */
+  public report(items: Signal<readonly NatTableRenderedBodyItem<TData>[]>, emit: (event: NatTableRowRenderedEvent) => void): void {
+    let previous = new Set<string>();
+    let previousToken = 0;
+
+    afterRenderEffect({
+      read: () => {
+        const renderToken = this.token();
+        const startedAt = this.startedAt();
+        const rowIds = renderToken > 0 ? items().flatMap((item) => (item.kind === 'row' ? item.row.id : [])) : [];
+
+        for (const rowId of rowIds) {
+          if (renderToken === previousToken && previous.has(rowId)) continue;
+
+          const durationMs = Number(Math.max(performance.now() - startedAt, 0.1).toFixed(1));
+
+          untracked(() => emit({ rowId, renderToken, durationMs }));
+        }
+
+        previous = new Set(rowIds);
+        previousToken = renderToken;
       }
     });
   }

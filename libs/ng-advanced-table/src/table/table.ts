@@ -1,5 +1,4 @@
 /* eslint-disable max-lines -- table component: presentational template consumer + input bridging. A11y, resize, reorder, and header measurement logic live in injectable services. */
-import { Grid, GridCell, GridRow } from '@angular/aria/grid';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { CdkDrag, CdkDropList } from '@angular/cdk/drag-drop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -25,7 +24,6 @@ import { FlexRender } from '@tanstack/angular-table';
 import { NatTableClosedPopupExit } from '../cell-interaction/closed-popup-exit.service';
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
-import { NatTableCellInteraction } from '../cell-interaction/table-cell-interaction.directive';
 import { handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
@@ -57,8 +55,6 @@ import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
 import { isPlainField } from '../static-table/static-cell.util';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
-import { NatTableRowRenderEmitter } from '../ui/row-render-emitter.directive';
-import { NatTableCellTemplateInjector } from '../ui/table-cell-template-injector.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import {
   NatTableBodyCellLayout,
@@ -80,6 +76,8 @@ import {
   scrollCellIntoUnobscuredView
 } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import { NatGridCellContent } from './grid-cell-content.directive';
+import { NatGridFocus } from './grid-focus.directive';
 import type { NatGridField } from './grid-row-cells.directive';
 import { NatGridRowCells, NatGridRowHeader, guardCellRenderer, reuseGridFields } from './grid-row-cells.directive';
 import { NatGridScroll } from './grid-scroll.directive';
@@ -97,21 +95,17 @@ const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBody
   exportAs: 'natGrid',
   imports: [
     NgTemplateOutlet,
-    Grid,
-    GridCell,
-    GridRow,
     CdkDropList,
     CdkDrag,
     FlexRender,
+    NatGridCellContent,
+    NatGridFocus,
     NatGridRowCells,
     NatGridRowHeader,
     NatGridScroll,
     NatMovedFocus,
-    NatTableRowRenderEmitter,
-    NatTableCellInteraction,
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
-    NatTableCellTemplateInjector,
     NatTablePxHeight,
     NatTablePxWidth,
     NatTableResizeGuide
@@ -150,7 +144,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   public readonly globalFilterFn = input<FilterFn<TData>>();
   /** Optional row id resolver. Defaults to a string/number `row.id`, then a namespaced positional fallback. */
   public readonly getRowId = input<NatTableRowIdGetter<TData>>();
-  /** Emits one `rowRendered` event per body row per cycle. Off by default (adds an `afterRenderEffect` per row). */
+  /** Emits one `rowRendered` event per body row per cycle. Off by default. */
   public readonly emitRowRenderEvents = input(false, { transform: booleanAttribute });
   /**
    * Leaf column id whose value groups rows under rendered sub-header rows.
@@ -502,6 +496,10 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.state.registerLifecycleEffects();
     registerStateWarnings(this.state, this.knownCellTemplateIds);
     this.renderCycle.register(this.emitRowRenderEvents, this.bodyRows, this.bodyRenderPlan);
+    this.renderCycle.report(
+      computed(() => (this.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.bodyItems() : [])),
+      (event) => this.onRowRendered(event)
+    );
 
     this.destroyRef.onDestroy(() => {
       this.natTableService.clearController(this);
@@ -523,8 +521,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected onHeaderKeydown(event: KeyboardEvent, column: Column<TData, unknown>): void {
     const keyboard = this.natTableService.keyboard();
 
-    // `defaultPrevented` also covers the NatTableCellInteraction host listener on the same header
-    // cell, so a key it consumed never falls through to resize or reorder.
+    // `defaultPrevented` also covers a key that the cell interaction consumed, so that it never
+    // falls through to resize or reorder.
     if (event.defaultPrevented) return;
 
     if (handleCellInteractionKeydown(event, keyboard.cellInteraction)) return;
