@@ -1,6 +1,5 @@
 import type { GridCell } from '@angular/aria/grid';
 import { GRID_CELL } from '@angular/aria/grid';
-import { _IdGenerator } from '@angular/cdk/a11y';
 import { Directionality } from '@angular/cdk/bidi';
 import type { Signal } from '@angular/core';
 import { Directive, ElementRef, Injector, computed, inject, signal } from '@angular/core';
@@ -16,13 +15,15 @@ type CellContext = {
   readonly [K in Exclude<keyof GridCell, typeof PATTERN | `ng${string}`>]: GridCell[K] extends () => infer V ? Signal<V> : GridCell[K];
 } & { readonly [PATTERN]: Pattern };
 
+let nextCellId = 0;
+
 const createCellContext = (): CellContext => {
   const { parentElement } = inject<ElementRef<Comment>>(ElementRef).nativeElement;
   const element = parentElement?.closest<HTMLElement>('td, th') as HTMLElement;
   const { activeCell } = inject(NatGridFocus);
   const active = computed(() => activeCell() === element);
 
-  element.id ||= inject(_IdGenerator).getId('ng-grid-cell-', true);
+  element.id = `nat-grid-cell-${nextCellId++}`;
 
   return {
     element,
