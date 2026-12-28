@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import type { AfterContentChecked, DoCheck, EmbeddedViewRef } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
@@ -10,6 +9,7 @@ import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
+import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
 import { NatStaticScroll } from './static-scroll.directive';
@@ -128,71 +128,64 @@ export class NatStaticCells<TData extends RowData> {
 /** A component boundary lets child signals refresh without revisiting unchanged bindings. */
 @Component({
   selector: 'tr[natStaticBody]',
-  imports: [NgTemplateOutlet],
-  template: '<ng-container [ngTemplateOutlet]="natStaticBody()" [ngTemplateOutletContext]="context" />',
+  imports: [NatStaticRowCells],
+  template: '<ng-template #content="natStaticRowCells" [natStaticRowCells]="content.show(template, this)" />',
   exportAs: 'natStaticBody'
 })
-export class NatStaticBody {
-  public readonly natStaticBody = input.required<TemplateRef<unknown>>();
-  public readonly record = input.required<unknown>();
-  public readonly plan = input.required<object | null>();
-  public readonly context: { $implicit?: object; rowIndex: number; body: NatStaticBody } = {
-    rowIndex: 0,
-    body: this
-  };
+export class NatStaticBody implements StaticRow {
+  /** Runs `bind` in the template pass. A new object refreshes the row. */
+  public readonly natStaticBody = input.required<object>();
+
+  // The row is the context of its own template, which saves an object per row.
+  public readonly body = this;
+  public $implicit?: object;
+  public rowIndex = 0;
 
   public readonly contents = new StaticContents(inject(Injector));
+  public values: unknown[] | null = null;
+  protected template!: TemplateRef<unknown>;
 
-  private live = false;
-  private bound?: { row: Row; plan: RowPlan | null };
-  private mutable?: { plan: RowPlan; values: unknown[] | null; version: number };
+  private plan?: RowPlan | null;
+  private version: object = {};
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null): TData | object | number {
-    this.context.$implicit = row;
-    this.context.rowIndex = index;
-    const live = this.live;
-    const known = this.updateContents(row as Row, plan);
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null, template: TemplateRef<unknown>): object {
+    const previous = this.$implicit as Row<TData> | undefined;
 
-    this.live = false;
+    this.$implicit = row;
+    this.rowIndex = index;
+    this.template = template;
 
-    if (plan?.immutable === false) return this.compare(row, plan, known);
+    if (plan !== this.plan) {
+      this.plan = plan;
+      this.values = null;
+      this.version = {};
+    } else if (plan && row !== previous) {
+      this.contents.update(row as Row);
+    }
 
-    if (this.mutable) this.mutable = undefined;
+    if (!plan || !this.isUnchanged(row, plan, previous)) this.version = {};
 
-    return plan && !live ? row.original : { row };
+    return this.version;
   }
 
-  public bindSubHeader(subHeader: object): object {
-    this.context.$implicit = subHeader;
+  /** A republished mutable row needs fresh accessor reads even if the record is identical. */
+  private isUnchanged<TData extends RowData>(row: Row<TData>, plan: RowPlan, previous?: Row<TData>): boolean {
+    if (plan.immutable) return Object.is(row.original, previous?.original);
+
+    // The same row returns the values it cached.
+    return (row === previous && !!this.values) || comparePlainValues(row, plan.values, this, this.contents);
+  }
+
+  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): object {
+    this.$implicit = subHeader;
+    this.template = template;
 
     // Its template can read anything, so render it on every pass.
     return {};
   }
 
-  private updateContents(row: Row, plan: RowPlan | null): boolean {
-    const { bound } = this;
-
-    if (bound?.row === row && bound.plan === plan) return true;
-
-    if (plan && bound?.plan === plan) this.contents.update(row);
-
-    this.bound = { row, plan };
-
-    return false;
-  }
-
-  /** A republished mutable row needs fresh accessor reads even if the record is identical. */
-  private compare<TData extends RowData>(row: Row<TData>, plan: RowPlan, known: boolean): number {
-    if (this.mutable?.plan !== plan) this.mutable = { plan, values: null, version: 0 };
-
-    // The same row returns the values it cached.
-    if (!(known && this.mutable.values) && !comparePlainValues(row, plan.values, this.mutable, this.contents)) this.mutable.version++;
-
-    return this.mutable.version;
-  }
-
   public liveContext<T>(context: T): T {
-    this.live = true;
+    this.version = {};
 
     return context;
   }

@@ -98,22 +98,22 @@
             [natStaticTemplate]="factory.show(bodyItems(), groupedRowIndexes(), useComponents, richRows, textRows)">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
               <ng-template #text let-cell natStaticCell>
-                <td [attr.class]="cell.classes" [attr.data-column-id]="cell.field.id" [attr.data-testid]="cell.field.testId">
-                  <span class="data-cell-content">{{ cell.text }}</span>
+                <td [attr.class]="cell.field.classes" [attr.data-column-id]="cell.field.id" [attr.data-testid]="cell.field.testId">
+                  <span class="data-cell-content">{{ cell.value }}</span>
                 </td>
               </ng-template>
               <ng-template #textHeader let-cell natStaticCell>
                 <th
-                  [attr.class]="cell.classes"
+                  [attr.class]="cell.field.classes"
                   [attr.data-column-id]="cell.field.id"
                   [attr.data-testid]="cell.field.testId"
                   scope="row">
-                  <span class="data-cell-content">{{ cell.text }}</span>
+                  <span class="data-cell-content">{{ cell.value }}</span>
                 </th>
               </ng-template>
               <ng-template #rendered let-cell natStaticCell>
                 <td
-                  [attr.class]="cell.classes"
+                  [attr.class]="cell.field.renderedClasses"
                   [attr.data-column-id]="cell.field.id"
                   [attr.data-testid]="cell.field.testId"
                   [attr.data-tone]="cell.tone">
@@ -126,7 +126,7 @@
               </ng-template>
               <ng-template #renderedHeader let-cell natStaticCell>
                 <th
-                  [attr.class]="cell.classes"
+                  [attr.class]="cell.field.renderedClasses"
                   [attr.data-column-id]="cell.field.id"
                   [attr.data-testid]="cell.field.testId"
                   [attr.data-tone]="cell.tone"
@@ -198,10 +198,10 @@
                 [attr.data-row-id]="isGroup ? null : item.id"
                 [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
                 [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
-                [natStaticBody]="isGroup ? groupCells : factory.cells"
-                [plan]="bindings"
-                [record]="
-                  isGroup ? rich.bindSubHeader(item.subHeader) : rich.bind(item, factory.places?.get(item.id) ?? $index, bindings)
+                [natStaticBody]="
+                  isGroup
+                    ? rich.bindSubHeader(item.subHeader, groupCells)
+                    : rich.bind(item, factory.places?.get(item.id) ?? $index, bindings, factory.cells)
                 "
                 (click)="'subHeader' in item || onRowClick($event, item)"></tr>
             }
