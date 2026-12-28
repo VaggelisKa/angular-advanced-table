@@ -86,8 +86,7 @@
           }
         }
       </ng-template>
-      @let tableHeaderGroups = headerGroups();
-      @for (headerGroup of tableHeaderGroups; track headerGroup.id; let headerRowIndex = $index) {
+      @for (headerGroup of headerGroups(); track headerGroup.id; let headerRowIndex = $index) {
         @let isReorderableHeaderRow = hasReorderableColumns() && isLeafHeaderRow(headerGroup);
         @if (isReorderableHeaderRow) {
           <tr
@@ -130,20 +129,21 @@
           </tr>
         } @else {
           <tr [attr.aria-rowindex]="headerRowIndex + 1" ngGridRow role="row">
-            @for (header of headerGroup.headers; track header.id; let columnIndex = $index) {
+            @for (header of headerGroup.headers; track header.id) {
               @let columnState = columnStates[header.column.id];
               <th
-                [attr.aria-colindex]="columnIndex + 1"
+                [attr.aria-colindex]="getAriaColIndex(header)"
                 [attr.aria-sort]="columnState?.ariaSort"
+                [attr.colspan]="header.colSpan > 1 ? header.colSpan : null"
                 [attr.data-column-id]="header.column.id"
                 [attr.data-testid]="`nat-table-header-${header.column.id}`"
+                [attr.scope]="header.colSpan > 1 ? 'colgroup' : 'col'"
                 [class]="columnState?.headerClassMap"
                 [class.is-sortable]="canSortHeader(header)"
                 [natTableHeaderCellLayout]="columnState"
                 natTableCellInteraction
                 ngGridCell
                 role="columnheader"
-                scope="col"
                 tabindex="-1"
                 (keydown)="onHeaderKeydown($event, header.column)">
                 <ng-container
