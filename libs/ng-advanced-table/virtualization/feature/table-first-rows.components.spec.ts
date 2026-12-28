@@ -48,6 +48,21 @@ describe('FEATURE: First rows of a large table with components', () => {
   });
 
   describe('GIVEN: rows with content that can hold state', () => {
+    describe('WHEN: the table opens on a slow device', () => {
+      it('THEN: its steps grow as fast as those of rows with text', async () => {
+        const counts = new Set<number>();
+        const observer = new MutationObserver(() => counts.add(drawnRows().length));
+        let time = 0;
+
+        vi.spyOn(performance, 'now').mockImplementation(() => (time += 1000));
+        host.columns.set([...columns, draftColumn]);
+        observer.observe(fixture.nativeElement as HTMLElement, { childList: true, subtree: true });
+        await fixture.whenStable();
+        observer.disconnect();
+        expect([...counts]).toStrictEqual([FIRST, 30, 90, TOTAL]);
+      });
+    });
+
     describe('WHEN: sorting moves the rows', () => {
       it('THEN: every row stays, with its focus and draft, and the first ones take their place first', async () => {
         host.columns.set([...columns, draftColumn]);

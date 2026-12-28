@@ -50,8 +50,8 @@ describe('FEATURE: Choosing the rows that wait', () => {
 
 describe('FEATURE: Sizing the steps by how slow the rows are', () => {
   it.each([
-    ['took too long', 20, 200, 20],
-    ['took much too long', 20, 2000, 20],
+    ['took too long', 80, 200, 50],
+    ['took much too long', 80, 2000, 44],
     ['was in time', 40, 100, 50],
     ['was quick', 40, 60, 77],
     ['was very quick', 40, 1, 90]
@@ -65,7 +65,7 @@ describe('FEATURE: Sizing the steps by how slow the rows are', () => {
 
     for (; count < 3000; steps++) count = nextSlowRowCount(count, 3000, 10, 5000);
 
-    expect(steps).toBeLessThanOrEqual(20);
+    expect(steps).toBeLessThanOrEqual(6);
   });
 
   it('GIVEN: hardly more than one step left THEN: it takes the rest', () => {

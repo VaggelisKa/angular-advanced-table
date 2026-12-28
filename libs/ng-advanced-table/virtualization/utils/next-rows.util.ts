@@ -108,11 +108,11 @@ type RowStep = {
   readonly time: number;
 };
 
-const nextCount = (table: HTMLElement, { count, step }: DrawnRows, { rows, first, time }: RowStep): number => {
+const nextCount = (table: HTMLElement, { count, step, waiting }: DrawnRows, { rows, first, time }: RowStep): number => {
   // Browsers slow down the timers of a hidden page, and nobody waits for it to respond.
   if (table.ownerDocument.hidden) return rows.length;
 
-  return showsMoreThanText(table) ? nextSlowRowCount(count, rows.length, step, time) : nextRowCount(count, rows.length, first);
+  return waiting.length ? nextSlowRowCount(count, rows.length, step, time) : nextRowCount(count, rows.length, first);
 };
 
 /** What to draw in the next step after a change. */

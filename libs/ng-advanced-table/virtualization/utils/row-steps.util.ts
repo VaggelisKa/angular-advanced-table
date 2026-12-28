@@ -62,14 +62,12 @@ export const compareRows = (rows: readonly Row[], current: readonly Row[]): RowC
 
 /** In milliseconds, until the browser has painted the step. */
 const STEP_TIME = 100;
-/** With fewer rows, a slow page would spend most of a step on the layout of the table. */
-const SMALLEST_STEP = 10;
-/** That layout alone can take longer than `STEP_TIME` when there are thousands of rows. */
-const MOST_STEPS = 20;
+/** The browser lays out the whole table after each step, which alone can take that long on a slow device. */
+const MOST_STEPS = 6;
 
 /** A component can take any time, so this sizes a step by how long the last one took. */
 export const nextSlowRowCount = (count: number, total: number, step: number, time: number): number => {
-  const next = Math.max(SMALLEST_STEP, Math.ceil(total / MOST_STEPS), Math.round(step * Math.min(2, STEP_TIME / time)));
+  const next = Math.max(Math.ceil(total / MOST_STEPS), Math.round(step * Math.min(2, STEP_TIME / time)));
 
   return total - count <= next * 1.5 ? total : count + next;
 };
