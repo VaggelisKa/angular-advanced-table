@@ -16,13 +16,14 @@ const isMacPlatform = (): boolean => {
   );
 };
 
-export const isSpaceShortcutKey = (key: string): boolean => {
-  const lowerKey = key.toLowerCase();
+/** `key` is missing in the `keydown` that a browser sends when it autofills an input. */
+export const normalizeShortcutKeyForComparison = (key: string | undefined): string | undefined => {
+  const lowerKey = key?.toLowerCase();
 
-  return key === ' ' || lowerKey === 'space' || lowerKey === 'spacebar';
+  return lowerKey === ' ' || lowerKey === 'spacebar' ? 'space' : lowerKey;
 };
 
-export const normalizeShortcutKeyForComparison = (key: string): string => (isSpaceShortcutKey(key) ? 'space' : key.toLowerCase());
+export const isSpaceShortcutKey = (key: string): boolean => normalizeShortcutKeyForComparison(key) === 'space';
 
 const resolveModifierFlags = (
   modifiers: ReadonlySet<string>,
