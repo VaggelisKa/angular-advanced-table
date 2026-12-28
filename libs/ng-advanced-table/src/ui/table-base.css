@@ -63,7 +63,7 @@
 
 /* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */
 .data-table:has(.table-state) {
-  flex: 1 1 auto;
+  flex: auto;
 }
 
 .data-table.is-fixed-layout {
@@ -85,7 +85,6 @@
 .header-cell.is-width-constrained,
 .data-cell.is-width-constrained {
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .header-cell {
@@ -119,19 +118,15 @@
   gap: var(--nat-table-space-header-content-gap, var(--sys-nat-table-space-header-content-gap, 8px));
   align-items: center;
   justify-content: space-between;
-  min-width: 0;
-  max-width: 100%;
 }
 
 .header-cell-primary {
-  display: block;
-  flex: 1 1 auto;
+  flex: auto;
   inline-size: 100%;
   min-width: 0;
-  max-width: 100%;
 }
 
-.header-cell.is-width-constrained .header-cell-primary {
+.is-width-constrained .header-cell-primary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -139,12 +134,9 @@
 
 .data-cell-content {
   display: block;
-  min-width: 0;
-  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   overflow-wrap: break-word;
-  white-space: normal;
 }
 
 /* Keeps focus rings visible inside clipped headers. Each renderer does the same for the body cells
@@ -164,11 +156,29 @@
   white-space: normal;
 }
 
-.data-cell.is-cell-clamped .data-cell-content {
+.is-cell-clamped .data-cell-content {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--nat-table-cell-max-lines, var(--sys-nat-table-cell-max-lines, 2));
-  line-clamp: var(--nat-table-cell-max-lines, var(--sys-nat-table-cell-max-lines, 2));
+}
+
+/* While WebKit lays out a button, input or select, it counts the text inside as lines of the cell. As
+   many controls as the limit break the clamp, and equal rows get different heights. Below a stacked
+   block, a limit of one still works: the block takes the line first. `nowrap` would stretch a
+   column that sizes to its content. */
+@supports (hanging-punctuation: first) {
+  .is-cell-clamped:not(.is-one-line)
+    .data-cell-content:has(
+      :is(button, input:not([type='hidden'], [type='checkbox'], [type='radio']), select)
+        ~ :is(button, input:not([type='hidden'], [type='checkbox'], [type='radio']), select)
+    ) {
+    display: block;
+  }
+
+  .is-one-line:is(.is-fixed-layout *, .is-width-constrained) .data-cell-content:has(button, input, select):not(:has(div ~ *)) {
+    display: block;
+    white-space: nowrap;
+  }
 }
 
 /* `height` on a table row is a floor, not a cap, and table rows ignore `min-height`. */
@@ -400,8 +410,7 @@
 .empty-state,
 .error-state,
 .loading-state {
-  padding-right: 0;
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 .error-state {
@@ -457,19 +466,11 @@
   from {
     opacity: var(--nat-table-state-transition-opacity-from, var(--sys-nat-table-state-transition-opacity-from, 0));
   }
-
-  to {
-    opacity: 1;
-  }
 }
 
 @keyframes nat-table-state-shift {
   from {
     transform: translateY(var(--nat-table-state-transition-distance, var(--sys-nat-table-state-transition-distance, 2px)));
-  }
-
-  to {
-    transform: translateY(0);
   }
 }
 

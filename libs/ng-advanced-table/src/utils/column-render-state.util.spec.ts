@@ -496,6 +496,14 @@ describe('FEATURE: column render state', () => {
       });
     });
 
+    describe('WHEN: cells are limited to one line', () => {
+      it('THEN: it marks them for the Safari one-line rule', () => {
+        const column = createColumn({ id: 'name', meta: { cellMaxLines: 1 } });
+
+        expect(buildColumnRenderState(column, createContext()).cellClassMap).toBe('data-cell is-cell-clamped is-one-line');
+      });
+    });
+
     describe('WHEN: the column is a left-pinned edge with end alignment and a constrained width', () => {
       it('THEN: it composes every applicable header and cell class in declaration order', () => {
         const column = createColumn({ id: 'amount', size: 120, meta: { align: 'end', headerSize: 120 } });
