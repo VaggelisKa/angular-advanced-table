@@ -10,8 +10,8 @@ import type { GridStop } from './grid-position.util';
 import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from './grid-position.util';
 
 /**
- * The keyboard model of `ngGrid` from `@angular/aria`, with one directive for the table instead of
- * one for each cell. The cells still have the attributes that styles and test harnesses look for.
+ * Follows the keyboard model of `ngGrid` from `@angular/aria`. Styles and test harnesses select on the
+ * attributes that it would give the cells, so the template sets those.
  */
 @Directive({
   selector: 'table[natGridFocus]',
