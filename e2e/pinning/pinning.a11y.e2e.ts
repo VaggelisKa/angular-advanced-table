@@ -114,6 +114,34 @@ test.describe('FEATURE: Column pinning accessibility', () => {
           await expect(header).toBeFocused();
         });
       });
+
+      test('THEN: a second Escape before the next render focuses the header cell', async ({ page }) => {
+        const scope = page.getByTestId('docs-example-column-pinning-preview-panel');
+        const header = scope.getByTestId('nat-table-header-category');
+        const menuButton = scope.getByTestId('nat-table-header-actions-menu-category');
+        const pinLeftItem = page.getByTestId('nat-table-header-pin-left-category');
+
+        await test.step('GIVEN: the menu is open', async () => {
+          await menuButton.press('Enter');
+          await expect(pinLeftItem).toBeFocused();
+        });
+
+        await test.step('WHEN: Escape is pressed twice in one task', async () => {
+          await page.evaluate(() => {
+            const pressEscape = (): void => {
+              document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+            };
+
+            pressEscape();
+            pressEscape();
+          });
+        });
+
+        await test.step('THEN: the menu is closed and the header cell has focus', async () => {
+          await expect(pinLeftItem).toHaveCount(0);
+          await expect(header).toBeFocused();
+        });
+      });
     });
 
     test.describe('WHEN: the column pinning example is scanned with axe-core', () => {
@@ -290,8 +318,8 @@ test.describe('FEATURE: Column pinning accessibility', () => {
             host.style.removeProperty('--nat-table-color-surface-sticky');
           });
           await leftPinnedCell.focus();
-          await page.keyboard.press('ArrowRight');
           await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('ArrowRight');
 
           await expect(leftPinnedCell).toBeFocused();
           await expect.poll(async () => leftPinnedCell.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe('none');
