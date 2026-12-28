@@ -1,9 +1,12 @@
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { StaticRowHost } from '../test-helpers/static-row-host.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
+
+@Component({ selector: 'test-price-editor', host: { 'data-testid': 'editor' }, template: '<input aria-label="Price" />' })
+class PriceEditor {}
 
 describe('FEATURE: Static row layout', () => {
   let fixture: ComponentFixture<StaticRowHost>;
@@ -14,6 +17,29 @@ describe('FEATURE: Static row layout', () => {
     fixture = TestBed.createComponent(StaticRowHost);
     host = fixture.componentInstance;
     await fixture.whenStable();
+  });
+
+  describe('GIVEN: a component in a fixed-width column', () => {
+    describe('WHEN: the column is pinned and unpinned', () => {
+      it('THEN: only the pinned cell creates a scroll container around the same editor', async () => {
+        host.columns.set([{ accessorKey: 'id' }, { accessorKey: 'price', size: 132, cell: (): typeof PriceEditor => PriceEditor }]);
+        await fixture.whenStable();
+        const editor = queryRequired(fixture, '[data-testid="editor"]');
+
+        const checkClipping = async (end: string[], overflow: string): Promise<void> => {
+          host.state.set({ columnPinning: { start: [], end } });
+          await fixture.whenStable();
+          const cell = queryRequired(fixture, '[data-testid="nat-table-cell-price"]');
+
+          expect(cell.contains(editor)).toBe(true);
+          expect(getComputedStyle(cell).overflow).toBe(overflow);
+        };
+
+        await checkClipping([], 'visible');
+        await checkClipping(['price'], 'hidden');
+        await checkClipping([], 'visible');
+      });
+    });
   });
 
   describe('GIVEN: a static table with immutable records', () => {

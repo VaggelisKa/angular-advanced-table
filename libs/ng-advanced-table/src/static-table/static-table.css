@@ -2,22 +2,18 @@
   --nat-table-cell-max-lines: 2;
 }
 
-/* Let the wrapper clip: the cell must not become a second scroll container. */
-@supports (overflow: clip) {
-  .data-cell.is-plain {
-    overflow: visible;
-  }
-
-  .is-plain .data-cell-content {
-    overflow: clip;
-  }
+/* Keep the wrapper scrollable for controls. A cell sized by its column needs no second scroll container. */
+.data-cell:is(.is-plain, .is-column-sized) {
+  overflow: visible;
 }
 
-/* Plain fields cannot hold focus, so they need no descendant check when rows move. */
-:is(.rendered-cell:where(:not(.is-plain)), .sub-header-cell).is-width-constrained:has(
-    :focus-visible,
-    :focus-within:where(.nat-focus-visible)
-  ),
+/* The wrapper keeps overflow: hidden when clip is unsupported. */
+.is-plain .data-cell-content {
+  overflow: clip;
+}
+
+/* Focus inside a modal can match :has(:focus-visible) without reaching the cell via :focus-within. */
+.rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
 .rendered-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
   overflow: visible;
 }
