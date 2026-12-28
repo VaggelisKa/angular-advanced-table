@@ -47,8 +47,11 @@ export class NatGridFocus implements DoCheck {
   /** The only cell in the tab order. */
   public readonly activeCell = signal<HTMLTableCellElement | null>(null);
 
-  private row = 0;
+  private row: HTMLTableRowElement | null = null;
+  private rowIndex = 0;
   private column = 0;
+  /** One render can check the grid more than once, and only the first time are the old rows still there. */
+  private isPositionRead = false;
   /** Until then the first header cell stays the active one. */
   private isUsed = false;
   /** The element with focus. Stays set if it is removed in Safari, where nothing reports that. */
@@ -62,7 +65,10 @@ export class NatGridFocus implements DoCheck {
 
   /** Comes before the rows change, so the place of a cell that is about to go is still known. */
   public ngDoCheck(): void {
-    if (this.isUsed) this.readPosition();
+    if (!this.isUsed || this.isPositionRead) return;
+
+    this.readPosition();
+    this.isPositionRead = true;
   }
 
   /** A data row calls it first: its own keys must not get one that enters or leaves a cell. */
@@ -78,8 +84,8 @@ export class NatGridFocus implements DoCheck {
 
     if (!this.activeCell() || hasModifier(event)) return;
 
-    const { row, column } = this;
-    const place = { rows: gridRows(this.table), row, column };
+    const { rowIndex, column } = this;
+    const place = { rows: gridRows(this.table), row: rowIndex, column };
     const stop = resolveGridKey(event, place, this.directionality.value === 'rtl');
 
     if (stop === undefined) return;
@@ -135,6 +141,7 @@ export class NatGridFocus implements DoCheck {
     const cell = stop?.cell ?? null;
 
     this.column = stop?.column ?? 0;
+    this.isPositionRead = false;
 
     if (cell === previous) return;
 
@@ -151,7 +158,8 @@ export class NatGridFocus implements DoCheck {
 
     if (!cell || !row || !this.table.contains(row)) return;
 
-    this.row = gridRows(this.table).indexOf(row);
+    this.row = row;
+    this.rowIndex = gridRows(this.table).indexOf(row);
 
     if (stopAt(row, this.column)?.cell !== cell) this.column = columnOf(cell);
   }
@@ -163,6 +171,7 @@ export class NatGridFocus implements DoCheck {
     if (lost) this.focused = null;
 
     this.dropped = null;
+    this.isPositionRead = false;
 
     if (!this.isUsed) this.activateFirstCell();
     else if (!cell?.isConnected) this.replaceActiveCell(lost);
@@ -175,10 +184,10 @@ export class NatGridFocus implements DoCheck {
     this.activate(cell && { cell, column: 0 });
   }
 
-  /** The new cell is in the same place, or as close to it as the table still goes. */
+  /** The new cell is in the same row if that is still there, or else in the same place, or as close as the table still goes. */
   private replaceActiveCell(lost: Element | null): void {
     const rows = gridRows(this.table);
-    const row = rows.at(Math.min(this.row, rows.length - 1));
+    const row = rows.find((other) => other === this.row) ?? rows.at(Math.min(this.rowIndex, rows.length - 1));
     const stop = row && (stopAt(row, this.column) ?? lastStop(row));
 
     this.activate(stop);
@@ -196,10 +205,10 @@ export class NatGridFocus implements DoCheck {
   }
 
   private hasMoved(): boolean {
-    const { row, column } = this;
+    const { rowIndex, column } = this;
 
     this.readPosition();
 
-    return row !== this.row || column !== this.column;
+    return rowIndex !== this.rowIndex || column !== this.column;
   }
 }

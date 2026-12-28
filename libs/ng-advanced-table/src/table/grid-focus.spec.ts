@@ -142,6 +142,20 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
       });
     });
 
+    describe('WHEN: its column is removed and its row moves', () => {
+      it('THEN: focus stays in the row', async () => {
+        const page = await GridFocusPage.open();
+
+        page.cell(0, 'price').focus();
+        await page.update((host) => {
+          host.columns.update((columns) => columns.toSpliced(1, 1));
+          host.rows.update((rows) => rows.toReversed());
+        });
+
+        expect(page.focused()).toBe('s0/amount');
+      });
+    });
+
     describe('WHEN: only fewer rows and columns are left', () => {
       it('THEN: the nearest cell gets focus', async () => {
         const page = await GridFocusPage.open();
@@ -208,6 +222,20 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
         const page = await edit();
 
         await page.update((host) => {
+          host.editing.set('-');
+          host.rows.update((rows) => rows.toReversed());
+        });
+
+        expect(page.focused()).toBe('s1/price');
+      });
+    });
+
+    describe('WHEN: closing it changes the app state, so that the grid is checked twice in one render', () => {
+      it('THEN: the cell gets focus as well', async () => {
+        const page = await edit();
+
+        await page.update((host) => {
+          host.nameAfterEdit = 'Stock, saved';
           host.editing.set('-');
           host.rows.update((rows) => rows.toReversed());
         });

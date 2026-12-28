@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import type { OnDestroy } from '@angular/core';
+import { Component, Directive, output, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -21,23 +22,32 @@ const text = (accessorKey: keyof Stock): ColumnDef<Stock> => ({ accessorKey, hea
 
 const flatColumns: ColumnDef<Stock>[] = [text('name'), text('price'), text('amount')];
 
+@Directive({ selector: '[testClosed]' })
+class ClosedDirective implements OnDestroy {
+  public readonly testClosed = output();
+
+  public ngOnDestroy(): void {
+    this.testClosed.emit();
+  }
+}
+
 @Component({
   selector: 'test-grid-focus-host',
-  imports: [NatGrid, NatTableCellTemplate, TestTableSurface],
+  imports: [ClosedDirective, NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <button data-testid="before" type="button">Before</button>
     <nat-table-surface [state]="state()">
       <nat-grid
+        [accessibleName]="name()"
         [columns]="columns()"
         [data]="rows()"
         [dataStatus]="status()"
-        [subHeaderColumn]="subHeaderColumn()"
-        accessibleName="Stock">
+        [subHeaderColumn]="subHeaderColumn()">
         @if (editing()) {
           <ng-template let-row="row" let-value natTableCell="price">
             {{ value }}
             @if (editing() === row.id) {
-              <input [value]="value" aria-label="Price" data-testid="editor" />
+              <input [value]="value" aria-label="Price" data-testid="editor" (testClosed)="name.set(nameAfterEdit)" />
             }
           </ng-template>
         }
@@ -51,6 +61,8 @@ export class GridFocusHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly status = signal<NatTableDataStatus>(NAT_TABLE_DATA_STATUS.success);
   public readonly editing = signal('');
+  public readonly name = signal('Stock');
+  public nameAfterEdit = 'Stock';
   public readonly subHeaderColumn = signal<string | undefined>(undefined);
 }
 
