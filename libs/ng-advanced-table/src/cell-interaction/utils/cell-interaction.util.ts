@@ -97,8 +97,6 @@ export const isNatTablePopupButton = (target: EventTarget | null): target is HTM
   target.matches(DELEGATED_CONTROL_SELECTOR) &&
   !target.closest('[role="menu"], [role="menubar"]');
 
-export const isNatTableClosedPopupButton = (button: HTMLElement): boolean => button.getAttribute('aria-expanded') === 'false';
-
 const enterFirstCellControl = (event: KeyboardEvent, cell: HTMLElement, target: HTMLElement): boolean => {
   // Enter on a control keeps its native behavior.
   if (target !== cell) return false;

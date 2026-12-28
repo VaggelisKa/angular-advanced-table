@@ -2,7 +2,7 @@ import { ApplicationRef, ElementRef, Injectable, NgZone, inject } from '@angular
 
 import { NatTableService } from '../domain-logic/table.service';
 import { NAT_TABLE_HOST_SELECTOR } from './cell-interaction.const';
-import { handleCellInteractionKeydown, isNatTableClosedPopupButton, isNatTablePopupButton } from './utils/cell-interaction.util';
+import { handleCellInteractionKeydown, isNatTablePopupButton } from './utils/cell-interaction.util';
 
 /**
  * Menu triggers such as `ngMenuTrigger` stop Escape from bubbling even when they have nothing to
@@ -29,9 +29,9 @@ export class NatTableClosedPopupExit {
     if (target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
 
     // A menu that has just closed gives focus back before Angular updates `aria-expanded`.
-    if (!isNatTableClosedPopupButton(target)) this.ngZone.run(() => this.appRef.tick());
+    this.ngZone.run(() => this.appRef.tick());
 
-    if (!isNatTableClosedPopupButton(target)) return;
+    if (target.getAttribute('aria-expanded') !== 'false') return;
 
     // Added last, so it runs after the button's own listeners and leaves alone a key that they used.
     target.addEventListener('keydown', this.onButtonKeydown, { once: true });
