@@ -83,9 +83,9 @@ const resolveMove = (key: string, place: GridPlace, isRtl: boolean): GridStop | 
   }
 };
 
-/** `null` stays on the cell. `undefined` leaves the key to others. */
+/** `null` stays on the cell. `undefined` leaves the key to others. Autofill sends a `keydown` without `key`. */
 export const resolveGridKey = (
-  { key, ctrlKey, repeat }: KeyboardEvent,
+  { key = '', ctrlKey, repeat }: Partial<KeyboardEvent>,
   place: GridPlace,
   isRtl: boolean
 ): GridStop | null | undefined => {
