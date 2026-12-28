@@ -548,14 +548,18 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
         await fixture.whenStable();
 
         const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
-        const focusedCell = queryRequired(fixture, 'tbody tr[data-row-index="5"] [ngGridCell][data-column-id="region"]');
-        const rowId = focusedCell.closest('tr')?.dataset['rowId'];
+        const row = queryRequired(fixture, '[data-testid="nat-table-row"][data-row-index="5"]');
+        const focusedCell = queryRequired(
+          fixture,
+          '[data-testid="nat-table-row"][data-row-index="5"] [data-testid="nat-table-cell-region"]'
+        );
+        const rowId = row.dataset['rowId'];
 
         focusedCell.focus();
         fixture.componentInstance.rows.update((rows) => rows.toSpliced(5, 1).toSpliced(9, 0, rows[5]));
         await fixture.whenStable();
 
-        const focusedRow = document.activeElement?.closest('tr');
+        const focusedRow = document.activeElement?.closest<HTMLElement>('[data-testid="nat-table-row"]');
 
         expect(focusedRow?.dataset['rowId']).toBe(rowId);
         expect(focusedRow?.dataset['rowIndex']).toBe('9');
