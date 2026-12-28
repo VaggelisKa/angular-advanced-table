@@ -1,4 +1,4 @@
-<!-- eslint-disable max-lines -- single cohesive list template (shared field/sub-header/state templates + the plain and composite ul branches); splitting into partials would fragment the renderer switch. -->
+<!-- eslint-disable max-lines -- partials would split up one list. -->
 <div #listRegion class="list-region" data-testid="nat-list-region">
   @if (listSummary().trim()) {
     <p [id]="listSummaryId()" class="sr-only">{{ listSummary() }}</p>
@@ -61,11 +61,9 @@
               <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">
                 @if (cellTemplates().get(column.id); as cellTemplate) {
                   <ng-container
-                    #cellInjector="natTableCellTemplateInjector"
                     [ngTemplateOutlet]="cellTemplate"
                     [ngTemplateOutletContext]="getCellTemplateContext(cell, itemIndex)"
-                    [ngTemplateOutletInjector]="cellInjector.injector"
-                    natTableCellTemplateInjector />
+                    ngTemplateOutletInjector="outlet" />
                 } @else {
                   <ng-container *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered">
                     @if (isFlowLayout() && isSrOnlyLabel(column)) {

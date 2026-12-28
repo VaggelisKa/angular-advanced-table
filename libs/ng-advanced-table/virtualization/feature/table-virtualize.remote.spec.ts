@@ -541,6 +541,34 @@ describe('FEATURE: remote windowing for NatGrid row virtualization', () => {
       });
     });
 
+    describe('WHEN: a window fill moves the loaded row a cell focus was on', () => {
+      it('THEN: focus stays on the row, and the reader stays where they are', async () => {
+        const fixture = TestBed.createComponent(RemoteVirtualTableHost);
+
+        await fixture.whenStable();
+
+        const region = queryRequired(fixture, '[data-testid="nat-table-region"]');
+        const row = queryRequired(fixture, '[data-testid="nat-table-row"][data-row-index="5"]');
+        const focusedCell = queryRequired(
+          fixture,
+          '[data-testid="nat-table-row"][data-row-index="5"] [data-testid="nat-table-cell-region"]'
+        );
+        const rowId = row.dataset['rowId'];
+
+        focusedCell.focus();
+        fixture.componentInstance.rows.update((rows) => rows.toSpliced(5, 1).toSpliced(9, 0, rows[5]));
+        await fixture.whenStable();
+
+        const focusedRow = document.activeElement?.closest<HTMLElement>('[data-testid="nat-table-row"]');
+
+        expect(focusedRow?.dataset['rowId']).toBe(rowId);
+        expect(focusedRow?.dataset['rowIndex']).toBe('9');
+        expect(region.scrollTop).toBe(0);
+
+        fixture.destroy();
+      });
+    });
+
     describe('WHEN: a window fill removes the loaded row a cell focus was on', () => {
       it('THEN: it keeps focus on the same logical slot as a placeholder cell', async () => {
         const fixture = TestBed.createComponent(RemoteVirtualTableHost);

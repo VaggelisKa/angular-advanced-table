@@ -63,9 +63,8 @@ export const reuseGridFields = <TData extends RowData>(
 };
 
 /**
- * A cell with a renderer is always checked, because a renderer can read anything. Focus and
- * `aria-*` state come from the Aria directives' own render effects, which also run for a skipped
- * view.
+ * A cell with a renderer is always checked, because a renderer can read anything. `NatGridFocus`
+ * writes the focus state to the element itself, so it also reaches a skipped view.
  */
 export class NatGridCell<TData extends RowData> {
   public context: CellContext<TData> | null = null;
@@ -75,6 +74,7 @@ export class NatGridCell<TData extends RowData> {
   private text: PlainValue = '';
   /** A pass that fails before it reaches the view leaves this unset. */
   private rendered: PlainValue | null = null;
+  private position = 0;
 
   public constructor(public field: NatGridField<TData>) {}
 
@@ -103,6 +103,14 @@ export class NatGridCell<TData extends RowData> {
     else this.view?.reattach();
 
     this.skipped = skip;
+  }
+
+  /** Counts from 1. Writes to the element itself, because a binding would not reach a skipped view. */
+  public moveTo(position: number): void {
+    if (position === this.position) return;
+
+    this.position = position;
+    (this.view?.rootNodes[0] as HTMLElement).setAttribute('aria-colindex', `${position}`);
   }
 
   /**
@@ -180,15 +188,12 @@ export class NatGridRowCells<TData extends RowData> implements DoCheck {
     placeCells(this.container, this.cells, cells);
     this.cells = cells;
     cells.forEach((cell, index) => {
-      if (cell.view) return;
-
-      const template = cell.field.state.rowHeader ? this.rowHeader() : this.template;
-
-      cell.view = this.container.createEmbeddedView(
-        template,
+      cell.view ??= this.container.createEmbeddedView(
+        cell.field.state.rowHeader ? this.rowHeader() : this.template,
         { $implicit: cell },
         { index: newViewIndex(this.container, cells, index) }
       );
+      cell.moveTo(index + 1);
     });
   }
 }

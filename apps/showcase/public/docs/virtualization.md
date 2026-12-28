@@ -2,7 +2,7 @@ Use row virtualization when a client-side table contains thousands of rows and r
 
 ## When to use virtualization
 
-Rendering cost grows with the number of cells in the DOM, not with row count alone. A sort reorders every row, so the browser lays out every cell again and each grid cell updates its row position. On a fully rendered 1,000-row × 20-column table (20,000 cells) a single sort takes over a second in Chromium, while a virtualized table only redraws the rows in view. Reach for virtualization or pagination once a table renders more than a few thousand cells.
+Rendering cost grows with the number of cells in the DOM, not with row count alone. A sort reorders every row, so the browser lays out every cell again. On a fully rendered 1,000-row × 20-column table (20,000 cells) a single sort takes more than half a second in Chromium, while a virtualized table only redraws the rows in view. Reach for virtualization or pagination once a table renders more than a few thousand cells.
 
 Virtualization changes rendering only. Sorting, filtering, selection, pagination, export, column layout, and the TanStack row model continue to describe the complete logical dataset.
 
