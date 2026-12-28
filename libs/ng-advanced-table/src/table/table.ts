@@ -68,7 +68,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { getNatTableBodyRowIdentity } from '../utils/body-row-slot.util';
 import { indexCellTemplates } from '../utils/cell-template.util';
-import { getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import {
   canResizeColumn,
   isResizeKey,
@@ -438,6 +438,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   private readonly tableRegionRef = viewChild<ElementRef<HTMLElement>>('tableRegion');
 
+  protected readonly getAriaColIndex = getAriaColIndex<TData>;
   protected readonly getHeaderRowColumnIds = getHeaderRowColumnIds<TData>;
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
   protected readonly getCellTone = this.cellErrors.getCellTone<TData>;

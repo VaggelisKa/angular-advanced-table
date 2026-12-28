@@ -318,8 +318,8 @@ test.describe('FEATURE: Column pinning accessibility', () => {
             host.style.removeProperty('--nat-table-color-surface-sticky');
           });
           await leftPinnedCell.focus();
-          await page.keyboard.press('ArrowRight');
           await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('ArrowRight');
 
           await expect(leftPinnedCell).toBeFocused();
           await expect.poll(async () => leftPinnedCell.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe('none');
