@@ -177,3 +177,14 @@ export const measureRows = (table: HTMLElement): RowMeasure | null => {
 
   return { rowHeight, visible: withSpareRows((bottom - top) / rowHeight) };
 };
+
+/**
+ * A region that is as tall as its rows scrolls only to what the last row shows below itself, such as
+ * a hidden menu. The space for missing rows would cover that and end the scroll.
+ */
+export const isScrolledBelowRows = (table: HTMLElement): boolean => {
+  const region = tableBody(table)?.closest('.table-region');
+
+  // The browser rounds both heights.
+  return !!region?.scrollTop && region.clientHeight + 1 >= (region.querySelector('table')?.offsetHeight ?? 0);
+};

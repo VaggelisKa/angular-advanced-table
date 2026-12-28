@@ -3,6 +3,7 @@ import type { Row } from 'ng-advanced-table';
 import {
   compareRows,
   countUpdates,
+  isScrolledBelowRows,
   measureRows,
   nextRowCount,
   nextSlowRowCount,
@@ -69,7 +70,9 @@ const redrawRows = (table: HTMLElement, { rows, current, first }: RowChange, rea
 const updateRows = (table: HTMLElement, { rows, current, first, grouped }: RowChange, reached: number): NextRows => {
   const { unchanged, changed, inPlace, drawn } = countUpdates(rows, current);
 
-  if (changed <= first) return { count: rows.length, waiting: NO_ROWS, step: changed, rowHeight: 0, redrawn: false };
+  const everyRow = { count: rows.length, waiting: NO_ROWS, step: changed, rowHeight: 0, redrawn: false };
+
+  if (changed <= first) return everyRow;
 
   const done = Math.max(reached, unchanged);
   const view = rowsInView(table);
@@ -85,8 +88,11 @@ const updateRows = (table: HTMLElement, { rows, current, first, grouped }: RowCh
   const { rowHeight, visible } = measureRows(table) ?? NOT_MEASURED;
   // Rows that wait keep their old order, so some would show below the sub-header of another group.
   const count = Math.max(first, done, visible, grouped && !inPlace ? drawn : 0);
+  const waiting = rowsToKeep(current, rows, count);
 
-  return { count, waiting: rowsToKeep(current, rows, count), step: count - unchanged, rowHeight, redrawn: true };
+  if (count + waiting.length < rows.length && isScrolledBelowRows(table)) return everyRow;
+
+  return { count, waiting, step: count - unchanged, rowHeight, redrawn: true };
 };
 
 /** What to draw at once after a change. `unfinished` tells whether rows were still missing or waiting. */

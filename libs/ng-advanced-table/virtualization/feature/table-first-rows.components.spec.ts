@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { NatTableService, flexRenderComponent } from 'ng-advanced-table';
 
 import { Draft, FIRST, FirstRowsHost, TOTAL, draftColumn, layOut } from '../test-helpers/first-rows-host.helper';
-import { columns } from '../test-helpers/table-data.helper';
+import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 
@@ -113,6 +113,21 @@ describe('FEATURE: First rows of a large table with components', () => {
 
         await fixture.whenStable();
         expect(changed()).toHaveLength(TOTAL);
+      });
+    });
+
+    describe('WHEN: rows change and more arrive while a table without a height is scrolled to what hangs out of its last row', () => {
+      it('THEN: no space for missing rows ends that scroll', async () => {
+        host.rows.set(buildRows(100));
+        host.columns.set([...columns, draftColumn]);
+        await fixture.whenStable();
+
+        const [region] = queryAll(fixture, '[data-testid="nat-table-static-region"]');
+
+        region.scrollTop = 200;
+        host.rows.set(buildRows(TOTAL));
+        fixture.detectChanges();
+        expect(drawnRows()).toHaveLength(TOTAL);
       });
     });
 
