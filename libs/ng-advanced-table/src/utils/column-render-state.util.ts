@@ -20,7 +20,8 @@ type ColumnPinnedEdges = {
 type ColumnRenderFlags = {
   readonly alignEnd: boolean;
   readonly isRowHeader: boolean;
-  readonly cellMaxLines: number | null;
+  readonly cellClamped: boolean;
+  readonly cellOneLine: boolean;
   readonly constrainedWidth: boolean;
   readonly headerConstrainedWidth: boolean;
 };
@@ -82,8 +83,8 @@ const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): 
     edges.hasPinnedEdgeLeft && 'has-pinned-edge-left',
     edges.hasPinnedEdgeRight && 'has-pinned-edge-right',
     flags.alignEnd && 'is-align-end',
-    flags.cellMaxLines !== null && 'is-cell-clamped',
-    flags.cellMaxLines === 1 && 'is-one-line',
+    flags.cellClamped && 'is-cell-clamped',
+    flags.cellOneLine && 'is-one-line',
     edges.pinnedLeft && 'is-pinned-left',
     edges.pinnedRight && 'is-pinned-right',
     flags.constrainedWidth && 'is-width-constrained'
@@ -121,11 +122,14 @@ export const buildColumnRenderState = <TData extends RowData>(
     return sameSizeAndDefinition;
   }
 
+  const constrainedWidth = width !== null || maxWidth !== null;
   const flags: ColumnRenderFlags = {
     alignEnd: meta.alignEnd,
     isRowHeader: meta.rowHeader,
-    cellMaxLines: meta.cellMaxLines,
-    constrainedWidth: width !== null || maxWidth !== null,
+    cellClamped: meta.cellMaxLines !== null,
+    // Safari stops wrapping these cells, which would stretch a column that sizes to its content.
+    cellOneLine: meta.cellMaxLines === 1 && (context.fixedLayout || constrainedWidth),
+    constrainedWidth,
     headerConstrainedWidth: meta.headerWidth !== null || meta.headerMaxWidth !== null
   };
 
@@ -135,7 +139,7 @@ export const buildColumnRenderState = <TData extends RowData>(
     width,
     minWidth,
     maxWidth,
-    constrainedWidth: flags.constrainedWidth,
+    constrainedWidth,
     headerConstrainedWidth: flags.headerConstrainedWidth,
     ariaSort,
     headerClassMap: buildHeaderClassMap(edges, flags),

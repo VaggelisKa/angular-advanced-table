@@ -72,7 +72,10 @@ import { NAT_TABLE_FEATURES } from './table-features.const';
 import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import { NatTableService } from './table.service';
 
-type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext<TData>, 'widths' | 'userColumnSizing' | 'state'> & {
+type ColumnRenderInputs<TData extends RowData> = Pick<
+  ColumnRenderStateContext<TData>,
+  'widths' | 'userColumnSizing' | 'fixedLayout' | 'state'
+> & {
   readonly columns: readonly Column<TData, unknown>[];
 };
 
@@ -588,9 +591,10 @@ export class NatTableState<TData extends RowData = RowData> {
       columns: this.table.getAllColumns(),
       widths: this.resolvedColumnWidths(),
       userColumnSizing: this.userColumnSizing(),
+      fixedLayout: this.usesAuthoritativeLayout(),
       state: this.mergedState()
     }),
-    computation: ({ columns, widths, userColumnSizing, state }, previous) => {
+    computation: ({ columns, widths, userColumnSizing, fixedLayout, state }, previous) => {
       const visibleColumns = this.visibleColumns();
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
       const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
@@ -598,6 +602,7 @@ export class NatTableState<TData extends RowData = RowData> {
       const context: ColumnRenderStateContext<TData> = {
         widths,
         state,
+        fixedLayout,
         userColumnSizing,
         primarySortColumnId: state.sorting.at(0)?.id ?? null,
         leftVisibleColumns,
@@ -614,6 +619,7 @@ export class NatTableState<TData extends RowData = RowData> {
         const reuse =
           previous?.source.columns === columns &&
           previous.source.userColumnSizing === userColumnSizing &&
+          previous.source.fixedLayout === fixedLayout &&
           previous.source.state.columnSizing[id] === state.columnSizing[id] &&
           previous.source.widths[id] === widths[id];
 

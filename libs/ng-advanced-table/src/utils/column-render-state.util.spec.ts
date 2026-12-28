@@ -47,6 +47,7 @@ const createState = (overrides: Partial<NatTableUserState> = {}): NatTableUserSt
 const createContext = (overrides: Partial<ColumnRenderStateContext<Row>> = {}): ColumnRenderStateContext<Row> => ({
   widths: {},
   state: createState(),
+  fixedLayout: false,
   userColumnSizing: {},
   primarySortColumnId: null,
   leftVisibleColumns: [],
@@ -497,12 +498,24 @@ describe('FEATURE: column render state', () => {
     });
 
     describe('WHEN: cells are limited to one line', () => {
-      it('THEN: it marks them for the Safari single-line rule', () => {
-        const column = createColumn({ id: 'name', meta: { cellMaxLines: 1 } });
+      const column = createColumn({ id: 'name', size: 120, meta: { cellMaxLines: 1 } });
 
-        const result = buildColumnRenderState(column, createContext());
+      it('THEN: it keeps them on one line in a column with a width', () => {
+        const context = createContext({ userColumnSizing: { name: { hasSize: true, hasMinSize: false, hasMaxSize: false } } });
 
-        expect(result.cellClassMap).toBe('data-cell is-cell-clamped is-one-line');
+        expect(buildColumnRenderState(column, context).cellClassMap).toBe(
+          'data-cell is-cell-clamped is-one-line is-width-constrained'
+        );
+      });
+
+      it('THEN: it keeps them on one line in a table with a fixed layout', () => {
+        expect(buildColumnRenderState(column, createContext({ fixedLayout: true })).cellClassMap).toBe(
+          'data-cell is-cell-clamped is-one-line'
+        );
+      });
+
+      it('THEN: it lets them wrap in a column that sizes to its content', () => {
+        expect(buildColumnRenderState(column, createContext()).cellClassMap).toBe('data-cell is-cell-clamped');
       });
     });
 

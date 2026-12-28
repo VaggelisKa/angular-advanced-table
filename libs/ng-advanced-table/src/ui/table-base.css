@@ -165,13 +165,14 @@
 }
 
 /* While WebKit lays out a button, input or select, it counts the text inside as lines of the cell. As
-   many controls as the limit break the clamp, and equal rows get different heights. */
+   many controls as the limit break the clamp, and equal rows get different heights. Below a stacked
+   block, a limit of one still works: the block takes the line first. */
 @supports (hanging-punctuation: first) {
   .is-cell-clamped .data-cell-content:has(:is(button, input, select) ~ :is(button, input, select)) {
     display: block;
   }
 
-  .is-one-line .data-cell-content:has(button, input, select) {
+  .is-one-line .data-cell-content:has(button, input, select):not(:has(div ~ *)) {
     display: block;
     white-space: nowrap;
   }

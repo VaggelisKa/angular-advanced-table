@@ -56,6 +56,7 @@ export type TableColumnRenderState = {
 export type ColumnRenderStateContext<TData extends RowData> = {
   readonly widths: Record<string, number>;
   readonly state: NatTableUserState;
+  readonly fixedLayout: boolean;
   readonly userColumnSizing: Record<string, TableColumnSizingState>;
   readonly primarySortColumnId: string | null;
   readonly leftVisibleColumns: Column<TData, unknown>[];
