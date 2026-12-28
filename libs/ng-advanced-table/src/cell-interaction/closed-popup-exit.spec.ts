@@ -120,6 +120,8 @@ describe('FEATURE: Escape on a menu button in a cell', () => {
 
         appRef.attachView(hostView);
         appRef.tick();
+        // Any later event would let zone.js render before the key.
+        button.focus();
         instance.expanded.set(false);
 
         expect(button.getAttribute('aria-expanded')).toBe('true');
