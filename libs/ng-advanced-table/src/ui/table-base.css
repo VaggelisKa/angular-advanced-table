@@ -63,7 +63,7 @@
 
 /* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */
 .data-table:has(.table-state) {
-  flex: 1 1 auto;
+  flex: auto;
 }
 
 .data-table.is-fixed-layout {
@@ -137,7 +137,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   overflow-wrap: break-word;
-  white-space: normal;
 }
 
 /* Keeps focus rings visible inside clipped headers. Each renderer does the same for the body cells
@@ -168,7 +167,11 @@
    block, a limit of one still works: the block takes the line first. `nowrap` would stretch a
    column that sizes to its content. */
 @supports (hanging-punctuation: first) {
-  .is-cell-clamped:not(.is-one-line) .data-cell-content:has(:is(button, input, select) ~ :is(button, input, select)) {
+  .is-cell-clamped:not(.is-one-line)
+    .data-cell-content:has(
+      :is(button, input:not([type='hidden'], [type='checkbox'], [type='radio']), select)
+        ~ :is(button, input:not([type='hidden'], [type='checkbox'], [type='radio']), select)
+    ) {
     display: block;
   }
 
@@ -407,8 +410,7 @@
 .empty-state,
 .error-state,
 .loading-state {
-  padding-right: 0;
-  padding-left: 0;
+  padding-inline: 0;
 }
 
 .error-state {
@@ -464,19 +466,11 @@
   from {
     opacity: var(--nat-table-state-transition-opacity-from, var(--sys-nat-table-state-transition-opacity-from, 0));
   }
-
-  to {
-    opacity: 1;
-  }
 }
 
 @keyframes nat-table-state-shift {
   from {
     transform: translateY(var(--nat-table-state-transition-distance, var(--sys-nat-table-state-transition-distance, 2px)));
-  }
-
-  to {
-    transform: translateY(0);
   }
 }
 
