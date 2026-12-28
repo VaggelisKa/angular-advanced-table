@@ -8,6 +8,7 @@ import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
+import type { NatTableDirection } from '../common/table-surface-config.type';
 import { NatGrid } from '../table/table';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { queryAll } from './table-dom.helper';
@@ -36,7 +37,7 @@ class ClosedDirective implements OnDestroy {
   imports: [ClosedDirective, NatGrid, NatTableCellTemplate, TestTableSurface],
   template: `
     <button data-testid="before" type="button">Before</button>
-    <nat-table-surface [state]="state()">
+    <nat-table-surface [direction]="direction()" [state]="state()">
       <nat-grid
         [accessibleName]="name()"
         [columns]="columns()"
@@ -64,6 +65,7 @@ export class GridFocusHost {
   public readonly rows = signal(stock(4));
   public readonly columns = signal(flatColumns);
   public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly direction = signal<NatTableDirection | undefined>(undefined);
   public readonly status = signal<NatTableDataStatus>(NAT_TABLE_DATA_STATUS.success);
   public readonly editing = signal('');
   public readonly soldOut = signal('');
