@@ -31,10 +31,10 @@ const endOf = (cell: Element | null): number =>
 
 export const columnOf = (cell: Element): number => endOf(cell.previousElementSibling);
 
-export const stopAt = (row: HTMLTableRowElement, column: number): GridStop | null => {
+export const stopAt = (row: HTMLTableRowElement | undefined, column: number): GridStop | null => {
   let left = column;
 
-  for (const cell of row.cells) {
+  for (const cell of row?.cells ?? []) {
     if (left < cell.colSpan) return left < 0 ? null : { cell, column };
 
     left -= cell.colSpan;
@@ -44,17 +44,6 @@ export const stopAt = (row: HTMLTableRowElement, column: number): GridStop | nul
 };
 
 export const lastStop = (row: HTMLTableRowElement): GridStop | null => stopAt(row, endOf(row.lastElementChild) - 1);
-
-/** Passes over the rows that are too short, such as a header row of column groups. */
-const stopInColumn = ({ rows, row, column }: GridPlace, step: -1 | 1): GridStop | null => {
-  for (let index = row + step; index >= 0 && index < rows.length; index += step) {
-    const stop = stopAt(rows[index], column);
-
-    if (stop) return stop;
-  }
-
-  return null;
-};
 
 const stopBeside = (row: HTMLTableRowElement, column: number, isForward: boolean): GridStop | null => {
   const cell = stopAt(row, column)?.cell ?? null;
@@ -67,9 +56,9 @@ const resolveMove = (key: string, place: GridPlace, isRtl: boolean): GridStop | 
 
   switch (key) {
     case 'ArrowUp':
-      return stopInColumn(place, -1);
+      return stopAt(place.rows[place.row - 1], place.column);
     case 'ArrowDown':
-      return stopInColumn(place, 1);
+      return stopAt(place.rows[place.row + 1], place.column);
     case 'ArrowLeft':
       return stopBeside(row, place.column, isRtl);
     case 'ArrowRight':

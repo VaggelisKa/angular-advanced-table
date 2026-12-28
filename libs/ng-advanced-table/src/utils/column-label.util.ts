@@ -42,6 +42,9 @@ export const isPrimitiveHeaderContent = <TData extends RowData>(header: ColumnDe
 export const getHeaderRowColumnIds = <TData extends RowData>(headerGroup: HeaderGroup<TData>): string[] =>
   headerGroup.headers.filter((header) => !header.isPlaceholder).map((header) => header.column.id);
 
+export const getAriaColIndex = <TData extends RowData>({ index, subHeaders }: Header<TData, unknown>): number =>
+  subHeaders.length > 0 ? getAriaColIndex(subHeaders[0]) : index + 1;
+
 export const shouldHidePrimitiveHeaderLabel = <TData extends RowData>(
   header: Header<TData, unknown>,
   columnState: { readonly hiddenHeaderLabel: string | null } | undefined
