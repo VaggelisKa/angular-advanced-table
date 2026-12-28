@@ -50,7 +50,7 @@ describe('FEATURE: First rows of a large table', () => {
   describe('GIVEN: a table with many rows', () => {
     describe('WHEN: it opens', () => {
       it('THEN: it shows the first rows, then the rest in order', async () => {
-        layOut(fixture, 0, 400);
+        layOut(0, 400);
         fixture.detectChanges();
         expect(drawnIds()).toStrictEqual(ids(host.rows().slice(0, FIRST)));
         expect(table().getAttribute('aria-rowcount')).toBe(String(TOTAL + 1));
@@ -234,7 +234,7 @@ describe('FEATURE: First rows of a large table', () => {
 
     describe('WHEN: sorting while the reader has scrolled down', () => {
       it('THEN: it fills everything in view first and keeps the height', () => {
-        layOut(fixture, 1000, 400);
+        layOut(1000, 400);
         patch(descending);
         fixture.detectChanges();
         // 25 rows above the view, 10 in view and 9 spare ones.
@@ -249,7 +249,7 @@ describe('FEATURE: First rows of a large table', () => {
         const scrollTo = vi.fn();
 
         vi.stubGlobal('CSS', { supports: () => false });
-        layOut(fixture, 1000, 400);
+        layOut(1000, 400);
         Object.defineProperties(region, {
           scrollTop: { get: () => (drawnRows().length < TOTAL ? 0 : 1000) },
           scrollTo: { value: scrollTo }

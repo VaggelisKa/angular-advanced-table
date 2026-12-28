@@ -112,7 +112,15 @@ const nextCount = (table: HTMLElement, { count, step, waiting }: DrawnRows, { ro
   // Browsers slow down the timers of a hidden page, and nobody waits for it to respond.
   if (table.ownerDocument.hidden) return rows.length;
 
-  return waiting.length ? nextSlowRowCount(count, rows.length, step, time) : nextRowCount(count, rows.length, first);
+  const growing = nextRowCount(count, rows.length, first);
+
+  if (!waiting.length) return growing;
+
+  const sized = nextSlowRowCount(count, rows.length, step, time);
+  const hasMissingRows = count + waiting.length < rows.length;
+
+  // Creating rows is slower than moving them.
+  return hasMissingRows ? Math.min(growing, sized) : sized;
 };
 
 /** What to draw in the next step after a change. */

@@ -1,5 +1,4 @@
 import { Component, NgZone, signal } from '@angular/core';
-import type { ComponentFixture } from '@angular/core/testing';
 
 import { vi } from 'vitest';
 
@@ -9,7 +8,6 @@ import type { ColumnDef, NatTableDataStatus } from 'ng-advanced-table';
 import { NatTableFirstRows } from '../feature/table-first-rows.directive';
 import { buildRows, columns } from './table-data.helper';
 import type { Row } from './table-data.helper';
-import { queryAll } from './table-dom.helper';
 
 export const FIRST = 10;
 
@@ -93,12 +91,14 @@ export class DefaultFirstRowsHost {
 const rect = (top: number, bottom: number): DOMRect => new DOMRect(0, top, 100, bottom - top);
 
 /** jsdom has no layout. */
-export const layOut = (fixture: ComponentFixture<unknown>, scrollTop: number, regionHeight: number): void => {
+export const layOut = (scrollTop: number, regionHeight: number): void => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: HTMLElement) {
     if (this.tagName === 'TBODY') return rect(-scrollTop, (this as HTMLTableSectionElement).rows.length * ROW_HEIGHT - scrollTop);
 
-    const place = queryAll(fixture, '[data-testid="nat-table-row"]').indexOf(this);
+    if (this.dataset['testid'] !== 'nat-table-row') return rect(0, regionHeight);
 
-    return place < 0 ? rect(0, regionHeight) : rect(place * ROW_HEIGHT - scrollTop, (place + 1) * ROW_HEIGHT - scrollTop);
+    const place = (this as HTMLTableRowElement).sectionRowIndex;
+
+    return rect(place * ROW_HEIGHT - scrollTop, (place + 1) * ROW_HEIGHT - scrollTop);
   });
 };

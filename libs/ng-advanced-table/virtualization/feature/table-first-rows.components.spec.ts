@@ -106,7 +106,7 @@ describe('FEATURE: First rows of a large table with components', () => {
       it('THEN: the rows in view show it first', async () => {
         host.columns.set([...columns, draftColumn]);
         await fixture.whenStable();
-        layOut(fixture, 4000, 400);
+        layOut(4000, 400);
         changeEveryRow();
         fixture.detectChanges();
         expect(changed()).toStrictEqual([100, 101, 102, 103, 104, 105, 106, 107, 108, 109]);

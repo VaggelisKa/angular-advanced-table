@@ -62,7 +62,7 @@ export const compareRows = (rows: readonly Row[], current: readonly Row[]): RowC
 
 /** In milliseconds, until the browser has painted the step. */
 const STEP_TIME = 100;
-/** The browser lays out the whole table after each step, which alone can take that long on a slow device. */
+/** The browser lays out the whole table after each step, so many small ones would take much longer in total. */
 const MOST_STEPS = 6;
 
 /** A component can take any time, so this sizes a step by how long the last one took. */
