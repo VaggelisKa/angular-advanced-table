@@ -1,5 +1,5 @@
 ---
-ng-advanced-table: patch
+ng-advanced-table: minor
 ---
 
 Open, sort and scroll `NatGrid` faster and with much less memory. The keyboard and focus are handled once for the whole grid, instead of by several objects in every cell. Keys, tab stops, `ngGridCellWidget` and what screen readers get stay the same.
