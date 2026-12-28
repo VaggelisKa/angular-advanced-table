@@ -38,8 +38,13 @@ export const firstStep = <TItem extends Item>(before: readonly Item[], after: re
   for (const place of order) {
     let length = ends.length;
 
-    // Most rows keep their order, so this ends at once for them.
-    while (ends[length - 1] > place) length--;
+    // Most rows keep their order, so only the others search.
+    for (let start = 0; ends[length - 1] > place; ) {
+      const middle = (start + length) >> 1;
+
+      if (ends[middle] > place) length = middle;
+      else start = middle + 1;
+    }
 
     previous[place] = ends[length - 1];
     ends[length] = place;
