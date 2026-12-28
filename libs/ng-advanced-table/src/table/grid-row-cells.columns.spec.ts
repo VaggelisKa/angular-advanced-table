@@ -7,14 +7,15 @@ describe('FEATURE: grid row cells when columns change', () => {
   let rows: GridRows['rows'];
   let cells: GridRows['cells'];
   let texts: GridRows['texts'];
-  let checkedBy: GridRows['checkedBy'];
+  let widths: GridRows['widths'];
+  let changedBy: GridRows['changedBy'];
   let replaceColumn: GridRows['replaceColumn'];
   let headerIds: () => string[];
 
   beforeEach(async () => {
     const grid = await GridRows.render();
 
-    ({ host, rows, cells, texts, checkedBy, replaceColumn } = grid);
+    ({ host, rows, cells, texts, widths, changedBy, replaceColumn } = grid);
     headerIds = (): string[] => getHeaderColumnIds(grid.fixture);
   });
 
@@ -27,12 +28,11 @@ describe('FEATURE: grid row cells when columns change', () => {
 
   describe('GIVEN: a grid with only text fields', () => {
     describe('WHEN: one column is resized', () => {
-      it('THEN: it updates only that column', async () => {
-        const checked = await checkedBy(() => host.state.set({ columnSizing: { price: 210 } }));
+      it('THEN: it updates only that column and no cell', async () => {
+        const changed = await changedBy(() => host.state.set({ columnSizing: { price: 210 } }));
 
-        expect(new Set(checked)).toStrictEqual(new Set(['price']));
-        expect(cells('price').map((cell) => cell.style.width)).toStrictEqual(Array.from({ length: 4 }, () => '210px'));
-        expect(cells('field0').map((cell) => cell.style.width)).toStrictEqual(Array.from({ length: 4 }, () => '132px'));
+        expect(changed).toStrictEqual([]);
+        expect(widths()).toStrictEqual(fields.map((id) => (id === 'price' ? '210px' : '132px')));
       });
     });
 
@@ -40,7 +40,7 @@ describe('FEATURE: grid row cells when columns change', () => {
       it('THEN: it moves and restyles that column and leaves the other cells alone', async () => {
         const [first] = rows();
         const before = new Set(first.children);
-        const pinned = await checkedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: [] } }));
+        const pinned = await changedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: [] } }));
 
         expect(new Set(pinned)).toStrictEqual(new Set(['field3']));
         expect(rows().map(columnIds)).toStrictEqual(
@@ -49,7 +49,7 @@ describe('FEATURE: grid row cells when columns change', () => {
         expect(cells('field3').every((cell) => cell.classList.contains('is-pinned-left'))).toBe(true);
         expect(new Set(first.children)).toStrictEqual(before);
 
-        await checkedBy(() => host.state.set({ columnPinning: { start: [], end: [] } }));
+        await changedBy(() => host.state.set({ columnPinning: { start: [], end: [] } }));
 
         expect(columnIds(first)).toStrictEqual(fields);
         expect(cells('field3').some((cell) => cell.classList.contains('is-pinned-left'))).toBe(false);
@@ -64,7 +64,7 @@ describe('FEATURE: grid row cells when columns change', () => {
         const [, cell] = cells('field2');
 
         cell.focus();
-        await checkedBy(() => host.state.set({ columnOrder }));
+        await changedBy(() => host.state.set({ columnOrder }));
 
         expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => columnOrder));
         expect(document.activeElement).toBe(cell);
@@ -74,21 +74,21 @@ describe('FEATURE: grid row cells when columns change', () => {
         const orders = [fields.toReversed(), [...fields.slice(6), ...fields.slice(0, 6)], fields];
 
         for (const columnOrder of orders) {
-          await checkedBy(() => host.state.set({ columnOrder }));
+          await changedBy(() => host.state.set({ columnOrder }));
 
           expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => columnOrder));
           expect(texts('id')).toStrictEqual(['item-0', 'item-1', 'item-2', 'item-3']);
           expect(columnNumbers(rows()[0])).toStrictEqual(fields.map((_, index) => String(index + 1)));
-          expect(await checkedBy(() => host.rows.update((data) => [...data]))).toStrictEqual([]);
+          expect(await changedBy(() => host.rows.update((data) => [...data]))).toStrictEqual([]);
         }
       });
 
       it('THEN: it still renders a later edit in moved and unmoved cells', async () => {
-        await checkedBy(() => host.state.set({ columnOrder: [fields[11], ...fields.slice(0, 11)] }));
+        await changedBy(() => host.state.set({ columnOrder: [fields[11], ...fields.slice(0, 11)] }));
 
-        const checked = await checkedBy(() => host.rows.update((data) => data.with(1, { ...data[1], [fields[11]]: 81, price: 82 })));
+        const changed = await changedBy(() => host.rows.update((data) => data.with(1, { ...data[1], [fields[11]]: 81, price: 82 })));
 
-        expect(checked.toSorted()).toStrictEqual([fields[11], 'price']);
+        expect(changed.toSorted()).toStrictEqual([fields[11], 'price']);
         expect(texts(fields[11])[1]).toBe('81');
         expect(texts('price')[1]).toBe('82');
       });
@@ -102,7 +102,7 @@ describe('FEATURE: grid row cells when columns change', () => {
         const pinned = ['field3', ...fields.filter((id) => id !== 'field3')];
 
         before[1].focus();
-        await checkedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: ['field3'] } }));
+        await changedBy(() => host.state.set({ columnPinning: { start: ['field3'], end: ['field3'] } }));
 
         expect(headerIds()).toStrictEqual(pinned);
         expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => pinned));
@@ -110,7 +110,7 @@ describe('FEATURE: grid row cells when columns change', () => {
         expect(before[1].classList).toContain('is-pinned-left');
         expect(before[1].classList).not.toContain('is-pinned-right');
 
-        await checkedBy(() => host.state.set({ columnPinning: { start: [], end: [] } }));
+        await changedBy(() => host.state.set({ columnPinning: { start: [], end: [] } }));
 
         expect(headerIds()).toStrictEqual(fields);
         expect(rows().map(columnIds)).toStrictEqual(Array.from({ length: 4 }, () => fields));
@@ -126,12 +126,12 @@ describe('FEATURE: grid row cells when columns change', () => {
         const [first] = rows();
         const [id] = cells('id');
 
-        expect(await checkedBy(() => host.state.set({ columnVisibility: { price: false } }))).toStrictEqual([]);
+        expect(await changedBy(() => host.state.set({ columnVisibility: { price: false } }))).toStrictEqual([]);
         expect(columnIds(first)).toStrictEqual(fields.filter((field) => field !== 'price'));
 
-        await checkedBy(() => host.rows.update((data) => data.with(0, { ...data[0], price: 55 })));
+        await changedBy(() => host.rows.update((data) => data.with(0, { ...data[0], price: 55 })));
 
-        const shown = await checkedBy(() => host.state.set({ columnVisibility: {} }));
+        const shown = await changedBy(() => host.state.set({ columnVisibility: {} }));
 
         expect(new Set(shown)).toStrictEqual(new Set(['price']));
         expect(columnIds(first)).toStrictEqual(fields);
@@ -142,7 +142,7 @@ describe('FEATURE: grid row cells when columns change', () => {
 
     describe('WHEN: a column becomes the row header', () => {
       it('THEN: it replaces that column with header cells in the same place', async () => {
-        await checkedBy(() => replaceColumn('price', { meta: { rowHeader: true } }));
+        await changedBy(() => replaceColumn('price', { meta: { rowHeader: true } }));
 
         expect(cells('price').map((cell) => [cell.tagName, cell.getAttribute('role'), cell.getAttribute('scope')])).toStrictEqual(
           Array.from({ length: 4 }, () => ['TH', 'rowheader', 'row'])

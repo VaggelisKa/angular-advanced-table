@@ -96,13 +96,13 @@ const expectedCells = (host: GridRows['host']): unknown[][] =>
       ])
     );
 
-const renderedCells = (rows: readonly HTMLElement[]): unknown[][] =>
+const renderedCells = (rows: readonly HTMLElement[], widths: readonly string[]): unknown[][] =>
   rows.map((row) =>
-    Array.from(row.children, (child) => {
+    Array.from(row.children, (child, index) => {
       const cell = child as HTMLElement;
       const text = cell.querySelector('[data-testid="price-editor"]') ? 'editor' : cell.textContent.trim();
 
-      return [cell.dataset['columnId'], text, cell.tagName, cell.style.width, cell.getAttribute('aria-colindex')];
+      return [cell.dataset['columnId'], text, cell.tagName, cell.style.width || widths[index], cell.getAttribute('aria-colindex')];
     })
   );
 
@@ -131,7 +131,9 @@ describe('FEATURE: grid row cells under random changes', () => {
 
             await grid.fixture.whenStable();
 
-            expect(renderedCells(grid.rows()), `step ${step}: ${applied.join(', ')}`).toStrictEqual(expectedCells(grid.host));
+            expect(renderedCells(grid.rows(), grid.widths()), `step ${step}: ${applied.join(', ')}`).toStrictEqual(
+              expectedCells(grid.host)
+            );
           }
         }
       );

@@ -68,9 +68,10 @@ describe('FEATURE: NatGrid UI', () => {
         // stylelint config (#243): a public token DECLARED by library CSS is
         // applied directly to the element and masks consumer values inherited
         // from wrapper ancestors. Reads (`var(--nat-table-…)`) are expected
-        // everywhere; declarations must use the --sys-nat-table-* bridge.
+        // everywhere; declarations must use the --sys-nat-table-* bridge. As in that rule,
+        // `cell-max-lines` hands `meta.cellMaxLines` to the cell.
         expect(cssText).toMatch(/--sys-nat-table-color-text:\s*var\(\s*--nat-table-color-text/);
-        expect(cssText).not.toMatch(/[{;]\s*--nat-table-[a-z-]+\s*:/);
+        expect(cssText).not.toMatch(/[{;]\s*--nat-table-(?!cell-max-lines\s*:)[a-z-]+\s*:/);
       });
 
       it('THEN: it collapses the card padding around a projected list behind the list padding token', () => {

@@ -44,7 +44,7 @@
       @let layoutWidths = resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTablePxWidth]="layoutWidths[column.id]" />
+          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
@@ -160,75 +160,115 @@
       @let bodyPlan = bodyRenderPlan();
       @switch (bodyState()) {
         @case ('rows') {
-          @let subHeaderOffsets = subHeaderRowOffsets();
-          @let fields = bodyFields();
-          @for (renderedRow of bodyItems(); track bodyRowTrackId(renderedRow)) {
-            @let dataRowIndex = headerRowCount() + renderedRow.logicalIndex + (subHeaderOffsets.at(renderedRow.logicalIndex) ?? 0) + 1;
-            @if (renderedRow.beforeSize > 0) {
-              <tr aria-hidden="true" class="virtual-spacer-row" data-testid="nat-table-virtual-spacer" role="presentation">
+          @let fields = bodyColumns();
+          @let plan = rowPlan();
+          @let useComponents = hasComponentRows();
+          @let bindings = factory.rich === !useComponents ? null : plan;
+          <ng-template
+            #factory="natStaticTemplate"
+            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)">
+            <ng-template [natStaticCells]="bodyRows()" let-body="body" let-row let-rowIndex="rowIndex">
+              <ng-template #data let-cell natStaticCell>
                 <td
-                  [colSpan]="emptyStateColSpan()"
-                  [natTablePxHeight]="renderedRow.beforeSize"
-                  aria-hidden="true"
-                  class="virtual-spacer-cell"></td>
-              </tr>
-            }
-            @if (renderedRow.kind === 'placeholder') {
-              <!-- Told apart from data by aria-busy and the loading copy, never by fake content. -->
-              <tr
-                [attr.aria-rowindex]="dataRowIndex"
-                [attr.data-row-index]="renderedRow.logicalIndex"
-                aria-busy="true"
-                class="data-row placeholder-row"
-                data-testid="nat-table-row-placeholder"
-                ngGridRow
-                role="row">
-                @for (column of visibleColumns(); track column.id; let columnIndex = $index) {
-                  @let columnState = columnStates[column.id];
+                  [attr.aria-colindex]="cell.field.index + 1"
+                  [attr.class]="cell.isText ? cell.field.classes : cell.field.renderedClasses"
+                  [attr.data-column-id]="cell.field.id"
+                  [attr.data-testid]="cell.field.testId"
+                  [attr.data-tone]="cell.tone"
+                  natTableCellInteraction
+                  ngGridCell
+                  role="gridcell"
+                  tabindex="-1">
+                  <!-- No space before the @if: it would show in front of a renderer's content. -->
+                  <!-- prettier-ignore -->
+                  <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
+                      <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
+                        {{ rendered }}
+                      </ng-template>
+                    }
+                  </span>
+                </td>
+              </ng-template>
+              <ng-template #header let-cell natStaticCell>
+                <th
+                  [attr.aria-colindex]="cell.field.index + 1"
+                  [attr.class]="cell.isText ? cell.field.classes : cell.field.renderedClasses"
+                  [attr.data-column-id]="cell.field.id"
+                  [attr.data-testid]="cell.field.testId"
+                  [attr.data-tone]="cell.tone"
+                  natTableCellInteraction
+                  ngGridCell
+                  role="rowheader"
+                  scope="row"
+                  tabindex="-1">
+                  <!-- No space before the @if: it would show in front of a renderer's content. -->
+                  <!-- prettier-ignore -->
+                  <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
+                      <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
+                        {{ rendered }}
+                      </ng-template>
+                    }
+                  </span>
+                </th>
+              </ng-template>
+              <ng-template
+                #cells="natStaticRowCells"
+                [natStaticRowCells]="
+                  cells.bind(row, rowIndex, fields, {
+                    body,
+                    cellErrors,
+                    templates: { text: data, textHeader: header, rendered: data, renderedHeader: header },
+                    untrackedFields: useComponents && !!plan
+                  })
+                " />
+            </ng-template>
+          </ng-template>
+          <ng-template #otherCells let-item>
+            @switch (item.kind) {
+              @case ('spacer') {
+                <td [colSpan]="emptyStateColSpan()" [natTablePxHeight]="item.size" aria-hidden="true" class="virtual-spacer-cell"></td>
+              }
+              @case ('placeholder') {
+                <!-- Told apart from data by aria-busy and the loading copy, never by fake content. -->
+                @for (field of fields; track field.id) {
                   <td
-                    [attr.aria-colindex]="columnIndex + 1"
-                    [attr.data-column-id]="column.id"
-                    [class]="columnState?.cellClassMap"
-                    [natTableBodyCellLayout]="columnState"
+                    [attr.aria-colindex]="$index + 1"
+                    [attr.data-column-id]="field.id"
+                    [class]="field.state.cellClassMap"
+                    [natTableBodyCellLayout]="field.state"
                     natTableCellInteraction
                     ngGridCell
                     role="gridcell"
                     tabindex="-1">
                     <span class="data-cell-content">
-                      @if (columnIndex === 0) {
-                        @if (getRowPlaceholderAriaText(renderedRow.logicalIndex); as ariaText) {
+                      @if ($first) {
+                        @if (getRowPlaceholderAriaText(item.logicalIndex); as ariaText) {
                           <span class="sr-only">{{ ariaText }}</span>
                         }
                       }
                       @if (rowPlaceholderTemplateRef(); as templateRef) {
                         <ng-container
                           [ngTemplateOutlet]="templateRef"
-                          [ngTemplateOutletContext]="getRowPlaceholderContext(renderedRow.logicalIndex, column)" />
+                          [ngTemplateOutletContext]="getRowPlaceholderContext(item.logicalIndex, field.column)" />
                       }
                     </span>
                   </td>
                 }
-              </tr>
-            } @else if (renderedRow.kind === 'sub-header') {
-              @let subHeader = renderedRow.subHeader;
-              <ng-template #subHeaderInnerContent>
-                <div class="sub-header-content">
-                  @if (getSubHeaderAriaText(subHeader); as ariaText) {
-                    <span class="sr-only">{{ ariaText }}</span>
-                  }
-                  @if (subHeaderTemplateRef(); as templateRef) {
-                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
-                  } @else {
-                    <span aria-hidden="true">{{ subHeader.value }}</span>
-                  }
-                </div>
-              </ng-template>
-              <tr
-                [attr.aria-rowindex]="dataRowIndex - 1"
-                class="sub-header-row"
-                data-testid="nat-table-sub-header-row"
-                ngGridRow
-                role="row">
+              }
+              @case ('sub-header') {
+                @let subHeader = item.subHeader;
+                <ng-template #subHeaderInnerContent>
+                  <div class="sub-header-content">
+                    @if (getSubHeaderAriaText(subHeader); as ariaText) {
+                      <span class="sr-only">{{ ariaText }}</span>
+                    }
+                    @if (subHeaderTemplateRef(); as templateRef) {
+                      <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="getSubHeaderContext(subHeader)" />
+                    } @else {
+                      <span aria-hidden="true">{{ subHeader.value }}</span>
+                    }
+                  </div>
+                </ng-template>
                 @if (subHeaderLayout() === 'colspan') {
                   <td
                     [colSpan]="emptyStateColSpan()"
@@ -241,9 +281,9 @@
                     <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                   </td>
                 } @else {
-                  @for (field of fields; track field.id; let columnIndex = $index, first = $first) {
+                  @for (field of fields; track field.id) {
                     <td
-                      [attr.aria-colindex]="columnIndex + 1"
+                      [attr.aria-colindex]="$index + 1"
                       [attr.data-column-id]="field.id"
                       [class]="field.state.cellClassMap"
                       [class.sub-header-cell]="true"
@@ -252,96 +292,57 @@
                       ngGridCell
                       role="gridcell"
                       tabindex="-1">
-                      @if (first) {
+                      @if ($first) {
                         <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                       }
                     </td>
                   }
                 }
-              </tr>
-            } @else {
-              @let row = renderedRow.row;
+              }
+            }
+          </ng-template>
+          <ng-template #richRows>
+            @for (item of factory.order(gridRows()); track item.id) {
               <tr
-                [attr.aria-rowindex]="dataRowIndex"
-                [attr.aria-selected]="rowAriaSelected(row)"
-                [attr.data-row-id]="row.id"
-                [attr.data-row-index]="renderedRow.logicalIndex"
-                class="data-row"
-                data-testid="nat-table-row"
-                ngGridRow
-                role="row"
-                (click)="onRowClick($event, row)"
-                (keydown)="gridFocus.handleCellKeydown($event) || onRowKeydown($event, row)">
-                <ng-template #rowHeader [natGridRowHeader]="row" let-cell>
-                  @let field = cell.field;
-                  @let context = cell.context;
-                  <th
-                    [attr.data-column-id]="field.id"
-                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                    [attr.data-testid]="field.testId"
-                    [attr.data-tone]="context && getCellTone(context.column, context)"
-                    [class]="field.state.cellClassMap"
-                    [natTableBodyCellLayout]="field.state"
-                    natTableCellInteraction
-                    ngGridCell
-                    role="rowheader"
-                    scope="row"
-                    tabindex="-1">
-                    <!-- No space before the @if: it would show in front of a renderer's content. -->
-                    <!-- prettier-ignore -->
-                    <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
-                        @if (field.template; as cellTemplate) {
-                          @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
-                          <ng-container
-                            [ngTemplateOutlet]="templateContext && cellTemplate"
-                            [ngTemplateOutletContext]="templateContext"
-                            natGridCellContent
-                            ngTemplateOutletInjector="outlet" />
-                        } @else {
-                          <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
-                            {{ rendered }}
-                          </ng-template>
-                        }
-                      }
-                    </span>
-                  </th>
-                </ng-template>
-                <ng-template [fields]="fields" [natGridRowCells]="row" [rowHeader]="rowHeader" let-cell>
-                  @let field = cell.field;
-                  @let context = cell.context;
-                  <td
-                    [attr.data-column-id]="field.id"
-                    [attr.data-nat-row-activation]="field.state.rowActivationAttribute"
-                    [attr.data-testid]="field.testId"
-                    [attr.data-tone]="context && getCellTone(context.column, context)"
-                    [class]="field.state.cellClassMap"
-                    [natTableBodyCellLayout]="field.state"
-                    natTableCellInteraction
-                    ngGridCell
-                    role="gridcell"
-                    tabindex="-1">
-                    <!-- No space before the @if: it would show in front of a renderer's content. -->
-                    <!-- prettier-ignore -->
-                    <span class="data-cell-content">{{ cell.renderText() }}@if (context) {
-                        @if (field.template; as cellTemplate) {
-                          @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
-                          <ng-container
-                            [ngTemplateOutlet]="templateContext && cellTemplate"
-                            [ngTemplateOutletContext]="templateContext"
-                            natGridCellContent
-                            ngTemplateOutletInjector="outlet" />
-                        } @else {
-                          <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
-                            {{ rendered }}
-                          </ng-template>
-                        }
-                      }
-                    </span>
-                  </td>
-                </ng-template>
+                #rich="natStaticBody"
+                [attr.aria-busy]="item.kind === 'placeholder' || null"
+                [attr.aria-hidden]="item.kind === 'spacer' || null"
+                [attr.aria-rowindex]="item.position"
+                [attr.aria-selected]="item.row && rowAriaSelected(item.row)"
+                [attr.data-row-id]="item.row?.id"
+                [attr.data-row-index]="item.rowIndex"
+                [attr.data-testid]="item.testId"
+                [attr.ngGridRow]="item.kind === 'spacer' ? null : ''"
+                [attr.role]="item.kind === 'spacer' ? 'presentation' : 'row'"
+                [class]="item.classes"
+                [natStaticBody]="
+                  item.row ? rich.bind(item.row, item.logicalIndex, bindings, factory.cells) : rich.bindSubHeader(item, otherCells)
+                "
+                (click)="item.row && onRowClick($event, item.row)"
+                (keydown)="item.row && (gridFocus.handleCellKeydown($event) || onRowKeydown($event, item.row))"></tr>
+            }
+          </ng-template>
+          <ng-template #textRows>
+            @for (item of factory.order(gridRows()); track item.id) {
+              <tr
+                [attr.aria-busy]="item.kind === 'placeholder' || null"
+                [attr.aria-hidden]="item.kind === 'spacer' || null"
+                [attr.aria-rowindex]="item.position"
+                [attr.aria-selected]="item.row && rowAriaSelected(item.row)"
+                [attr.data-row-id]="
+                  item.row ? body.bind(item.row, bindings, item.logicalIndex, factory) : body.bindSubHeader(item, otherCells, factory)
+                "
+                [attr.data-row-index]="item.rowIndex"
+                [attr.data-testid]="item.testId"
+                [attr.ngGridRow]="item.kind === 'spacer' ? null : ''"
+                [attr.role]="item.kind === 'spacer' ? 'presentation' : 'row'"
+                [class]="item.classes"
+                (click)="item.row && onRowClick($event, item.row)"
+                (keydown)="item.row && (gridFocus.handleCellKeydown($event) || onRowKeydown($event, item.row))">
+                <ng-template #body="natStaticRow" natStaticRow />
               </tr>
             }
-          }
+          </ng-template>
           @if (bodyPlan.afterSize > 0) {
             <tr aria-hidden="true" class="virtual-spacer-row" data-testid="nat-table-virtual-spacer" role="presentation">
               <td

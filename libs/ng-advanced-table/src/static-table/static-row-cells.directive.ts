@@ -54,22 +54,25 @@ export class NatStaticRowCells {
     if (!this.cells.length) this.cells = fields.map((field) => new StaticCell(field));
     else if (!isArranged) untracked(() => this.arrange(fields));
 
-    const { values } = source.body;
+    const { body, templates } = source;
+    const { values } = body;
     let planned = 0;
 
     for (let index = 0; index < fields.length; index++) {
       const cell = this.cells[index];
       const field = fields[index];
-      const known = field.custom ? undefined : values?.[planned++];
+      const known = field.custom && !field.text ? undefined : values?.[planned++];
 
       cell.field = field;
 
       const isText = cell.update(row, rowIndex, source, known);
+      const isSwitched = cell.isText !== isText && templates.text !== templates.rendered;
 
-      if (!cell.view || cell.isText !== isText) {
-        cell.isText = isText;
+      cell.isText = isText;
+
+      if (!cell.view || isSwitched) {
         cell.styled = undefined;
-        untracked(() => this.render(cell, index, source.templates));
+        untracked(() => this.render(cell, index, templates));
       }
 
       const { styled } = cell;

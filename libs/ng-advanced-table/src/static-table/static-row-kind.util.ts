@@ -1,4 +1,5 @@
-import type { Injector } from '@angular/core';
+import type { Signal } from '@angular/core';
+import { Injector, inject, linkedSignal, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -84,4 +85,17 @@ export const resolveRowKind = <TData extends RowData>(
     checked,
     started: started ?? components
   };
+};
+
+/** Hiding the last component column must not replace the row or a focused sibling, so `columns` has hidden ones too. */
+export const injectRowKind = <TData extends RowData>(
+  source: () => RowKindSource<TData>,
+  rows: () => readonly Row<TData>[]
+): Signal<RowKind<TData>> => {
+  const injector = inject(Injector);
+
+  return linkedSignal<RowKindSource<TData>, RowKind<TData>>({
+    source,
+    computation: (current, previous) => resolveRowKind(current, current.shown ? untracked(rows) : [], previous?.value, injector)
+  });
 };

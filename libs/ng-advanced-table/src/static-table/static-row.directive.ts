@@ -16,7 +16,7 @@ import { StaticTexts } from './static-texts';
 type RowTemplates = {
   readonly cells: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
-  readonly scroll: NatStaticScroll;
+  readonly scroll: NatStaticScroll | null;
   unstyled?: { styleCells(): void };
   readonly interrupted: boolean;
 };
@@ -44,7 +44,7 @@ export class NatStaticRow {
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
-  private scroll?: NatStaticScroll;
+  private scroll?: NatStaticScroll | null;
   private showCells?: () => void;
 
   public get contents(): StaticContents {
@@ -68,18 +68,21 @@ export class NatStaticRow {
     if (templates.interrupted) this.previousPlan = null;
 
     const immutable = plan?.immutable === true;
-    // A value that is not text discards the fixed text slots, so do not skip it.
-    const unchanged =
-      immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && (!plan.fixed || this.values !== null);
+    // Without values the row shows something other than text, so do not skip it.
+    const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && this.values !== null;
     const skip = unchanged || this.compareValues(row, plan, templates);
 
-    const template = this.values === null ? templates.cells : this.text;
+    const fixed = this.values && plan?.fixed;
+    const template = fixed ? this.text : templates.cells;
 
     if (template !== this.template || skip !== this.detached) this.updateView(row, index, template, skip);
 
-    if (plan?.texts) this.showCells = (): void => this.updateView(row, index, templates.cells, false);
-
-    const fixed = this.values && plan?.fixed;
+    if (plan?.texts) {
+      this.showCells = (): void => {
+        this.updateView(row, index, templates.cells, false);
+        this.view?.detectChanges();
+      };
+    }
 
     if (fixed && (fixed.fields !== this.styled || templates.interrupted) && (fixed.styled || this.styled)) {
       this.fields = fixed.fields;
@@ -144,10 +147,10 @@ export class NatStaticRow {
     if (!samePlan) {
       this.texts?.keep(plan);
 
-      if (!plan?.fixed || plan.texts) this.values = null;
+      if (!plan || plan.texts) this.values = null;
     }
 
-    if (!plan?.fixed) return false;
+    if (!plan) return false;
 
     if (!plan.texts) return comparePlainValues(row, plan.values, this, this.container) && samePlan;
 

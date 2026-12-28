@@ -45,6 +45,7 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
 
 export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
 
+/** A cell keeps its element when it changes between text and other content if both use one template. */
 export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>>>;
 
 export type StaticCellSource = {
@@ -91,16 +92,16 @@ export class StaticCell<TData extends RowData = RowData> {
     this.row = row;
     this.body = body;
     this.tone = null;
-    this.failed = false;
+    this.failed = known === failedValue;
 
-    // The row hands these cells their record, so they need nothing from this pass.
-    if (field.custom) return false;
-
-    if (known !== undefined && known !== failedValue) {
+    if (known !== undefined) {
       this.value = known;
 
       return !field.component;
     }
+
+    // The row hands these cells their record, so they need nothing from this pass.
+    if (field.custom) return false;
 
     if ((field.component ?? field.template) && !field.tone) {
       this.readContent(rowIndex, source);

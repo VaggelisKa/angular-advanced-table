@@ -14,7 +14,6 @@ import {
   resolveNatTableIntl
 } from 'ng-advanced-table/locale';
 
-import { isNatTableDelegatedCellControl } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext, NatTableCellTemplateRenderer } from '../common/cell-template.type';
 import type { NatTableColumnMoveDirection } from '../common/column-meta.type';
 import type {
@@ -104,10 +103,6 @@ export class NatTableState<TData extends RowData = RowData> {
 
     return logicalRowCount === null ? null : Math.max(logicalRowCount, this.bodyRows().length);
   });
-
-  public isDelegatedCellControl(cell: HTMLElement, target: HTMLElement): boolean {
-    return isNatTableDelegatedCellControl(cell, target);
-  }
 
   public readonly data = signal<readonly TData[]>([]);
   public readonly columnDefs = signal<readonly ColumnDef<TData, unknown>[]>([]);
