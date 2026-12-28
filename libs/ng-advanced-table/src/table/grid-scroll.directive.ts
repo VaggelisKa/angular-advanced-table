@@ -3,17 +3,18 @@ import { Directive, ElementRef, EnvironmentInjector, Injector, afterNextRender, 
 
 import { recordLostScroll } from '../utils/lost-scroll.util';
 
-type GridContent = readonly [rows: unknown, cells: unknown] | null;
+type GridContent = readonly [rows: unknown, cells: unknown, state: unknown] | null;
 
 /**
  * The region is a size container, so WebKit can lay it out while moved and new content is still
- * missing, and cuts the offset to that short table.
+ * missing, and cuts the offset to that short table. It also loses the offset when the region
+ * becomes a flex box for a state message.
  * Put it in front of the table: on the region itself, every cell would look through one more
  * injector.
  */
 @Directive({ selector: '[natGridScroll]' })
 export class NatGridScroll implements OnChanges {
-  /** `null` for a windowed body, which reserves its own scroll height. */
+  /** `null` for a windowed body, which reserves its own scroll height and always is in a flex box. */
   public readonly natGridScroll = input.required<GridContent>();
 
   private readonly host = inject<ElementRef<Comment>>(ElementRef).nativeElement;
