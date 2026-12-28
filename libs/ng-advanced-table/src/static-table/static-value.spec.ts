@@ -144,7 +144,7 @@ describe('FEATURE: value-only components in a static table', () => {
         host.rows.set([first, other]);
         await fixture.whenStable();
         const [a, b] = queryAll(fixture, '[data-testid="nat-table-row"]');
-        const record = (node: HTMLElement): unknown => getDebugNode(node)?.injector.get(NatStaticBody).record();
+        const record = (node: HTMLElement): unknown => getDebugNode(node)?.injector.get(NatStaticBody).natStaticBody();
         const initial = record(a);
         const unchanged = record(b);
         const replacement = { ...first };
