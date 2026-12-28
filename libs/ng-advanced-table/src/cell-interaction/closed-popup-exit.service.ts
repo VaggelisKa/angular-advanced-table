@@ -21,16 +21,16 @@ export class NatTableClosedPopupExit {
   }
 
   private readonly onKeydownCapture = (event: KeyboardEvent): void => {
-    const { target } = event;
+    const target = event.target as HTMLElement;
     const { cellInteraction } = this.natTableService.keyboard();
 
-    if (!cellInteraction.exit(event)) return;
+    // A grid nested in a cell has its own keybindings.
+    if (!cellInteraction.exit(event) || target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
 
     // A menu that has just closed gives focus back before Angular updates `aria-expanded`.
-    this.ngZone.run(() => this.appRef.tick());
+    if (target.matches('[aria-expanded="true"]')) this.ngZone.run(() => this.appRef.tick());
 
-    // A grid nested in a cell has its own keybindings.
-    if (!isNatTableClosedPopupButton(target) || target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
+    if (!isNatTableClosedPopupButton(target)) return;
 
     // Added last, so it runs after the button's own listeners and leaves alone a key that they used.
     target.addEventListener('keydown', (buttonEvent) => handleCellInteractionKeydown(buttonEvent, cellInteraction), { once: true });
