@@ -1,8 +1,10 @@
 import type { Row } from 'ng-advanced-table';
 
+import type { RowGroups } from './row-steps.util';
 import {
   compareRows,
   countUpdates,
+  isSameGroups,
   isScrolledBelowRows,
   measureRows,
   nextRowCount,
@@ -40,8 +42,9 @@ type RowChange = {
   readonly current: readonly Row[];
   /** How many rows to draw at once. */
   readonly first: number;
-  /** Whether sub-headers stand between the rows. */
-  readonly grouped: boolean;
+  readonly groups: RowGroups;
+  /** The groups of the rows on the page. */
+  readonly currentGroups: RowGroups;
 };
 
 /** The first `count` rows and no others. */
@@ -67,9 +70,9 @@ const redrawRows = (table: HTMLElement, { rows, current, first }: RowChange, rea
 };
 
 /** Taking out a row can lose focus, a draft or the state of a component, so these rows stay and wait. */
-const updateRows = (table: HTMLElement, { rows, current, first, grouped }: RowChange, reached: number): NextRows => {
+const updateRows = (table: HTMLElement, change: RowChange, reached: number): NextRows => {
+  const { rows, current, first, groups, currentGroups } = change;
   const { unchanged, changed, inPlace, drawn } = countUpdates(rows, current);
-
   const everyRow = { count: rows.length, waiting: NO_ROWS, step: changed, rowHeight: 0, redrawn: false };
 
   if (changed <= first) return everyRow;
@@ -77,17 +80,18 @@ const updateRows = (table: HTMLElement, { rows, current, first, grouped }: RowCh
   const done = Math.max(reached, unchanged);
   const view = rowsInView(table);
   const last = Math.min(rows.length, Math.max(view.last, view.first + first));
+  const staysPut = inPlace && isSameGroups(groups, currentGroups);
 
   // No row moves, so those above the view can wait as well.
-  if (inPlace && view.first > done + first) {
+  if (staysPut && view.first > done + first) {
     const waiting = [...current.slice(done, view.first), ...rows.slice(view.first, last), ...current.slice(last)];
 
     return { count: done, waiting, step: last - view.first, rowHeight: 0, redrawn: true };
   }
 
   const { rowHeight, visible } = measureRows(table) ?? NOT_MEASURED;
-  // Rows that wait keep their old order, so some would show below the sub-header of another group.
-  const count = Math.max(first, done, visible, grouped && !inPlace ? drawn : 0);
+  // Rows that wait keep their old order and values, so some would show below the sub-header of another group.
+  const count = Math.max(first, done, visible, groups.size && !staysPut ? drawn : 0);
   const waiting = rowsToKeep(current, rows, count);
 
   if (count + waiting.length < rows.length && isScrolledBelowRows(table)) return everyRow;

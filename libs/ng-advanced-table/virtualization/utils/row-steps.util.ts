@@ -99,6 +99,13 @@ export const countUpdates = (rows: readonly Row[], current: readonly Row[]): Row
   };
 };
 
+/** By the id of the row below each sub-header. */
+export type RowGroups = ReadonlyMap<string, { readonly value: unknown }>;
+
+export const isSameGroups = (groups: RowGroups, current: RowGroups): boolean =>
+  groups.size === current.size &&
+  Array.from(groups).every(([id, { value }]) => current.has(id) && Object.is(current.get(id)?.value, value));
+
 /** The rows of `current` that are still wanted, but not among the first ones. */
 export const rowsToKeep = (current: readonly Row[], rows: readonly Row[], first: number): readonly Row[] => {
   if (!current.length || first >= rows.length) return [];

@@ -21,6 +21,21 @@ describe('FEATURE: First rows of a large table with components', () => {
     host.rows.update((rows) => rows.map((row) => ({ ...row, name: `Changed ${row.name}` })));
   };
 
+  /** Rows below the header of another group. */
+  const misplaced = (): HTMLElement[] => {
+    const items = queryAll(fixture, '[data-testid="nat-table-row"], [data-testid="nat-table-sub-header-row"]');
+    const isHeader = (item: HTMLElement): boolean => item.dataset['testid'] === 'nat-table-sub-header-row';
+
+    return items.filter((item, place) => {
+      const region = item.querySelector('[data-testid="nat-table-cell-region"]')?.textContent.trim() ?? '';
+
+      return !items
+        .slice(0, place + 1)
+        .findLast(isHeader)
+        ?.textContent.includes(region);
+    });
+  };
+
   const sorted = (): string[] =>
     host
       .rows()
@@ -190,19 +205,6 @@ describe('FEATURE: First rows of a large table with components', () => {
         await fixture.whenStable();
 
         const notes = queryAll(fixture, '[data-testid="group-note"]');
-        const misplaced = (): HTMLElement[] => {
-          const items = queryAll(fixture, '[data-testid="nat-table-row"], [data-testid="nat-table-sub-header-row"]');
-          const isHeader = (item: HTMLElement): boolean => item.dataset['testid'] === 'nat-table-sub-header-row';
-
-          return items.filter((item, place) => {
-            const region = item.querySelector('[data-testid="nat-table-cell-region"]')?.textContent.trim() ?? '';
-
-            return !items
-              .slice(0, place + 1)
-              .findLast(isHeader)
-              ?.textContent.includes(region);
-          });
-        };
 
         sort();
         expect(drawnRows()).toHaveLength(TOTAL);
@@ -212,6 +214,30 @@ describe('FEATURE: First rows of a large table with components', () => {
 
         await fixture.whenStable();
         expect(misplaced()).toStrictEqual([]);
+      });
+    });
+
+    describe('WHEN: every row of a group gets another group name', () => {
+      it('THEN: no row shows its old group below the new header', async () => {
+        host.notes.set(false);
+        host.grouped.set(true);
+        host.columns.set([...columns, draftColumn]);
+        await fixture.whenStable();
+        host.rows.update((rows) => rows.map((row) => ({ ...row, region: row.region.replace('us-east-1', 'us-west-2') })));
+        fixture.detectChanges();
+        expect(misplaced()).toStrictEqual([]);
+      });
+    });
+
+    describe('WHEN: every record changes but not its group', () => {
+      it('THEN: the first rows show it first', async () => {
+        host.notes.set(false);
+        host.grouped.set(true);
+        host.columns.set([...columns, draftColumn]);
+        await fixture.whenStable();
+        changeEveryRow();
+        fixture.detectChanges();
+        expect(changed()).toHaveLength(FIRST);
       });
     });
   });

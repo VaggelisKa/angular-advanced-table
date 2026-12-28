@@ -146,7 +146,7 @@ Set the number to a few more rows than fit on the screen. The attribute alone me
 
 - **Opening a table and showing many new rows**, for example after a filter is cleared, starts with the first rows. When only a few rows are new, the rows that are drawn already stay, together with the rows above them. If one of them lands near the end, most rows then appear at once.
 - **Sorting** starts with the rows from the top down to the ones in view, so it takes longer the further down the reader is. In a table with custom cells, the other rows stay on the page in their old order until their step, so focus and drafts survive. With custom cells and sub-headers, or with a sub-header template, all rows move at once.
-- **New values** for many rows with custom cells show in the rows in view first. The other rows keep the old values until their step, also in `(rowActivate)`. Rows that hold only text update at once.
+- **New values** for many rows with custom cells show in the rows in view first. The other rows keep the old values until their step, also in `(rowActivate)`. Rows that hold only text update at once, and so does a table whose sub-headers change.
 - **When the rows keep changing** before the last step, the table stops starting over, so that it always gets to the last row.
 - **The last row appears later** than without the directive, because the browser lays out the table after every step. In our benchmark with text rows that took about 10 to 30 percent longer when opening, and up to about twice as long when sorting. Leave it out for small tables.
 - **Column widths can shift** while rows are added if the browser sizes the columns by their content. Give the columns a `size` or use `columnSizingMode="fixed"` to avoid that.

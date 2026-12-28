@@ -22,7 +22,12 @@ import type { ɵNatTableRowSteps as NatTableRowSteps, ɵNatTableRowStepsBody as 
 import { runAfterPaint } from '../utils/after-paint.util';
 import type { DrawnRows } from '../utils/next-rows.util';
 import { continueRows, firstRows, moreRows } from '../utils/next-rows.util';
+import type { RowGroups } from '../utils/row-steps.util';
 import { DEFAULT_FIRST_ROWS, measureRows } from '../utils/row-steps.util';
+
+type PageRows = { readonly rows: readonly Row[]; readonly groups: RowGroups };
+
+const EMPTY_PAGE: PageRows = { rows: [], groups: new Map() };
 
 /** A class of its own, so that the directive shows only its input to apps. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one per table, provided by its directive.
@@ -50,9 +55,9 @@ export class NatTableRowStepper implements NatTableRowSteps {
     return body?.bodyState() === 'rows' ? body.bodyRows() : [];
   });
 
-  private readonly drawn = linkedSignal<readonly Row[], DrawnRows>({
-    source: this.rows,
-    computation: (rows, previous) => untracked(() => this.start(rows, previous?.source ?? [], previous?.value))
+  private readonly drawn = linkedSignal<PageRows, DrawnRows>({
+    source: () => ({ rows: this.rows(), groups: this.body()?.subHeaderGroups() ?? EMPTY_PAGE.groups }),
+    computation: (page, previous) => untracked(() => this.start(page, previous?.source, previous?.value))
   });
 
   private readonly unfinished = computed(() => this.drawn().count < this.rows().length);
@@ -107,17 +112,21 @@ export class NatTableRowStepper implements NatTableRowSteps {
     this.table.detectChanges();
   }
 
-  private start(rows: readonly Row[], previousRows: readonly Row[], previous: DrawnRows | undefined): DrawnRows {
+  private start({ rows, groups }: PageRows, before: PageRows = EMPTY_PAGE, previous?: DrawnRows): DrawnRows {
     const total = rows.length;
     const first = this.first;
 
     if (this.drawsAll(total)) return firstRows(total, previous?.redraws);
 
-    const current = previous ? [...previousRows.slice(0, previous.count), ...previous.waiting] : [];
-    const grouped = !!this.body()?.subHeaderGroups().size;
+    const current = previous ? [...before.rows.slice(0, previous.count), ...previous.waiting] : [];
     const next =
       previous && current.length
-        ? continueRows(this.host, { rows, current, first, grouped }, previous, previous.count < previousRows.length)
+        ? continueRows(
+            this.host,
+            { rows, current, first, groups, currentGroups: before.groups },
+            previous,
+            previous.count < before.rows.length
+          )
         : firstRows(first, previous?.redraws);
 
     // A last step for a handful of rows is not worth another layout.
