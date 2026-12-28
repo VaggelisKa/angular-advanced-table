@@ -1,10 +1,10 @@
-import { Directionality } from '@angular/cdk/bidi';
 import type { DoCheck } from '@angular/core';
 import { Directive, ElementRef, afterEveryRender, inject, signal } from '@angular/core';
 
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import { NatTableService } from '../domain-logic/table.service';
+import { NatTableState } from '../domain-logic/table.state';
 import { hasModifier, hasNoFocus, setActive } from './grid-focus.util';
 import type { GridStop } from './grid-position.util';
 import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from './grid-position.util';
@@ -27,8 +27,8 @@ import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from '.
 })
 export class NatGridFocus implements DoCheck {
   private readonly table = inject<ElementRef<HTMLTableElement>>(ElementRef).nativeElement;
-  private readonly directionality = inject(Directionality);
   private readonly natTableService = inject(NatTableService);
+  private readonly state = inject(NatTableState);
   private readonly mousePress = inject(NatTableMousePress);
 
   /** The only cell in the tab order. */
@@ -75,7 +75,7 @@ export class NatGridFocus implements DoCheck {
 
     const { rowIndex, column } = this;
     const place = { rows: gridRows(this.table), row: rowIndex, column };
-    const stop = resolveGridKey(event, place, this.directionality.value === 'rtl');
+    const stop = resolveGridKey(event, place, this.state.resolvedDirection() === 'rtl');
 
     if (stop === undefined) return;
 

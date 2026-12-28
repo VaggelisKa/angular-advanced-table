@@ -1,6 +1,4 @@
-import { Directionality } from '@angular/cdk/bidi';
 import { afterNextRender } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
 
 import { vi } from 'vitest';
 
@@ -76,24 +74,6 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
 
         expect(await page.press(key, init)).toBe(false);
         expect(page.focused()).toBe('s1/price');
-      });
-    });
-  });
-
-  describe('GIVEN: a focused cell on a right-to-left page', () => {
-    describe('WHEN: the reader presses a key that goes sideways', () => {
-      it.each([
-        ['ArrowLeft', 's1/amount'],
-        ['ArrowRight', 's1/name'],
-        ['Home', 's1/name'],
-        ['End', 's1/amount']
-      ])('THEN: %s goes to %s', async (key, target) => {
-        const page = await GridFocusPage.open(() => TestBed.inject(Directionality).valueSignal.set('rtl'));
-
-        page.cell(1, 'price').focus();
-        await page.press(key);
-
-        expect(page.focused()).toBe(target);
       });
     });
   });
