@@ -117,6 +117,13 @@ describe('FEATURE: The order that a sort shows first', () => {
     expect(steps(order)).toBeUndefined();
   });
 
+  // Work that grows with the square of the rows would take far longer than a test may.
+  it('THEN: there is none if half of 100,000 rows goes to the end, turned around', () => {
+    const places = Array.from({ length: 100_000 }, (_, place) => place);
+
+    expect(steps([...places.slice(50_000), ...places.slice(0, 50_000).toReversed()])).toBeUndefined();
+  });
+
   it('THEN: rows that go up come last, in reverse, and the others keep their places', () => {
     expect(steps([8, 0, 1, 10, 2, 3, 4, 5, 6, 7, 9, 11])).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 10, 8]);
     expect(steps([8, 0, 1, 10, 3, 4, 5, 6, 7, 9, 2, 11])).toStrictEqual([0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 10, 8]);
