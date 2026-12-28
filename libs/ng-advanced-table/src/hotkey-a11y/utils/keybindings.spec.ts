@@ -239,6 +239,20 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
         expect(matchShortcut(legacySpaceEvent, 'Space')).toBe(true);
       });
     });
+
+    describe('WHEN: a browser sends a keydown without a key, as it does for autofill', () => {
+      it('THEN: it matches no shortcut', () => {
+        const event = Object.assign(new Event('keydown'), {
+          altKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          metaKey: false
+        }) as KeyboardEvent;
+
+        expect(matchShortcut(event, 'Escape')).toBe(false);
+        expect(matchShortcut(event, 'Space')).toBe(false);
+      });
+    });
   });
 
   describe('GIVEN: matchShortcutValue', () => {
