@@ -96,13 +96,14 @@ describe('FEATURE: Column groups in the header of a grid', () => {
   });
 
   describe('GIVEN: a group that can be resized', () => {
-    it('THEN: its header holds the resize handle in place', async () => {
+    it('THEN: its header holds the resize handle in place and below pinned headers', async () => {
       const page = await GridFocusPage.open((host) =>
         host.columns.set([{ ...group('numbers', [price, amount]), enableResizing: true }, name])
       );
 
-      expect(page.find('nat-table-resize-handle-numbers').parentElement).toBe(page.find('nat-table-header-numbers'));
-      expect(getComputedStyle(page.find('nat-table-header-numbers')).position).toBe('relative');
+      const header = page.find('nat-table-resize-handle-numbers').closest('th') as HTMLElement;
+
+      expect(getComputedStyle(header)).toMatchObject({ position: 'relative', zIndex: '0' });
     });
   });
 });
