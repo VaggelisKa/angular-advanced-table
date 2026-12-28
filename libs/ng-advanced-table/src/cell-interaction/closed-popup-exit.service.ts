@@ -13,10 +13,11 @@ import { handleCellInteractionKeydown, isNatTableClosedPopupButton, isNatTablePo
 export class NatTableClosedPopupExit {
   private readonly natTableService = inject(NatTableService);
   private readonly appRef = inject(ApplicationRef);
+  private readonly ngZone = inject(NgZone);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   public constructor() {
-    inject(NgZone).runOutsideAngular(() => this.host.addEventListener('keydown', this.onKeydownCapture, true));
+    this.ngZone.runOutsideAngular(() => this.host.addEventListener('keydown', this.onKeydownCapture, true));
   }
 
   private readonly onKeydownCapture = (event: KeyboardEvent): void => {
@@ -28,7 +29,7 @@ export class NatTableClosedPopupExit {
     if (target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
 
     // A menu that has just closed gives focus back before Angular updates `aria-expanded`.
-    if (!isNatTableClosedPopupButton(target)) this.appRef.tick();
+    if (!isNatTableClosedPopupButton(target)) this.ngZone.run(() => this.appRef.tick());
 
     if (!isNatTableClosedPopupButton(target)) return;
 
