@@ -1,7 +1,13 @@
+import { afterNextRender } from '@angular/core';
+
+import { vi } from 'vitest';
+
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import { GridFocusPage, stock } from '../test-helpers/grid-focus-host.helper';
 
 describe('FEATURE: Keyboard and focus of a grid', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   describe('GIVEN: a grid that nobody used yet', () => {
     it('THEN: its first header is the only tab stop', async () => {
       const page = await GridFocusPage.open();
@@ -156,6 +162,20 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
       });
     });
 
+    describe('WHEN: only its column is removed', () => {
+      it('THEN: the grid does not scroll, because the reader may have scrolled away from the row', async () => {
+        const page = await GridFocusPage.open();
+
+        page.cell(0, 'price').focus();
+
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+        await page.update((host) => host.columns.update((columns) => columns.toSpliced(1, 1)));
+
+        expect(focus.mock.lastCall).toStrictEqual([{ preventScroll: true }]);
+      });
+    });
+
     describe('WHEN: only fewer rows and columns are left', () => {
       it('THEN: the nearest cell gets focus', async () => {
         const page = await GridFocusPage.open();
@@ -241,6 +261,20 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
         });
 
         expect(page.focused()).toBe('s1/price');
+      });
+    });
+
+    describe('WHEN: it closes, its row moves and the app gives focus to something else', () => {
+      it('THEN: the grid does not take focus back', async () => {
+        const page = await edit();
+
+        afterNextRender({ write: () => page.find('before').focus() }, { injector: page.fixture.componentRef.injector });
+        await page.update((host) => {
+          host.editing.set('-');
+          host.rows.update((rows) => rows.toReversed());
+        });
+
+        expect(page.focused()).toBe('BUTTON');
       });
     });
 

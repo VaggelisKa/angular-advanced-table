@@ -426,10 +426,12 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return null;
     }
 
+    const rowIndex = this.focusedLogicalIndex();
+
     // One-shot: a successful recovery re-arms the position through its own focusin, and a stale one
     // could steal focus from the page on a later row-model change.
     this.retainedCellPosition.set(null);
 
-    return { rowIndex: retainedPosition.logicalIndex, columnId: retainedPosition.columnId };
+    return { rowIndex, columnId: retainedPosition.columnId };
   }
 }

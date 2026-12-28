@@ -5,22 +5,9 @@ import { Directive, ElementRef, afterEveryRender, inject, signal } from '@angula
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import { NatTableService } from '../domain-logic/table.service';
+import { hasModifier, hasNoFocus, isKeyboardClick, setActive } from './grid-focus.util';
 import type { GridStop } from './grid-position.util';
 import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from './grid-position.util';
-
-/** Enter or Space on a button makes a click without a position. */
-const isKeyboardClick = (event: MouseEvent): boolean => event.isTrusted && !(event.detail || event.screenX || event.screenY);
-
-const hasModifier = (event: KeyboardEvent | MouseEvent): boolean => event.shiftKey || event.altKey || event.metaKey;
-
-const setActive = (cell: HTMLTableCellElement | null, isActive: boolean): void => {
-  if (!cell) return;
-
-  cell.tabIndex = isActive ? 0 : -1;
-
-  if (isActive) cell.dataset['active'] = 'true';
-  else delete cell.dataset['active'];
-};
 
 /**
  * The keyboard model of `ngGrid` from `@angular/aria`, with one directive for the table instead of
@@ -58,9 +45,11 @@ export class NatGridFocus implements DoCheck {
   private focused: Element | null = null;
   /** What focus left for nothing since the last render, which also happens if it is removed or moved. */
   private dropped: Element | null = null;
+  /** Takes over from a focused cell whose row went away. */
+  private otherRowCell: HTMLTableCellElement | null = null;
 
   public constructor() {
-    afterEveryRender({ write: () => this.keepActiveCell() });
+    afterEveryRender({ write: () => this.keepActiveCell(), read: () => this.focusOtherRow() });
   }
 
   /** Comes before the rows change, so the place of a cell that is about to go is still known. */
@@ -111,6 +100,7 @@ export class NatGridFocus implements DoCheck {
 
     this.isUsed = true;
     this.focused = event.target as Element;
+    this.dropped = null;
 
     const stop = this.findOtherStop(event);
 
@@ -166,16 +156,26 @@ export class NatGridFocus implements DoCheck {
 
   private keepActiveCell(): void {
     const cell = this.activeCell();
-    const lost = this.focused?.isConnected === false ? this.focused : this.dropped;
+    const lost = this.takeLostFocus();
 
-    if (lost) this.focused = null;
-
-    this.dropped = null;
     this.isPositionRead = false;
 
     if (!this.isUsed) this.activateFirstCell();
     else if (!cell?.isConnected) this.replaceActiveCell(lost);
     else if (this.isLeftBehind(cell, lost)) cell.focus();
+  }
+
+  /** What had focus, if nothing has it now. */
+  private takeLostFocus(): Element | null {
+    const lost = this.focused?.isConnected === false ? this.focused : this.dropped;
+
+    this.dropped = null;
+
+    if (!lost) return null;
+
+    this.focused = null;
+
+    return hasNoFocus(this.table) ? lost : null;
   }
 
   private activateFirstCell(): void {
@@ -187,12 +187,24 @@ export class NatGridFocus implements DoCheck {
   /** The new cell is in the same row if that is still there, or else in the same place, or as close as the table still goes. */
   private replaceActiveCell(lost: Element | null): void {
     const rows = gridRows(this.table);
-    const row = rows.find((other) => other === this.row) ?? rows.at(Math.min(this.rowIndex, rows.length - 1));
+    const ownRow = rows.find((row) => row === this.row);
+    const row = ownRow ?? rows.at(Math.min(this.rowIndex, rows.length - 1));
     const stop = row && (stopAt(row, this.column) ?? lastStop(row));
 
     this.activate(stop);
 
-    if (this.focused || lost?.isConnected === false) stop?.cell.focus();
+    if (!stop || (this.focused !== this.table && lost?.isConnected !== false)) return;
+
+    if (ownRow) stop.cell.focus({ preventScroll: true });
+    else this.otherRowCell = stop.cell;
+  }
+
+  /** Virtual scrolling goes first, in the phase before: it knows which row the reader was on. */
+  private focusOtherRow(): void {
+    // The reader may have scrolled away, and then the old cell was out of view as well.
+    if (this.otherRowCell && hasNoFocus(this.table)) this.otherRowCell.focus({ preventScroll: true });
+
+    this.otherRowCell = null;
   }
 
   private isLeftBehind(cell: HTMLTableCellElement, lost: Element | null): boolean {
