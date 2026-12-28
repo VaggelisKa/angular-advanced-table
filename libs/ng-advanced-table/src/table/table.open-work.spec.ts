@@ -9,7 +9,6 @@ import { NatGrid } from './table';
 type Item = { id: string; a: number; b: number; c: number };
 
 const rowCount = 200;
-const cellCount = (rowCount + 1) * 4;
 
 @Component({
   selector: 'test-open-work',
@@ -30,8 +29,8 @@ describe('FEATURE: Work done to open a large grid', () => {
 
   describe('GIVEN: a grid that renders every row', () => {
     describe('WHEN: it opens', () => {
-      // `@angular/aria` before 22.3.5 sorted every row and cell again each time one registered.
-      it('THEN: the position checks grow with the number of cells, not with its square', async () => {
+      // Rows and cells that register one by one, as in `ngGrid`, have to be sorted.
+      it('THEN: it never looks up the order of its cells', async () => {
         const compare = vi.spyOn(Node.prototype, 'compareDocumentPosition');
 
         TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
@@ -40,8 +39,7 @@ describe('FEATURE: Work done to open a large grid', () => {
         await fixture.whenStable();
 
         expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(rowCount);
-        expect(compare.mock.calls.length).toBeGreaterThan(0);
-        expect(compare.mock.calls.length).toBeLessThan(cellCount * 4);
+        expect(compare).not.toHaveBeenCalled();
       });
     });
   });

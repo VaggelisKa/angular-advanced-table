@@ -1,4 +1,4 @@
-<!-- eslint-disable max-lines -- single cohesive list template (shared field/sub-header/state templates + the plain and composite ul branches); splitting into partials would fragment the renderer switch. -->
+<!-- eslint-disable max-lines -- partials would split up one list. -->
 <div #listRegion class="list-region" data-testid="nat-list-region">
   @if (listSummary().trim()) {
     <p [id]="listSummaryId()" class="sr-only">{{ listSummary() }}</p>

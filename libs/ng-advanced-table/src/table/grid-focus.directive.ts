@@ -1,0 +1,205 @@
+import { Directionality } from '@angular/cdk/bidi';
+import type { DoCheck } from '@angular/core';
+import { Directive, ElementRef, afterEveryRender, inject, signal } from '@angular/core';
+
+import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
+import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
+import { NatTableService } from '../domain-logic/table.service';
+import type { GridStop } from './grid-position.util';
+import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from './grid-position.util';
+
+/** Enter or Space on a button makes a click without a position. */
+const isKeyboardClick = (event: MouseEvent): boolean => event.isTrusted && !(event.detail || event.screenX || event.screenY);
+
+const hasModifier = (event: KeyboardEvent | MouseEvent): boolean => event.shiftKey || event.altKey || event.metaKey;
+
+const setActive = (cell: HTMLTableCellElement | null, isActive: boolean): void => {
+  if (!cell) return;
+
+  cell.tabIndex = isActive ? 0 : -1;
+
+  if (isActive) cell.dataset['active'] = 'true';
+  else delete cell.dataset['active'];
+};
+
+/**
+ * The keyboard model of `ngGrid` from `@angular/aria`, with one directive for the table instead of
+ * one for each cell. The cells still have the attributes that styles and test harnesses look for.
+ */
+@Directive({
+  selector: 'table[natGridFocus]',
+  exportAs: 'natGridFocus',
+  host: {
+    role: 'grid',
+    tabindex: '-1',
+    '(keydown)': 'onKeydown($event)',
+    '(click)': 'onClick($event)',
+    '(focusin)': 'onFocusIn($event)',
+    '(focusout)': 'onFocusOut($event)'
+  }
+})
+export class NatGridFocus implements DoCheck {
+  private readonly table = inject<ElementRef<HTMLTableElement>>(ElementRef).nativeElement;
+  private readonly directionality = inject(Directionality);
+  private readonly natTableService = inject(NatTableService);
+  private readonly mousePress = inject(NatTableMousePress);
+
+  /** The only cell in the tab order. */
+  public readonly activeCell = signal<HTMLTableCellElement | null>(null);
+
+  private row = 0;
+  private column = 0;
+  /** Until then the first header cell stays the active one. */
+  private isUsed = false;
+  /** The element with focus. Stays set if it is removed in Safari, where nothing reports that. */
+  private focused: Element | null = null;
+  /** What focus left for nothing since the last render, which also happens if it is removed or moved. */
+  private dropped: Element | null = null;
+
+  public constructor() {
+    afterEveryRender({ write: () => this.keepActiveCell() });
+  }
+
+  /** Comes before the rows change, so the place of a cell that is about to go is still known. */
+  public ngDoCheck(): void {
+    if (this.isUsed) this.readPosition();
+  }
+
+  /** A data row calls it first: its own keys must not get one that enters or leaves a cell. */
+  public handleCellKeydown(event: KeyboardEvent): boolean {
+    return handleCellInteractionKeydown(event, this.natTableService.keyboard().cellInteraction);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (this.handleCellKeydown(event)) return;
+
+    this.isUsed = true;
+    this.readPosition();
+
+    if (!this.activeCell() || hasModifier(event)) return;
+
+    const { row, column } = this;
+    const place = { rows: gridRows(this.table), row, column };
+    const stop = resolveGridKey(event, place, this.directionality.value === 'rtl');
+
+    if (stop === undefined) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (stop) this.moveTo(stop);
+  }
+
+  protected onClick(event: MouseEvent): void {
+    this.isUsed = true;
+
+    if (isKeyboardClick(event) || event.ctrlKey || hasModifier(event)) return;
+
+    const stop = this.findOtherStop(event);
+
+    if (stop) this.moveTo(stop);
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
+    handleCellInteractionFocusIn(event, { preventScroll: this.mousePress.isMovingFocus });
+
+    this.isUsed = true;
+    this.focused = event.target as Element;
+
+    const stop = this.findOtherStop(event);
+
+    if (stop) this.activate(stop);
+  }
+
+  protected onFocusOut({ relatedTarget, target }: FocusEvent): void {
+    if (relatedTarget instanceof Node && this.table.contains(relatedTarget)) return;
+
+    this.focused = null;
+    this.dropped = relatedTarget ? null : (target as Element);
+  }
+
+  private findOtherStop({ target }: Event): GridStop | null {
+    const cell = ownCell(this.table, target);
+
+    return cell && cell !== this.activeCell() ? { cell, column: columnOf(cell) } : null;
+  }
+
+  private moveTo(stop: GridStop): void {
+    this.activate(stop);
+
+    if (this.focused && !stop.cell.matches(':focus-within')) stop.cell.focus();
+  }
+
+  private activate(stop: GridStop | null | undefined): void {
+    const previous = this.activeCell();
+    const cell = stop?.cell ?? null;
+
+    this.column = stop?.column ?? 0;
+
+    if (cell === previous) return;
+
+    setActive(previous, false);
+    setActive(cell, true);
+    // Without cells, the table itself is the tab stop.
+    this.table.tabIndex = cell ? -1 : 0;
+    this.activeCell.set(cell);
+  }
+
+  private readPosition(): void {
+    const cell = this.activeCell();
+    const row = cell?.closest('tr');
+
+    if (!cell || !row || !this.table.contains(row)) return;
+
+    this.row = gridRows(this.table).indexOf(row);
+
+    if (stopAt(row, this.column)?.cell !== cell) this.column = columnOf(cell);
+  }
+
+  private keepActiveCell(): void {
+    const cell = this.activeCell();
+    const lost = this.focused?.isConnected === false ? this.focused : this.dropped;
+
+    if (lost) this.focused = null;
+
+    this.dropped = null;
+
+    if (!this.isUsed) this.activateFirstCell();
+    else if (!cell?.isConnected) this.replaceActiveCell(lost);
+    else if (this.isLeftBehind(cell, lost)) cell.focus();
+  }
+
+  private activateFirstCell(): void {
+    const cell = this.table.querySelector<HTMLTableCellElement>('[ngGridCell]');
+
+    this.activate(cell && { cell, column: 0 });
+  }
+
+  /** The new cell is in the same place, or as close to it as the table still goes. */
+  private replaceActiveCell(lost: Element | null): void {
+    const rows = gridRows(this.table);
+    const row = rows.at(Math.min(this.row, rows.length - 1));
+    const stop = row && (stopAt(row, this.column) ?? lastStop(row));
+
+    this.activate(stop);
+
+    if (this.focused || lost?.isConnected === false) stop?.cell.focus();
+  }
+
+  private isLeftBehind(cell: HTMLTableCellElement, lost: Element | null): boolean {
+    // A header leaves the table while it is dragged. Tab continues from it after the drop.
+    if (!this.table.contains(cell)) return cell.contains(lost);
+
+    // Such as an editor that closes on Enter, after which its row is sorted. In a cell that stays in
+    // place, the control may have closed because focus went elsewhere on purpose.
+    return lost?.isConnected === false && this.hasMoved();
+  }
+
+  private hasMoved(): boolean {
+    const { row, column } = this;
+
+    this.readPosition();
+
+    return row !== this.row || column !== this.column;
+  }
+}

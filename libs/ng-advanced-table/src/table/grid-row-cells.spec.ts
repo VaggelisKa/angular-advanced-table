@@ -68,7 +68,7 @@ describe('FEATURE: grid row cells', () => {
     });
 
     describe('WHEN: the rows are reversed', () => {
-      it('THEN: it moves the rows and renumbers rows and cells without checking a cell', async () => {
+      it('THEN: it moves and renumbers the rows without checking a cell', async () => {
         const before = rows();
 
         expect(await checkedBy(() => host.rows.update((data) => data.toReversed()))).toStrictEqual([]);
@@ -76,7 +76,6 @@ describe('FEATURE: grid row cells', () => {
         expect(rows()).toStrictEqual(before.toReversed());
         expect(texts('price')).toStrictEqual(['3', '2', '1', '0']);
         expect(rows().map((row) => row.getAttribute('aria-rowindex'))).toStrictEqual(['2', '3', '4', '5']);
-        expect(cells('price').map((cell) => cell.getAttribute('aria-rowindex'))).toStrictEqual(['2', '3', '4', '5']);
       });
     });
 

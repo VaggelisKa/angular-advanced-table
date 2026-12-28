@@ -30,7 +30,7 @@ describe('FEATURE: virtual grid keyboard navigation', () => {
     });
 
     describe('WHEN: Arrow Down targets an already mounted logical row', () => {
-      it('THEN: it leaves movement to Angular Aria', () => {
+      it('THEN: it leaves movement to the grid', () => {
         const request = resolveNatTableVirtualNavigation({
           event: event('ArrowDown'),
           currentRowIndex: 11,
