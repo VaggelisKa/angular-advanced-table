@@ -293,11 +293,10 @@
                         @if (field.template; as cellTemplate) {
                           @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
-                            #cellHost="natGridCellContent"
                             [ngTemplateOutlet]="templateContext && cellTemplate"
                             [ngTemplateOutletContext]="templateContext"
-                            [ngTemplateOutletInjector]="cellHost.injector"
-                            natGridCellContent />
+                            natGridCellContent
+                            ngTemplateOutletInjector="outlet" />
                         } @else {
                           <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
                             {{ rendered }}
@@ -327,11 +326,10 @@
                         @if (field.template; as cellTemplate) {
                           @let templateContext = readTemplateContext(context.cell, renderedRow.logicalIndex);
                           <ng-container
-                            #cellHost="natGridCellContent"
                             [ngTemplateOutlet]="templateContext && cellTemplate"
                             [ngTemplateOutletContext]="templateContext"
-                            [ngTemplateOutletInjector]="cellHost.injector"
-                            natGridCellContent />
+                            natGridCellContent
+                            ngTemplateOutletInjector="outlet" />
                         } @else {
                           <ng-template [flexRender]="field.renderer" [flexRenderProps]="context" let-rendered natGridCellContent>
                             {{ rendered }}

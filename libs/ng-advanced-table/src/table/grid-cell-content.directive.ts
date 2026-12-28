@@ -2,7 +2,7 @@ import type { GridCell } from '@angular/aria/grid';
 import { GRID_CELL } from '@angular/aria/grid';
 import { Directionality } from '@angular/cdk/bidi';
 import type { Signal } from '@angular/core';
-import { Directive, ElementRef, Injector, computed, inject, signal } from '@angular/core';
+import { Directive, ElementRef, computed, inject, signal } from '@angular/core';
 
 import { NatGridFocus } from './grid-focus.directive';
 
@@ -46,10 +46,6 @@ const createCellContext = (): CellContext => {
 /** Lets `ngGridCellWidget` work in a cell. The provider only runs for content that asks for it. */
 @Directive({
   selector: '[natGridCellContent]',
-  exportAs: 'natGridCellContent',
   providers: [{ provide: GRID_CELL, useFactory: createCellContext }]
 })
-export class NatGridCellContent {
-  /** For a cell template, which is declared outside of the cell. */
-  public readonly injector = inject(Injector);
-}
+export class NatGridCellContent {}

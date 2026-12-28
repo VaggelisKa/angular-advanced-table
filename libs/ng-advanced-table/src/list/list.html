@@ -61,11 +61,9 @@
               <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">
                 @if (cellTemplates().get(column.id); as cellTemplate) {
                   <ng-container
-                    #cellInjector="natTableCellTemplateInjector"
                     [ngTemplateOutlet]="cellTemplate"
                     [ngTemplateOutletContext]="getCellTemplateContext(cell, itemIndex)"
-                    [ngTemplateOutletInjector]="cellInjector.injector"
-                    natTableCellTemplateInjector />
+                    ngTemplateOutletInjector="outlet" />
                 } @else {
                   <ng-container *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered">
                     @if (isFlowLayout() && isSrOnlyLabel(column)) {
