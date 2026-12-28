@@ -40,15 +40,9 @@ tbody .data-row.before-group .data-cell {
 }
 
 /* WebKit can shift the viewport by a row on every reversal: keep the moving body out of scroll
-   anchor selection. */
-tbody {
-  overflow-anchor: none;
-}
-
-/* Keeps the scroll height while `natTableFirstRows` has not drawn every row. It comes first in the
-   document, so that it is there before any row leaves. */
-.undrawn-rows {
-  flex: none;
-  order: 1;
+   anchor selection. The footer keeps the scroll height while `natTableFirstRows` has not drawn every
+   row. It comes before the body in the document, so that it is there before any row leaves. */
+tbody,
+tfoot {
   overflow-anchor: none;
 }
