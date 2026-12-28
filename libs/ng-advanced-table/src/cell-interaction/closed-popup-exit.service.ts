@@ -2,7 +2,7 @@ import { ApplicationRef, ElementRef, Injectable, NgZone, inject } from '@angular
 
 import { NatTableService } from '../domain-logic/table.service';
 import { NAT_TABLE_HOST_SELECTOR } from './cell-interaction.const';
-import { handleCellInteractionKeydown, isNatTablePopupButton } from './utils/cell-interaction.util';
+import { handleCellInteractionKeydown, isNatTableClosedPopupButton } from './utils/cell-interaction.util';
 
 /**
  * Menu triggers such as `ngMenuTrigger` stop Escape from bubbling even when they have nothing to
@@ -22,22 +22,17 @@ export class NatTableClosedPopupExit {
 
   private readonly onKeydownCapture = (event: KeyboardEvent): void => {
     const { target } = event;
+    const { cellInteraction } = this.natTableService.keyboard();
 
-    if (!this.natTableService.keyboard().cellInteraction.exit(event) || !isNatTablePopupButton(target)) return;
-
-    // A grid nested in a cell has its own keybindings.
-    if (target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
+    if (!cellInteraction.exit(event)) return;
 
     // A menu that has just closed gives focus back before Angular updates `aria-expanded`.
     this.ngZone.run(() => this.appRef.tick());
 
-    if (target.getAttribute('aria-expanded') !== 'false') return;
+    // A grid nested in a cell has its own keybindings.
+    if (!isNatTableClosedPopupButton(target) || target.closest(NAT_TABLE_HOST_SELECTOR) !== this.host) return;
 
     // Added last, so it runs after the button's own listeners and leaves alone a key that they used.
-    target.addEventListener('keydown', this.onButtonKeydown, { once: true });
-  };
-
-  private readonly onButtonKeydown = (event: KeyboardEvent): void => {
-    handleCellInteractionKeydown(event, this.natTableService.keyboard().cellInteraction);
+    target.addEventListener('keydown', (buttonEvent) => handleCellInteractionKeydown(buttonEvent, cellInteraction), { once: true });
   };
 }
