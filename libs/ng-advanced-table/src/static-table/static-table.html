@@ -1,4 +1,3 @@
-<!-- eslint-disable max-lines -- one table; partials would fragment its structure. -->
 <div
   #tableRegion
   [natStaticScroll]="cellLayoutKey()"
@@ -88,14 +87,15 @@
     <tbody data-testid="nat-table-static-body">
       @switch (renderedState) {
         @case ('rows') {
-          @let items = bodyItems();
-          @let rowIndexes = groupedRowIndexes();
           @let selectionEnabled = enableRowSelection();
           @let fields = bodyColumns();
           @let plan = rowPlan();
           @let fixed = plan?.fixed;
           @let useComponents = hasComponentRows();
-          <ng-template #factory="natStaticTemplate" [natStaticTemplate]="useComponents">
+          @let bindings = factory.rich === !useComponents ? null : plan;
+          <ng-template
+            #factory="natStaticTemplate"
+            [natStaticTemplate]="factory.show(bodyItems(), groupedRowIndexes(), useComponents, richRows, textRows)">
             <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
               <ng-template #text let-cell natStaticCell>
                 <td [attr.class]="cell.classes" [attr.data-column-id]="cell.field.id" [attr.data-testid]="cell.field.testId">
@@ -181,10 +181,8 @@
               }
             }
           </ng-template>
-          <!-- Keep late-added components live in a body that started with text rows. -->
-          @let bindings = factory.componentRows === useComponents ? plan : null;
-          @if (factory.componentRows) {
-            @for (item of items; track item.id) {
+          <ng-template #richRows>
+            @for (item of factory.order(bodyItems()); track item.id) {
               @let isGroup = 'subHeader' in item;
               <tr
                 #rich="natStaticBody"
@@ -193,7 +191,7 @@
                     ? 'sub-header-row'
                     : $last
                       ? 'data-row is-last'
-                      : 'subHeader' in items[$index + 1]
+                      : 'subHeader' in factory.items[$index + 1]
                         ? 'data-row before-group'
                         : 'data-row'
                 "
@@ -202,11 +200,14 @@
                 [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
                 [natStaticBody]="isGroup ? groupCells : factory.cells"
                 [plan]="bindings"
-                [record]="isGroup ? rich.bindSubHeader(item.subHeader) : rich.bind(item, rowIndexes?.get(item.id) ?? $index, bindings)"
+                [record]="
+                  isGroup ? rich.bindSubHeader(item.subHeader) : rich.bind(item, factory.places?.get(item.id) ?? $index, bindings)
+                "
                 (click)="'subHeader' in item || onRowClick($event, item)"></tr>
             }
-          } @else {
-            @for (item of items; track item.id) {
+          </ng-template>
+          <ng-template #textRows>
+            @for (item of factory.order(bodyItems()); track item.id) {
               @let isGroup = 'subHeader' in item;
               <tr
                 [attr.class]="
@@ -214,14 +215,14 @@
                     ? 'sub-header-row'
                     : $last
                       ? 'data-row is-last'
-                      : 'subHeader' in items[$index + 1]
+                      : 'subHeader' in factory.items[$index + 1]
                         ? 'data-row before-group'
                         : 'data-row'
                 "
                 [attr.data-row-id]="
                   isGroup
                     ? body.bindSubHeader(item.subHeader, groupCells, factory)
-                    : body.bind(item, bindings, rowIndexes?.get(item.id) ?? $index, factory)
+                    : body.bind(item, bindings, factory.places?.get(item.id) ?? $index, factory)
                 "
                 [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
                 [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
@@ -245,7 +246,7 @@
                 </ng-template>
               </tr>
             }
-          }
+          </ng-template>
         }
         @case ('loading') {
           <tr>

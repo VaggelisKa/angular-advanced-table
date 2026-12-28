@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import type { AfterContentChecked, DoCheck, OnInit } from '@angular/core';
+import type { AfterContentChecked, DoCheck, EmbeddedViewRef } from '@angular/core';
 import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -10,6 +10,8 @@ import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticRow } from './static-row-cell';
+import type { Item } from './static-row-order';
+import { firstStep } from './static-row-order';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
@@ -18,9 +20,11 @@ import { StaticTextWatch } from './static-text-watch';
  * detach this declaration, never the components.
  */
 @Directive({ selector: 'ng-template[natStaticTemplate]', exportAs: 'natStaticTemplate' })
-export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
-  public readonly natStaticTemplate = input.required<boolean>();
-  public componentRows = false;
+export class NatStaticTemplate implements AfterContentChecked, DoCheck {
+  /** Runs `show` in the template pass without an extra node. */
+  public readonly natStaticTemplate = input<unknown>();
+  /** Whether the body started with rows of components. It keeps them when the columns change. */
+  public rich?: boolean;
   public cells!: TemplateRef<unknown>;
   public readonly scroll = inject(NatStaticScroll);
 
@@ -37,44 +41,68 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck, OnInit {
   public unstyled?: { styleCells(): void };
   /** An error ended the last pass, so any row can still show what it did before that. */
   public interrupted = false;
+  /** What the rows show. A sort can show the items in another order first. */
+  public items: readonly Item[] = [];
+  /** The final places of the rows, if they differ from their places among the items. */
+  public places?: ReadonlyMap<Item['id'], number> | null;
+  private first?: readonly Item[];
   private checking = false;
-  private announced = false;
+  private rows?: EmbeddedViewRef<unknown>;
 
   public ngDoCheck(): void {
-    this.findInterruption();
     this.checking = true;
-    this.announced = true;
-  }
-
-  /**
-   * Not `ngDoCheck`: after an error in the very first pass, Angular leaves that hook out until a
-   * pass completes.
-   */
-  public startRows(): void {
-    if (!this.announced) this.findInterruption();
-
-    this.announced = false;
   }
 
   public ngAfterContentChecked(): void {
     this.unstyled?.styleCells();
-    this.unstyled = undefined;
-    this.interrupted = false;
     this.checking = false;
   }
 
-  public ngOnInit(): void {
-    // Keep this repeater: replacing it when a neighboring column changes would discard focused
+  /** A sort can move the rows in two steps. Nothing else on the page sees the first one. */
+  public show(
+    items: readonly Item[],
+    places: ReadonlyMap<string, number> | null,
+    rich: boolean,
+    richRows: TemplateRef<unknown>,
+    textRows: TemplateRef<unknown>
+  ): void {
+    // Keep these rows: replacing them when a neighboring column changes would discard focused
     // controls and drafts.
-    this.componentRows = this.natStaticTemplate();
-    this.container.createEmbeddedView(this.template).detach();
+    this.rows ??= untracked(() => {
+      this.rich = rich;
+      this.container.createEmbeddedView(this.template).detach();
+
+      return this.container.createEmbeddedView(rich ? richRows : textRows);
+    });
+    this.interrupted = this.checking;
+    this.unstyled = undefined;
+    this.places = places;
+    this.first = firstStep(this.items, items);
+
+    if (!this.first) return;
+
+    this.places ??= new Map(items.map(({ id }, place) => [id, place]));
+
+    try {
+      this.rows.detectChanges();
+      this.first = undefined;
+    } finally {
+      this.places = places;
+
+      // An error must not leave the rows in this order.
+      if (this.first) {
+        this.first = undefined;
+        this.checking = true;
+        this.rows.detectChanges();
+      }
+    }
   }
 
-  private findInterruption(): void {
-    if (!this.checking) return;
+  /** Called where the rows render, so that `items` is what the page shows, also after an error. */
+  public order<TItem extends Item>(items: readonly TItem[]): readonly TItem[] {
+    this.items = this.first ?? items;
 
-    this.interrupted = true;
-    this.unstyled = undefined;
+    return this.items as readonly TItem[];
   }
 }
 

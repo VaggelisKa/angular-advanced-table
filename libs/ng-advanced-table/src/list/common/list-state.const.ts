@@ -1,4 +1,4 @@
-import { NAT_TABLE_BODY_STATE } from '../../common/table-status.const';
+import type { NatTableBodyState } from '../../common/table-status.type';
 
 /**
  * Presentation for the non-row body states. All three share the `list-state`
@@ -7,7 +7,7 @@ import { NAT_TABLE_BODY_STATE } from '../../common/table-status.const';
  * the per-state accent tokens.
  */
 export const LIST_STATE_VIEWS = {
-  [NAT_TABLE_BODY_STATE.loading]: { className: 'list-state list-state-loading', testId: 'nat-list-loading-state' },
-  [NAT_TABLE_BODY_STATE.empty]: { className: 'list-state list-state-empty', testId: 'nat-list-empty-state' },
-  [NAT_TABLE_BODY_STATE.error]: { className: 'list-state list-state-error', testId: 'nat-list-error-state' }
-} as const;
+  loading: { className: 'list-state list-state-loading', testId: 'nat-list-loading-state' },
+  empty: { className: 'list-state list-state-empty', testId: 'nat-list-empty-state' },
+  error: { className: 'list-state list-state-error', testId: 'nat-list-error-state' }
+} as const satisfies Partial<Record<NatTableBodyState, unknown>>;

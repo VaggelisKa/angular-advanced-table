@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, afterNextRender, afterRenderEffect, inject } from '@angular/core';
+import { DestroyRef, Injectable, afterNextRender, afterRenderEffect, computed, inject } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -16,6 +16,13 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly visibleColumnIds = computed(() =>
+    this.state
+      .visibleColumns()
+      .map((column) => column.id)
+      .join('|')
+  );
+
   private headerResizeObserver: ResizeObserver | null = null;
 
   public constructor() {
@@ -24,7 +31,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
     afterNextRender(() => this.initializeHeaderObservation());
 
     afterRenderEffect(() => {
-      this.state.visibleColumnIds();
+      this.visibleColumnIds();
       this.reattachHeaderObservers();
     });
   }

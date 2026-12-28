@@ -39,7 +39,7 @@
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 47715,
+      "calls": 46492,
       "browserCalls": 0
     },
     "resize a column": {
@@ -47,7 +47,7 @@
       "browserCalls": 5
     },
     "pin a column": {
-      "calls": 128928,
+      "calls": 126088,
       "browserCalls": 0
     },
     "hide a column": {
@@ -69,7 +69,7 @@
       "browserCalls": 5
     },
     "edit one row": {
-      "calls": 22543,
+      "calls": 21938,
       "browserCalls": 0
     },
     "edit every tenth row": {
@@ -77,7 +77,7 @@
       "browserCalls": 0
     },
     "same records in a new array": {
-      "calls": 20858,
+      "calls": 20253,
       "browserCalls": 0
     },
     "equal copies of every record": {
@@ -119,15 +119,15 @@
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 46157,
+      "calls": 44992,
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 127791,
+      "calls": 124988,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 128152,
+      "calls": 125370,
       "browserCalls": 0
     },
     "hide a column": {
@@ -169,7 +169,7 @@
       "browserCalls": 0
     },
     "select a row": {
-      "calls": 33860,
+      "calls": 32695,
       "browserCalls": 0
     },
     "resize a column": {
