@@ -5,7 +5,7 @@ import { Directive, ElementRef, afterEveryRender, inject, signal } from '@angula
 import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { handleCellInteractionFocusIn, handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import { NatTableService } from '../domain-logic/table.service';
-import { hasModifier, hasNoFocus, isKeyboardClick, setActive } from './grid-focus.util';
+import { hasModifier, hasNoFocus, setActive } from './grid-focus.util';
 import type { GridStop } from './grid-position.util';
 import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from './grid-position.util';
 
@@ -18,7 +18,7 @@ import { columnOf, gridRows, lastStop, ownCell, resolveGridKey, stopAt } from '.
   exportAs: 'natGridFocus',
   host: {
     role: 'grid',
-    tabindex: '-1',
+    tabindex: '0',
     '(keydown)': 'onKeydown($event)',
     '(click)': 'onClick($event)',
     '(focusin)': 'onFocusIn($event)',
@@ -88,7 +88,7 @@ export class NatGridFocus implements DoCheck {
   protected onClick(event: MouseEvent): void {
     this.isUsed = true;
 
-    if (isKeyboardClick(event) || event.ctrlKey || hasModifier(event)) return;
+    if (event.ctrlKey || hasModifier(event)) return;
 
     const stop = this.findOtherStop(event);
 
@@ -96,8 +96,6 @@ export class NatGridFocus implements DoCheck {
   }
 
   protected onFocusIn(event: FocusEvent): void {
-    handleCellInteractionFocusIn(event, { preventScroll: this.mousePress.isMovingFocus });
-
     this.isUsed = true;
     this.focused = event.target as Element;
     this.dropped = null;
@@ -105,6 +103,9 @@ export class NatGridFocus implements DoCheck {
     const stop = this.findOtherStop(event);
 
     if (stop) this.activate(stop);
+
+    // Last, because it can move focus on to a control in the cell.
+    handleCellInteractionFocusIn(event, { preventScroll: this.mousePress.isMovingFocus });
   }
 
   protected onFocusOut({ relatedTarget, target }: FocusEvent): void {

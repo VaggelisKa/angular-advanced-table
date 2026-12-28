@@ -20,7 +20,7 @@ export const stock = (count: number): Stock[] =>
 
 const text = (accessorKey: keyof Stock): ColumnDef<Stock> => ({ accessorKey, header: accessorKey });
 
-const flatColumns: ColumnDef<Stock>[] = [text('name'), text('price'), text('amount')];
+export const flatColumns: ColumnDef<Stock>[] = [text('name'), text('price'), text('amount')];
 
 @Directive({ selector: '[testClosed]' })
 class ClosedDirective implements OnDestroy {
@@ -51,6 +51,11 @@ class ClosedDirective implements OnDestroy {
             }
           </ng-template>
         }
+        <ng-template let-row="row" natTableCell="buy">
+          @if (row.id !== soldOut()) {
+            <button data-testid="buy" type="button">Buy</button>
+          }
+        </ng-template>
       </nat-grid>
     </nat-table-surface>
   `
@@ -61,6 +66,7 @@ export class GridFocusHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly status = signal<NatTableDataStatus>(NAT_TABLE_DATA_STATUS.success);
   public readonly editing = signal('');
+  public readonly soldOut = signal('');
   public readonly name = signal('Stock');
   public nameAfterEdit = 'Stock';
   public readonly subHeaderColumn = signal<string | undefined>(undefined);
@@ -97,6 +103,8 @@ export class GridFocusPage {
   public readonly find = (testId: string, index = 0): HTMLElement => queryAll(this.fixture, `[data-testid="${testId}"]`)[index];
 
   public readonly cell = (row: number, column: string): HTMLElement => this.find(`nat-table-cell-${column}`, row);
+
+  public readonly table = (): HTMLTableElement => this.find('nat-table-body').closest('table') as HTMLTableElement;
 
   public readonly focused = (): string => nameOf(this.document.activeElement);
 

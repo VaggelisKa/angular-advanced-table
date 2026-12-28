@@ -1,9 +1,11 @@
+import { Directionality } from '@angular/cdk/bidi';
 import { afterNextRender } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 
 import { vi } from 'vitest';
 
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import { GridFocusPage, stock } from '../test-helpers/grid-focus-host.helper';
+import { GridFocusPage, flatColumns, stock } from '../test-helpers/grid-focus-host.helper';
 
 describe('FEATURE: Keyboard and focus of a grid', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -13,6 +15,16 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
       const page = await GridFocusPage.open();
 
       expect(page.tabStops()).toStrictEqual(['-/name']);
+      expect(page.table().tabIndex).toBe(-1);
+    });
+
+    describe('WHEN: it has no columns yet', () => {
+      it('THEN: the table is the tab stop', async () => {
+        const page = await GridFocusPage.open((host) => host.columns.set([]));
+
+        expect(page.tabStops()).toStrictEqual([]);
+        expect(page.table().tabIndex).toBe(0);
+      });
     });
 
     describe('WHEN: another column becomes the first one', () => {
@@ -68,6 +80,24 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
     });
   });
 
+  describe('GIVEN: a focused cell on a right-to-left page', () => {
+    describe('WHEN: the reader presses a key that goes sideways', () => {
+      it.each([
+        ['ArrowLeft', 's1/amount'],
+        ['ArrowRight', 's1/name'],
+        ['Home', 's1/name'],
+        ['End', 's1/amount']
+      ])('THEN: %s goes to %s', async (key, target) => {
+        const page = await GridFocusPage.open(() => TestBed.inject(Directionality).valueSignal.set('rtl'));
+
+        page.cell(1, 'price').focus();
+        await page.press(key);
+
+        expect(page.focused()).toBe(target);
+      });
+    });
+  });
+
   describe('GIVEN: focus at the edge of the grid', () => {
     describe('WHEN: the reader goes on in the same direction', () => {
       it('THEN: focus stays, and the page does not scroll', async () => {
@@ -116,18 +146,18 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
       it('THEN: the cell becomes the tab stop', async () => {
         const page = await GridFocusPage.open();
 
-        page.cell(2, 'price').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, screenX: 5, screenY: 5 }));
+        page.cell(2, 'price').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         await page.fixture.whenStable();
 
         expect(page.tabStops()).toStrictEqual(['s2/price']);
       });
     });
 
-    describe('WHEN: they click a cell and hold Control', () => {
-      it('THEN: the tab stop stays', async () => {
+    describe('WHEN: they click a cell and hold a key', () => {
+      it.each(['ctrlKey', 'shiftKey', 'altKey', 'metaKey'])('THEN: with %s, the tab stop stays', async (key) => {
         const page = await GridFocusPage.open();
 
-        page.cell(2, 'price').dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true, detail: 1, screenX: 5 }));
+        page.cell(2, 'price').dispatchEvent(new MouseEvent('click', { bubbles: true, [key]: true }));
         await page.fixture.whenStable();
 
         expect(page.tabStops()).toStrictEqual(['-/name']);
@@ -267,14 +297,15 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
     describe('WHEN: it closes, its row moves and the app gives focus to something else', () => {
       it('THEN: the grid does not take focus back', async () => {
         const page = await edit();
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-        afterNextRender({ write: () => page.find('before').focus() }, { injector: page.fixture.componentRef.injector });
+        afterNextRender({ earlyRead: () => page.find('before').focus() }, { injector: page.fixture.componentRef.injector });
         await page.update((host) => {
           host.editing.set('-');
           host.rows.update((rows) => rows.toReversed());
         });
 
-        expect(page.focused()).toBe('BUTTON');
+        expect(focus.mock.contexts).toStrictEqual([page.find('before')]);
       });
     });
 
@@ -286,6 +317,44 @@ describe('FEATURE: Keyboard and focus of a grid', () => {
 
         expect(page.focused()).toBe('BODY');
         expect(page.tabStops()).toStrictEqual(['s1/price']);
+      });
+    });
+  });
+
+  describe('GIVEN: a cell with only a button, which has focus because of an arrow key', () => {
+    describe('WHEN: the button goes away and its row moves', () => {
+      it('THEN: the cell gets focus', async () => {
+        const page = await GridFocusPage.open((host) => host.columns.set([...flatColumns, { id: 'buy', header: 'Buy' }]));
+
+        page.cell(0, 'buy').focus();
+        await page.press('ArrowDown');
+
+        expect(document.activeElement).toBe(page.find('buy', 1));
+
+        await page.update((host) => {
+          host.soldOut.set('s1');
+          host.rows.update((rows) => rows.toReversed());
+        });
+
+        expect(page.focused()).toBe('s1/buy');
+      });
+    });
+  });
+
+  describe('GIVEN: a grid without columns that has focus itself, in a shadow root', () => {
+    describe('WHEN: the columns arrive', () => {
+      it('THEN: a cell gets focus', async () => {
+        const page = await GridFocusPage.open((host) => host.columns.set([]));
+        const outer = document.body.appendChild(document.createElement('div'));
+        const root = outer.attachShadow({ mode: 'open' });
+
+        root.append(page.fixture.nativeElement as HTMLElement);
+        page.table().focus();
+        await page.update((host) => host.columns.set(flatColumns));
+
+        expect(root.activeElement).toBe(page.find('nat-table-header-name'));
+
+        outer.remove();
       });
     });
   });
