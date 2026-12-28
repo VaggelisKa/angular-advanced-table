@@ -6,8 +6,6 @@
 
 .table-region {
   position: relative;
-  display: flex;
-  flex-direction: column;
   height: var(--nat-table-height, var(--sys-nat-table-height, inherit));
   min-height: var(--nat-table-min-height, var(--sys-nat-table-min-height, auto));
   max-height: var(--nat-table-max-height, var(--sys-nat-table-max-height, inherit));
@@ -55,6 +53,12 @@
   table-layout: auto;
   border-spacing: 0;
   border-collapse: separate;
+}
+
+/* Chromium lays out a table in a flex box twice, each time a cell changes. */
+.table-region:has(.table-state) {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */

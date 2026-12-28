@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
+import type { NatTableDataStatus } from '../common/table-status.type';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatGrid } from './table';
@@ -17,13 +18,14 @@ const items = (...ids: string[]): Item[] => ids.map((id, rank) => ({ id, rank })
   imports: [NatGrid, TestTableSurface],
   template: `
     <nat-table-surface [state]="state()">
-      <nat-grid [columns]="columns()" [data]="items()" accessibleName="Items" />
+      <nat-grid [columns]="columns()" [data]="items()" [dataStatus]="dataStatus()" accessibleName="Items" />
     </nat-table-surface>
   `
 })
 class GridScrollHost {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly items = signal(items('a', 'b'));
+  public readonly dataStatus = signal<NatTableDataStatus>('success');
   public readonly columns = signal<ColumnDef<Item>[]>([
     { id: 'code', accessorKey: 'id', header: 'Code' },
     { id: 'rank', accessorKey: 'rank', header: 'Rank' }
@@ -215,6 +217,18 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
         await fixture.whenStable();
 
         expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
+      });
+    });
+
+    describe('WHEN: an error message takes the place of the rows and the region goes to the start', () => {
+      it('THEN: it returns to its position', async () => {
+        const inner = scrolled(region(), 140, 0);
+
+        host.dataStatus.set('error');
+        await fixture.whenStable();
+
+        expect(queryAll(fixture, '[data-testid="nat-table-row"]')).toHaveLength(0);
+        expect(inner.mock.calls).toStrictEqual([[{ left: 140, top: 0, behavior: 'instant' }]]);
       });
     });
 
