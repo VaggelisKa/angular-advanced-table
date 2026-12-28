@@ -10,6 +10,12 @@
   }
 }
 
+/* Keeps the resize handle of a column group inside its header, which has no `.header-cell`. At zero
+   specificity, so that an app can make that header sticky. */
+:where(thead th) {
+  position: relative;
+}
+
 .column-resize-handle {
   position: absolute;
   inset-inline-end: 0;
@@ -38,15 +44,10 @@
   transition: opacity 120ms ease;
 }
 
-.header-cell:hover .column-resize-handle:not(.is-resizing)::after,
-.column-resize-handle:not(.is-resizing):hover::after,
+/* The full-height .column-resize-guide takes over during a drag. */
+th:hover .column-resize-handle:not(.is-resizing)::after,
 .column-resize-handle:not(.is-resizing):active::after {
   opacity: 1;
-}
-
-/* The full-height .column-resize-guide takes over during a drag. */
-.column-resize-handle.is-resizing::after {
-  opacity: 0;
 }
 
 /* The sticky `<th>` clips the handle's own line to header height, so the guide sits on .table-region. */
