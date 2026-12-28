@@ -31,6 +31,23 @@ test.describe('FEATURE: The scroll box around a table', () => {
     });
   }
 
+  test.describe('GIVEN: a NatGrid that draws only the rows in view', () => {
+    test.describe('WHEN: the rows make way for a message', () => {
+      test('THEN: the box is a flex box before and after, because WebKit loses the scroll position when it changes', async ({
+        page
+      }) => {
+        const region = page.getByTestId('nat-table-region');
+
+        await page.goto('/?fixture=scroll-box&renderer=WindowedGrid');
+        await expect(page.getByTestId('nat-table-row').first()).toBeVisible();
+        await expect(region).toHaveCSS('display', 'flex');
+        await page.getByTestId('clear-rows').click();
+        await expect(page.getByTestId('nat-table-row')).toHaveCount(0);
+        await expect(region).toHaveCSS('display', 'flex');
+      });
+    });
+  });
+
   test.describe('GIVEN: a NatTable with `natTableFirstRows`', () => {
     test.describe('WHEN: only the first rows are drawn', () => {
       test('THEN: they start below the header and the box can scroll as far as with every row', async ({ page }) => {

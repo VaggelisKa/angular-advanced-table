@@ -5,7 +5,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import type { ColumnDef } from 'ng-advanced-table';
 import { NatGrid, NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
-import { NatTableFirstRows } from 'ng-advanced-table/virtualization';
+import { NatTableFirstRows, NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
 @Component({
   selector: 'app-root',
@@ -132,12 +132,14 @@ class LeaveAnimationFixture {
 
 @Component({
   selector: 'app-root',
-  imports: [NatGrid, NatTable, NatTableFirstRows, NatTableSurface],
+  imports: [NatGrid, NatTable, NatTableFirstRows, NatTableSurface, NatTableVirtualize],
   template: `
     <button data-testid="clear-rows" type="button" (click)="rows.set([])">Clear rows</button>
     <nat-table-surface>
       @if (renderer === 'NatTable') {
         <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
+      } @else if (renderer === 'WindowedGrid') {
+        <nat-grid [columns]="columns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
       } @else {
         <nat-grid [columns]="columns" [data]="rows()" accessibleName="Orders" />
       }

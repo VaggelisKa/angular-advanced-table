@@ -55,8 +55,9 @@
   border-collapse: separate;
 }
 
-/* Chromium lays out a table in a flex box twice, each time a cell changes. */
-.table-region:has(.table-state) {
+/* Chromium lays out a table in a flex box twice, each time a cell changes. A windowed body stays in
+   one, because WebKit loses the scroll position when the box changes. */
+.table-region:is(.is-virtualized, :has(.table-state)) {
   display: flex;
   flex-direction: column;
 }
