@@ -9,9 +9,10 @@ import { NatTableFirstRows } from '../feature/table-first-rows.directive';
 import { buildRows, columns } from './table-data.helper';
 import type { Row } from './table-data.helper';
 
-export const FIRST = 10;
+export const FIRST = 5;
 
-export const TOTAL = 200;
+// More than two default batches, or a bare natTableFirstRows draws everything at once.
+export const TOTAL = 64;
 
 export const ROW_HEIGHT = 40;
 
@@ -85,7 +86,7 @@ export class FirstRowsHost {
 })
 export class DefaultFirstRowsHost {
   protected readonly rows = buildRows(TOTAL);
-  protected readonly columns = columns;
+  protected readonly columns = columns.slice(0, 1);
 }
 
 const rect = (top: number, bottom: number): DOMRect => new DOMRect(0, top, 100, bottom - top);

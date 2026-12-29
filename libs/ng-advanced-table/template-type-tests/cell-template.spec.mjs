@@ -1,8 +1,3 @@
-// Compiles `cell-template.fixture.ts` with the Angular compiler. A regression to `any` would drop
-// the marked errors and fail this test.
-//
-// Run with `pnpm run test:template-types`.
-
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -16,30 +11,30 @@ const ngc = join(dirname(compilerCliManifest), JSON.parse(readFileSync(compilerC
 const project = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 const fixture = fileURLToPath(new URL('./cell-template.fixture.ts', import.meta.url));
 
-/** `line:TScode` for the line after every `expect-error` marker in the fixture. */
 const expectedErrors = () =>
   readFileSync(fixture, 'utf8')
     .split('\n')
     .flatMap((text, index) => {
       const match = /expect-error (TS\d+)/.exec(text);
 
-      return match ? [`${index + 2}:${match[1]}`] : [];
+      return match ? [`cell-template.fixture.ts:${index + 2}:${match[1]}`] : [];
     });
 
-/** `line:TScode` for every error the compiler reports in the fixture (ANSI colors stripped). */
 const reportedErrors = (output) =>
-  [...output.replace(/\x1b\[[0-9;]*m/g, '').matchAll(/cell-template\.fixture\.ts:(\d+):\d+ - error (TS\d+)/g)].map(
-    ([, line, code]) => `${line}:${code}`
+  [...output.replace(/\x1b\[[0-9;]*m/g, '').matchAll(/^(.+?):(\d+):\d+ - error (\w+):/gm)].map(
+    ([, file, line, code]) => `${file}:${line}:${code}`
   );
 
-describe('FEATURE: natTableCell template type-checking', () => {
-  describe('GIVEN: a fixture with valid and marked invalid cell template bindings', () => {
-    describe('WHEN: the Angular compiler type-checks it with strictTemplates', () => {
+describe('FEATURE: public type contracts and natTableCell bindings', () => {
+  describe('GIVEN: consumer fixtures with valid types and marked invalid bindings', () => {
+    describe('WHEN: the Angular compiler type-checks them with strictTemplates', () => {
       it('THEN: it reports an error on every marked line and nowhere else', () => {
         const result = spawnSync(process.execPath, [ngc, '-p', project], { encoding: 'utf8' });
         const output = `${result.stdout}${result.stderr}`;
         const expected = expectedErrors();
 
+        assert.ifError(result.error);
+        assert.equal(result.status, 1, output);
         assert.ok(expected.length >= 4, 'the fixture marks its expected errors');
         assert.deepEqual(reportedErrors(output).sort(), expected.sort(), output);
       });

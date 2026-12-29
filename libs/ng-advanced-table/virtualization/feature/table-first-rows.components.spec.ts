@@ -74,7 +74,7 @@ describe('FEATURE: First rows of a large table with components', () => {
         observer.observe(fixture.nativeElement as HTMLElement, { childList: true, subtree: true });
         await fixture.whenStable();
         observer.disconnect();
-        expect([...counts]).toStrictEqual([FIRST, 30, 90, TOTAL]);
+        expect([...counts]).toStrictEqual([FIRST, 15, 45, TOTAL]);
       });
     });
 
@@ -109,11 +109,12 @@ describe('FEATURE: First rows of a large table with components', () => {
         host.columns.set([...columns, draftColumn]);
         await fixture.whenStable();
         sort();
-        expect(drawnIds()).not.toStrictEqual(sorted());
-
+        const order = sorted();
+        const indexById = new Map(order.map((id, index) => [id, index]));
         const positions = queryAll(fixture, '[data-testid="position"]').map(({ textContent }) => Number(textContent));
 
-        expect(positions).toStrictEqual(drawnIds().map((id) => sorted().indexOf(id ?? '')));
+        expect(drawnIds()).not.toStrictEqual(order);
+        expect(positions).toStrictEqual(drawnIds().map((id) => indexById.get(id ?? '')));
       });
     });
 
@@ -121,10 +122,10 @@ describe('FEATURE: First rows of a large table with components', () => {
       it('THEN: the rows in view show it first', async () => {
         host.columns.set([...columns, draftColumn]);
         await fixture.whenStable();
-        layOut(4000, 400);
+        layOut(1000, 400);
         changeEveryRow();
         fixture.detectChanges();
-        expect(changed()).toStrictEqual([100, 101, 102, 103, 104, 105, 106, 107, 108, 109]);
+        expect(changed()).toStrictEqual([25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
 
         await fixture.whenStable();
         expect(changed()).toHaveLength(TOTAL);
@@ -133,7 +134,7 @@ describe('FEATURE: First rows of a large table with components', () => {
 
     describe('WHEN: rows change and more arrive while a table without a height is scrolled to what hangs out of its last row', () => {
       it('THEN: no space for missing rows ends that scroll', async () => {
-        host.rows.set(buildRows(100));
+        host.rows.set(buildRows(32));
         host.columns.set([...columns, draftColumn]);
         await fixture.whenStable();
 
@@ -189,7 +190,10 @@ describe('FEATURE: First rows of a large table with components', () => {
         const [name, ...rest] = columns;
 
         host.columns.set([
-          { ...name, cell: ({ row, getValue }): unknown => (row.index === 150 ? flexRenderComponent(Draft) : getValue<string>()) },
+          {
+            ...name,
+            cell: ({ row, getValue }): unknown => (row.index === TOTAL - 1 ? flexRenderComponent(Draft) : getValue<string>())
+          },
           ...rest
         ]);
         await fixture.whenStable();

@@ -25,6 +25,10 @@ describe('FEATURE: Static row layout', () => {
         host.columns.set([{ accessorKey: 'id' }, { accessorKey: 'price', size: 132, cell: (): typeof PriceEditor => PriceEditor }]);
         await fixture.whenStable();
         const editor = queryRequired(fixture, '[data-testid="editor"]');
+        const outside = fixture.nativeElement as HTMLElement;
+
+        outside.tabIndex = -1;
+        outside.focus();
 
         const checkClipping = async (end: string[], overflow: string): Promise<void> => {
           host.state.set({ columnPinning: { start: [], end } });

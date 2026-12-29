@@ -25,7 +25,7 @@ const TAG = 'test-wide-page';
   template: `<nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Wide" />`
 })
 class WidePage {
-  protected readonly rows: Item[] = Array.from({ length: 50 }, (_, index) => ({ id: `r${index}` }));
+  protected readonly rows: Item[] = [{ id: 'r0' }, { id: 'r1' }];
   protected readonly columns: ColumnDef<Item, unknown>[] = Array.from({ length: 60 }, (_, index) => ({
     id: `c${index}`,
     header: `Column ${index}`,
@@ -86,7 +86,7 @@ describe('FEATURE: a wide virtual grid that the server rendered', () => {
 
         const kept = firstCells();
 
-        expect(kept.slice(0, 20).every((cell, index) => cell === served[index])).toBe(true);
+        expect(served.slice(0, 20).every((cell, index) => kept[index] === cell)).toBe(true);
         expect(document.querySelector('[ngh]')).toBeNull();
         expect(handleError).not.toHaveBeenCalled();
         expect(logs.flatMap(({ mock }) => mock.calls)).toStrictEqual([]);

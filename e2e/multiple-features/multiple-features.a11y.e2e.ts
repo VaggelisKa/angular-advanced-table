@@ -165,10 +165,6 @@ test.describe('FEATURE: Multiple features accessibility', () => {
     });
 
     test.describe('WHEN: the multiple features example is scanned with axe-core', () => {
-      // TRACKED DEBT: the "live market tape" dashboard has WCAG AA contrast debt from muted colors
-      // that are blended through opacity (e.g. an effective #899099 on #f3f3f3 ≈ 2.9:1). It needs a
-      // showcase-design pass, not a token bump. The scan is retained so that the fix flips this
-      // back to `test(...)`. Every other a11y demo passes axe.
       test('THEN: it has no WCAG A/AA violations', async ({ page }) => {
         await expectNoAxeViolations(page, '.demo-surface');
       });

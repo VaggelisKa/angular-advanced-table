@@ -1,5 +1,5 @@
 import { DEFAULT_FLAGS } from '../common';
-import { buildBuilderColumns, toBuilderColumnFlags } from './table-builder-preview.util';
+import { buildBuilderColumns, buildTemplateSource, toBuilderColumnFlags } from './table-builder-preview.util';
 import { buildColumns } from './table-builder-source-columns.util';
 
 describe('FEATURE: table builder localization codegen', () => {
@@ -51,44 +51,11 @@ describe('FEATURE: table builder localization codegen', () => {
     });
   });
 
-  describe('GIVEN: column reordering is enabled', () => {
-    describe('WHEN: building the preview columns', () => {
-      it('THEN: no column carries meta.reorderable (reordering is a surface-level opt-out default)', () => {
-        const columns = buildBuilderColumns(toBuilderColumnFlags({ ...DEFAULT_FLAGS, withColumnReorder: true }), 'en');
-
-        expect(columns.length).toBeGreaterThan(0);
-
-        for (const column of columns) {
-          expect(column.meta?.reorderable).toBeUndefined();
-        }
-      });
-    });
-
-    describe('WHEN: generating the snippet with reordering', () => {
-      it('THEN: no meta literal mentions reorderable', () => {
-        const snippet = buildColumns({ ...DEFAULT_FLAGS, withColumnReorder: true }, '');
-
-        expect(snippet).not.toContain('reorderable');
-      });
-    });
-  });
-
-  describe('GIVEN: column reordering is disabled', () => {
-    describe('WHEN: building the preview columns', () => {
-      it('THEN: no column carries meta.reorderable', () => {
-        const columns = buildBuilderColumns(toBuilderColumnFlags({ ...DEFAULT_FLAGS, withColumnReorder: false }), 'en');
-
-        for (const column of columns) {
-          expect(column.meta?.reorderable).toBeUndefined();
-        }
-      });
-    });
-
-    describe('WHEN: generating the snippet without reordering', () => {
-      it('THEN: no meta literal mentions reorderable', () => {
-        const snippet = buildColumns({ ...DEFAULT_FLAGS, withColumnReorder: false }, '');
-
-        expect(snippet).not.toContain('reorderable');
+  describe('GIVEN: a generated table template', () => {
+    describe('WHEN: column reordering is toggled', () => {
+      it('THEN: the surface enables reordering only while the toggle is on', () => {
+        expect(buildTemplateSource({ ...DEFAULT_FLAGS, withColumnReorder: true })).toContain('[enableReordering]="true"');
+        expect(buildTemplateSource({ ...DEFAULT_FLAGS, withColumnReorder: false })).not.toContain('[enableReordering]');
       });
     });
   });

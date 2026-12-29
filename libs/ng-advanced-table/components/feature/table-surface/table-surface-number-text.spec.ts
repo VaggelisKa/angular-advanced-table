@@ -130,18 +130,18 @@ describe('FEATURE: numbers in a small table and its paging and column controls',
   });
 
   describe('GIVEN: a 50-row table with paging and column controls in a shipped locale', () => {
-    describe.each<Renderer>(['table', 'grid', 'list'])(
-      'WHEN: nat-%s opens, selects, filters, pages and hides a column',
-      (renderer) => {
-        it.each([
-          ['en', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
-          ['en-GB', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
-          ['da-DK', NAT_DA_LOCALE_LABELS, NAT_DA_CONTROLS_LOCALE_LABELS],
-          ['fi', NAT_FI_LOCALE_LABELS, NAT_FI_CONTROLS_LOCALE_LABELS],
-          ['nb-NO', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
-          ['no', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
-          ['sv', NAT_SV_LOCALE_LABELS, NAT_SV_CONTROLS_LOCALE_LABELS]
-        ])('THEN: in %s it shows the same text as Intl without a number formatter', async (locale, labels, controls) => {
+    describe('WHEN: the table opens, selects, filters, pages and hides a column', () => {
+      it.each([
+        ['table', 'en', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
+        ['grid', 'en-GB', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
+        ['list', 'da-DK', NAT_DA_LOCALE_LABELS, NAT_DA_CONTROLS_LOCALE_LABELS],
+        ['grid', 'fi', NAT_FI_LOCALE_LABELS, NAT_FI_CONTROLS_LOCALE_LABELS],
+        ['table', 'nb-NO', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
+        ['list', 'no', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
+        ['table', 'sv', NAT_SV_LOCALE_LABELS, NAT_SV_CONTROLS_LOCALE_LABELS]
+      ] as const)(
+        'THEN: nat-%s in %s shows the same text as Intl without a number formatter',
+        async (renderer, locale, labels, controls) => {
           const formatText = vi.fn(formatWithIntl);
           const formatControls = vi.fn(formatWithIntl);
           const expected = await readSession(
@@ -162,8 +162,8 @@ describe('FEATURE: numbers in a small table and its paging and column controls',
           expect(numberFormat).not.toHaveBeenCalled();
           expect(actual).toStrictEqual(expected);
           expect(new Set(actual.map((texts) => texts.join('\n'))).size).toBe(actual.length);
-        });
-      }
-    );
+        }
+      );
+    });
   });
 });

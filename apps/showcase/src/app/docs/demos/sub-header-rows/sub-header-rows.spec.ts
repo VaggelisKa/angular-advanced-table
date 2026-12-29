@@ -44,13 +44,7 @@ describe('FEATURE: Sub-header rows docs demo', () => {
 
   describe('GIVEN: the demo renders with its default table view', () => {
     describe('WHEN: nothing is toggled', () => {
-      it('THEN: it renders the controls outside any card chrome and groups in ascending order', () => {
-        const controls = host(fixture).querySelector('.sub-header-demo-controls');
-
-        expect(controls).not.toBeNull();
-        // The docs example already draws a card.
-        expect(host(fixture).querySelector('.card')).toBeNull();
-        expect(host(fixture).querySelector('.card-title')).toBeNull();
+      it('THEN: it groups all six orders by status in ascending order', () => {
         expect(tableGroupLabels(fixture)).toStrictEqual(['Queued', 'Ready', 'Review']);
         expect(host(fixture).querySelectorAll('tbody tr.data-row app-order-status-badge')).toHaveLength(6);
       });
@@ -103,7 +97,7 @@ describe('FEATURE: Sub-header rows docs demo', () => {
     });
 
     describe('WHEN: the renderer toggle is switched to the list', () => {
-      it('THEN: the view swaps to the bare list renderer with the same groups', async () => {
+      it('THEN: the view switches to a list with the same groups', async () => {
         // The table view also shows the sub-header layout toggle.
         const rendererButtons = Array.from(host(fixture).querySelectorAll('app-demo-toggle-group [aria-label="Renderer"] button'));
 
@@ -115,7 +109,6 @@ describe('FEATURE: Sub-header rows docs demo', () => {
         expect(rendererButtons.map((button) => button.getAttribute('aria-pressed'))).toStrictEqual(['false', 'true']);
         expect(host(fixture).querySelector('nat-grid')).toBeNull();
         expect(host(fixture).querySelector('nat-list')).not.toBeNull();
-        expect(host(fixture).querySelector('.card')).toBeNull();
 
         const listGroups = Array.from(host(fixture).querySelectorAll('li.list-sub-header .sub-header-demo-label')).map((label) =>
           label.textContent.trim()

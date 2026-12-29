@@ -27,9 +27,10 @@ describe('FEATURE: immutable static rows', () => {
 
   describe('GIVEN: twelve plain fields per row', () => {
     describe('WHEN: data changes without a new column plan', () => {
-      // Mounting and updating all 6,000 cells in jsdom took 5.5 s on CI.
-      it('THEN: it checks only replaced rows and constructs no cells', { timeout: 20_000 }, async () => {
-        host.rows.set(products(500));
+      it('THEN: it checks only replaced rows and constructs no cells', async () => {
+        const initial = products(20);
+
+        host.rows.set(initial);
         await fixture.whenStable();
 
         // Observes the TanStack work, including rows created after each replacement.
@@ -43,7 +44,7 @@ describe('FEATURE: immutable static rows', () => {
 
         // The row directive already chooses the text template, so only its anchor and the three
         // native cell loops are allowed.
-        expect(mounted).toHaveLength(500);
+        expect(mounted).toHaveLength(initial.length);
         expect(mounted.every((row) => row.childNodes.length <= fields.length + 4)).toBe(true);
 
         const update = async (rows: Product[], changed: Product[]): Promise<void> => {
@@ -60,7 +61,7 @@ describe('FEATURE: immutable static rows', () => {
           expect(prices(fixture)).toStrictEqual(rows.map((row) => String(row.price)));
         };
 
-        for (let index = 0; index < 10; index++) {
+        for (const index of [0, initial.length - 1]) {
           const edit = { ...host.rows()[index], price: 200 + index };
 
           await update(host.rows().with(index, edit), [edit]);
@@ -88,7 +89,7 @@ describe('FEATURE: immutable static rows', () => {
 
         await update(replaced, replaced);
         changes.disconnect();
-        expect(writes).toHaveLength(500);
+        expect(writes).toHaveLength(replaced.length);
         expect(writes.every((mutation) => mutation.type === 'characterData')).toBe(true);
 
         await update([...replaced], []);

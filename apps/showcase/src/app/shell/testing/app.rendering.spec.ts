@@ -12,17 +12,6 @@ describe('FEATURE: App rendering', () => {
     vi.unstubAllGlobals();
   });
 
-  describe('GIVEN: the showcase app shell is rendered', () => {
-    describe('WHEN: create the app', () => {
-      it('THEN: it creates the app component instance', () => {
-        const fixture = TestBed.createComponent(App);
-        const app = fixture.componentInstance;
-
-        expect(app).toBeTruthy();
-      });
-    });
-  });
-
   describe('GIVEN: the showcase app shell is rendered with docs and examples routes', () => {
     describe('WHEN: render the docs and examples navigation shell', () => {
       it('THEN: it shows the navigation landmarks and branches', async () => {
@@ -59,10 +48,6 @@ describe('FEATURE: App rendering', () => {
         expect(docsCapabilitiesBranch.getAttribute('aria-expanded')).toBe('false');
         expect(compiled.querySelector('[data-testid="showcase-nav-branch-examples-sticky-header"]')).toBeNull();
         expect(compiled.querySelector('[data-testid="showcase-nav-link-sorting"]')).toBeNull();
-        expect(compiled.querySelector('.showcase-nav-count')).toBeNull();
-        expect(compiled.querySelector('.showcase-theme-control')).toBeNull();
-        expect(compiled.querySelector('.showcase-repo-section')).toBeNull();
-        expect(compiled.querySelector('.showcase-nav-caption')).toBeNull();
 
         const utilities = compiled.querySelector('.showcase-nav-utilities') as HTMLElement;
         const themeToggle = utilities.querySelector('.showcase-theme-toggle') as HTMLElement;

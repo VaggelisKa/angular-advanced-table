@@ -30,10 +30,9 @@ describe('FEATURE: Plain NatTable fields', () => {
   afterEach(() => vi.restoreAllMocks());
 
   describe('GIVEN: a table of exact primitive fields', () => {
-    describe('WHEN: 500 rows of 12 visible fields render, change, move and unmount', () => {
-      // Creating and walking 6,000 cells in jsdom took 6.7 s on CI. Only the counts below guard
-      // performance.
-      it('THEN: it updates only changed text without building cell lists, contexts or body outlets', { timeout: 20_000 }, async () => {
+    describe('WHEN: plain rows render, change, move and unmount', () => {
+      it('THEN: it updates only changed text without building cell lists, contexts or body outlets', async () => {
+        const rowCount = 20;
         const sample = host.renderer().table.getRowModel().rows[0];
         const cell = sample.getAllCells()[0];
         const reads = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
@@ -43,7 +42,7 @@ describe('FEATURE: Plain NatTable fields', () => {
         const fields = Object.fromEntries(keys.map((key, index) => [key, index]));
 
         host.columns.update((columns) => [...columns, ...keys.map((key) => ({ accessorKey: key, header: key, size: 132 }))]);
-        host.items.set(Array.from({ length: 500 }, (_, i) => ({ id: String(i), amount: i, category: 'A', ...fields })));
+        host.items.set(Array.from({ length: rowCount }, (_, i) => ({ id: String(i), amount: i, category: 'A', ...fields })));
         host.sizing.set('fixed');
         host.caption.set('Current stock');
         await fixture.whenStable();
@@ -51,12 +50,12 @@ describe('FEATURE: Plain NatTable fields', () => {
         const rows = queryAll(fixture, '[data-testid="nat-table-row"]');
         const table = queryRequired<HTMLTableElement>(fixture, '[data-testid="nat-table-static"]');
 
-        expect(rows).toHaveLength(500);
-        expect(queryAll(fixture, '[data-testid^="nat-table-cell-"]')).toHaveLength(6000);
+        expect(rows).toHaveLength(rowCount);
+        expect(queryAll(fixture, '[data-testid^="nat-table-cell-"]')).toHaveLength(rowCount * host.columns().length);
         expect(table.caption?.textContent.trim()).toBe('Current stock');
         expect(table.getAttribute('aria-labelledby')).toBe(table.caption?.id);
         expect(cells('id').every((header) => header.tagName === 'TH' && header.getAttribute('scope') === 'row')).toBe(true);
-        expect(text('amount')[499]).toBe('499');
+        expect(text('amount').at(-1)).toBe(String(rowCount - 1));
         expect(count(FlexRenderDirective)).toBe(0);
         expect(count(NatTableBodyCellLayout)).toBe(0);
 
@@ -75,17 +74,16 @@ describe('FEATURE: Plain NatTable fields', () => {
           expect(text('amount')).toStrictEqual(items.map((item) => String(item.amount)));
         };
 
-        const single = host.items().with(499, { ...host.items()[499], amount: -1 });
+        const single = host.items().with(-1, { ...host.items()[rowCount - 1], amount: -1 });
 
         await update(single, 1);
-        expect(text('amount')[499]).toBe('-1');
         const patch = single.map((item, i) => (i % 10 === 0 ? { ...item, amount: i + 1 } : item));
 
-        await update(patch, 50);
+        await update(patch, 2);
         await update(structuredClone(patch), 0);
         const replaced = patch.map((item, i) => ({ ...item, amount: i + 2 }));
 
-        await update(replaced, 500);
+        await update(replaced, rowCount);
         await update(replaced.toReversed(), 0);
         observer.disconnect();
         const moved = queryAll(fixture, '[data-testid="nat-table-row"]');

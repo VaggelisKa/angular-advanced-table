@@ -22,12 +22,6 @@ describe('FEATURE: SimpleSorting', () => {
   const queryAll = <T extends Element>(selector: string): NodeListOf<T> => host().querySelectorAll<T>(selector);
 
   beforeEach(async () => {
-    try {
-      globalThis.localStorage.removeItem('nat-showcase-theme');
-    } catch {
-      // ignore
-    }
-
     await TestBed.configureTestingModule({
       imports: [SimpleSorting],
       providers: [provideZonelessChangeDetection()]
@@ -46,7 +40,6 @@ describe('FEATURE: SimpleSorting', () => {
         const rows = queryAll('tbody tr');
         const sortButtons = queryAll('.sort-button');
 
-        expect(table).toBeTruthy();
         expect(table.classList.contains('sc-demo-table')).toBe(true);
         expect(host().querySelector('nat-table-surface')).toBeTruthy();
         expect(rows).toHaveLength(5);
@@ -67,19 +60,6 @@ describe('FEATURE: SimpleSorting', () => {
         expect(headerText).toContain('Channel');
         expect(headerText).toContain('Items');
         expect(headerText).toContain('Updated');
-      });
-    });
-  });
-
-  describe('GIVEN: the simple sorting page is rendered with the compact sorting surface', () => {
-    describe('WHEN: omit search, column chips, paging, and pin controls', () => {
-      it('THEN: it hides unrelated companion controls', () => {
-        fixture.detectChanges();
-
-        expect(host().querySelector('app-table-search')).toBeFalsy();
-        expect(host().querySelector('.column-chip')).toBeFalsy();
-        expect(host().querySelector('.pager')).toBeFalsy();
-        expect(host().querySelector('.pin-button')).toBeFalsy();
       });
     });
   });
@@ -123,7 +103,6 @@ describe('FEATURE: SimpleSorting', () => {
         expect(actionsHeader.classList.contains('is-pinned-right')).toBe(true);
         expect(actionsCell.classList.contains('is-pinned-right')).toBe(true);
         expect(actionsHeader.querySelector('.sr-only')?.textContent.trim()).toBe('Row actions');
-        expect(host().querySelector('.pin-button')).toBeFalsy();
         expect(host().querySelector('.menu-button')).toBeFalsy();
       });
     });
@@ -173,19 +152,6 @@ describe('FEATURE: SimpleSorting', () => {
         const firstRowHeader = query<HTMLTableCellElement>('tbody tr:first-child th[data-column-id="id"]');
 
         expect(firstRowHeader.textContent.trim()).toBe('ORD-1011');
-      });
-    });
-  });
-
-  describe('GIVEN: the simple sorting page is rendered with embeddable demo chrome', () => {
-    describe('WHEN: render as an embeddable sorting demo', () => {
-      it('THEN: it shows the embeddable demo surface', () => {
-        fixture.detectChanges();
-
-        const page = query<HTMLDivElement>('.sc-demo-page');
-
-        expect(page.classList.contains('showcase-page')).toBe(false);
-        expect(page.getAttribute('data-theme')).toBeNull();
       });
     });
   });

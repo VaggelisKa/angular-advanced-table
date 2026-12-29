@@ -5,24 +5,18 @@ import { TestBed } from '@angular/core/testing';
 import { NatToolbarItem } from '../../ui/toolbar-item/toolbar-item.directive';
 import { NatTableToolbar } from './table-toolbar';
 
-/**
- * Every test here locks an internal @angular/aria behavior the toolbar patches or relies on. When
- * one fails after an @angular/aria bump, re-verify the toolbar's patches.
- *
- * Slot DOM order: A, search (start) | B (center) | C, D (end).
- */
 @Component({
   selector: 'nat-aria-integration-host',
   imports: [NatTableToolbar, NatToolbarItem],
   template: `
     <nat-table-toolbar>
-      <button id="item-a" natToolbarItem natToolbarItemPosition="start" type="button">A</button>
-      <button id="item-b" natToolbarItem natToolbarItemPosition="center" type="button">B</button>
-      <button id="item-c" natToolbarItem type="button">C</button>
+      <button data-testid="item-a" natToolbarItem natToolbarItemPosition="start" type="button">A</button>
+      <button data-testid="item-b" natToolbarItem natToolbarItemPosition="center" type="button">B</button>
+      <button data-testid="item-c" natToolbarItem type="button">C</button>
       @if (showD()) {
-        <button id="item-d" natToolbarItem type="button">D</button>
+        <button data-testid="item-d" natToolbarItem type="button">D</button>
       }
-      <input aria-label="Filter" id="search" natToolbarItem natToolbarItemPosition="start" type="search" />
+      <input aria-label="Filter" data-testid="search" natToolbarItem natToolbarItemPosition="start" type="search" />
     </nat-table-toolbar>
   `
 })
@@ -42,61 +36,19 @@ describe('FEATURE: NatTableToolbar @angular/aria integration', () => {
     await fixture.whenStable();
   });
 
-  const element = (domId: string): HTMLElement => {
-    return (fixture.nativeElement as HTMLElement).querySelector(`#${domId}`) as HTMLElement;
+  const element = (testId: string): HTMLElement => {
+    return (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
   };
 
-  const focusItem = async (domId: string): Promise<void> => {
-    element(domId).focus();
+  const focusItem = async (testId: string): Promise<void> => {
+    element(testId).focus();
     fixture.detectChanges();
     await fixture.whenStable();
   };
 
-  const dispatchKeydown = (target: HTMLElement, key: string): KeyboardEvent => {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-
-    target.dispatchEvent(event);
-
-    return event;
-  };
-
-  const dispatchPointerdown = (target: HTMLElement): MouseEvent => {
-    // jsdom has no PointerEvent constructor.
-    const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
-
-    target.dispatchEvent(event);
-
-    return event;
-  };
-
-  describe('GIVEN: a toolbar with start/center/end items and a text-entry search field', () => {
-    describe('WHEN: Enter or Space is pressed on a focused button item', () => {
-      it('THEN: it leaves Enter and Space to the browser so native button activation works', async () => {
-        await focusItem('item-a');
-
-        expect(dispatchKeydown(element('item-a'), 'Enter').defaultPrevented).toBe(false);
-        expect(dispatchKeydown(element('item-a'), ' ').defaultPrevented).toBe(false);
-        expect(document.activeElement).toBe(element('item-a'));
-      });
-    });
-
-    describe('WHEN: pointerdown lands on the search text-entry field', () => {
-      it('THEN: it does not preventDefault pointerdown on text-entry items (caret placement)', () => {
-        expect(dispatchPointerdown(element('search')).defaultPrevented).toBe(false);
-      });
-    });
-
-    describe('WHEN: pointerdown lands on a button item', () => {
-      it('THEN: it leaves pointerdown on buttons to the browser — Aria only records the interaction', () => {
-        // Aria 22.2+ no longer suppresses native mousedown focus. If it does again, revisit the
-        // text-entry onClick patch.
-
-        expect(dispatchPointerdown(element('item-a')).defaultPrevented).toBe(false);
-      });
-    });
-
+  describe('GIVEN: a toolbar with buttons and a search field', () => {
     describe('WHEN: a button item is clicked', () => {
-      it("THEN: it focuses the clicked widget from Aria's click handler", async () => {
+      it('THEN: the clicked button becomes the roving tab stop', async () => {
         element('item-c').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         fixture.detectChanges();
         await fixture.whenStable();

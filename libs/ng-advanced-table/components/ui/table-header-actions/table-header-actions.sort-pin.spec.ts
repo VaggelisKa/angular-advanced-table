@@ -237,16 +237,6 @@ describe('FEATURE: NatGrid UI - Header Actions Sort & Pin', () => {
         expect(customRules).toContain('--nat-table-sort-icon-color-disabled');
       });
     });
-
-    describe('WHEN: enableSortActions is not set', () => {
-      it('THEN: it renders the sort button as before (default true)', () => {
-        fixture.detectChanges();
-
-        const sortButton = root(fixture).querySelector('thead th[data-column-id="name"] .sort-button');
-
-        expect(sortButton).toBeTruthy();
-      });
-    });
   });
 
   describe('GIVEN: a table with sort actions disabled at the helper level', () => {

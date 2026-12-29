@@ -1,16 +1,7 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { expectNoAxeViolations } from '../support/axe';
 import { waitForHydration } from '../support/hydration';
-
-/* Axe computes color contrast from blended colors, so scanning during the dialog's enter animation
-   produces false positives. */
-const waitForDialogEnterAnimations = async (page: Page): Promise<void> => {
-  await page.evaluate(async () => {
-    await Promise.all(document.getAnimations().map(async (animation) => animation.finished));
-  });
-};
 
 test.describe('FEATURE: Docs search accessibility', () => {
   test.beforeEach(async ({ page }) => {
@@ -73,7 +64,6 @@ test.describe('FEATURE: Docs search accessibility', () => {
       test('THEN: it has no WCAG A/AA violations before typing', async ({ page }) => {
         await page.keyboard.press('ControlOrMeta+KeyK');
         await expect(page.getByTestId('docs-search-dialog')).toBeVisible();
-        await waitForDialogEnterAnimations(page);
 
         await expectNoAxeViolations(page);
       });
@@ -84,7 +74,6 @@ test.describe('FEATURE: Docs search accessibility', () => {
         await page.keyboard.press('ControlOrMeta+KeyK');
         await page.getByTestId('docs-search-input').fill('pinning');
         await expect(page.getByTestId('docs-search-option').first()).toBeVisible();
-        await waitForDialogEnterAnimations(page);
 
         await expectNoAxeViolations(page);
       });
@@ -95,7 +84,6 @@ test.describe('FEATURE: Docs search accessibility', () => {
         await page.keyboard.press('ControlOrMeta+KeyK');
         await page.getByTestId('docs-search-input').fill('zzzznotarealword');
         await expect(page.getByTestId('docs-search-no-results')).toBeVisible();
-        await waitForDialogEnterAnimations(page);
 
         await expectNoAxeViolations(page);
       });
@@ -145,7 +133,6 @@ test.describe('FEATURE: Docs search accessibility', () => {
         await page.getByTestId('docs-search-trigger-mobile').tap();
         await page.getByTestId('docs-search-input').fill('pinning');
         await expect(page.getByTestId('docs-search-option').first()).toBeVisible();
-        await waitForDialogEnterAnimations(page);
 
         await expect(page.getByRole('button', { name: 'Close search' })).toBeVisible();
         await expectNoAxeViolations(page);

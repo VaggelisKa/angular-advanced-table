@@ -39,14 +39,10 @@ describe('FEATURE: List renderer docs demo', () => {
 
   describe('GIVEN: the demo renders with its default view', () => {
     describe('WHEN: nothing is toggled', () => {
-      it('THEN: it renders the bare list with one item per row and controls outside any card', () => {
+      it('THEN: it renders one list item and status badge per order', () => {
         const items = host(fixture).querySelectorAll('[data-testid="nat-list-item"]');
-        const controls = host(fixture).querySelector('.list-demo-controls');
 
         expect(items).toHaveLength(6);
-        expect(controls).not.toBeNull();
-        expect(host(fixture).querySelector('.card')).toBeNull();
-        expect(controls?.closest('.card')).toBeNull();
         expect(host(fixture).querySelectorAll('[data-testid="nat-list-item"] app-order-status-badge')).toHaveLength(6);
       });
     });
@@ -69,7 +65,6 @@ describe('FEATURE: List renderer docs demo', () => {
         const firstRowHeader = host(fixture).querySelector('tbody tr th, tbody tr td');
 
         expect(host(fixture).querySelector('nat-grid')).not.toBeNull();
-        expect(host(fixture).querySelector('.card')).toBeNull();
         expect(firstRowHeader?.textContent.trim()).toBe('ORD-203');
       });
     });

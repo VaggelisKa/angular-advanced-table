@@ -16,14 +16,6 @@ describe('FEATURE: TableSimulation', () => {
     service.pause();
   });
 
-  describe('GIVEN: a table simulation instance is created', () => {
-    describe('WHEN: be created', () => {
-      it('THEN: it creates the simulation instance', () => {
-        expect(service).toBeTruthy();
-      });
-    });
-  });
-
   describe('GIVEN: a table simulation instance is created with default dataset options', () => {
     describe('WHEN: create a dataset that matches the default size', () => {
       it('THEN: it creates the default number of rows', () => {

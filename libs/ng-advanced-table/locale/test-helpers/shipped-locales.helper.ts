@@ -14,7 +14,7 @@ import { NAT_NB_RENDER_METRICS_LOCALE_LABELS } from '../common/languages/nb/rend
 import { NAT_SV_LOCALE_LABELS } from '../common/languages/sv/accessibility.const';
 import { NAT_SV_CONTROLS_LOCALE_LABELS } from '../common/languages/sv/controls.const';
 import { NAT_SV_RENDER_METRICS_LOCALE_LABELS } from '../common/languages/sv/render-metrics.const';
-import { NAT_DA_LOCALE_ID, NAT_FI_LOCALE_ID, NAT_NB_LOCALE_ID, NAT_NO_LOCALE_ID, NAT_SV_LOCALE_ID } from '../common/locale-id.const';
+import { NAT_DA_LOCALE_ID, NAT_FI_LOCALE_ID, NAT_NB_LOCALE_ID, NAT_SV_LOCALE_ID } from '../common/locale-id.const';
 import { NAT_TABLE_BUILT_IN_RENDER_METRICS_LOCALES } from '../common/render-metrics.const';
 import type { NatTableRenderMetricsLocalesMap } from '../common/render-metrics.type';
 
@@ -26,7 +26,6 @@ export const SHIPPED_TABLE_LOCALES: NatTableLocalesMap = {
   [NAT_DA_LOCALE_ID]: NAT_DA_LOCALE_LABELS,
   [NAT_FI_LOCALE_ID]: NAT_FI_LOCALE_LABELS,
   [NAT_NB_LOCALE_ID]: NAT_NB_LOCALE_LABELS,
-  [NAT_NO_LOCALE_ID]: NAT_NB_LOCALE_LABELS,
   [NAT_SV_LOCALE_ID]: NAT_SV_LOCALE_LABELS
 };
 
@@ -35,7 +34,6 @@ export const SHIPPED_CONTROLS_LOCALES: NatTableControlsLocalesMap = {
   [NAT_DA_LOCALE_ID]: NAT_DA_CONTROLS_LOCALE_LABELS,
   [NAT_FI_LOCALE_ID]: NAT_FI_CONTROLS_LOCALE_LABELS,
   [NAT_NB_LOCALE_ID]: NAT_NB_CONTROLS_LOCALE_LABELS,
-  [NAT_NO_LOCALE_ID]: NAT_NB_CONTROLS_LOCALE_LABELS,
   [NAT_SV_LOCALE_ID]: NAT_SV_CONTROLS_LOCALE_LABELS
 };
 
@@ -44,7 +42,6 @@ export const SHIPPED_RENDER_METRICS_LOCALES: NatTableRenderMetricsLocalesMap = {
   [NAT_DA_LOCALE_ID]: NAT_DA_RENDER_METRICS_LOCALE_LABELS,
   [NAT_FI_LOCALE_ID]: NAT_FI_RENDER_METRICS_LOCALE_LABELS,
   [NAT_NB_LOCALE_ID]: NAT_NB_RENDER_METRICS_LOCALE_LABELS,
-  [NAT_NO_LOCALE_ID]: NAT_NB_RENDER_METRICS_LOCALE_LABELS,
   [NAT_SV_LOCALE_ID]: NAT_SV_RENDER_METRICS_LOCALE_LABELS
 };
 

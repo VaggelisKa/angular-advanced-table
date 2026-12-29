@@ -9,6 +9,7 @@ import type { NatTableAccessibilityPageSizeLabels, NatTableControlsIntl, NatTabl
 import { NAT_EN_RENDER_METRICS_LOCALE_LABELS } from '../common/render-metrics.const';
 import type { NatTableRenderMetricsIntlConfig, NatTableRenderMetricsWidgetsIntl } from '../common/render-metrics.type';
 import { pageSizeContext } from '../test-helpers/controls-contexts.helper';
+import { expectDefined } from '../test-helpers/locale-copy.helper';
 import { NAT_TABLE_INTL, provideNatTableLocales } from './accessibility.provider';
 import { NAT_TABLE_CONTROLS_INTL, provideNatTableControlsLocales } from './controls.provider';
 import { NAT_TABLE_RENDER_METRICS_INTL, provideNatTableRenderMetricsLocales } from './render-metrics.provider';
@@ -19,19 +20,19 @@ const configure = (...providers: Provider[]): void => {
   });
 };
 
-const tableAccess = (intl: NatTableIntlConfig, localeId: string): NatTableAccessibilityText | undefined =>
-  intl.locales?.[localeId]?.accessibilityText;
+const tableAccess = (intl: NatTableIntlConfig, localeId: string): NatTableAccessibilityText =>
+  expectDefined(intl.locales?.[localeId]?.accessibilityText, localeId);
 
-const controlsLocale = (intl: NatTableControlsIntlConfig, localeId: string): NatTableControlsIntl | undefined =>
-  intl.locales?.[localeId];
+const controlsLocale = (intl: NatTableControlsIntlConfig, localeId: string): NatTableControlsIntl =>
+  expectDefined(intl.locales?.[localeId], localeId);
 
-const pageSizeLabels = (controls?: NatTableControlsIntl): NatTableAccessibilityPageSizeLabels | undefined =>
-  controls?.pageSize?.accessibilityLabels;
+const pageSizeLabels = (controls: NatTableControlsIntl): NatTableAccessibilityPageSizeLabels =>
+  expectDefined(controls.pageSize?.accessibilityLabels, 'page size');
 
-const renderMetricsWidgets = (intl: NatTableRenderMetricsIntlConfig, localeId: string): NatTableRenderMetricsWidgetsIntl | undefined =>
-  intl.locales?.[localeId]?.renderMetrics;
+const renderMetricsWidgets = (intl: NatTableRenderMetricsIntlConfig, localeId: string): NatTableRenderMetricsWidgetsIntl =>
+  expectDefined(intl.locales?.[localeId]?.renderMetrics, localeId);
 
-const englishText = NAT_EN_LOCALE_LABELS.accessibilityText;
+const englishText = expectDefined(NAT_EN_LOCALE_LABELS.accessibilityText, 'English text');
 const englishPageSizeAriaLabel =
   NAT_EN_CONTROLS_LOCALE_LABELS.pageSize?.accessibilityLabels?.pageSizeOptionAriaLabel?.(pageSizeContext);
 
@@ -39,11 +40,11 @@ afterEach(() => {
   TestBed.resetTestingModule();
 });
 
-describe('FEATURE: provideNatTableLocales', () => {
-  describe('GIVEN: table locale providers are configured', () => {
-    describe('WHEN: registers every built-in table locale with no configuration', () => {
-      configure(provideNatTableLocales());
-      it('THEN: it makes each built-in table locale available', () => {
+describe('FEATURE: locale providers', () => {
+  describe('GIVEN: the default table locale provider', () => {
+    describe('WHEN: the table requests its dictionaries', () => {
+      it('THEN: the built-in locales are registered', () => {
+        configure(provideNatTableLocales());
         const tableIntl = TestBed.inject(NAT_TABLE_INTL);
 
         for (const localeId of Object.keys(NAT_TABLE_BUILT_IN_LOCALES)) {
@@ -52,222 +53,97 @@ describe('FEATURE: provideNatTableLocales', () => {
       });
     });
   });
-});
 
-describe('FEATURE: partial built-in components locale overrides', () => {
-  let en: NatTableControlsIntl | undefined;
-
-  beforeEach(() => {
-    configure(
-      provideNatTableControlsLocales({
-        en: {
-          pageSize: {
-            groupAriaLabel: 'Invoices per page',
-            accessibilityLabels: {
-              pageSizeOptionText: ({ pageSizeText }) => `${pageSizeText} invoices`
+  describe('GIVEN: a partial English page-size override', () => {
+    describe('WHEN: resolving the page-size labels', () => {
+      it('THEN: it merges the supplied group and option text with the default accessible name', () => {
+        configure(
+          provideNatTableControlsLocales({
+            en: {
+              pageSize: {
+                groupAriaLabel: 'Invoices per page',
+                accessibilityLabels: {
+                  pageSizeOptionText: ({ pageSizeText }) => `${pageSizeText} invoices`
+                }
+              }
             }
-          }
-        }
-      })
-    );
-    en = controlsLocale(TestBed.inject(NAT_TABLE_CONTROLS_INTL), 'en');
-  });
+          })
+        );
+        const en = controlsLocale(TestBed.inject(NAT_TABLE_CONTROLS_INTL), 'en');
 
-  describe('GIVEN: a partial built-in components locale override is configured with a group label override', () => {
-    describe('WHEN: keeps the overridden group aria label', () => {
-      it('THEN: it preserves the supplied page-size group label', () => {
-        expect(en?.pageSize?.groupAriaLabel).toBe('Invoices per page');
+        expect(en.pageSize).toMatchObject({ groupAriaLabel: 'Invoices per page' });
+        expect(pageSizeLabels(en).pageSizeOptionText?.(pageSizeContext)).toBe('25 invoices');
+        expect(pageSizeLabels(en).pageSizeOptionAriaLabel?.(pageSizeContext)).toBe(englishPageSizeAriaLabel);
       });
     });
   });
 
-  describe('GIVEN: a partial built-in components locale override is configured with a page-size option text override', () => {
-    describe('WHEN: keeps the overridden option text', () => {
-      it('THEN: it uses the supplied page-size option text formatter', () => {
-        expect(pageSizeLabels(en)?.pageSizeOptionText?.(pageSizeContext)).toBe('25 invoices');
+  describe('GIVEN: a custom locale for the table, controls and render metrics', () => {
+    describe('WHEN: each provider is injected', () => {
+      it('THEN: each domain exposes its own dictionary under the same id', () => {
+        configure(
+          provideNatTableLocales({ qa: { accessibilityText: { emptyState: 'QA empty state' } } }),
+          provideNatTableControlsLocales({ qa: { search: { label: 'QA search' } } }),
+          provideNatTableRenderMetricsLocales({ qa: { renderMetrics: { panel: { ariaLabel: 'QA render panel' } } } })
+        );
+
+        expect(tableAccess(TestBed.inject(NAT_TABLE_INTL), 'qa').emptyState).toBe('QA empty state');
+        expect(controlsLocale(TestBed.inject(NAT_TABLE_CONTROLS_INTL), 'qa').search?.label).toBe('QA search');
+        expect(renderMetricsWidgets(TestBed.inject(NAT_TABLE_RENDER_METRICS_INTL), 'qa').panel?.ariaLabel).toBe('QA render panel');
       });
     });
   });
 
-  describe('GIVEN: a partial built-in components locale override is configured with nested default components copy', () => {
-    describe('WHEN: preserves the nested default option aria label', () => {
-      it('THEN: it keeps the default page-size aria label formatter', () => {
-        expect(pageSizeLabels(en)?.pageSizeOptionAriaLabel?.(pageSizeContext)).toBe(englishPageSizeAriaLabel);
-      });
+  describe('GIVEN: parent and child providers overriding different English labels', () => {
+    let child: EnvironmentInjector;
+
+    beforeEach(() => {
+      configure(
+        provideNatTableLocales({
+          en: { accessibilityText: { emptyState: 'Parent empty state', loadingState: 'Parent loading state' } }
+        }),
+        provideNatTableControlsLocales({ en: { pageSize: { groupAriaLabel: 'Parent page size' } } }),
+        provideNatTableRenderMetricsLocales({ en: { renderMetrics: { panel: { ariaLabel: 'Parent render panel' } } } })
+      );
+      child = createEnvironmentInjector(
+        [
+          provideNatTableLocales({ en: { accessibilityText: { description: 'Child table description' } } }),
+          provideNatTableControlsLocales({ en: { search: { label: 'Child search' } } }),
+          provideNatTableRenderMetricsLocales({ en: { renderMetrics: { column: { header: 'Child render column' } } } })
+        ],
+        TestBed.inject(EnvironmentInjector)
+      );
     });
-  });
-});
 
-describe('FEATURE: custom locale ids through overrides', () => {
-  beforeEach(() => {
-    configure(
-      provideNatTableLocales({ qa: { accessibilityText: { emptyState: 'QA empty state' } } }),
-      provideNatTableControlsLocales({ qa: { search: { label: 'QA search' } } }),
-      provideNatTableRenderMetricsLocales({ qa: { renderMetrics: { panel: { ariaLabel: 'QA render panel' } } } })
-    );
-  });
+    afterEach(() => child.destroy());
 
-  describe('GIVEN: custom table, components, and render-metrics locale ids are configured with custom table locale definitions', () => {
-    describe('WHEN: adds the custom table locale', () => {
-      it('THEN: it makes the custom table locale available', () => {
-        expect(tableAccess(TestBed.inject(NAT_TABLE_INTL), 'qa')?.emptyState).toBe('QA empty state');
+    describe('WHEN: the child requests the merged dictionaries', () => {
+      it('THEN: table text inherits the parent states and built-in keyboard guidance', () => {
+        const text = tableAccess(child.get(NAT_TABLE_INTL), 'en');
+
+        expect(text.emptyState).toBe('Parent empty state');
+        expect(text.loadingState).toBe('Parent loading state');
+        expect(text.errorState).toBe(englishText.errorState);
+        expect(text.description).toBe('Child table description');
+        expect(text.keyboardInstructions).toBe(englishText.keyboardInstructions);
+        expect(text.listKeyboardInstructions).toBe(englishText.listKeyboardInstructions);
       });
-    });
-  });
 
-  describe('GIVEN: custom table, components, and render-metrics locale ids are configured with custom components locale definitions', () => {
-    describe('WHEN: adds the custom components locale', () => {
-      it('THEN: it makes the custom components locale available', () => {
-        expect(controlsLocale(TestBed.inject(NAT_TABLE_CONTROLS_INTL), 'qa')?.search?.label).toBe('QA search');
+      it('THEN: the child search label preserves the inherited page-size labels', () => {
+        const en = controlsLocale(child.get(NAT_TABLE_CONTROLS_INTL), 'en');
+
+        expect(en.pageSize?.groupAriaLabel).toBe('Parent page size');
+        expect(en.search).toMatchObject({ label: 'Child search' });
+        expect(pageSizeLabels(en).pageSizeOptionAriaLabel?.(pageSizeContext)).toBe(englishPageSizeAriaLabel);
       });
-    });
-  });
 
-  describe('GIVEN: custom table, components, and render-metrics locale ids are configured with custom render-metrics locale definitions', () => {
-    describe('WHEN: adds the custom render-metrics locale', () => {
-      it('THEN: it makes the custom render-metrics locale available', () => {
-        expect(renderMetricsWidgets(TestBed.inject(NAT_TABLE_RENDER_METRICS_INTL), 'qa')?.panel?.ariaLabel).toBe('QA render panel');
-      });
-    });
-  });
-});
+      it('THEN: the child column header preserves the parent panel label and default units', () => {
+        const metrics = renderMetricsWidgets(child.get(NAT_TABLE_RENDER_METRICS_INTL), 'en');
 
-describe('FEATURE: parent table locale overrides in nested providers', () => {
-  let childInjector: EnvironmentInjector;
-  let accessibilityText: NatTableAccessibilityText | undefined;
-
-  beforeEach(() => {
-    configure(
-      provideNatTableLocales({
-        en: {
-          accessibilityText: { emptyState: 'Parent empty state', loadingState: 'Parent loading state' }
-        }
-      })
-    );
-
-    childInjector = createEnvironmentInjector(
-      [provideNatTableLocales({ en: { accessibilityText: { description: 'Child table description' } } })],
-      TestBed.inject(EnvironmentInjector)
-    );
-
-    accessibilityText = tableAccess(childInjector.get(NAT_TABLE_INTL), 'en');
-  });
-
-  afterEach(() => {
-    childInjector.destroy();
-  });
-
-  describe('GIVEN: a nested table locale provider overrides its parent with parent table locale state copy', () => {
-    describe('WHEN: keeps the parent empty and loading state', () => {
-      it('THEN: it preserves parent table state labels', () => {
-        expect(accessibilityText?.emptyState).toBe('Parent empty state');
-        expect(accessibilityText?.loadingState).toBe('Parent loading state');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested table locale provider overrides its parent with child table locale overrides', () => {
-    describe('WHEN: keeps the built-in error state and child description', () => {
-      it('THEN: it merges built-in and child table labels', () => {
-        expect(accessibilityText?.errorState).toBe(englishText?.errorState);
-        expect(accessibilityText?.description).toBe('Child table description');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested table locale provider overrides its parent with nested table keyboard copy', () => {
-    describe('WHEN: keeps the built-in keyboard instructions', () => {
-      it('THEN: it preserves inherited keyboard guidance', () => {
-        expect(accessibilityText?.keyboardInstructions).toBe(englishText?.keyboardInstructions);
-        expect(accessibilityText?.listKeyboardInstructions).toBe(englishText?.listKeyboardInstructions);
-      });
-    });
-  });
-});
-
-describe('FEATURE: parent components locale overrides in nested providers', () => {
-  let childInjector: EnvironmentInjector;
-  let en: NatTableControlsIntl | undefined;
-
-  beforeEach(() => {
-    configure(provideNatTableControlsLocales({ en: { pageSize: { groupAriaLabel: 'Parent page size' } } }));
-
-    childInjector = createEnvironmentInjector(
-      [provideNatTableControlsLocales({ en: { search: { label: 'Child search' } } })],
-      TestBed.inject(EnvironmentInjector)
-    );
-
-    en = controlsLocale(childInjector.get(NAT_TABLE_CONTROLS_INTL), 'en');
-  });
-
-  afterEach(() => {
-    childInjector.destroy();
-  });
-
-  describe('GIVEN: a nested components locale provider overrides its parent with parent components locale copy', () => {
-    describe('WHEN: keeps the parent page-size group aria label', () => {
-      it('THEN: it preserves the parent page-size group label', () => {
-        expect(en?.pageSize?.groupAriaLabel).toBe('Parent page size');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested components locale provider overrides its parent with child components locale overrides', () => {
-    describe('WHEN: keeps the child search label', () => {
-      it('THEN: it uses the child search label override', () => {
-        expect(en?.search?.label).toBe('Child search');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested components locale provider overrides its parent with nested default page-size copy', () => {
-    describe('WHEN: preserves the nested default page-size option aria label', () => {
-      it('THEN: it keeps the default page-size option aria label', () => {
-        expect(pageSizeLabels(en)?.pageSizeOptionAriaLabel?.(pageSizeContext)).toBe(englishPageSizeAriaLabel);
-      });
-    });
-  });
-});
-
-describe('FEATURE: parent render-metrics locale overrides in nested providers', () => {
-  let childInjector: EnvironmentInjector;
-  let renderMetrics: NatTableRenderMetricsWidgetsIntl | undefined;
-
-  beforeEach(() => {
-    configure(provideNatTableRenderMetricsLocales({ en: { renderMetrics: { panel: { ariaLabel: 'Parent render panel' } } } }));
-
-    childInjector = createEnvironmentInjector(
-      [provideNatTableRenderMetricsLocales({ en: { renderMetrics: { column: { header: 'Child render column' } } } })],
-      TestBed.inject(EnvironmentInjector)
-    );
-
-    renderMetrics = renderMetricsWidgets(childInjector.get(NAT_TABLE_RENDER_METRICS_INTL), 'en');
-  });
-
-  afterEach(() => {
-    childInjector.destroy();
-  });
-
-  describe('GIVEN: a nested render-metrics locale provider overrides its parent with parent render-metrics locale copy', () => {
-    describe('WHEN: keeps the parent panel aria label', () => {
-      it('THEN: it preserves the parent render panel label', () => {
-        expect(renderMetrics?.panel?.ariaLabel).toBe('Parent render panel');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested render-metrics locale provider overrides its parent with child render-metrics locale overrides', () => {
-    describe('WHEN: keeps the child column header', () => {
-      it('THEN: it uses the child render column header', () => {
-        expect(renderMetrics?.column?.header).toBe('Child render column');
-      });
-    });
-  });
-
-  describe('GIVEN: a nested render-metrics locale provider overrides its parent with nested default render-metrics copy', () => {
-    describe('WHEN: preserves the nested default column unit suffix', () => {
-      it('THEN: it keeps the default render-metric unit suffix', () => {
-        expect(renderMetrics?.column?.unitSuffix).toBe(NAT_EN_RENDER_METRICS_LOCALE_LABELS.renderMetrics?.column?.unitSuffix);
+        expect(metrics).toMatchObject({
+          panel: { ariaLabel: 'Parent render panel' },
+          column: { header: 'Child render column', unitSuffix: NAT_EN_RENDER_METRICS_LOCALE_LABELS.renderMetrics?.column?.unitSuffix }
+        });
       });
     });
   });
