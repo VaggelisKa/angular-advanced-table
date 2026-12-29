@@ -226,11 +226,22 @@
 }
 
 /* WebKit rounds the top edge of the scrolled rows and of the header to device pixels on their own, so a
-   line of text could show above the header. A table with its own layer rounds as the header does. The
-   half pixel covers what is left on 3x screens. */
+   line of text could show above the header. A table with its own layer rounds as the header does, and a
+   positioned table gets one when it lies over a sticky box. `will-change` would make it a stacking
+   context, which keeps menus in cells below the page around the table. The half pixel covers what is
+   left on 3x screens. */
 @supports (hanging-punctuation: first) {
-  .has-sticky-header {
-    will-change: opacity;
+  .table-region::before {
+    position: sticky;
+    inset: 0;
+    display: block;
+    height: 1px;
+    margin-bottom: -1px;
+    content: '';
+  }
+
+  .data-table {
+    position: relative;
   }
 
   .has-sticky-header .header-cell {
@@ -439,10 +450,6 @@
   background: var(--nat-table-sub-header-background, var(--sys-nat-table-sub-header-background, transparent));
   border: var(--nat-table-sub-header-border, var(--sys-nat-table-sub-header-border, none));
   border-width: var(--nat-table-sub-header-border-width, var(--sys-nat-table-sub-header-border-width, 0));
-}
-
-.sub-header-cell:is(.is-pinned-left, .is-pinned-right) {
-  background: var(--nat-table-sub-header-background, var(--sys-nat-table-sub-header-background, transparent));
 }
 
 /* Sticky, so that the group label stays inside the visible scroll viewport while the full-width
