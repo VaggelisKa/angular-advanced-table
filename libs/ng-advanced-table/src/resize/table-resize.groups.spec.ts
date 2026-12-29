@@ -46,7 +46,13 @@ class GroupResizePage {
   public readonly drag = async (id: string, distance: number): Promise<void> => {
     this.find(`nat-table-resize-handle-${id}`).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 500 }));
     await this.fixture.whenStable();
+    await this.move(distance);
+  };
+
+  /** Waits for a frame, because TanStack applies at most one move per frame. */
+  public readonly move = async (distance: number): Promise<void> => {
     document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 500 + distance }));
+    await new Promise(requestAnimationFrame);
     await this.fixture.whenStable();
   };
 
@@ -128,6 +134,36 @@ describe('FEATURE: Resizing a column group', () => {
         await page.drop(1000);
 
         expect(page.widths()).toStrictEqual({ a: 230, b: 230, c: 48, d: 48 });
+        expect(page.announcement()).toBe('both column width 460 pixels (maximum).');
+      });
+    });
+
+    describe('WHEN: the columns resize during the drag, which goes too far and comes back', () => {
+      it('THEN: the group follows the pointer, stops at the maximum, and only the final width is announced', async () => {
+        const page = await GroupResizePage.open({ columns, columnResizeMode: 'onChange' }, 556);
+
+        await page.drag('both', 60);
+
+        expect(page.widths()).toStrictEqual({ a: 169, b: 169, c: 109, d: 109 });
+
+        await page.move(1000);
+
+        expect(page.widths()).toStrictEqual({ a: 230, b: 230, c: 48, d: 48 });
+
+        await page.move(1200);
+
+        expect(page.widths()).toStrictEqual({ a: 230, b: 230, c: 48, d: 48 });
+
+        await page.move(100);
+
+        expect(page.widths()).toStrictEqual({ a: 189, b: 189, c: 89, d: 89 });
+        expect(page.announcement()).toBe('');
+
+        await page.move(1000);
+        await page.drop(1000);
+
+        expect(page.widths()).toStrictEqual({ a: 230, b: 230, c: 48, d: 48 });
+        expect(page.sizing()).toStrictEqual({ a: 230, b: 230 });
         expect(page.announcement()).toBe('both column width 460 pixels (maximum).');
       });
     });

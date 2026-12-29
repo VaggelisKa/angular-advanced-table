@@ -215,6 +215,7 @@ export class TestTableSurface {
   template: `
     <nat-table-surface
       [accessibilityText]="accessibilityText"
+      [columnResizeMode]="columnResizeMode"
       [columnSizingMode]="columnSizingMode"
       [direction]="direction"
       [enableColumnResizing]="enableColumnResizing"
@@ -280,6 +281,7 @@ export class TableHost {
   public selectionMode: 'single' | 'multiple' = 'multiple';
   public stickyHeader = true;
   public direction: 'ltr' | 'rtl' | undefined = undefined;
+  public columnResizeMode: 'onEnd' | 'onChange' = 'onEnd';
   public columnSizingMode: 'fill' | 'fixed' = 'fill';
   public enableColumnResizing = false;
   public enableReordering = false;
@@ -518,6 +520,7 @@ export type RecreateHostOptions = {
   readonly selectionMode?: 'single' | 'multiple';
   readonly stickyHeader?: boolean;
   readonly direction?: 'ltr' | 'rtl';
+  readonly columnResizeMode?: 'onEnd' | 'onChange';
   readonly columnSizingMode?: 'fill' | 'fixed';
   readonly enableColumnResizing?: boolean;
   readonly enableReordering?: boolean;
