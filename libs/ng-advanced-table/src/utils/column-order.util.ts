@@ -3,47 +3,22 @@ import type { ColumnOrderState, ColumnPinningState, RowData } from '@tanstack/an
 import type { ColumnReorderKeyboardDirection, ColumnReorderZone } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
 
-const uniqueStringValues = (values: readonly string[]): string[] => {
-  const seen = new Set<string>();
-
-  return values.filter((value) => {
-    if (seen.has(value)) {
-      return false;
-    }
-
-    seen.add(value);
-
-    return true;
-  });
-};
-
-export const normalizeColumnOrder = (columnOrder: readonly string[], allLeafColumnIds: readonly string[]): ColumnOrderState => {
-  const validColumnIds = new Set(allLeafColumnIds);
-  const nextOrder = uniqueStringValues(columnOrder.filter((columnId) => validColumnIds.has(columnId)));
-
-  for (const columnId of allLeafColumnIds) {
-    if (!nextOrder.includes(columnId)) {
-      nextOrder.push(columnId);
-    }
-  }
-
-  return nextOrder;
-};
+const uniqueStringValues = (values: readonly string[]): string[] => Array.from(new Set(values));
 
 /**
  * Unlike `normalizeColumnOrder`, retains unknown column ids in place, so that state for columns the
  * current renderer does not have survives a renderer swap.
  */
-export const retainColumnOrder = (columnOrder: readonly string[], allLeafColumnIds: readonly string[]): ColumnOrderState => {
-  const nextOrder = uniqueStringValues(columnOrder);
+export const retainColumnOrder = (columnOrder: readonly string[], allLeafColumnIds: readonly string[]): ColumnOrderState =>
+  uniqueStringValues([...columnOrder, ...allLeafColumnIds]);
 
-  for (const columnId of allLeafColumnIds) {
-    if (!nextOrder.includes(columnId)) {
-      nextOrder.push(columnId);
-    }
-  }
+export const normalizeColumnOrder = (columnOrder: readonly string[], allLeafColumnIds: readonly string[]): ColumnOrderState => {
+  const validColumnIds = new Set(allLeafColumnIds);
 
-  return nextOrder;
+  return retainColumnOrder(
+    columnOrder.filter((columnId) => validColumnIds.has(columnId)),
+    allLeafColumnIds
+  );
 };
 
 /**

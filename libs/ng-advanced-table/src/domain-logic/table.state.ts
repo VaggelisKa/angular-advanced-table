@@ -29,7 +29,8 @@ import type { Cell, Column, ColumnDef, FilterFn, NatTableFeatures, Row, Table, V
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableBodyState, NatTableDataStatus } from '../common/table-status.type';
-import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds } from '../resize/utils/column-resize.util';
+import type { ColumnResizeBounds } from '../resize/utils/column-resize.util';
+import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds, splitResizedWidth } from '../resize/utils/column-resize.util';
 import { getColumnDefLeafIds, getUserColumnSizing, patchLeafColumnDefSorting, readColumnEntry } from '../utils/column-def.util';
 import {
   accumulatePinnedOffsets,
@@ -142,7 +143,7 @@ export class NatTableState<TData extends RowData = RowData> {
   /** Before renderer gating. */
   private readonly userState = this.natTableService.state;
   public readonly hasSeededInitialState = this.natTableService.hasSeededState;
-  /** Transient width seed for the column a pointer resize is about to drag. */
+  /** Transient width seeds for the columns a pointer resize is about to drag. */
   public readonly resizeSeedSizing = signal<ColumnSizingState>({});
 
   public readonly tableElementId = signal(`nat-table-${nextTableId++}`);
@@ -352,7 +353,7 @@ export class NatTableState<TData extends RowData = RowData> {
 
   public readonly allLeafColumns = computed(() => this.table.getAllLeafColumns());
   public readonly hasResizableColumns = computed(() =>
-    this.allLeafColumns().some((column) => isColumnResizable(column, this.resizingEnabled()))
+    this.table.getAllFlatColumns().some((column) => isColumnResizable(column, this.resizingEnabled()))
   );
 
   // Pinned zones follow their `columnPinning` array order, which `getVisibleLeafColumns()` ignores.
@@ -506,13 +507,13 @@ export class NatTableState<TData extends RowData = RowData> {
   public readonly resolvedColumnWidths = computed<Record<string, number>>(() => {
     const visibleColumns = this.visibleColumns();
     const columnSizing = this.mergedState().columnSizing;
-    const clamp = (column: Column<TData, unknown>, width: number): number => this.clampColumnWidth(column, width);
+    const clamp = this.clampColumnWidth;
 
     if (this.isFillFlexLayout()) {
       return computeFillFlexWidths(visibleColumns, columnSizing, {
         container: this.regionViewportWidth(),
         clamp,
-        getBounds: (column) => this.getResizeBounds(column)
+        getBounds: this.getResizeBounds
       });
     }
 
@@ -573,100 +574,83 @@ export class NatTableState<TData extends RowData = RowData> {
     }
   }).asReadonly();
 
-  public resizeCommit: { readonly columnId: string; readonly width: number } | null = null;
+  /** The columns that a pointer resize changes: several for a column group. */
+  public getResizingColumns(): Column<TData, unknown>[] {
+    const start = this.table.atoms.columnResizing.get().columnSizingStart;
 
-  public getResizeBounds(column: Column<TData, unknown>): { readonly min: number; readonly max: number | null } {
-    return getColumnResizeBounds(column, this.userColumnSizing());
+    return this.visibleColumns().filter((column) => start.some(([id]) => id === column.id));
   }
 
-  public getResizeFitBounds(column: Column<TData, unknown>): { readonly min: number; readonly max: number | null } {
-    const { min, max: ownMax } = this.getResizeBounds(column);
-    const fit = this.getViewportFitMax(column, this.regionViewportWidth());
+  public resizeCommit: {
+    readonly column: Column<TData, unknown>;
+    readonly columns: readonly Column<TData, unknown>[];
+    readonly width: number;
+  } | null = null;
 
-    if (fit === null) return { min, max: ownMax };
+  public readonly getResizeBounds = (column: Column<TData, unknown>): ColumnResizeBounds =>
+    getColumnResizeBounds(column, this.userColumnSizing());
 
-    const cappedMax = ownMax !== null ? Math.min(ownMax, fit) : fit;
+  /** The bounds of the total width of `columns`. */
+  public getResizeFitBounds(columns: readonly Column<TData, unknown>[]): ColumnResizeBounds {
+    let min = 0;
+    let max = 0;
 
-    return { min, max: Math.max(Math.round(cappedMax), min) };
-  }
+    for (const column of columns) {
+      const bounds = this.getResizeBounds(column);
 
-  /**
-   * `null` when no cap applies. Fixed layout caps only pinned columns; fill/flex caps every column,
-   * so that the table fills the region without overflowing.
-   */
-  private getViewportFitMax(column: Column<TData, unknown>, region: number): number | null {
-    if (region <= 0) return null;
-
-    if (this.isFixedLayout()) {
-      return column.getIsPinned() !== false ? this.getPinnedFixedFitMax(column, region) : null;
+      min += bounds.min;
+      max += bounds.max ?? Infinity;
     }
 
-    return this.getFillFitMax(column, region);
+    max = Math.min(max, this.getViewportFitMax(columns));
+
+    return { min, max: max === Infinity ? null : Math.max(Math.round(max), min) };
   }
 
   /**
-   * Growing a pinned column past the viewport pushes the following pinned columns' sticky offsets
-   * beyond the viewport edge. And if the pinned columns cover the entire viewport, no amount of
-   * scrolling can reveal the others. So this reserves room for the widest non-pinned column, up to
-   * half the viewport.
+   * In fill/flex the columns can take what the others can yield, so that the table fills the region
+   * without overflowing: their minimums when unsized in fill flex, otherwise their current widths.
    *
-   * Never below the column's current width, so that an already-overflowing pin set doesn't force a
-   * shrink.
+   * Fixed layout caps only pinned columns. Growing one past the viewport pushes the following pinned
+   * columns' sticky offsets beyond the viewport edge. And if the pinned columns cover the entire
+   * viewport, no amount of scrolling can reveal the others. So this reserves room for the widest
+   * non-pinned column, up to half the viewport.
+   *
+   * Never below the current width, so that an already-overflowing pin set doesn't force a shrink.
    */
-  private getPinnedFixedFitMax(column: Column<TData, unknown>, region: number): number {
+  private getViewportFitMax(columns: readonly Column<TData, unknown>[]): number {
+    const region = this.regionViewportWidth();
+    const isCapped = (column: Column<TData, unknown>): boolean => !this.isFixedLayout() || column.getIsPinned() !== false;
+
+    if (region <= 0 || !columns.some(isCapped)) return Infinity;
+
     const widths = this.resolvedColumnWidths();
-    let sumOtherPinned = 0;
+    const { columnSizing } = this.mergedState();
+    let current = 0;
+    let sumOthers = 0;
     let widestNonPinned = 0;
 
-    for (const other of this.visibleColumns()) {
-      if (other.id === column.id) continue;
+    for (const column of this.visibleColumns()) {
+      const width = widths[column.id];
 
-      if (other.getIsPinned() === false) {
-        widestNonPinned = Math.max(widestNonPinned, widths[other.id] ?? this.getColumnEffectiveWidth(other));
+      if (columns.includes(column)) {
+        current += width;
+      } else if (!isCapped(column)) {
+        widestNonPinned = Math.max(widestNonPinned, width);
       } else {
-        sumOtherPinned += widths[other.id] ?? this.getColumnEffectiveWidth(other);
+        sumOthers +=
+          this.isFillFlexLayout() && readColumnEntry(columnSizing, column.id) === undefined ? this.getResizeBounds(column).min : width;
       }
     }
 
-    const nonPinnedReserve = Math.min(widestNonPinned, region / 2);
-    const current = widths[column.id] ?? this.getColumnEffectiveWidth(column);
-
-    return Math.max(current, region - sumOtherPinned - nonPinnedReserve);
+    return Math.max(current, region - sumOthers - Math.min(widestNonPinned, region / 2));
   }
 
-  /**
-   * The viewport minus what the other columns can yield: their minimums when unsized in fill flex,
-   * otherwise their current widths. Never below the column's current width.
-   */
-  private getFillFitMax(column: Column<TData, unknown>, region: number): number {
-    const widths = this.resolvedColumnWidths();
-    const columnSizing = this.mergedState().columnSizing;
-    let sumOthers = 0;
-
-    for (const other of this.visibleColumns()) {
-      if (other.id === column.id) continue;
-
-      sumOthers +=
-        this.isFillFlexLayout() && readColumnEntry(columnSizing, other.id) === undefined
-          ? this.getResizeBounds(other).min
-          : (widths[other.id] ?? 0);
-    }
-
-    const current = widths[column.id] ?? this.getColumnEffectiveWidth(column);
-
-    return Math.max(current, region - sumOthers);
-  }
-
-  public clampColumnWidth(column: Column<TData, unknown>, width: number): number {
-    return clampWidth(width, this.getResizeBounds(column));
-  }
+  private readonly clampColumnWidth = (column: Column<TData, unknown>, width: number): number =>
+    clampWidth(width, this.getResizeBounds(column));
 
   public clampColumnSizing(sizing: ColumnSizingState): ColumnSizingState {
-    return clampColumnSizingWidths(
-      sizing,
-      (columnId) => this.table.getColumn(columnId),
-      (column, width) => this.clampColumnWidth(column, width)
-    );
+    return clampColumnSizingWidths(sizing, (columnId) => this.table.getColumn(columnId), this.clampColumnWidth);
   }
 
   public getColumnEffectiveWidth(column: Column<TData, unknown>): number {
@@ -674,35 +658,39 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   public applyColumnSizingChange(updater: Updater<ColumnSizingState>): void {
-    const resizingColumnId = this.table.atoms.columnResizing.get().isResizingColumn;
+    const { isResizingColumn, columnSizingStart } = this.table.atoms.columnResizing.get();
 
-    if (typeof resizingColumnId !== 'string') {
+    if (isResizingColumn === false) {
       this.updateState({ columnSizing: updater });
 
       return;
     }
 
-    const next: ColumnSizingState = {
-      ...resolveUpdater(this.mergedState().columnSizing, updater)
-    };
-    const column = this.table.getColumn(resizingColumnId);
-    const raw = readColumnEntry(next, resizingColumnId);
+    let next = resolveUpdater(this.mergedState().columnSizing, updater);
+    const column = this.table.getColumn(isResizingColumn);
+    const columns = this.getResizingColumns();
 
-    if (column && raw !== undefined) {
-      const { min, max } = this.getResizeFitBounds(column);
-      const capped = Math.max(min, max !== null ? Math.min(max, raw) : raw);
+    this.resizeCommit = null;
 
-      next[resizingColumnId] = capped;
-      this.resizeCommit = { columnId: resizingColumnId, width: Math.round(capped) };
-    } else {
-      this.resizeCommit = null;
+    if (column && columns.length && columns.every(({ id }) => readColumnEntry(next, id) !== undefined)) {
+      const width = clampWidth(
+        columns.reduce((total, { id }) => total + next[id], 0),
+        this.getResizeFitBounds(columns)
+      );
+
+      // TanStack also adds a width for each column group.
+      next = {
+        ...Object.fromEntries(Object.entries(next).filter(([id]) => !this.table.getColumn(id)?.columns.length)),
+        ...splitResizedWidth(columns, Object.fromEntries(columnSizingStart), width, this.getResizeBounds)
+      };
+      this.resizeCommit = { column, columns, width };
     }
 
     this.updateState({ columnSizing: next });
   }
 
   public canMoveColumn(columnId: string, direction: NatTableColumnMoveDirection): boolean {
-    return this.canMoveColumnByDelta(columnId, direction === 'left' ? -1 : 1);
+    return this.getColumnMove(columnId, direction === 'left' ? -1 : 1) !== null;
   }
 
   public moveColumn(columnId: string, direction: NatTableColumnMoveDirection): NatTableColumnReorderResult | null {
@@ -713,38 +701,25 @@ export class NatTableState<TData extends RowData = RowData> {
     return result;
   }
 
-  public canMoveColumnByDelta(columnId: string, directionDelta: ColumnReorderKeyboardDirection): boolean {
-    const column = this.table.getColumn(columnId);
-
-    if (!column || !isColumnReorderable(column, this.enableReordering())) return false;
-
-    const zone = this.getColumnZoneById(columnId);
-
-    if (!zone) return false;
-
-    const visibleZoneColumnIds = this.getVisibleZoneColumnIds(zone);
-
-    return getColumnMoveTargetIndex(visibleZoneColumnIds, columnId, directionDelta) !== null;
-  }
-
-  public moveColumnByDelta(columnId: string, directionDelta: ColumnReorderKeyboardDirection): NatTableColumnReorderResult | null {
+  private getColumnMove(
+    columnId: string,
+    directionDelta: ColumnReorderKeyboardDirection
+  ): { readonly zone: ColumnReorderZone; readonly order: string[] } | null {
     const column = this.table.getColumn(columnId);
 
     if (!column || !isColumnReorderable(column, this.enableReordering())) return null;
 
-    const zone = this.getColumnZoneById(columnId);
+    const zone = getColumnZone(column);
+    const columnIds = this.getVisibleZoneColumnIds(zone);
+    const nextIndex = getColumnMoveTargetIndex(columnIds, columnId, directionDelta);
 
-    if (!zone) return null;
+    return nextIndex === null ? null : { zone, order: moveItemInArrayCopy(columnIds, columnIds.indexOf(columnId), nextIndex) };
+  }
 
-    const visibleZoneColumnIds = this.getVisibleZoneColumnIds(zone);
-    const currentIndex = visibleZoneColumnIds.indexOf(columnId);
-    const nextIndex = getColumnMoveTargetIndex(visibleZoneColumnIds, columnId, directionDelta);
+  public moveColumnByDelta(columnId: string, directionDelta: ColumnReorderKeyboardDirection): NatTableColumnReorderResult | null {
+    const move = this.getColumnMove(columnId, directionDelta);
 
-    if (nextIndex === null) return null;
-
-    const nextVisibleZoneOrder = moveItemInArrayCopy(visibleZoneColumnIds, currentIndex, nextIndex);
-
-    return this.applyVisibleZoneReorder(zone, columnId, nextVisibleZoneOrder);
+    return move && this.applyVisibleZoneReorder(move.zone, columnId, move.order);
   }
 
   public applyVisibleZoneReorder(
@@ -756,44 +731,19 @@ export class NatTableState<TData extends RowData = RowData> {
 
     if (!movingColumn || !isColumnReorderable(movingColumn, this.enableReordering())) return null;
 
-    const currentState = this.mergedState();
-    const currentVisibleZoneColumnIds = this.getVisibleZoneColumnIds(zone);
-
-    if (!currentVisibleZoneColumnIds.length || hasSameStringOrder(currentVisibleZoneColumnIds, nextVisibleZoneOrder)) {
-      return null;
-    }
-
-    const result: NatTableColumnReorderResult = { movingColumnId, zone, nextVisibleZoneOrder };
-
-    if (zone === 'center') {
-      const nextColumnOrder = replaceIdsInSlots(currentState.columnOrder, nextVisibleZoneOrder, new Set(currentVisibleZoneColumnIds));
-
-      if (hasSameStringOrder(currentState.columnOrder, nextColumnOrder)) {
-        return null;
-      }
-
-      this.updateState({ columnOrder: nextColumnOrder });
-
-      return result;
-    }
-
+    const { columnOrder, columnPinning } = this.mergedState();
     // TanStack v9 stores the left/right zones under the logical `start`/`end` keys.
     const pinningKey = zone === 'left' ? 'start' : 'end';
-    const currentPinnedZoneOrder = currentState.columnPinning[pinningKey];
-    const nextPinnedZoneOrder = replaceIdsInSlots(currentPinnedZoneOrder, nextVisibleZoneOrder, new Set(currentVisibleZoneColumnIds));
+    const currentOrder = zone === 'center' ? columnOrder : columnPinning[pinningKey];
+    const nextOrder = replaceIdsInSlots(currentOrder, nextVisibleZoneOrder, new Set(this.getVisibleZoneColumnIds(zone)));
 
-    if (hasSameStringOrder(currentPinnedZoneOrder, nextPinnedZoneOrder)) {
-      return null;
-    }
+    if (hasSameStringOrder(currentOrder, nextOrder)) return null;
 
-    this.updateState({
-      columnPinning: {
-        ...currentState.columnPinning,
-        [pinningKey]: nextPinnedZoneOrder
-      }
-    });
+    this.updateState(
+      zone === 'center' ? { columnOrder: nextOrder } : { columnPinning: { ...columnPinning, [pinningKey]: nextOrder } }
+    );
 
-    return result;
+    return { movingColumnId, zone, nextVisibleZoneOrder };
   }
 
   public getColumnZoneById(columnId: string): ColumnReorderZone | null {

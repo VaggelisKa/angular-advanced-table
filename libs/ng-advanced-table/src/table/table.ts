@@ -53,6 +53,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
+import { getHeaderColumns } from '../resize/utils/column-resize.util';
 import { createBodyColumns, createRowPlan, isSameRowPlan } from '../static-table/row-plan.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from '../static-table/static-body.component';
 import { NatStaticContent } from '../static-table/static-content.directive';
@@ -547,7 +548,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.reorderService.onHeaderDrop(event, headerGroup);
   }
 
-  protected onHeaderKeydown(event: KeyboardEvent, column: Column<TData, unknown>): void {
+  protected onHeaderKeydown(event: KeyboardEvent, header: Header<TData, unknown>): void {
     const keyboard = this.natTableService.keyboard();
 
     // `defaultPrevented` also covers a key that the cell interaction consumed, so that it never
@@ -557,7 +558,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     if (handleCellInteractionKeydown(event, keyboard.cellInteraction)) return;
 
     if (event.altKey && !event.shiftKey && isResizeKey(event)) {
-      this.resizeService.resizeFromKey(event, column);
+      this.resizeService.resizeFromKey(event, header.column, getHeaderColumns(header));
 
       return;
     }
@@ -566,7 +567,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     if (directionDelta === null) return;
 
-    this.reorderService.handleKeyboardReorder(event, column, directionDelta);
+    this.reorderService.handleKeyboardReorder(event, header.column, directionDelta);
   }
 
   protected onResizeStart(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {
