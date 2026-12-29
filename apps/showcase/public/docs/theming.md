@@ -502,7 +502,7 @@ The palette is light/dark responsive via `light-dark(<light>, <dark>)`.
 | `--nat-table-min-height`                   | `auto`                           |
 | `--nat-table-state-min-height`             | `var(--nat-table-min-height, 0)` |
 | `--nat-table-height`                       | `inherit`                        |
-| `--nat-table-sticky-top`                   | `0`                              |
+| `--nat-table-sticky-top`                   | `0` (`-0.5px` in Safari)         |
 | `--nat-table-z-index-sticky-header`        | `4`                              |
 | `--nat-table-z-index-pinned-cell`          | `5`                              |
 | `--nat-table-z-index-pinned-header`        | `6`                              |
