@@ -231,7 +231,7 @@ describe('FEATURE: NatGrid UI - Header Actions Sort & Pin', () => {
 
         expect(customIcon.classList.contains('sort-icon--custom')).toBe(true);
         expect(builtInIcon.classList.contains('sort-icon--custom')).toBe(false);
-        expect(customRules).toContain('var(--nat-table-sort-icon-color-idle, var(--sys-nat-table-sort-icon-color-idle, inherit))');
+        expect(customRules).toContain('var(--nat-table-sort-icon-color-idle, inherit)');
         expect(customRules).toContain('--nat-table-sort-icon-color-active');
         expect(customRules).toContain('--nat-table-sort-icon-color-hover');
         expect(customRules).toContain('--nat-table-sort-icon-color-disabled');

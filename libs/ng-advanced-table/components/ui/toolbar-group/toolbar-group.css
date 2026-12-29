@@ -1,7 +1,7 @@
 :host {
   display: flex;
   flex-wrap: nowrap;
-  gap: var(--nat-table-toolbar-group-gap, var(--sys-nat-table-toolbar-group-gap, 4px));
+  gap: var(--nat-table-toolbar-group-gap, 4px);
   align-items: center;
   min-width: 0;
 }

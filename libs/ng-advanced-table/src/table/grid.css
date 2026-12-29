@@ -4,8 +4,8 @@
 @media (hover: hover) and (pointer: fine) {
   .data-table .header-cell.is-sortable:hover {
     background-image: linear-gradient(
-      var(--nat-table-header-background-hover, var(--sys-nat-table-header-background-hover, transparent)),
-      var(--nat-table-header-background-hover, var(--sys-nat-table-header-background-hover, transparent))
+      var(--nat-table-header-background-hover, transparent),
+      var(--nat-table-header-background-hover, transparent)
     );
   }
 }
@@ -22,8 +22,8 @@
   inset-inline-end: 0;
   top: 0;
   bottom: 0;
-  z-index: var(--nat-table-z-index-resize-handle, var(--sys-nat-table-z-index-resize-handle, 8));
-  inline-size: var(--nat-table-resize-handle-hit, var(--sys-nat-table-resize-handle-hit, 24px));
+  z-index: var(--nat-table-z-index-resize-handle, 8);
+  inline-size: var(--nat-table-resize-handle-hit, 24px);
   touch-action: none;
   cursor: col-resize;
   user-select: none;
@@ -36,10 +36,7 @@
   bottom: 18%;
   inline-size: 2px;
   content: '';
-  background: var(
-    --nat-table-resize-handle-color,
-    var(--sys-nat-table-resize-handle-color, color-mix(in srgb, currentColor 24%, transparent))
-  );
+  background: var(--nat-table-resize-handle-color, color-mix(in srgb, currentColor 24%, transparent));
   border-radius: 1px;
   opacity: 0;
   transition: opacity 120ms ease;
@@ -56,17 +53,11 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: var(--nat-table-z-index-resize-guide, var(--sys-nat-table-z-index-resize-guide, 9));
+  z-index: var(--nat-table-z-index-resize-guide, 9);
   inline-size: 2px;
   margin-inline-start: -1px;
   pointer-events: none;
-  background: var(
-    --nat-table-resize-handle-active-color,
-    var(
-      --sys-nat-table-resize-handle-active-color,
-      var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight))
-    )
-  );
+  background: var(--nat-table-resize-handle-active-color, var(--nat-table-focus-ring-color, Highlight));
 }
 
 .header-cell.is-reorderable {
@@ -90,35 +81,17 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 }
 
 .header-cell.cdk-drag-preview {
-  z-index: var(--nat-table-z-index-drag-preview, var(--sys-nat-table-z-index-drag-preview, 12));
+  z-index: var(--nat-table-z-index-drag-preview, 12);
   display: table-cell;
-  color: var(--nat-table-header-color, var(--sys-nat-table-header-color, inherit));
-  background: var(
-    --nat-table-header-background,
-    var(--sys-nat-table-header-background, var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas)))
-  );
-  border-bottom-color: var(--nat-table-header-border-color, var(--sys-nat-table-header-border-color, rgb(128 128 128 / 30%)));
-  box-shadow: var(
-    --nat-table-drag-preview-shadow,
-    var(--sys-nat-table-drag-preview-shadow, 0 14px 30px rgb(15 23 42 / 16%), 0 0 0 1px rgb(128 128 128 / 30%))
-  );
+  color: var(--nat-table-header-color, inherit);
+  background: var(--nat-table-header-background, var(--nat-table-color-surface-sticky, canvas));
+  border-bottom-color: var(--nat-table-header-border-color, rgb(128 128 128 / 30%));
+  box-shadow: var(--nat-table-drag-preview-shadow, 0 14px 30px rgb(15 23 42 / 16%), 0 0 0 1px rgb(128 128 128 / 30%));
   opacity: 0.98;
 }
 
 .header-cell.cdk-drag-preview:is(.is-pinned-left, .is-pinned-right) {
-  background: var(
-    --nat-table-pinned-background,
-    var(
-      --sys-nat-table-pinned-background,
-      var(
-        --nat-table-header-background,
-        var(
-          --sys-nat-table-header-background,
-          var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas))
-        )
-      )
-    )
-  );
+  background: var(--nat-table-pinned-background, var(--nat-table-header-background, var(--nat-table-color-surface-sticky, canvas)));
 }
 
 .header-cell.cdk-drag-placeholder {
@@ -181,12 +154,11 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 
 [ngGridCell]:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px))
-    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
+  box-shadow: inset 0 0 0 var(--nat-table-focus-ring-width, 2px) var(--nat-table-focus-ring-color, Highlight);
 }
 
 [ngGridCell]:focus-visible:is(.is-pinned-left, .is-pinned-right) {
-  z-index: var(--nat-table-z-index-focus-cell, var(--sys-nat-table-z-index-focus-cell, 7));
+  z-index: var(--nat-table-z-index-focus-cell, 7);
 }
 
 /* Forced colors drop the box-shadow focus ring above (WCAG 2.4.7), while `outline` survives. Use
@@ -222,22 +194,13 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 /* Off by default so the region border closes the table; opt in with the last-row tokens. */
 tbody .data-row.is-last .data-cell {
   /* Longhands, so that the divider's style stays with the base cell rule. */
-  border-bottom-color: var(
-    --nat-table-last-row-border-color,
-    var(
-      --sys-nat-table-last-row-border-color,
-      var(--nat-table-cell-border-color, var(--sys-nat-table-cell-border-color, rgb(128 128 128 / 24%)))
-    )
-  );
-  border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0));
+  border-bottom-color: var(--nat-table-last-row-border-color, var(--nat-table-cell-border-color, rgb(128 128 128 / 24%)));
+  border-bottom-width: var(--nat-table-last-row-border-width, 0);
 }
 
 /* Falls back to the regular cell divider until the token is set. */
 tbody .data-row.before-group .data-cell {
-  border-bottom-width: var(
-    --nat-table-group-last-row-border-width,
-    var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))
-  );
+  border-bottom-width: var(--nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, 1px));
 }
 
 /* CDK reads the computed transition duration to settle a drop. */

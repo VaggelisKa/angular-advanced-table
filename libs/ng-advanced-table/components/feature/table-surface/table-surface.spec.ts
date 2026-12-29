@@ -56,7 +56,7 @@ describe('FEATURE: NatGrid UI', () => {
     });
 
     describe('WHEN: the surface theme stylesheet is registered', () => {
-      it('THEN: it declares internal --sys-nat-table-* bridges and never public --nat-table-* tokens', () => {
+      it('THEN: it never declares public --nat-table-* tokens', () => {
         fixture.detectChanges();
 
         const cssText = Array.from(document.styleSheets)
@@ -68,9 +68,8 @@ describe('FEATURE: NatGrid UI', () => {
         // stylelint config (#243): a public token DECLARED by library CSS is
         // applied directly to the element and masks consumer values inherited
         // from wrapper ancestors. Reads (`var(--nat-table-…)`) are expected
-        // everywhere; declarations must use the --sys-nat-table-* bridge. As in that rule,
-        // `cell-max-lines` hands `meta.cellMaxLines` to the cell.
-        expect(cssText).toMatch(/--sys-nat-table-color-text:\s*var\(\s*--nat-table-color-text/);
+        // everywhere. As in that rule, `cell-max-lines` hands `meta.cellMaxLines` to the cell.
+        expect(cssText).toContain('background: var(--nat-table-card-background)');
         expect(cssText).not.toMatch(/[{;]\s*--nat-table-(?!cell-max-lines\s*:)[a-z-]+\s*:/);
       });
 
@@ -84,9 +83,7 @@ describe('FEATURE: NatGrid UI', () => {
           .map((rule) => rule.cssText)
           .find((cssText) => cssText.includes('.surface') && cssText.includes(':has(') && cssText.includes('nat-list'));
 
-        expect(listPaddingRule).toMatch(
-          /padding:\s*var\(\s*--nat-table-space-card-list,\s*var\(\s*--sys-nat-table-space-card-list,\s*0/
-        );
+        expect(listPaddingRule).toMatch(/padding:\s*var\(\s*--nat-table-space-card-list,\s*0/);
       });
 
       it('THEN: it turns off the surface and companion control transitions under reduced motion', () => {
