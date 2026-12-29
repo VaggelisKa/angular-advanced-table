@@ -1,3 +1,56 @@
+## 3.5.0 (2026-12-29)
+
+### 🚀 Features
+
+- **Breaking:** `NatGrid` no longer writes a few attributes that only repeated what the row or the browser already says. The keyboard and focus are now handled once for the whole grid, instead of by several objects in every cell, so it opens, sorts and scrolls faster and with much less memory. Keys, tab stops, `ngGridCellWidget`, what screen readers get and the TypeScript API stay the same. ([#510](https://github.com/VaggelisKa/angular-advanced-table/pull/510))
+
+  Check these if you upgrade:
+
+  - Tests and styles that select on a removed attribute. Use the row or the cell's `data-column-id` instead. Gone from cells: an automatic `id`, `aria-rowindex` (the row has it), `rowspan`, `colspan`, `aria-rowspan` and `aria-colspan` of `1`, `data-active="false"` and `aria-disabled="false"`. A cell still gets an `id` if its content uses `ngGridCellWidget`. Gone from the table: `colwrap`, `rowwrap` and `aria-disabled="false"`.
+  - Cell content that injects `GRID`, `GRID_ROW`, `Grid`, `GridRow` or `GridCell` from `@angular/aria/grid`. They are no longer provided. `GRID_CELL` still is.
+
+  Focus is also lost less often. It now stays in the grid when the grid shows a loading or empty message and then rows again, or when the columns are replaced. It follows the focused row when a remote row window is reordered, and it moves to the cell when an editor closes and its row moves in Safari. Keys that are pressed very fast are no longer skipped.
+
+- **Breaking:** three details of a body cell in `NatGrid` are now as in `NatTable`, because both draw their rows with the same code. `NatGrid` opens, sorts, updates and scrolls faster: a row compares its values first and is skipped when nothing changed, instead of asking every cell. A cell still keeps its element and its focus when its value, its content or the order of rows and columns changes. The TypeScript API stays the same. ([#512](https://github.com/VaggelisKa/angular-advanced-table/pull/512))
+
+  Check these if you upgrade:
+
+  - Tests and styles that read a cell's inline `width` or `--nat-table-cell-max-lines`. A cell has them only if its `<col>` or the styles don't set that already.
+  - A `cell` callback that returns text and injects `GRID_CELL`. It is no longer provided there. Components and templates in a cell still get it.
+  - A class that you add to a cell's element by hand. It goes away when the column's own classes change, for example when it is pinned.
+
+  Also fixes cells of `NatGrid` and `NatTable` that could stop reacting to signals after the callback of another cell threw an error.
+
+- **Breaking:** a `NatGrid` with `natTableVirtualize` draws only the columns in and near the view, as it already does with rows. Grids with many columns open and scroll faster. The first and the last column, pinned columns, columns with `meta.rowHeader` and the column with focus are always there, the header is complete, and a grid whose columns mostly fit in the view draws all of them. The TypeScript API stays the same. ([#518](https://github.com/VaggelisKa/angular-advanced-table/pull/518))
+
+  Check these if a virtual grid has columns far outside the view:
+
+  - Components in cells. They are destroyed when their column scrolls far away and created again when it comes back, so keep a draft or an open state outside the cell, keyed by row id.
+  - Tests, code and CSS that look for a cell. Scroll its column into view first, and find it by `data-column-id` or `aria-colindex` instead of its place in the row. A row can have empty cells with a `colspan` and `aria-hidden="true"` in the place of other columns.
+  - Tab, Find in the browser, copying, printing and pages without JavaScript. They only reach the columns that are drawn, as they already do with rows. The arrow keys, Home and End reach every cell.
+  - `natTableRowPlaceholder`. It renders once per drawn column.
+  - Cells taller than `rowHeight`, which it never supported. The height of their row now changes when their column comes and goes.
+
+
+### 🩹 Fixes
+
+- Move fewer rows when `NatTable` gets a new order. If several rows went up at once, every row above them was taken out of the page and put back, and web components in those rows started again. Now only the rows that change their place among the others are taken out, so the rest keep their focus, text selection and open popovers. An update that moves most of the rows works as before. ([#505](https://github.com/VaggelisKa/angular-advanced-table/pull/505))
+- Move focus in `NatGrid` to the side that the arrow key points to when `direction` on `NatTableSurface` differs from the direction of the page. ArrowLeft went right and ArrowRight went left. ([#515](https://github.com/VaggelisKa/angular-advanced-table/pull/515))
+- Let the header of a column group in `NatGrid` cover all its columns, as in `NatTable`. It was only as wide as the first one, so the other columns had no group header above them, and the arrow keys passed over that header row in the last columns. ([#513](https://github.com/VaggelisKa/angular-advanced-table/pull/513))
+- Put the resize handle of a column group in `NatGrid` at the edge of the group. It was at the end of the visible part of the grid, over its full height, where it took the clicks meant for the cells below it. ([#516](https://github.com/VaggelisKa/angular-advanced-table/pull/516))
+- Speed up `NatTable` and `NatGrid` in Chromium when their cells hold components that measure themselves. Chromium lays out a table inside a flex box twice, each time such a component asks for its size. The scroll box around the table is now a flex box only while it shows a loading, empty or error message. A `NatGrid` with `natTableVirtualize` stays as it was. ([#504](https://github.com/VaggelisKa/angular-advanced-table/pull/504))
+- Give rows with buttons, inputs or selects in a cell the same height in Safari. Safari counted the text inside those controls as lines of the cell, so it could ignore `cellMaxLines: 1` or cut off the bottom of the controls, and equal rows could get different heights. In Safari, a `cellMaxLines` above `1` no longer applies to cells with several of these controls side by side. A limit of `1` is only reliable for cells with controls in columns with a width. ([#509](https://github.com/VaggelisKa/angular-advanced-table/pull/509))
+- Show a table or list inside a cell completely in Safari, as other browsers do. Safari counted its lines as lines of the cell, so the default `cellMaxLines` of `2` cut it off below its header. In Safari, `cellMaxLines` no longer applies to cells that contain a table or a `nat-list`. ([#517](https://github.com/VaggelisKa/angular-advanced-table/pull/517))
+- Move focus from the column menu button to its header cell in `NatGrid` when Escape is pressed again right after it closed the menu. That key press did nothing if it came before Angular had updated the button. It works the same for menu buttons with `ngMenuTrigger` in a cell, also in `NatList` with item navigation. ([#514](https://github.com/VaggelisKa/angular-advanced-table/pull/514))
+- Keep the page responsive with `natTableFirstRows` when many rows with custom cells move or get new values. That used to show in one go, which could freeze the page for more than a second with slow components. Now new values start with the rows in view, a sort starts with the rows from the top down to the ones in view, and the other rows follow in a few more steps. Every row stays on the page meanwhile, so focus and drafts survive. The last row can be ready later than before. ([#506](https://github.com/VaggelisKa/angular-advanced-table/pull/506))
+- When a column sets the width of a component cell in `NatTable`, let the content wrapper handle clipping without a second scroll container. Keep focus rings visible when controls open native dialogs or popovers. ([#500](https://github.com/VaggelisKa/angular-advanced-table/pull/500))
+- Stop a thin line of scrolled text from showing above the sticky header in Safari. It showed in tables without rounded corners, depending on where the scroll area started on the page. In Safari, the default of `--nat-table-sticky-top` is now `-0.5px` instead of `0`. ([#519](https://github.com/VaggelisKa/angular-advanced-table/pull/519))
+
+  In a table with a sticky header, Safari now places an absolutely positioned box in a cell from the table instead of the scroll area, unless something in the cell is positioned. In a table wider than its scroll area, this changes `right`, `bottom`, percentages and the width of a box without a set width. Give the box a positioned parent in the cell to avoid it.
+
+- Fix the error "Cannot read properties of undefined (reading 'toLowerCase')" when the browser autofills an input in a NatGrid or NatList cell. ([#511](https://github.com/VaggelisKa/angular-advanced-table/pull/511))
+- Open and update `NatTable` rows with component cells with a little less work: a row reads each plain value once and creates fewer objects. If a component fails while its column goes away, the other removed columns can come back. Angular's exhaustive development check no longer reports an error for a value component next to an empty or object field. ([#508](https://github.com/VaggelisKa/angular-advanced-table/pull/508))
+
 ## 3.4.1 (2026-12-27)
 
 ### 🩹 Fixes
