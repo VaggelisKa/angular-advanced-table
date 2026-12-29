@@ -226,6 +226,32 @@ describe('FEATURE: table builder code snippet highlighting', () => {
       });
     });
 
+    describe('WHEN: resizing is the only feature on top of the Minimal preset', () => {
+      it('THEN: the preview and the snippet let every column but the last one resize', async () => {
+        const fixture = TestBed.createComponent(TableBuilderPage);
+
+        await flushRender(fixture);
+
+        const compiled = fixture.nativeElement as HTMLElement;
+        const handles = (): (string | null)[] =>
+          Array.from(compiled.querySelectorAll('[data-testid^="nat-table-resize-handle-"]')).map((handle) =>
+            handle.getAttribute('data-testid')
+          );
+
+        queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-preset-minimal"]').click();
+        await flushRender(fixture);
+        expect(handles()).toStrictEqual([]);
+
+        queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-feature-withColumnResizing"] input').click();
+        await flushRender(fixture);
+
+        expect(handles()).toStrictEqual(['name', 'category', 'status', 'owner'].map((id) => `nat-table-resize-handle-${id}`));
+        expect(queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-code"]').textContent).toContain(
+          `<nat-table-surface [(state)]="tableState" [enableColumnResizing]="true" [columnSizingMode]="'fill'">`
+        );
+      });
+    });
+
     describe('WHEN: fixed sizing is selected while resizing is enabled', () => {
       it('THEN: it marks Fixed active and emits fixed sizing in the generated HTML', async () => {
         const fixture = TestBed.createComponent(TableBuilderPage);

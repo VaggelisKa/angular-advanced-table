@@ -12,7 +12,13 @@
       <div class="config-options">
         <div class="preset-row">
           @for (preset of presets; track preset.key) {
-            <button class="btn btn-sm" type="button" (click)="applyPreset(preset.key)">{{ preset.label }}</button>
+            <button
+              [attr.data-testid]="`table-builder-preset-${preset.key}`"
+              class="btn btn-sm"
+              type="button"
+              (click)="applyPreset(preset.key)">
+              {{ preset.label }}
+            </button>
           }
         </div>
 
@@ -143,7 +149,8 @@
               [class.language-markup]="activeTab() === 'html'"
               [class.language-typescript]="activeTab() === 'ts'"
               [textContent]="activeCode()"
-              class="code-content-code"></code></pre>
+              class="code-content-code"
+              data-testid="table-builder-code"></code></pre>
         </div>
       </section>
     </main>
