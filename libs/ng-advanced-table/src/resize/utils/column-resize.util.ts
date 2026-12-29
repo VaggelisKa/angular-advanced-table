@@ -71,7 +71,7 @@ export const computeKeyboardResizeWidth = ({
   return clampWidth(next, { min, max });
 };
 
-/** Several for a column group. */
+/** The columns that hold cells under the header: several for a column group. */
 export const getHeaderColumns = <TData extends RowData>(header: Header<TData, unknown>): Column<TData, unknown>[] =>
   header
     .getLeafHeaders()

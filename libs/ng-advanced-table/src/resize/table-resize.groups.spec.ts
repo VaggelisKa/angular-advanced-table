@@ -91,6 +91,32 @@ describe('FEATURE: Resizing a column group', () => {
       });
     });
 
+    describe('WHEN: the handle is dragged to the left in a right-to-left grid', () => {
+      it('THEN: the group gets wider', async () => {
+        const page = await GroupResizePage.open({ columns, direction: 'rtl' }, 556);
+
+        await page.drag('both', -60);
+
+        expect(page.guide()).toBe('translateX(-60px)');
+
+        await page.drop(-60);
+
+        expect(page.widths()).toStrictEqual({ a: 169, b: 169, c: 109, d: 109 });
+      });
+    });
+
+    describe('WHEN: a column of the group is hidden', () => {
+      it('THEN: only the visible column changes', async () => {
+        const page = await GroupResizePage.open({ columns, initialState: { columnVisibility: { b: false } } }, 600);
+
+        await page.drag('both', 60);
+        await page.drop(60);
+
+        expect(page.widths()).toStrictEqual({ a: 260, c: 170, d: 170 });
+        expect(page.sizing()).toStrictEqual({ a: 260 });
+      });
+    });
+
     describe('WHEN: the handle is dragged further than the other columns can shrink', () => {
       it('THEN: the group stops there, and the maximum is announced', async () => {
         const page = await GroupResizePage.open({ columns }, 556);
@@ -194,6 +220,18 @@ describe('FEATURE: Resizing a column group', () => {
       columns: [column('a', { size: 100 }), group('both', [column('b', { size: 100 }), column('c', { size: 100 })])],
       initialState: { columnPinning: { start: ['b'], end: [] } }
     };
+
+    describe('WHEN: the handle above the pinned column is dragged', () => {
+      it('THEN: only that part of the group changes', async () => {
+        const page = await GroupResizePage.open(options);
+
+        await page.drag('both', 40);
+        await page.drop(40);
+
+        expect(page.widths()).toStrictEqual({ a: 100, b: 140, c: 100 });
+        expect(page.announcement()).toBe('both column width 140 pixels.');
+      });
+    });
 
     describe('WHEN: Alt and an arrow key are pressed on the header above the pinned column', () => {
       it('THEN: only that part of the group changes', async () => {
