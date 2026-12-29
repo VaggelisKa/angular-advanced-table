@@ -47,6 +47,9 @@ export const resolveColumnWindow = (columns: readonly WindowedColumn[], span: Co
   return drawn.size > columns.length * MAX_DRAWN_SHARE ? null : drawn;
 };
 
+/** HTML ignores what a `colspan` has beyond this. */
+const MAX_GAP_SPAN = 1000;
+
 /** What the grid reads from a field to draw a cell without content. */
 const GAP = {
   custom: true,
@@ -54,7 +57,7 @@ const GAP = {
   state: { rowHeader: false, rowActivationAttribute: null }
 } as const;
 
-/** Puts one gap in the place of neighboring columns that are not drawn. */
+/** Puts gaps in the place of neighboring columns that are not drawn. */
 export const createColumnGaps = <TField extends ɵNatTableColumnField>(
   fields: readonly TField[],
   drawn: ReadonlySet<number>
@@ -66,7 +69,7 @@ export const createColumnGaps = <TField extends ɵNatTableColumnField>(
     if (drawn.has(field.index)) {
       gap = null;
       result.push(field);
-    } else if (gap) {
+    } else if (gap && gap.span < MAX_GAP_SPAN) {
       gap.span++;
     } else {
       // A string could be the id of another column. A place could make a gap trade places with a cell that stays.

@@ -6,8 +6,10 @@ const TOTAL = 10_000;
 const buildColumns = (count: number, kept: readonly number[] = []): WindowedColumn[] =>
   Array.from({ length: count }, (_, index) => ({ width: 100, isKept: kept.includes(index) }));
 
-const buildFields = (ids: string): { id: string; index: number; column: { id: string } }[] =>
+const buildFields = (ids: Iterable<string>): { id: string; index: number; column: { id: string } }[] =>
   [...ids].map((id, index) => ({ id, index, column: { id } }));
+
+const spansOf = (fields: readonly object[]): (number | undefined)[] => fields.map((field) => (field as { span?: number }).span);
 
 describe('FEATURE: window of drawn columns', () => {
   describe('GIVEN: a span with a margin on both sides of the view', () => {
@@ -88,8 +90,17 @@ describe('FEATURE: window of drawn columns', () => {
           ['e', 4],
           [fields[5].column, 5]
         ]);
-        expect(result.map((field) => (field as { span?: number }).span)).toStrictEqual([undefined, 2, undefined, undefined, 2]);
+        expect(spansOf(result)).toStrictEqual([undefined, 2, undefined, undefined, 2]);
         expect([result[0], result[2], result[3]]).toStrictEqual([fields[0], fields[3], fields[4]]);
+      });
+    });
+
+    describe('WHEN: more neighbors are missing than one cell can span', () => {
+      it('THEN: several gaps cover them', () => {
+        const result = createColumnGaps(buildFields(Array.from({ length: 2502 }, (_, index) => `c${index}`)), new Set([0, 2501]));
+
+        expect(spansOf(result)).toStrictEqual([undefined, 1000, 1000, 500, undefined]);
+        expect(result.map(({ index }) => index)).toStrictEqual([0, 1, 1001, 2001, 2501]);
       });
     });
   });
