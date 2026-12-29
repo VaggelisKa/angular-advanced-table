@@ -166,7 +166,8 @@ export class WidePage {
   public async resize(width: number): Promise<void> {
     layout.width = width;
     notifyResize(new DOMRect(0, 0, width, 200));
-    notifyIntersection(layout.width);
+
+    if (width === 0) notifyIntersection(width);
     await this.nextFrame();
   }
 
