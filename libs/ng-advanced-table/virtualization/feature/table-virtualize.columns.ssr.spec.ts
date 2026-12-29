@@ -78,8 +78,8 @@ describe('FEATURE: a wide virtual grid that the server rendered', () => {
 
         const served = firstCells();
 
-        expect(served).toHaveLength(25);
-        expect((served.at(-1) as HTMLTableCellElement).colSpan).toBe(36);
+        expect(served).toHaveLength(26);
+        expect((served.at(-2) as HTMLTableCellElement).colSpan).toBe(35);
 
         app = await bootstrapApplication(WidePage, config);
         await app.whenStable();

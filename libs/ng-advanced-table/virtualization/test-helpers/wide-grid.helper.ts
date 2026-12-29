@@ -28,16 +28,6 @@ export const VIEW_WIDTH = 800;
 /** What the browser would lay out. */
 export const layout = { width: VIEW_WIDTH, isPageRightToLeft: false, isGridRightToLeft: false };
 
-@Component({
-  selector: 'test-inner-grid',
-  imports: [NatGrid],
-  template: `<nat-grid [columns]="columns" [data]="rows" accessibleName="Inner" />`
-})
-export class InnerGrid {
-  protected readonly rows = [{ id: 'inner' }];
-  protected readonly columns: ColumnDef<{ id: string }, unknown>[] = [{ id: 'inner', header: 'Inner', cell: () => 'Inner' }];
-}
-
 export const buildColumn = (index: number, content?: Type<unknown>): ColumnDef<WideRow, unknown> => ({
   id: `c${index}`,
   header: `Column ${index}`,

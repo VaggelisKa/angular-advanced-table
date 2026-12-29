@@ -44,19 +44,19 @@ The first virtualization strategy requires every body row to have the configured
 
 Development builds warn when a mounted row differs from `rowHeight` or when the table region is not bounded.
 
-Server rendering emits a small deterministic bootstrap window. After hydration, the windowing engine measures the real table region and replaces that bootstrap range with the viewport-specific range. The bootstrap rows hold the columns of the first 2,320 px, enough for a large screen, together with the pinned and row header columns.
+Server rendering emits a small deterministic bootstrap window. After hydration, the windowing engine measures the real table region and replaces that bootstrap range with the viewport-specific range. The bootstrap rows hold the columns of the first 2,320 px, enough for a large screen, together with the last, the pinned and the row header columns.
 
 ## Wide tables
 
 A row draws only the columns in the view and about 400 px on both sides of it. This needs no setting. Neighboring columns that are not drawn share one empty cell, so the columns keep their width and place. The header is always complete. A table that would draw more than three quarters of its columns draws all of them.
 
-These cells are always there: the first column, pinned columns, columns with `meta.rowHeader`, and the column that had focus last, with its neighbors.
+These cells are always there: the first and the last column, pinned columns, columns with `meta.rowHeader`, and the column that had focus last, with its neighbors.
 
 Check these if a table has columns far outside the view:
 
 - **Components in cells** are destroyed when their column scrolls far away and created again when it comes back. Keep a draft or an open state in your own state, keyed by row id. The column with focus stays, so an input keeps its text while someone types in it.
-- **Code and tests that look for a cell** have to scroll its column into view first.
-- **Tab in Safari** goes from a control in one cell to the control in the next one. It skips controls in columns that are not drawn. The arrow keys, Home and End reach every cell in all browsers.
+- **Code and tests that look for a cell** have to scroll its column into view first. Find cells by `data-column-id` or `aria-colindex`. A place in the row, as in `row.cells[5]` or `td:nth-child(6)`, can be another column.
+- **Tab** skips controls in columns that are not drawn. This matters in Safari, where Tab goes from the control in one cell to the one in the next, and for cell content with a tab stop of its own. The arrow keys, Home and End reach every cell.
 - **Row heights** follow the drawn cells. A cell that is taller than `rowHeight` changes the height of its row when its column comes and goes. The fixed height contract above avoids that.
 
 ## Composition

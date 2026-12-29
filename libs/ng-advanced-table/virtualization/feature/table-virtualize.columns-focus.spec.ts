@@ -1,8 +1,9 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { InnerGrid, TwoButtons } from '../test-helpers/cell-content.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
-import { InnerGrid, WidePage, buildColumn, drawnIn, focusedPlace, mockLayout, range, sendKey } from '../test-helpers/wide-grid.helper';
+import { WidePage, buildColumn, drawnIn, focusedPlace, mockLayout, range, sendKey } from '../test-helpers/wide-grid.helper';
 
 describe('FEATURE: keys and focus in a virtual grid that draws only the visible columns', () => {
   beforeEach(() => {
@@ -59,10 +60,21 @@ describe('FEATURE: keys and focus in a virtual grid that draws only the visible 
     });
 
     describe('WHEN: they press End', () => {
-      it('THEN: focus goes to the last column, which was not drawn before', async () => {
+      it('THEN: focus goes to the last column', async () => {
         const page = await WidePage.open();
 
         page.cell(2).focus();
+        await page.press('End');
+
+        expect(focusedPlace()).toStrictEqual(['0', 'c39']);
+      });
+
+      it('THEN: it does so from any control in a cell', async () => {
+        const page = await WidePage.open(({ columns }) => {
+          columns.update((all) => all.map((column, index) => (index === 2 ? buildColumn(index, TwoButtons) : column)));
+        });
+
+        page.cell(2).querySelector<HTMLElement>('[data-testid="second"]')?.focus();
         await page.press('End');
 
         expect(focusedPlace()).toStrictEqual(['0', 'c39']);
@@ -121,6 +133,21 @@ describe('FEATURE: keys and focus in a virtual grid that draws only the visible 
         await page.nextFrame();
 
         expect(focusedPlace()).toStrictEqual(['0', 'c6']);
+      });
+    });
+  });
+
+  describe('GIVEN: a reader who clicks a button in Safari, which gives it no focus', () => {
+    describe('WHEN: they scroll its column out of the view', () => {
+      it('THEN: Tab still enters the grid in that cell', async () => {
+        const page = await WidePage.open(({ columns }) => {
+          columns.update((all) => all.map((column, index) => (index === 5 ? buildColumn(index, TwoButtons) : column)));
+        });
+
+        page.cell(5).querySelector<HTMLElement>('[data-testid="second"]')?.click();
+        await page.scrollSideways(3000);
+
+        expect(page.cell(5).tabIndex).toBe(0);
       });
     });
   });

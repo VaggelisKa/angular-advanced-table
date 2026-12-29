@@ -33,9 +33,9 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
       it('THEN: rows hold the columns in and near the view, and one gap for the rest', async () => {
         const page = await WidePage.open();
 
-        expect(drawnIn(page.row())).toStrictEqual(range(0, 11));
-        expect(gapsIn(page.row())).toStrictEqual([28]);
-        expect(page.row().cells).toHaveLength(13);
+        expect(drawnIn(page.row())).toStrictEqual([...range(0, 11), 39]);
+        expect(gapsIn(page.row())).toStrictEqual([27]);
+        expect(page.row().cells).toHaveLength(14);
       });
 
       it('THEN: the header stays complete and the table tells its real size', async () => {
@@ -67,8 +67,8 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         await page.scrollSideways(2000);
 
         for (const element of queryAll<HTMLTableRowElement>(page.fixture, '[data-testid="nat-table-row"]')) {
-          expect(drawnIn(element)).toStrictEqual([0, 1, ...range(16, 31)]);
-          expect(gapsIn(element)).toStrictEqual([14, 8]);
+          expect(drawnIn(element)).toStrictEqual([0, 1, ...range(16, 31), 39]);
+          expect(gapsIn(element)).toStrictEqual([14, 7]);
         }
 
         expect(page.cell(20).textContent.trim()).toBe('r0:20');
@@ -97,7 +97,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         await page.scrollSideways(2500);
 
         expect(page.cell(25)).toBe(kept);
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(21, 36)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(21, 36), 39]);
       });
 
       it('THEN: the last columns need no gap behind them', async () => {
@@ -118,11 +118,11 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
           service.configure({ direction: 'rtl' });
         });
 
-        expect(drawnIn(page.row())).toStrictEqual(range(0, 11));
+        expect(drawnIn(page.row())).toStrictEqual([...range(0, 11), 39]);
 
         await page.scrollSideways(-2000);
 
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
       });
     });
 
@@ -138,7 +138,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         await page.scrollSideways(1200);
 
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
       });
     });
 
@@ -154,7 +154,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         });
         await page.scrollSideways(2000);
 
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
       });
     });
 
@@ -181,7 +181,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         await page.scrollSideways(2000);
 
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, 3, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, 3, ...range(16, 31), 39]);
         expect(page.cell(3).getAttribute('role')).toBe('rowheader');
       });
     });
@@ -192,7 +192,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         await page.resize(1600);
 
-        expect(drawnIn(page.row())).toStrictEqual(range(0, 19));
+        expect(drawnIn(page.row())).toStrictEqual([...range(0, 19), 39]);
       });
     });
 
@@ -203,7 +203,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         await page.scrollSideways(2000);
         await page.resize(0);
 
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
       });
     });
 
@@ -245,8 +245,8 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         const [placeholder] = queryAll<HTMLTableRowElement>(page.fixture, 'tr.placeholder-row');
 
-        expect(drawnIn(placeholder)).toStrictEqual([0, 1, ...range(16, 31)]);
-        expect(gapsIn(placeholder)).toStrictEqual([14, 8]);
+        expect(drawnIn(placeholder)).toStrictEqual([0, 1, ...range(16, 31), 39]);
+        expect(gapsIn(placeholder)).toStrictEqual([14, 7]);
         expect(placeholder.cells[3].getAttribute('aria-colindex')).toBe('17');
       });
     });
@@ -265,7 +265,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         const header = queryRequired<HTMLTableRowElement>(page.fixture, 'tr.sub-header-row');
 
         expect(drawnIn(header)).toStrictEqual(range(0, 39));
-        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31)]);
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
       });
 
       it('THEN: the down arrow leads from one of their cells into the same column', async () => {

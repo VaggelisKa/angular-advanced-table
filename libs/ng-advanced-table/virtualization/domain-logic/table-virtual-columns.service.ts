@@ -41,8 +41,6 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
 
   private readonly span = signal(INITIAL_COLUMN_SPAN);
   private readonly focusedId = signal<string | undefined>(undefined);
-  /** Where a key is about to move focus. The cell that has it stays too, because removing that drops focus. */
-  private readonly targetId = signal<string | undefined>(undefined);
   private readonly ids = computed(() => this.state.visibleColumns().map(({ id }) => id));
 
   /** The place of the column that had focus last. The grid stays in that place when the column goes away. */
@@ -71,13 +69,12 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
       if (this.layout.viewportWidth() === 0) return null;
 
       const focused = this.focusedPlace();
-      const target = this.ids().indexOf(this.targetId() ?? '');
 
       return resolveColumnWindow(
-        this.columns().map(({ width, pinned, isRowHeader }, place) => ({
+        this.columns().map(({ width, pinned, isRowHeader }, place, { length }) => ({
           width,
-          // The neighbors too, for the next arrow key. Screen readers announce the row headers.
-          isKept: place === 0 || place === target || !!pinned || isRowHeader || Math.abs(place - focused) <= 1
+          // Home, End and the arrow keys need a cell to go to. Screen readers announce the row headers.
+          isKept: place === 0 || place === length - 1 || !!pinned || isRowHeader || Math.abs(place - focused) <= 1
         })),
         this.span()
       );
@@ -143,32 +140,23 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
     this.span.update((span) => moveColumnSpan(span, { from, to }, total));
   }
 
-  public onFocusIn(columnId: string | undefined, pendingId: string | undefined): void {
+  /** The column that the reader is in. */
+  public keep(columnId: string | undefined): void {
     this.focusedId.set(columnId);
-    this.targetId.set(pendingId);
   }
 
-  public prepareFocus(columnId: string | undefined): void {
-    this.targetId.set(columnId);
-  }
-
-  /** The grid moves focus as soon as it gets a key, so what the key leads to has to be there before. */
+  /** The grid moves focus as soon as it gets a key, so the cells beside the focused one have to be there before. */
   public prepareKey({ key = '' }: Partial<KeyboardEvent>): void {
+    if (!key.startsWith('Arrow')) return;
+
     // The first render can finish an earlier move of focus, and then the key starts from there.
-    for (let renders = 0; renders < 2 && !this.isReadyFor(key); renders++) this.app.tick();
+    for (let renders = 0; renders < 2 && !this.isReady(); renders++) this.app.tick();
   }
 
-  private isReadyFor(key: string): boolean {
-    const last = this.ids().length - 1;
+  private isReady(): boolean {
     const focused = this.focusedPlace();
-    const isRendered = (place: number): boolean => !this.rendered || place < 0 || place > last || this.rendered.has(place);
+    const { rendered } = this;
 
-    if (key === 'End') {
-      this.prepareFocus(this.ids().at(-1));
-
-      return isRendered(last);
-    }
-
-    return !key.startsWith('Arrow') || [focused - 1, focused, focused + 1].every(isRendered);
+    return !rendered || [focused - 1, focused, focused + 1].every((place) => !this.ids()[place] || rendered.has(place));
   }
 }

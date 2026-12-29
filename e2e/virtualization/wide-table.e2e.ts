@@ -42,7 +42,7 @@ test.describe('FEATURE: Virtual grid with more columns than fit in the view', ()
         await expect(grid.getByRole('grid')).toHaveAttribute('aria-colcount', String(COLUMN_COUNT));
         await expect(grid.getByRole('columnheader')).toHaveCount(COLUMN_COUNT);
         await expect(row.getByTestId('nat-table-cell-week-1')).toBeVisible();
-        await expect(row.getByTestId('nat-table-cell-week-52')).toHaveCount(0);
+        await expect(row.getByTestId('nat-table-cell-week-40')).toHaveCount(0);
         expect(await cells.count()).toBeLessThan(COLUMN_COUNT / 2);
 
         for (const left of [150, 900, 2600, 5000, 1200, 0]) {
@@ -69,7 +69,7 @@ test.describe('FEATURE: Virtual grid with more columns than fit in the view', ()
     });
 
     test.describe('WHEN: the reader uses the keyboard', () => {
-      test('THEN: End, Home and the arrow keys reach columns that were not in the page', async ({ page }) => {
+      test('THEN: End, Home and the arrow keys reach every column', async ({ page }) => {
         const { region, row } = await openGrid(page);
 
         await row.getByTestId('nat-table-cell-week-2').click();
