@@ -200,7 +200,7 @@ describe('FEATURE: NatGrid', () => {
           Array.from(styleSheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
         );
         const finalRowRule = tableStyles.find((rule) =>
-          ['tbody', '.data-row', ':last-child', '.data-cell'].every((selectorPart) => rule.selectorText.includes(selectorPart))
+          ['tbody', '.data-row', '.is-last', '.data-cell'].every((selectorPart) => rule.selectorText.includes(selectorPart))
         );
 
         const cssText = finalRowRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
@@ -239,7 +239,7 @@ describe('FEATURE: NatGrid', () => {
 
         const cssText = groupLastRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
-        expect(groupLastRule?.selectorText).toContain(':has(+ .sub-header-row');
+        expect(groupLastRule?.selectorText).toContain('.data-row.before-group');
         expect(cssText).toContain('border-bottom-width: var( --nat-table-group-last-row-border-width');
         expect(cssText).toContain('var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px))');
       });

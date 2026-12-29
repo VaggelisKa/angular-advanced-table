@@ -176,6 +176,10 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   border: 0;
 }
 
+.data-cell.is-cell-clamped:is(.is-plain, .rendered-cell) {
+  --nat-table-cell-max-lines: 2;
+}
+
 [ngGridCell]:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px))
@@ -203,13 +207,21 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   position: relative;
 }
 
-.data-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.data-cell:has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
+.data-cell:is(.is-plain, .is-column-sized) {
+  overflow: visible;
+}
+
+.is-plain .data-cell-content {
+  overflow: clip;
+}
+
+.data-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
+.data-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
   overflow: visible;
 }
 
 /* Off by default so the region border closes the table; opt in with the last-row tokens. */
-tbody .data-row:last-child .data-cell {
+tbody .data-row.is-last .data-cell {
   /* Longhands, so that the divider's style stays with the base cell rule. */
   border-bottom-color: var(
     --nat-table-last-row-border-color,
@@ -222,7 +234,7 @@ tbody .data-row:last-child .data-cell {
 }
 
 /* Falls back to the regular cell divider until the token is set. */
-tbody .data-row:has(+ .sub-header-row) .data-cell {
+tbody .data-row.before-group .data-cell {
   border-bottom-width: var(
     --nat-table-group-last-row-border-width,
     var(--sys-nat-table-group-last-row-border-width, var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)))

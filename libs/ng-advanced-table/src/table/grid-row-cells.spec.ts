@@ -20,11 +20,11 @@ describe('FEATURE: grid row cells', () => {
   let rows: GridRows['rows'];
   let cells: GridRows['cells'];
   let texts: GridRows['texts'];
-  let checkedBy: GridRows['checkedBy'];
+  let changedBy: GridRows['changedBy'];
   let replaceColumn: GridRows['replaceColumn'];
 
   beforeEach(async () => {
-    ({ fixture, host, body, rows, cells, texts, checkedBy, replaceColumn } = await GridRows.render());
+    ({ fixture, host, body, rows, cells, texts, changedBy, replaceColumn } = await GridRows.render());
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -36,9 +36,9 @@ describe('FEATURE: grid row cells', () => {
         const built = vi.spyOn(rowPrototype, 'getAllCellsByColumnId');
         const before = [...body().querySelectorAll('*')];
 
-        const checked = await checkedBy(() => host.rows.update((data) => data.with(1, { ...data[1], price: 70 })));
+        const changed = await changedBy(() => host.rows.update((data) => data.with(1, { ...data[1], price: 70 })));
 
-        expect(checked).toStrictEqual(['price']);
+        expect(changed).toStrictEqual(['price']);
         expect(built).not.toHaveBeenCalled();
         expect(texts('price')).toStrictEqual(['0', '70', '2', '3']);
         expect([...body().querySelectorAll('*')]).toStrictEqual(before);
@@ -47,7 +47,7 @@ describe('FEATURE: grid row cells', () => {
       it('THEN: it activates the row with the new record', async () => {
         const clone = { ...host.rows()[1] };
 
-        expect(await checkedBy(() => host.rows.update((data) => data.with(1, clone)))).toStrictEqual([]);
+        expect(await changedBy(() => host.rows.update((data) => data.with(1, clone)))).toStrictEqual([]);
 
         cells('price')[1].click();
 
@@ -57,21 +57,21 @@ describe('FEATURE: grid row cells', () => {
 
     describe('WHEN: a record is changed in place and the data array is replaced', () => {
       it('THEN: it renders the new value', async () => {
-        const checked = await checkedBy(() => {
+        const changed = await changedBy(() => {
           host.rows()[2].price = 90;
           host.rows.update((data) => [...data]);
         });
 
-        expect(checked).toStrictEqual(['price']);
+        expect(changed).toStrictEqual(['price']);
         expect(texts('price')).toStrictEqual(['0', '1', '90', '3']);
       });
     });
 
     describe('WHEN: the rows are reversed', () => {
-      it('THEN: it moves and renumbers the rows without checking a cell', async () => {
+      it('THEN: it moves and renumbers the rows without touching a cell', async () => {
         const before = rows();
 
-        expect(await checkedBy(() => host.rows.update((data) => data.toReversed()))).toStrictEqual([]);
+        expect(await changedBy(() => host.rows.update((data) => data.toReversed()))).toStrictEqual([]);
 
         expect(rows()).toStrictEqual(before.toReversed());
         expect(texts('price')).toStrictEqual(['3', '2', '1', '0']);
@@ -80,8 +80,8 @@ describe('FEATURE: grid row cells', () => {
     });
 
     describe('WHEN: the selection changes', () => {
-      it('THEN: it updates the rows without checking a cell', async () => {
-        expect(await checkedBy(() => host.state.set({ rowSelection: { 'item-2': true } }))).toStrictEqual([]);
+      it('THEN: it updates the rows without touching a cell', async () => {
+        expect(await changedBy(() => host.state.set({ rowSelection: { 'item-2': true } }))).toStrictEqual([]);
 
         expect(rows().map((row) => row.getAttribute('aria-selected'))).toStrictEqual(['false', 'false', 'true', 'false']);
       });
@@ -93,16 +93,16 @@ describe('FEATURE: grid row cells', () => {
 
         cell.focus();
         await fixture.whenStable();
-        await checkedBy(() => host.rows.update((data) => data.with(1, { ...data[1], price: 70 })));
+        await changedBy(() => host.rows.update((data) => data.with(1, { ...data[1], price: 70 })));
 
         expect(document.activeElement).toBe(cell);
         expect(cell.tabIndex).toBe(0);
 
-        const checked = await checkedBy(() =>
+        const changed = await changedBy(() =>
           cell.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
         );
 
-        expect(checked).toStrictEqual([]);
+        expect(changed).toStrictEqual([]);
         expect(document.activeElement).toBe(cells('price')[2]);
         expect([...body().querySelectorAll('[tabindex="0"]')]).toStrictEqual([cells('price')[2]]);
       });
@@ -110,7 +110,7 @@ describe('FEATURE: grid row cells', () => {
 
     describe('WHEN: a text value is rendered', () => {
       it('THEN: it has the same surrounding spaces as the output of a text renderer', async () => {
-        await checkedBy(() => replaceColumn('field0', { cell: (info) => info.getValue<number>() }));
+        await changedBy(() => replaceColumn('field0', { cell: (info) => info.getValue<number>() }));
 
         expect(cells('price')[1].textContent).toBe(' 1 ');
         expect(cells('field0')[1].textContent).toBe(' 1 ');
@@ -121,7 +121,7 @@ describe('FEATURE: grid row cells', () => {
       it('THEN: it keeps the focused cell and shows the current value', async () => {
         const [cell] = cells('price');
         const show = async (price: unknown): Promise<string> => {
-          await checkedBy(() => host.rows.update((data) => data.with(0, { ...data[0], price: price as number })));
+          await changedBy(() => host.rows.update((data) => data.with(0, { ...data[0], price: price as number })));
 
           return cell.textContent.trim();
         };
@@ -140,21 +140,21 @@ describe('FEATURE: grid row cells', () => {
 
   describe('GIVEN: a grid with a custom renderer next to text fields', () => {
     describe('WHEN: one record is replaced', () => {
-      it('THEN: it checks the renderers and only the edited text', async () => {
-        await checkedBy(() =>
+      it('THEN: it updates the renderers and only the edited text', async () => {
+        await changedBy(() =>
           replaceColumn('field0', { cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } }) })
         );
         const badges = queryAll(fixture, '[data-testid="badge"]');
-        const checked = await checkedBy(() => host.rows.update((data) => data.with(3, { ...data[3], price: 8, field0: 9 })));
+        const changed = await changedBy(() => host.rows.update((data) => data.with(3, { ...data[3], price: 8, field0: 9 })));
 
-        expect(checked.filter((id) => id !== 'field0')).toStrictEqual(['price']);
+        expect(changed.filter((id) => id !== 'field0')).toStrictEqual(['price']);
         expect(queryAll(fixture, '[data-testid="badge"]')).toStrictEqual(badges);
         expect(badges.map((badge) => badge.textContent)).toStrictEqual(['0', '1', '2', '9']);
         expect(texts('price')).toStrictEqual(['0', '1', '2', '8']);
       });
 
       it('THEN: it adds no text around the renderer', async () => {
-        await checkedBy(() =>
+        await changedBy(() =>
           replaceColumn('field0', { cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } }) })
         );
 
@@ -166,13 +166,13 @@ describe('FEATURE: grid row cells', () => {
       it.each<Partial<NatTableUserState>>([{ columnSizing: { field0: 240 } }, { sorting: [{ id: 'field0', desc: false }] }])(
         'THEN: it keeps what the renderer drew: %o',
         async (state) => {
-          await checkedBy(() =>
+          await changedBy(() =>
             replaceColumn('field0', { cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } }) })
           );
           const badges = queryAll(fixture, '[data-testid="badge"]');
-          const checked = await checkedBy(() => host.state.set(state));
 
-          expect(checked).toContain('field0');
+          await changedBy(() => host.state.set(state));
+
           expect(badges.map((badge) => badge.isConnected)).toStrictEqual([true, true, true, true]);
         }
       );
@@ -182,9 +182,9 @@ describe('FEATURE: grid row cells', () => {
       it('THEN: it runs again for every row on new data', async () => {
         let rate = 1;
 
-        await checkedBy(() => replaceColumn('field0', { cell: (info) => info.getValue<number>() * rate }));
+        await changedBy(() => replaceColumn('field0', { cell: (info) => info.getValue<number>() * rate }));
         rate = 10;
-        await checkedBy(() => host.rows.update((data) => [...data]));
+        await changedBy(() => host.rows.update((data) => [...data]));
 
         expect(texts('field0')).toStrictEqual(['0', '10', '20', '30']);
       });
@@ -194,7 +194,7 @@ describe('FEATURE: grid row cells', () => {
       it('THEN: the next update still renders the text after it', async () => {
         let broken = false;
 
-        await checkedBy(() =>
+        await changedBy(() =>
           replaceColumn('id', {
             cell: (info) => {
               if (broken) throw new Error('Broken renderer');
@@ -210,7 +210,7 @@ describe('FEATURE: grid row cells', () => {
         host.rows.set(edited);
         expect(() => fixture.detectChanges()).toThrow('Broken renderer');
         broken = false;
-        await checkedBy(() => host.rows.set([...edited]));
+        await changedBy(() => host.rows.set([...edited]));
 
         expect(texts('price')).toStrictEqual(['50', '51', '52', '53']);
       });
@@ -220,23 +220,23 @@ describe('FEATURE: grid row cells', () => {
   describe('GIVEN: a grid with a projected editor', () => {
     describe('WHEN: other records change and the rows are reversed', () => {
       it('THEN: it keeps each editor and its draft and passes on the new row index', async () => {
-        await checkedBy(() => host.editor.set(true));
+        await changedBy(() => host.editor.set(true));
         const editors = queryAll<HTMLInputElement>(fixture, '[data-testid="price-editor"]');
 
         editors[1].focus();
         editors[1].value = 'draft';
-        await checkedBy(() => host.rows.update((data) => data.with(2, { ...data[2], price: 44, field5: 6 })));
+        await changedBy(() => host.rows.update((data) => data.with(2, { ...data[2], price: 44, field5: 6 })));
 
         expect(document.activeElement).toBe(editors[1]);
         expect(editors.map((editor) => editor.value)).toStrictEqual(['0', 'draft', '44', '3']);
         expect(texts('field5')).toStrictEqual(['0', '1', '6', '3']);
 
-        await checkedBy(() => host.rows.update((data) => data.toReversed()));
+        await changedBy(() => host.rows.update((data) => data.toReversed()));
 
         expect(queryAll(fixture, '[data-testid="price-editor"]')).toStrictEqual(editors.toReversed());
         expect(editors.map((editor) => editor.getAttribute('aria-label'))).toStrictEqual(['Price 3', 'Price 2', 'Price 1', 'Price 0']);
 
-        await checkedBy(() => host.editor.set(false));
+        await changedBy(() => host.editor.set(false));
 
         expect(texts('price')).toStrictEqual(['3', '44', '1', '0']);
       });

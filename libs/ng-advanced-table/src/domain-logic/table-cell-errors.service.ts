@@ -30,6 +30,8 @@ export class NatTableCellErrors {
       if (!raised) return;
 
       this.waiting = null;
+      // The error makes Angular forget which views below still wait for an update. This has it look again.
+      queueMicrotask(() => this.raised.set(null));
 
       throw raised.error;
     });

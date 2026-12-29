@@ -13,7 +13,6 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   output,
   viewChild
 } from '@angular/core';
@@ -26,8 +25,8 @@ import { NatTableMousePress } from '../cell-interaction/mouse-press.service';
 import { NatTableCellControlManager } from '../cell-interaction/table-cell-control-manager.service';
 import { handleCellInteractionKeydown } from '../cell-interaction/utils/cell-interaction.util';
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
+import type { TableColumnRenderState } from '../common/column-render.type';
 import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
-import type { NatTableRenderedBodyItem } from '../common/row-render-strategy.type';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
 import { NAT_TABLE_ROW_WINDOW_HOST } from '../common/row-window-host.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
@@ -53,7 +52,12 @@ import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
-import { isPlainField } from '../static-table/static-cell.util';
+import { createBodyColumns, createRowPlan, isSameRowPlan } from '../static-table/row-plan.util';
+import { NatStaticBody, NatStaticCells, NatStaticTemplate } from '../static-table/static-body.component';
+import { NatStaticContent } from '../static-table/static-content.directive';
+import { NatStaticCell, NatStaticRowCells } from '../static-table/static-row-cells.directive';
+import { injectRowKind } from '../static-table/static-row-kind.util';
+import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import {
@@ -66,7 +70,6 @@ import {
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
-import { getNatTableBodyRowIdentity } from '../utils/body-row-slot.util';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import {
@@ -78,13 +81,19 @@ import {
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatGridCellContent } from './grid-cell-content.directive';
 import { NatGridFocus } from './grid-focus.directive';
-import type { NatGridField } from './grid-row-cells.directive';
-import { NatGridRowCells, NatGridRowHeader, guardCellRenderer, reuseGridFields } from './grid-row-cells.directive';
+import { createRowWindowHost } from './grid-row-window-host';
 import { NatGridScroll } from './grid-scroll.directive';
-import { RenderCycle, createBodyItems, createBodyRenderPlan } from './table-body-plan';
+import { RenderCycle, createBodyItems, createBodyRenderPlan, createGridRows, getGridItemId } from './table-body-plan';
 
-const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBodyItem<TData>): string | symbol =>
-  item.kind === 'sub-header' ? item.id : (item.trackKey ?? getNatTableBodyRowIdentity(item));
+type NatGridField<TData extends RowData> = {
+  readonly id: string;
+  readonly testId: string;
+  readonly state: TableColumnRenderState;
+  readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
+  readonly plain: boolean;
+  readonly cell: ColumnDef<TData>['cell'];
+  readonly renderer: ColumnDef<TData>['cell'];
+};
 
 /**
  * Signals-first Angular table built on TanStack Table. Renders the table structure only: optional
@@ -100,9 +109,14 @@ const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBody
     FlexRender,
     NatGridCellContent,
     NatGridFocus,
-    NatGridRowCells,
-    NatGridRowHeader,
     NatGridScroll,
+    NatStaticBody,
+    NatStaticCell,
+    NatStaticCells,
+    NatStaticContent,
+    NatStaticRow,
+    NatStaticRowCells,
+    NatStaticTemplate,
     NatMovedFocus,
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
@@ -113,7 +127,7 @@ const trackNatTableBodyItem = <TData extends RowData>(item: NatTableRenderedBody
   providers: [
     NatTableRowRenderStrategyRegistry,
     NatTableState,
-    { provide: NAT_TABLE_ROW_WINDOW_HOST, useExisting: NatTableState },
+    { provide: NAT_TABLE_ROW_WINDOW_HOST, useFactory: createRowWindowHost },
     NatTableA11yService,
     NatTableCellErrors,
     NatTableResizeService,
@@ -184,7 +198,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
-  private readonly cellErrors = inject(NatTableCellErrors);
+  protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly resizeService = inject<NatTableResizeService<TData>>(NatTableResizeService);
   private readonly reorderService = inject<NatTableReorderService<TData>>(NatTableReorderService);
   private readonly destroyRef = inject(DestroyRef);
@@ -207,6 +221,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly bodyRows = this.state.bodyRows;
   protected readonly bodyRenderPlan = createBodyRenderPlan(this.state);
   protected readonly bodyItems = createBodyItems(this.state, this.bodyRenderPlan);
+  protected readonly gridRows = createGridRows(this.state, this.bodyItems, this.bodyRenderPlan);
   protected readonly headerRowCount = this.state.headerRowCount;
   protected readonly gridRowCount = this.state.gridRowCount;
   protected readonly visibleColumns = this.state.visibleColumns;
@@ -321,31 +336,50 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  /** Unchanged columns keep their object, so their cells need no check. */
-  protected readonly bodyFields = linkedSignal<readonly NatGridField<TData>[], readonly NatGridField<TData>[]>({
-    source: () => {
-      const templates = this.cellTemplates();
-      const states = this.columnRenderStates();
+  private readonly rowKind = injectRowKind<TData>(
+    () => ({
+      columns: this.state.allLeafColumns(),
+      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
+      // The body can have nothing but placeholders.
+      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows && this.bodyRows().length > 0
+    }),
+    // Rows on the page come first: what their callbacks return is kept until the row draws it.
+    () => {
+      const shown = this.gridRows().flatMap(({ row }) => row ?? []);
 
-      return this.visibleColumns().map((column) => {
-        const { id } = column;
-        const template = templates.get(id);
+      return shown.length ? shown : this.bodyRows();
+    }
+  );
 
-        const { cell } = column.columnDef;
+  protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
-        return {
-          id,
-          testId: `nat-table-cell-${id}`,
-          state: states[id],
-          template,
-          plain: !template && isPlainField(column),
-          cell,
-          renderer: guardCellRenderer(cell, this.cellErrors)
-        };
-      });
-    },
-    computation: (fields, previous) => reuseGridFields(fields, previous?.value ?? [])
-  }).asReadonly();
+  protected readonly bodyColumns = computed(() =>
+    createBodyColumns({
+      columns: this.visibleColumns(),
+      templates: this.cellTemplates(),
+      states: this.columnRenderStates(),
+      hasColgroup: this.usesAuthoritativeLayout(),
+      texts: this.rowKind().texts
+    })
+  );
+
+  protected readonly rowPlan = computed(
+    () => createRowPlan(this.bodyColumns(), { components: this.hasComponentRows(), locale: this.state.localeId() }),
+    { equal: isSameRowPlan }
+  );
+
+  /** The table itself only reads part of it. The rest is for a class that extends the grid. */
+  protected readonly bodyFields = computed<readonly NatGridField<TData>[]>(() =>
+    this.bodyColumns().map(({ id, testId, state, template, plain, column: { columnDef } }) => ({
+      id,
+      testId,
+      state,
+      template,
+      plain,
+      cell: columnDef.cell,
+      renderer: columnDef.cell
+    }))
+  );
 
   /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
   protected readonly cellContent = computed(
@@ -405,7 +439,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     });
   }
 
-  protected readonly bodyRowTrackId = trackNatTableBodyItem<TData>;
+  protected readonly bodyRowTrackId = getGridItemId<TData>;
 
   protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
     ...this.state.getStateTemplateBaseContext(),

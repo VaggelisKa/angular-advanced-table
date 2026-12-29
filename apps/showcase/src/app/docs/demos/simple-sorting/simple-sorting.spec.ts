@@ -114,12 +114,12 @@ describe('FEATURE: SimpleSorting', () => {
         const actionsCell = query<HTMLTableCellElement>('tbody tr:first-child td[data-column-id="actions"]');
 
         expect(orderCell.classList.contains('is-cell-clamped')).toBe(false);
-        expect(orderCell.style.getPropertyValue('--nat-table-cell-max-lines')).toBe('');
+        expect(getComputedStyle(orderCell).getPropertyValue('--nat-table-cell-max-lines')).toBe('');
         expect(companyHeader.classList.contains('is-pinned-left')).toBe(true);
         expect(companyCell.classList.contains('is-pinned-left')).toBe(true);
         expect(companyCell.classList.contains('is-cell-clamped')).toBe(true);
         expect(companyCell.style.height).toBe('72px');
-        expect(companyCell.style.getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
+        expect(getComputedStyle(companyCell).getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
         expect(actionsHeader.classList.contains('is-pinned-right')).toBe(true);
         expect(actionsCell.classList.contains('is-pinned-right')).toBe(true);
         expect(actionsHeader.querySelector('.sr-only')?.textContent.trim()).toBe('Row actions');

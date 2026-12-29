@@ -49,7 +49,7 @@ export class StaticTexts {
     this.sources?.keep(plan?.texts ?? null);
     this.previous = known;
 
-    if (plan?.fixed && plan.texts) return;
+    if (plan?.texts) return;
 
     if (bound && known) {
       for (const [column, { text, changed: stale }] of known) {
