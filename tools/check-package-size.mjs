@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Guards the published package against two regressions that only show up in the built artifact:
+// Guards the published package against three regressions that only show up in the built artifact:
 //
 //   1. Size. Each entry point's FESM bundle has a gzipped ceiling in
 //      tools/package-size-budget.json.
 //   2. Entry-point layering. A deep relative import across an entry-point
 //      boundary silently inlines the code instead of keeping it tree-shakeable.
+//   3. Leftover comments, which tools/strip-package-comments.mjs takes out after the build.
 //
 // Usage: node tools/check-package-size.mjs [distDir]
 
 import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { resolve, dirname, join } from 'node:path';
+import { basename, resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const toolsDir = dirname(fileURLToPath(import.meta.url));
@@ -19,6 +20,8 @@ const budget = JSON.parse(readFileSync(join(toolsDir, 'package-size-budget.json'
 
 const STATIC_IMPORT = /(?:from|import)\s*['"]([^'"]+)['"]/g;
 const DYNAMIC_IMPORT = /import\(\s*['"]([^'"]+)['"]/g;
+
+const LEFTOVER_COMMENT = /<!--|istanbul ignore/;
 
 const specifiersIn = (source, pattern) => Array.from(source.matchAll(pattern), (match) => match[1]);
 
@@ -66,7 +69,8 @@ function readEntryPoint(bundlePath) {
     rawBytes: files.reduce((sum, source) => sum + source.byteLength, 0),
     gzipBytes: files.reduce((sum, source) => sum + gzipSync(source).byteLength, 0),
     specifiers,
-    initialSpecifiers
+    initialSpecifiers,
+    commentedFiles: [...sources].filter(([, { source }]) => LEFTOVER_COMMENT.test(source)).map(([path]) => basename(path))
   };
 }
 
@@ -85,7 +89,7 @@ for (const entry of budget.entryPoints) {
     continue;
   }
 
-  const { rawBytes, gzipBytes, specifiers, initialSpecifiers } = bundle;
+  const { rawBytes, gzipBytes, specifiers, initialSpecifiers, commentedFiles } = bundle;
   const headroom = entry.maxGzipBytes - gzipBytes;
   const overBudget = gzipBytes > entry.maxGzipBytes;
 
@@ -100,6 +104,10 @@ for (const entry of budget.entryPoints) {
 
   if (overBudget) {
     failures.push(`${entry.name}: gzipped ${kb(gzipBytes)} exceeds budget ${kb(entry.maxGzipBytes)} by ${kb(-headroom)}.`);
+  }
+
+  for (const file of commentedFiles) {
+    failures.push(`${entry.name}: ${file} still has code comments — was it built with build:packages?`);
   }
 
   for (const forbidden of entry.forbiddenImports) {
