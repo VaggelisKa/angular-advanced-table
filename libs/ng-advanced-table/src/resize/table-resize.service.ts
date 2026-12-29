@@ -1,33 +1,39 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
-import type { RowData } from '@tanstack/angular-table';
+import type { ColumnSizingState, RowData } from '@tanstack/angular-table';
 
 import type { Column, Header } from '../common/table-features.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { readColumnEntry } from '../utils/column-def.util';
 import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
-import { computeKeyboardResizeWidth } from './utils/column-resize.util';
+import { clampWidth, computeKeyboardResizeWidth, getHeaderColumns, splitResizedWidth } from './utils/column-resize.util';
 
-/** Uses the rendered width, before a pointer resize begins. */
+/** Uses the rendered widths, before a pointer resize begins. */
 const seedColumnSizingFromMeasuredWidth = <TData extends RowData>(
   state: NatTableState<TData>,
-  column: Column<TData, unknown>
+  columns: readonly Column<TData, unknown>[]
 ): void => {
-  const alreadyResized = readColumnEntry(state.mergedState().columnSizing, column.id) !== undefined;
-  const explicitlySized = readColumnEntry(state.userColumnSizing(), column.id)?.hasSize === true;
+  const seed: ColumnSizingState = {};
 
-  if (alreadyResized || (explicitlySized && !state.isFillFlexLayout())) {
+  for (const column of columns) {
+    const alreadyResized = readColumnEntry(state.mergedState().columnSizing, column.id) !== undefined;
+    const explicitlySized = readColumnEntry(state.userColumnSizing(), column.id)?.hasSize === true;
+
+    if (!alreadyResized && (!explicitlySized || state.isFillFlexLayout())) {
+      seed[column.id] = state.getColumnEffectiveWidth(column);
+    }
+  }
+
+  if (!Object.keys(seed).length) {
     return;
   }
 
-  const measuredWidth = state.getColumnEffectiveWidth(column);
-
   state.updateState({
-    columnSizing: (current) => ({ ...current, [column.id]: measuredWidth })
+    columnSizing: (current) => ({ ...current, ...seed })
   });
 
-  state.resizeSeedSizing.set({ [column.id]: measuredWidth });
+  state.resizeSeedSizing.set(seed);
 
   // Flush the seed synchronously so the TanStack resize handler reads it.
   state.flushTableOptions();
@@ -66,23 +72,17 @@ export class NatTableResizeService<TData extends RowData = RowData> {
   }
 
   public readonly columnResizeGuide = computed<{ readonly left: number; readonly offset: number } | null>(() => {
-    const info = this.state.table.atoms.columnResizing.get();
     const origin = this.resizeGuideOrigin();
-    const resizingId = info.isResizingColumn;
+    const columns = this.state.getResizingColumns();
 
-    if (resizingId === false || origin === null) return null;
+    if (!columns.length || origin === null) return null;
 
     // A pinned edge stays fixed in the viewport, so cancel the guide's own scroll translation.
     const left = this.resizeGuidePinned() ? origin + (this.regionScrollLeft() - this.resizeStartScrollLeft()) : origin;
 
-    const widthDelta = info.deltaOffset ?? 0;
-    const column = this.state.table.getColumn(resizingId);
-
-    if (!column) return { left, offset: widthDelta };
-
-    const { min, max } = this.state.getResizeFitBounds(column);
-    const startSize = info.startSize ?? this.state.getColumnEffectiveWidth(column);
-    const clampedDelta = Math.max(min - startSize, max !== null ? Math.min(max - startSize, widthDelta) : widthDelta);
+    const { startSize, deltaOffset } = this.state.table.atoms.columnResizing.get();
+    const start = startSize ?? 0;
+    const clampedDelta = clampWidth(start + (deltaOffset ?? 0), this.state.getResizeFitBounds(columns)) - start;
 
     return {
       left,
@@ -96,52 +96,43 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     if (!canResizeColumn(header, this.state.resizingEnabled())) return;
 
     event.stopPropagation();
-    seedColumnSizingFromMeasuredWidth(this.state, header.column);
+    seedColumnSizingFromMeasuredWidth(this.state, getHeaderColumns(header));
     this.captureGuideOrigin(event, header);
     header.getResizeHandler()(event);
     this.state.resizeSeedSizing.set({});
   }
 
-  public resizeFromKey(event: KeyboardEvent, column: Column<TData, unknown>): void {
-    const result = this.resizeByKey(event, column);
-
-    if (result) {
-      this.a11yService.announceColumnResize(column, result.width);
-    }
-  }
-
-  private resizeByKey(
+  /** For a column group, pass the `columns` under its header. */
+  public resizeFromKey(
     event: KeyboardEvent,
-    column: Column<TData, unknown>
-  ): { readonly width: number; readonly changed: boolean } | null {
-    if (!isColumnResizable(column, this.state.resizingEnabled())) return null;
+    column: Column<TData, unknown>,
+    columns: readonly Column<TData, unknown>[] = column.getLeafColumns()
+  ): void {
+    if (!isColumnResizable(column, this.state.resizingEnabled())) return;
 
-    const { min, max } = this.state.getResizeFitBounds(column);
-    const current = this.state.getColumnEffectiveWidth(column);
-    const clamped = computeKeyboardResizeWidth({
+    const start = Object.fromEntries(columns.map((entry) => [entry.id, this.state.getColumnEffectiveWidth(entry)]));
+    const current = Object.values(start).reduce((total, width) => total + width, 0);
+    const width = computeKeyboardResizeWidth({
       key: event.key,
       current,
-      min,
-      max,
+      ...this.state.getResizeFitBounds(columns),
       isRtl: this.state.resolvedDirection() === 'rtl'
     });
 
-    if (clamped === null) {
-      return null;
+    if (width === null) {
+      return;
     }
 
     event.preventDefault();
     event.stopPropagation();
 
-    if (clamped === current) {
-      return { width: current, changed: false };
+    if (width !== current) {
+      this.state.updateState({
+        columnSizing: (sizing) => ({ ...sizing, ...splitResizedWidth(columns, start, width, this.state.getResizeBounds) })
+      });
     }
 
-    this.state.updateState({
-      columnSizing: (currentSizing) => ({ ...currentSizing, [column.id]: clamped })
-    });
-
-    return { width: clamped, changed: true };
+    this.a11yService.announceColumnResize(column, width, columns);
   }
 
   private captureGuideOrigin(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {
