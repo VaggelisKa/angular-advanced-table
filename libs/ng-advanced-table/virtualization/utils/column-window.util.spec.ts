@@ -83,10 +83,10 @@ describe('FEATURE: window of drawn columns', () => {
 
         expect(result.map(({ id, index }) => [id, index])).toStrictEqual([
           ['a', 0],
-          ['gap:b', 1],
+          [fields[1].column, 1],
           ['d', 3],
           ['e', 4],
-          ['gap:f', 5]
+          [fields[5].column, 5]
         ]);
         expect(result.map((field) => (field as { span?: number }).span)).toStrictEqual([undefined, 2, undefined, undefined, 2]);
         expect([result[0], result[2], result[3]]).toStrictEqual([fields[0], fields[3], fields[4]]);

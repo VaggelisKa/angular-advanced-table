@@ -110,6 +110,21 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
       });
     });
 
+    describe('WHEN: a column has an id that looks like the one of a gap', () => {
+      it('THEN: its cell is drawn when the reader gets there', async () => {
+        const page = await WidePage.open(({ columns }) => {
+          columns.update((all) => all.map((column, index) => (index === 20 ? { ...column, id: 'gap:c12' } : column)));
+        });
+
+        await page.scrollSideways(2000);
+
+        const cell = [...page.row().cells].find(({ dataset }) => dataset['columnId'] === 'gap:c12');
+
+        expect(cell?.textContent.trim()).toBe('r0:20');
+        expect(gapsIn(page.row())).toStrictEqual([14, 7]);
+      });
+    });
+
     describe('WHEN: the page and the grid run from right to left', () => {
       it('THEN: the drawn columns follow the scroll position there too', async () => {
         Object.assign(layout, { isPageRightToLeft: true, isGridRightToLeft: true });

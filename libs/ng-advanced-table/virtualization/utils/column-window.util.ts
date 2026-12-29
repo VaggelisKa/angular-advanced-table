@@ -69,8 +69,8 @@ export const createColumnGaps = <TField extends ɵNatTableColumnField>(
     } else if (gap) {
       gap.span++;
     } else {
-      // The id follows the first column, so a gap never trades places with a cell that stays.
-      const opened = { ...GAP, id: `gap:${field.id}`, index: field.index, column: field.column, span: 1 };
+      // A string could be the id of another column. A place could make a gap trade places with a cell that stays.
+      const opened = { ...GAP, id: field.column, index: field.index, column: field.column, span: 1 };
 
       gap = opened;
       result.push(opened as unknown as TField);
