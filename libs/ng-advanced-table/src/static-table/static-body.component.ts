@@ -26,7 +26,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   /** Whether the body started with rows of components. It keeps them when the columns change. */
   public rich?: boolean;
   public cells!: TemplateRef<unknown>;
-  public readonly scroll = inject(NatStaticScroll);
+  /** A grid has none, because its rows keep their cells. */
+  public readonly scroll = inject(NatStaticScroll, { optional: true });
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);

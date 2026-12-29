@@ -27,12 +27,16 @@ export type RowPlan = {
 
 export type StaticField<TData extends RowData = RowData> = {
   readonly id: string;
+  /** The place among the visible columns. */
+  readonly index: number;
   readonly column: Column<TData>;
   readonly testId: string;
   readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;
   readonly component: NatTableValueComponent | undefined;
   /** Renders a callback that the row hands each new record to. */
   readonly custom: boolean;
+  /** The row has read the text of the callback already. */
+  readonly text: boolean;
   readonly plain: boolean;
   readonly state: TableColumnRenderState;
   readonly classes: string;
@@ -40,5 +44,5 @@ export type StaticField<TData extends RowData = RowData> = {
   /** The cells need more than the column's classes and its colgroup width. */
   readonly styled: boolean;
   readonly style: Readonly<Record<string, string>> | null;
-  readonly tone: ((context: CellContext<TData>) => NatTableCellTone | null | undefined) | undefined;
+  readonly tone: ((context: CellContext<TData>) => NatTableCellTone | null) | undefined;
 };

@@ -4,7 +4,6 @@ import type { ElementRef, TemplateRef } from '@angular/core';
 import {
   Component,
   DestroyRef,
-  Injector,
   booleanAttribute,
   computed,
   contentChild,
@@ -14,7 +13,6 @@ import {
   input,
   linkedSignal,
   output,
-  untracked,
   viewChild
 } from '@angular/core';
 
@@ -53,14 +51,13 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
+import { createBodyColumns, createRowPlan, isSameRowPlan } from './row-plan.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
-import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
-import type { PlainValue, RowPlan } from './static-cell.type';
-import { isCallbackField, isPlainField, planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
+import type { PlainValue } from './static-cell.type';
+import { planFixedText, readField, readStaticCell, staticValueComponent } from './static-cell.util';
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
-import type { RowKind, RowKindSource } from './static-row-kind.util';
-import { resolveRowKind } from './static-row-kind.util';
+import { injectRowKind } from './static-row-kind.util';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticScroll } from './static-scroll.directive';
 
@@ -159,7 +156,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
   protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
   protected readonly rowSteps = inject<NatTableRowSteps<TData>>(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   public readonly enablePagination = this.state.enablePagination;
@@ -291,111 +287,37 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  // Hiding the last component column must not replace the row or a focused sibling, so this counts
-  // hidden columns.
-  private readonly rowKind = linkedSignal<RowKindSource<TData>, RowKind<TData>>({
-    source: () => ({
+  private readonly rowKind = injectRowKind<TData>(
+    () => ({
       columns: this.state.allLeafColumns(),
       called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
       shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
     }),
-    computation: (source, previous) =>
-      resolveRowKind(source, source.shown ? untracked(this.bodyRows) : [], previous?.value, this.injector)
-  });
+    this.bodyRows
+  );
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
-  protected readonly bodyColumns = computed(() => {
-    const templates = this.cellTemplates();
-    const states = this.columnRenderStates();
-    const hasColgroup = this.usesAuthoritativeLayout();
-    const { texts } = this.rowKind();
+  protected readonly bodyColumns = computed(() =>
+    createBodyColumns({
+      columns: this.visibleColumns(),
+      templates: this.cellTemplates(),
+      states: this.columnRenderStates(),
+      hasColgroup: this.usesAuthoritativeLayout(),
+      texts: this.rowKind().texts,
+      valueComponent: staticValueComponent
+    })
+  );
 
-    return this.visibleColumns().map((column, index) => {
-      const { id } = column;
-      const template = templates.get(id);
-      const state = states[id];
-
-      const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
-      const component = template ? undefined : staticValueComponent(column);
-      const direct = !template && isPlainField(column);
-      const custom = !template && !component && !direct && isCallbackField(column);
-      const renderedClasses = renderedCellClasses(state, custom && !styled && state.cellMaxLines !== null);
-
-      return {
-        id,
-        index,
-        column,
-        testId: `nat-table-cell-${id}`,
-        template,
-        component,
-        direct,
-        custom,
-        text: texts.has(column),
-        plain: direct && !component,
-        state,
-        classes: texts.has(column) ? `${renderedClasses} is-plain` : `${state.cellClassMap} is-plain`,
-        renderedClasses,
-        styled,
-        // Unused here. A class that extends the table can read it.
-        colgroupOnly: !styled,
-        style: styled ? cellStyle(state) : null,
-        tone: column.columnDef.meta?.cellTone
-      };
-    });
-  });
-
-  // The field array can change on each data update, but its per-column state is stable until the
-  // definition, layout or sort indicator changes.
   protected readonly rowPlan = computed(
-    () => {
-      const immutable = this.immutableRows();
-      const fields = this.bodyColumns();
-
-      const components = this.hasComponentRows();
-
-      // Only component rows can skip their template and still reach custom cells that show more than text.
-      if (!fields.every((field) => field.direct || (field.custom && (components || field.text)))) return null;
-
-      const fixed = components ? null : planFixedText(fields);
-
-      if (!immutable && !components && !fixed) return null;
-
-      const values = fields.filter((field) => field.direct || field.text) as typeof fields & RowPlan['values'];
-
-      // A custom cell can show a record that changed in place, so keep reading its plain neighbors
-      // too.
-      const texts = (values as RowPlan['values']).filter(({ text }) => text).map(({ column }) => column);
-
-      return {
-        fields,
-        values,
-        texts: texts.length ? new Set(texts) : null,
+    () =>
+      createRowPlan(this.bodyColumns(), {
+        components: this.hasComponentRows(),
         locale: this.localeId(),
-        fixed,
-        immutable: immutable && !texts.length && values.length === fields.length
-      };
-    },
-    {
-      equal: (a, b) => {
-        if (!a || !b) return a === b;
-
-        return (
-          a.immutable === b.immutable &&
-          a.locale === b.locale &&
-          a.fields.length === b.fields.length &&
-          a.fields.every(
-            ({ column, state, styled, component, custom, text }, i) =>
-              column === b.fields[i].column &&
-              text === b.fields[i].text &&
-              state === b.fields[i].state &&
-              styled === b.fields[i].styled &&
-              component === b.fields[i].component &&
-              custom === b.fields[i].custom
-          )
-        );
-      }
-    }
+        immutable: this.immutableRows(),
+        planFixed: planFixedText
+      }),
+    { equal: isSameRowPlan }
   );
 
   /** New rows at the end and edited records do not count. */

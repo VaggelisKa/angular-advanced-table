@@ -5,10 +5,14 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableBodyRenderPlan, NatTableRenderedBodyItem } from '../common/row-render-strategy.type';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
+import type { NatTableSubHeaderGroup } from '../common/sub-header.type';
 import type { Row } from '../common/table-features.type';
 import type { NatTableState } from '../domain-logic/table.state';
 import { buildNatTableBodyRenderPlan } from '../utils/body-render-plan.util';
-import { assignNatTableBodyPlanTrackKeys } from '../utils/body-row-slot.util';
+import { assignNatTableBodyPlanTrackKeys, getNatTableBodyRowIdentity } from '../utils/body-row-slot.util';
+
+export const getGridItemId = <TData extends RowData>(item: NatTableRenderedBodyItem<TData>): string | symbol =>
+  item.kind === 'sub-header' ? item.id : (item.trackKey ?? getNatTableBodyRowIdentity(item));
 
 /**
  * While a row-render strategy windows the body, rows entering the window take over the views of
@@ -41,6 +45,82 @@ export const createBodyItems = <TData extends RowData>(
             { ...row, beforeSize: 0 }
           ]
         : row;
+    });
+  });
+
+/** What one `<tr>` of the body shows. */
+type GridRow<TData extends RowData> = {
+  readonly id: string | symbol;
+  readonly kind: NatTableRenderedBodyItem<TData>['kind'] | 'spacer';
+  readonly row?: Row<TData>;
+  readonly subHeader?: NatTableSubHeaderGroup<TData>;
+  readonly logicalIndex: number;
+  /** `data-row-index` */
+  readonly rowIndex?: number;
+  /** `aria-rowindex` */
+  readonly position?: number;
+  /** Of a spacer, in pixels. */
+  readonly size?: number;
+  readonly classes: string;
+  readonly testId: string;
+};
+
+const TEST_IDS = {
+  row: 'nat-table-row',
+  placeholder: 'nat-table-row-placeholder',
+  'sub-header': 'nat-table-sub-header-row',
+  spacer: 'nat-table-virtual-spacer'
+} as const;
+
+const createSpacer = <TData extends RowData>(id: string, logicalIndex: number, size: number): GridRow<TData> => ({
+  id,
+  kind: 'spacer',
+  logicalIndex,
+  size,
+  classes: 'virtual-spacer-row',
+  testId: TEST_IDS.spacer
+});
+
+/**
+ * Every row of the page is an item of one list, because a view around several rows would add anchor
+ * nodes that a sort has to move too.
+ */
+export const createGridRows = <TData extends RowData>(
+  state: NatTableState<TData>,
+  items: Signal<readonly NatTableRenderedBodyItem<TData>[]>,
+  plan: Signal<NatTableBodyRenderPlan<TData>>
+): Signal<readonly GridRow<TData>[]> =>
+  computed(() => {
+    const offsets = state.subHeaderRowOffsets();
+    const first = state.headerRowCount() + 1;
+    const { afterSize } = plan();
+
+    return items().flatMap<GridRow<TData>>((item, index, list) => {
+      const { kind, logicalIndex, beforeSize } = item;
+      const isSubHeader = kind === 'sub-header';
+      const isPlaceholder = kind === 'placeholder';
+      const id = getGridItemId(item);
+      const position = first + logicalIndex + (offsets.at(logicalIndex) ?? 0);
+      const next = list.at(index + 1);
+      const isLast = !next && !afterSize;
+      const isBeforeGroup = next?.kind === 'sub-header' && !next.beforeSize;
+
+      const row: GridRow<TData> = {
+        // A loaded row does not take over the element of its placeholder.
+        id: isPlaceholder ? `${id.toString()}:${kind}` : id,
+        kind,
+        row: kind === 'row' ? item.row : undefined,
+        subHeader: isSubHeader ? item.subHeader : undefined,
+        logicalIndex,
+        rowIndex: isSubHeader ? undefined : logicalIndex,
+        position: isSubHeader ? position - 1 : position,
+        classes: isSubHeader
+          ? 'sub-header-row'
+          : `data-row${isPlaceholder ? ' placeholder-row' : ''}${isLast ? ' is-last' : ''}${isBeforeGroup ? ' before-group' : ''}`,
+        testId: TEST_IDS[kind]
+      };
+
+      return beforeSize > 0 ? [createSpacer<TData>(index ? `spacer:${logicalIndex}` : 'spacer', logicalIndex, beforeSize), row] : row;
     });
   });
 

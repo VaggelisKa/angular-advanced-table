@@ -1025,9 +1025,9 @@ describe('FEATURE: NatGrid', () => {
         expect(serviceCell.classList.contains('is-cell-clamped')).toBe(true);
         expect(regionCell.style.getPropertyValue('--nat-table-cell-max-lines')).toBe('');
         expect(regionCell.classList.contains('is-cell-clamped')).toBe(false);
-        expect(statusCell.style.getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
+        expect(getComputedStyle(statusCell).getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
         expect(statusCell.classList.contains('is-cell-clamped')).toBe(true);
-        expect(throughputCell.style.getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
+        expect(getComputedStyle(throughputCell).getPropertyValue('--nat-table-cell-max-lines')).toBe('2');
         expect(throughputCell.classList.contains('is-cell-clamped')).toBe(true);
       });
     });

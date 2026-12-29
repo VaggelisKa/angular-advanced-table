@@ -2,11 +2,8 @@ import { Component, provideZonelessChangeDetection, signal, viewChild } from '@a
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { vi } from 'vitest';
-
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
-import { NatGridCell } from '../table/grid-row-cells.directive';
 import { NatGrid } from '../table/table';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import type { Product } from './static-row-host.helper';
@@ -44,26 +41,16 @@ export class GridRowHost {
 }
 
 export class GridRows {
-  private readonly rendered: string[] = [];
-
   private constructor(
     public readonly fixture: ComponentFixture<GridRowHost>,
     public readonly host = fixture.componentInstance
   ) {}
 
   public static async render(): Promise<GridRows> {
-    const { renderText } = NatGridCell.prototype;
-
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
 
     const grid = new GridRows(TestBed.createComponent(GridRowHost));
-    const { rendered } = grid;
 
-    vi.spyOn(NatGridCell.prototype, 'renderText').mockImplementation(function (this: NatGridCell<Product>) {
-      rendered.push(this.field.id);
-
-      return renderText.call(this);
-    });
     await grid.fixture.whenStable();
 
     return grid;
@@ -72,14 +59,39 @@ export class GridRows {
   public readonly body = (): HTMLElement => queryAll(this.fixture, '[data-testid="nat-table-body"]')[0];
   public readonly rows = (): HTMLElement[] => queryAll(this.fixture, '[data-testid="nat-table-row"]');
   public readonly cells = (id: string): HTMLElement[] => queryAll(this.fixture, `[data-testid="nat-table-cell-${id}"]`);
+  public readonly widths = (): string[] => queryAll(this.fixture, '[data-testid="nat-table-col"]').map((column) => column.style.width);
   public readonly texts = (id: string): string[] => this.cells(id).map((cell) => cell.textContent.trim());
 
-  public readonly checkedBy = async (change: () => void): Promise<string[]> => {
-    this.rendered.length = 0;
+  /** The columns whose cells a change wrote to or created, once for each cell. */
+  public readonly changedBy = async (change: () => void): Promise<string[]> => {
+    const allCells = (): HTMLElement[] => queryAll(this.fixture, '[data-testid^="nat-table-cell-"]');
+    const known = new Set(allCells());
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((added) => records.push(...added));
+
+    observer.observe(this.body(), {
+      attributeFilter: ['class', 'style'],
+      attributeOldValue: true,
+      characterData: true,
+      childList: true,
+      subtree: true
+    });
     change();
     await this.fixture.whenStable();
 
-    return [...this.rendered];
+    records.push(...observer.takeRecords());
+    observer.disconnect();
+
+    const written = records.flatMap(({ attributeName, oldValue, target }) => {
+      if (!(target instanceof Element)) return target.parentElement ?? [];
+
+      return attributeName && target.getAttribute(attributeName) === oldValue ? [] : target;
+    });
+    const created = allCells().filter((cell) => !known.has(cell));
+
+    return [...new Set([...written.map((element) => element.closest<HTMLElement>('[data-column-id]')), ...created])].flatMap(
+      (cell) => cell?.dataset['columnId'] ?? []
+    );
   };
 
   public readonly replaceColumn = (id: string, change: Pick<ColumnDef<Product>, 'cell' | 'meta'>): void =>
