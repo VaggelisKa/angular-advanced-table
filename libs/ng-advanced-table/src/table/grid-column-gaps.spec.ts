@@ -57,11 +57,12 @@ class GapsHost {
 describe('FEATURE: Gaps in the rows of a grid', () => {
   let fixture: ComponentFixture<GapsHost>;
 
-  const row = (id: string): HTMLTableRowElement => queryRequired<HTMLTableRowElement>(fixture, `tr[data-row-id="${id}"]`);
+  const row = (id: string): HTMLTableRowElement =>
+    queryRequired<HTMLTableRowElement>(fixture, `[data-testid="nat-table-row"][data-row-id="${id}"]`);
   const describeRow = (id: string): string =>
     [...row(id).cells].map(({ dataset, colSpan }) => dataset['columnId'] ?? `gap of ${colSpan}`).join(', ');
   const focusCell = (id: string, column: number): HTMLElement => {
-    const cell = queryRequired(fixture, `tr[data-row-id="${id}"] [data-column-id="c${column}"]`);
+    const cell = queryRequired(fixture, `[data-row-id="${id}"] [data-testid="nat-table-cell-c${column}"]`);
 
     cell.focus();
 

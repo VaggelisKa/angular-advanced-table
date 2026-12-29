@@ -43,8 +43,8 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         const table = queryRequired(page.fixture, 'table');
 
-        expect(queryAll(page.fixture, 'thead th[data-column-id]')).toHaveLength(COLUMN_COUNT);
-        expect(queryAll(page.fixture, 'colgroup col')).toHaveLength(COLUMN_COUNT);
+        expect(queryAll(page.fixture, 'thead [data-testid^="nat-table-header-"]')).toHaveLength(COLUMN_COUNT);
+        expect(queryAll(page.fixture, '[data-testid="nat-table-col"]')).toHaveLength(COLUMN_COUNT);
         expect(table.getAttribute('aria-colcount')).toBe('40');
         expect(page.cell(11).getAttribute('aria-colindex')).toBe('12');
       });
@@ -243,7 +243,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         await page.scrollSideways(2000);
 
-        const [placeholder] = queryAll<HTMLTableRowElement>(page.fixture, 'tr.placeholder-row');
+        const [placeholder] = queryAll<HTMLTableRowElement>(page.fixture, '[data-testid="nat-table-row-placeholder"]');
 
         expect(drawnIn(placeholder)).toStrictEqual([0, 1, ...range(16, 31), 39]);
         expect(gapsIn(placeholder)).toStrictEqual([14, 7]);
@@ -262,7 +262,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
 
         await page.scrollSideways(2000);
 
-        const header = queryRequired<HTMLTableRowElement>(page.fixture, 'tr.sub-header-row');
+        const header = queryRequired<HTMLTableRowElement>(page.fixture, '[data-testid="nat-table-sub-header-row"]');
 
         expect(drawnIn(header)).toStrictEqual(range(0, 39));
         expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
@@ -274,7 +274,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
           subHeaderLayout.set('cells');
         });
 
-        const header = queryRequired<HTMLTableRowElement>(page.fixture, 'tr.sub-header-row');
+        const header = queryRequired<HTMLTableRowElement>(page.fixture, '[data-testid="nat-table-sub-header-row"]');
 
         header.cells[30].focus();
         await page.press('ArrowDown');

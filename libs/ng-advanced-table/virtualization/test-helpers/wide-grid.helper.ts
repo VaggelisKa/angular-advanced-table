@@ -179,7 +179,7 @@ export class WidePage {
   }
 
   public row(index = 0): HTMLTableRowElement {
-    return queryRequired<HTMLTableRowElement>(this.fixture, `tr[data-row-index="${index}"]`);
+    return queryRequired<HTMLTableRowElement>(this.fixture, `[data-testid="nat-table-row"][data-row-index="${index}"]`);
   }
 
   public cell(column: number): HTMLElement {

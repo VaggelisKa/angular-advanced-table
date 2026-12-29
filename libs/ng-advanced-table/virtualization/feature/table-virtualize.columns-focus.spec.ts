@@ -49,7 +49,7 @@ describe('FEATURE: keys and focus in a virtual grid that draws only the visible 
           columns.update((all) => all.map((column, index) => (index === 5 ? buildColumn(index, InnerGrid) : column)));
         });
 
-        const inner = page.cell(5).querySelector<HTMLElement>('[data-column-id="inner"][data-testid]');
+        const inner = page.cell(5).querySelector<HTMLElement>('[data-testid="nat-table-cell-inner"]');
 
         inner?.focus();
         await page.scrollSideways(3000);
@@ -157,7 +157,7 @@ describe('FEATURE: keys and focus in a virtual grid that draws only the visible 
       it('THEN: focus enters the same column of the first row', async () => {
         const page = await WidePage.open();
 
-        queryRequired(page.fixture, 'thead th[data-column-id="c30"]').focus();
+        queryRequired(page.fixture, '[data-testid="nat-table-header-c30"]').focus();
         await page.press('ArrowDown');
 
         expect(focusedPlace()).toStrictEqual(['0', 'c30']);
