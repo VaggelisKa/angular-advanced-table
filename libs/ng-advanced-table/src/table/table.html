@@ -160,7 +160,7 @@
       @let bodyPlan = bodyRenderPlan();
       @switch (bodyState()) {
         @case ('rows') {
-          @let fields = bodyColumns();
+          @let fields = drawnColumns();
           @let plan = rowPlan();
           @let useComponents = hasComponentRows();
           @let bindings = factory.rich === !useComponents ? null : plan;
@@ -217,11 +217,14 @@
                   cells.bind(row, rowIndex, fields, {
                     body,
                     cellErrors,
-                    templates: { text: data, textHeader: header, rendered: data, renderedHeader: header },
+                    templates: { text: data, textHeader: header, rendered: data, renderedHeader: header, gap },
                     untrackedFields: useComponents && !!plan
                   })
                 " />
             </ng-template>
+          </ng-template>
+          <ng-template #gap let-cell natStaticCell>
+            <td [colSpan]="cell.field.span" aria-hidden="true" class="data-cell" data-testid="nat-table-column-gap"></td>
           </ng-template>
           <ng-template #otherCells let-item>
             @switch (item.kind) {
@@ -229,30 +232,34 @@
                 <td [colSpan]="emptyStateColSpan()" [natTablePxHeight]="item.size" aria-hidden="true" class="virtual-spacer-cell"></td>
               }
               @case ('placeholder') {
-                <!-- Told apart from data by aria-busy and the loading copy, never by fake content. -->
+                <!-- No fake content: it must not pass for data. -->
                 @for (field of fields; track field.id) {
-                  <td
-                    [attr.aria-colindex]="$index + 1"
-                    [attr.data-column-id]="field.id"
-                    [class]="field.state.cellClassMap"
-                    [natTableBodyCellLayout]="field.state"
-                    natTableCellInteraction
-                    ngGridCell
-                    role="gridcell"
-                    tabindex="-1">
-                    <span class="data-cell-content">
-                      @if ($first) {
-                        @if (getRowPlaceholderAriaText(item.logicalIndex); as ariaText) {
-                          <span class="sr-only">{{ ariaText }}</span>
+                  @if (field.span) {
+                    <td [colSpan]="field.span" aria-hidden="true" class="data-cell" data-testid="nat-table-column-gap"></td>
+                  } @else {
+                    <td
+                      [attr.aria-colindex]="field.index + 1"
+                      [attr.data-column-id]="field.id"
+                      [class]="field.state.cellClassMap"
+                      [natTableBodyCellLayout]="field.state"
+                      natTableCellInteraction
+                      ngGridCell
+                      role="gridcell"
+                      tabindex="-1">
+                      <span class="data-cell-content">
+                        @if ($first) {
+                          @if (getRowPlaceholderAriaText(item.logicalIndex); as ariaText) {
+                            <span class="sr-only">{{ ariaText }}</span>
+                          }
                         }
-                      }
-                      @if (rowPlaceholderTemplateRef(); as templateRef) {
-                        <ng-container
-                          [ngTemplateOutlet]="templateRef"
-                          [ngTemplateOutletContext]="getRowPlaceholderContext(item.logicalIndex, field.column)" />
-                      }
-                    </span>
-                  </td>
+                        @if (rowPlaceholderTemplateRef(); as templateRef) {
+                          <ng-container
+                            [ngTemplateOutlet]="templateRef"
+                            [ngTemplateOutletContext]="getRowPlaceholderContext(item.logicalIndex, field.column)" />
+                        }
+                      </span>
+                    </td>
+                  }
                 }
               }
               @case ('sub-header') {
@@ -281,9 +288,9 @@
                     <ng-container [ngTemplateOutlet]="subHeaderInnerContent" />
                   </td>
                 } @else {
-                  @for (field of fields; track field.id) {
+                  @for (field of bodyColumns(); track field.id) {
                     <td
-                      [attr.aria-colindex]="$index + 1"
+                      [attr.aria-colindex]="field.index + 1"
                       [attr.data-column-id]="field.id"
                       [class]="field.state.cellClassMap"
                       [class.sub-header-cell]="true"

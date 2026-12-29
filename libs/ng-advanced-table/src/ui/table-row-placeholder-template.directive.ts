@@ -6,7 +6,7 @@ import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeh
 
 /**
  * The placeholder cell content for row slots that the table does not hold under remote windowing
- * (`remoteRowCount` on `natTableVirtualize`). Renders once per visible column of each placeholder
+ * (`remoteRowCount` on `natTableVirtualize`). Renders once per drawn column of each placeholder
  * row. Without it, placeholder cells render empty.
  */
 @Directive({

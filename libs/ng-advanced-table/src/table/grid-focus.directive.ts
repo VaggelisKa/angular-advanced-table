@@ -190,7 +190,7 @@ export class NatGridFocus implements DoCheck {
     const rows = gridRows(this.table);
     const ownRow = rows.find((row) => row === this.row);
     const row = ownRow ?? rows.at(Math.min(this.rowIndex, rows.length - 1));
-    const stop = row && (stopAt(row, this.column) ?? lastStop(row));
+    const stop = row && (stopAt(row, this.column) ?? lastStop(row) ?? stopAt(row, 0));
 
     this.activate(stop);
 

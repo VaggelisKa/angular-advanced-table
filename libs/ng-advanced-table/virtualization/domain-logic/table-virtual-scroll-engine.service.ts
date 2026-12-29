@@ -14,6 +14,7 @@ import {
   createInitialVirtualRange,
   opensSubHeaderGroup
 } from '../utils/table-virtualization.util';
+import { NatTableVirtualColumnsService } from './table-virtual-columns.service';
 import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 /**
@@ -26,6 +27,7 @@ import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
   private readonly state = inject<NatTableRowWindowHost<TData>>(NAT_TABLE_ROW_WINDOW_HOST);
   private readonly layout = inject<NatTableVirtualLayoutService<TData>>(NatTableVirtualLayoutService);
+  private readonly columns = inject<NatTableVirtualColumnsService<TData>>(NatTableVirtualColumnsService);
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private options: Signal<Required<NatTableVirtualizationOptions>> | null = null;
@@ -160,6 +162,8 @@ export class NatTableVirtualScrollEngine<TData extends RowData = RowData> {
     if (!options || !region) {
       return;
     }
+
+    this.columns.update();
 
     const { rowHeight, overscan } = untracked(options);
     const rowCount = this.logicalRowCount === null ? untracked(this.state.bodyRows).length : untracked(this.logicalRowCount);

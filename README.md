@@ -9,7 +9,7 @@ Monorepo for `ng-advanced-table`, a signals-first, accessible data table for Ang
 - Core table, state, keyboard and accessibility, resizing, and reordering (`ng-advanced-table`)
 - Optional companion UI (`ng-advanced-table/components`)
 - Optional render metrics (`ng-advanced-table/render-metrics`)
-- Opt-in fixed-height row virtualization (`ng-advanced-table/virtualization`)
+- Opt-in virtualization that draws only the rows and columns near the view (`ng-advanced-table/virtualization`)
 - i18n and locale providers (`ng-advanced-table/locale`)
 
 The library targets WCAG AA, themes with CSS custom properties, and keeps data fetching, search UI, and viewport detection in the consuming app.
@@ -31,7 +31,7 @@ Install and API details are in [`libs/ng-advanced-table/README.md`](libs/ng-adva
 │       ├── src/              # Core table, state, services, a11y, hotkeys
 │       ├── components/       # Companion UI
 │       ├── render-metrics/   # Metrics store, filter, and panel
-│       ├── virtualization/   # Fixed-height row virtualization for NatGrid
+│       ├── virtualization/   # Only the rows and columns of NatGrid near the view
 │       ├── locale/           # Locale data and provide*Locales() helpers
 │       └── testing/          # Internal test-only type mirror (never published)
 ├── e2e/                      # Playwright end-to-end and a11y specs

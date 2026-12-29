@@ -22,6 +22,7 @@ type VirtualLayoutMeasurements = {
   readonly bodyOffset: number;
   readonly stickyOverlayHeight: number;
   readonly viewportHeight: number;
+  readonly viewportWidth: number;
 };
 
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- one instance is scoped to NatTableVirtualize.
@@ -40,6 +41,8 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
   public readonly bodyOffset = signal(0);
   public readonly stickyOverlayHeight = signal(0);
   public readonly viewportHeight = signal(0);
+  /** `null` until it is measured. Keeps its value while the grid is hidden. */
+  public readonly viewportWidth = signal<number | null>(null);
 
   public constructor() {
     afterRenderEffect({
@@ -119,7 +122,14 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
       return;
     }
 
-    this.resizeObserver = new ResizeObserver(() => this.measure());
+    this.resizeObserver = new ResizeObserver((entries) => {
+      // Unlike the first measurement, this is exact while the grid is shown scaled. It is 0 while the grid is hidden.
+      const width = entries.find(({ target }) => target === region)?.contentRect.width;
+
+      if (width) this.viewportWidth.set(width);
+
+      this.measure();
+    });
     this.resizeObserver.observe(region);
     this.resizeObserver.observe(header);
     this.syncCaptionObservation();
@@ -169,7 +179,8 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
     return {
       bodyOffset: Math.max(0, bodyRect.top - regionRect.top - region.clientTop + region.scrollTop),
       stickyOverlayHeight: Math.max(0, headerRect.height + stickyTop),
-      viewportHeight: region.clientHeight
+      viewportHeight: region.clientHeight,
+      viewportWidth: regionRect.width
     };
   }
 
@@ -178,6 +189,7 @@ export class NatTableVirtualLayoutService<TData extends RowData = RowData> {
       this.bodyOffset.set(measurements.bodyOffset);
       this.stickyOverlayHeight.set(measurements.stickyOverlayHeight);
       this.viewportHeight.set(measurements.viewportHeight);
+      this.viewportWidth.update((width) => width ?? measurements.viewportWidth);
     }
   }
 }

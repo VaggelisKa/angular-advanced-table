@@ -29,6 +29,8 @@ export type StaticField<TData extends RowData = RowData> = {
   readonly id: string;
   /** The place among the visible columns. */
   readonly index: number;
+  /** The number of columns that a gap covers. */
+  readonly span?: number;
   readonly column: Column<TData>;
   readonly testId: string;
   readonly template: TemplateRef<NatTableCellTemplateContext<TData>> | undefined;

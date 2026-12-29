@@ -46,7 +46,7 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
 export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
 
 /** A cell keeps its element when it changes between text and other content if both use one template. */
-export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>>>;
+export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>> & { gap?: TemplateRef<unknown> }>;
 
 export type StaticCellSource = {
   readonly body: StaticRow;

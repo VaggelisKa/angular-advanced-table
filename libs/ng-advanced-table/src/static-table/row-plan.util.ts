@@ -87,7 +87,7 @@ export const createRowPlan = <TData extends RowData>(
   { components, locale, immutable = false, planFixed }: BodyRowPlanOptions
 ): BodyRowPlan<TData> | null => {
   // Only component rows can skip their template and still reach custom cells that show more than text.
-  if (!fields.every((field) => field.direct || (field.custom && (components || field.text)))) return null;
+  if (!fields.every((field) => field.direct || (field.span ?? (field.custom && (components || field.text))))) return null;
 
   const values = fields.filter((field) => field.direct || field.text) as typeof fields & RowPlan['values'];
 
@@ -105,7 +105,7 @@ export const createRowPlan = <TData extends RowData>(
   };
 };
 
-const FIELD_KEYS = ['column', 'text', 'state', 'styled', 'component', 'custom'] as const;
+const FIELD_KEYS = ['span', 'column', 'text', 'state', 'styled', 'component', 'custom'] as const;
 
 /**
  * The field array can change on each data update, but its per-column state is stable until the

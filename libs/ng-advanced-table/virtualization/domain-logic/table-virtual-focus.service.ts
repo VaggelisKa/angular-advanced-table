@@ -11,6 +11,7 @@ import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
 import {
+  findOwnedNatTableAncestor,
   findOwnedNatTableBodyRow,
   findOwnedNatTableCell,
   findOwnedNatTablePlaceholderRow,
@@ -18,6 +19,7 @@ import {
   findOwnedNatTableSubHeaderRow
 } from '../utils/table-ownership.util';
 import { resolveNatTableVirtualNavigation } from '../utils/table-virtual-keyboard.util';
+import { NatTableVirtualColumnsService } from './table-virtual-columns.service';
 import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 type PendingVirtualFocus = {
@@ -45,6 +47,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly state = inject<NatTableRowWindowHost<TData>>(NAT_TABLE_ROW_WINDOW_HOST);
   private readonly layout = inject<NatTableVirtualLayoutService<TData>>(NatTableVirtualLayoutService);
+  private readonly columns = inject<NatTableVirtualColumnsService<TData>>(NatTableVirtualColumnsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly controller = signal<NatTableVirtualizerController | null>(null);
   /**
@@ -117,11 +120,13 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const host = this.elementRef.nativeElement;
 
     host.addEventListener('keydown', this.onKeydownCapture, true);
+    host.addEventListener('click', this.onClick);
     host.addEventListener('focusin', this.onFocusIn);
     host.addEventListener('focusout', this.onFocusOut);
 
     this.destroyRef.onDestroy(() => {
       host.removeEventListener('keydown', this.onKeydownCapture, true);
+      host.removeEventListener('click', this.onClick);
       host.removeEventListener('focusin', this.onFocusIn);
       host.removeEventListener('focusout', this.onFocusOut);
     });
@@ -208,9 +213,21 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     return rowId === null ? 0 : (this.rowIndexById().get(rowId) ?? 0);
   }
 
+  /** Safari gives a clicked button no focus, but Tab enters the grid in its cell. */
+  private readonly onClick = ({ target }: MouseEvent): void => this.keepColumnOf(target);
+
+  private keepColumnOf(target: EventTarget | null): void {
+    // The target can be in a grid inside the cell.
+    const cell = findOwnedNatTableAncestor(this.elementRef.nativeElement, target, '[ngGridCell][data-column-id]');
+
+    this.columns.keep(cell?.dataset['columnId']);
+  }
+
   private readonly onFocusIn = (event: FocusEvent): void => {
     const host = this.elementRef.nativeElement;
     const bodyRow = findOwnedNatTableBodyRow(host, event.target);
+
+    this.keepColumnOf(event.target);
 
     if (!bodyRow) {
       this.retainSubHeader(event.target);
@@ -297,6 +314,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
     // The row below a sub-header is always mounted, so the grid can move there.
     if (subHeaderCell && event.key === 'ArrowDown') {
+      this.columns.prepareKey(event);
+
       return;
     }
 
@@ -319,6 +338,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     });
 
     if (!request) {
+      this.columns.prepareKey(event);
+
       return;
     }
 
