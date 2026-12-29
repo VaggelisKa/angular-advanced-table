@@ -320,7 +320,7 @@ describe('FEATURE: NatTable', () => {
         host.dataStatus.set('error');
         await fixture.whenStable();
         host.getRowId.mockClear();
-        const replacement = buildRows(3);
+        const replacement = buildRows(5);
 
         host.rows.set(replacement);
         await fixture.whenStable();

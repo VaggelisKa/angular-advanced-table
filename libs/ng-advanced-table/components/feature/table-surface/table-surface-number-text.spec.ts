@@ -134,11 +134,15 @@ describe('FEATURE: numbers in a small table and its paging and column controls',
       it.each([
         ['table', 'en', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
         ['grid', 'en-GB', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
+        ['list', 'en', NAT_EN_LOCALE_LABELS, NAT_EN_CONTROLS_LOCALE_LABELS],
+        ['grid', 'da', NAT_DA_LOCALE_LABELS, NAT_DA_CONTROLS_LOCALE_LABELS],
         ['list', 'da-DK', NAT_DA_LOCALE_LABELS, NAT_DA_CONTROLS_LOCALE_LABELS],
         ['grid', 'fi', NAT_FI_LOCALE_LABELS, NAT_FI_CONTROLS_LOCALE_LABELS],
+        ['list', 'fi', NAT_FI_LOCALE_LABELS, NAT_FI_CONTROLS_LOCALE_LABELS],
         ['table', 'nb-NO', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
         ['list', 'no', NAT_NB_LOCALE_LABELS, NAT_NB_CONTROLS_LOCALE_LABELS],
-        ['table', 'sv', NAT_SV_LOCALE_LABELS, NAT_SV_CONTROLS_LOCALE_LABELS]
+        ['table', 'sv', NAT_SV_LOCALE_LABELS, NAT_SV_CONTROLS_LOCALE_LABELS],
+        ['list', 'sv', NAT_SV_LOCALE_LABELS, NAT_SV_CONTROLS_LOCALE_LABELS]
       ] as const)(
         'THEN: nat-%s in %s shows the same text as Intl without a number formatter',
         async (renderer, locale, labels, controls) => {
