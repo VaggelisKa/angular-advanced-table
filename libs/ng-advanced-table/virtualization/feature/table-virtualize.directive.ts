@@ -17,6 +17,7 @@ import type {
   NatTableVirtualizationOptions,
   NatTableVirtualizerController
 } from '../common/table-virtualization.type';
+import { NatTableVirtualColumnsService } from '../domain-logic/table-virtual-columns.service';
 import { NatTableVirtualFocusService } from '../domain-logic/table-virtual-focus.service';
 import { NatTableVirtualLayoutService } from '../domain-logic/table-virtual-layout.service';
 import { NatTableVirtualScrollEngine } from '../domain-logic/table-virtual-scroll-engine.service';
@@ -38,6 +39,7 @@ type NatTableVirtualRowModelState = Pick<NatTableUserState, 'sorting' | 'globalF
 @Directive({
   selector: 'nat-grid[natTableVirtualize]',
   providers: [
+    NatTableVirtualColumnsService,
     NatTableVirtualFocusService,
     NatTableVirtualLayoutService,
     NatTableVirtualScrollEngine,

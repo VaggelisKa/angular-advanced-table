@@ -1,4 +1,4 @@
-import type { ElementRef, Signal } from '@angular/core';
+import type { ElementRef, Signal, WritableSignal } from '@angular/core';
 import { InjectionToken } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
@@ -44,3 +44,13 @@ export type NatTableRowWindowHost<TData extends RowData = RowData> = {
 };
 
 export const NAT_TABLE_ROW_WINDOW_HOST = new InjectionToken<NatTableRowWindowHost>('NAT_TABLE_ROW_WINDOW_HOST');
+
+export type NatTableColumnField = { readonly id: string; readonly index: number; readonly column: unknown };
+
+/** The injected `NatTableRowWindowHost` is this as well. Not part of the public type. */
+export type NatTableColumnWindowHost = {
+  readonly resolvedDirection: Signal<'ltr' | 'rtl'>;
+  readonly resolvedColumnWidths: Signal<Readonly<Record<string, number>>>;
+  /** Body rows draw what this returns for their columns. A field with a `span` is a gap. */
+  readonly columnWindow: WritableSignal<<TField extends NatTableColumnField>(fields: TField[]) => TField[]>;
+};

@@ -39,6 +39,11 @@ export { NAT_TABLE_ROW_STEPS as ɵNAT_TABLE_ROW_STEPS } from './row-steps.type';
 
 export type { NatTableRowSteps as ɵNatTableRowSteps, NatTableRowStepsBody as ɵNatTableRowStepsBody } from './row-steps.type';
 
+export type {
+  NatTableColumnField as ɵNatTableColumnField,
+  NatTableColumnWindowHost as ɵNatTableColumnWindowHost
+} from './row-window-host.type';
+
 export { NAT_TABLE_ROW_WINDOW_HOST } from './row-window-host.type';
 
 export type { NatTableRowWindowHost } from './row-window-host.type';

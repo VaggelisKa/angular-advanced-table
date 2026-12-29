@@ -24,6 +24,7 @@ import { Toolbar } from '../demos/toolbar/toolbar';
 import { Virtualization } from '../demos/virtualization/virtualization';
 import { VirtualizationIncrementalFetch } from '../demos/virtualization/virtualization-incremental-fetch';
 import { VirtualizationRemoteWindow } from '../demos/virtualization/virtualization-remote-window';
+import { VirtualizationWide } from '../demos/virtualization/virtualization-wide';
 import { Visibility } from '../demos/visibility/visibility';
 import { paginationSources } from '../docs-html-registry';
 import type { DocsCodeSnippet, DocsTopicContent } from './docs-topic.type';
@@ -176,6 +177,67 @@ export class OrdersTable {
     `
 .virtual-orders {
   --nat-table-height: 30rem;
+}
+`
+  )
+];
+
+const virtualizationWideSnippets = [
+  snippet(
+    'html',
+    'HTML',
+    'html',
+    `
+<nat-table-surface class="weekly-sales" [state]="{ columnPinning: { start: ['name'], end: [] } }" columnSizingMode="fixed">
+  <nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 44 }" accessibleName="Units sold per week" />
+</nat-table-surface>
+`
+  ),
+  snippet(
+    'ts',
+    'TS',
+    'typescript',
+    `
+import { Component } from '@angular/core';
+
+import { NatGrid, type ColumnDef } from 'ng-advanced-table';
+import { NatTableSurface } from 'ng-advanced-table/components';
+import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
+
+type ProductSales = { id: string; name: string; weeks: number[] };
+
+const products: ProductSales[] = Array.from({ length: 10_000 }, (_, row) => ({
+  id: \`product-\${row + 1}\`,
+  name: \`Product \${row + 1}\`,
+  weeks: Array.from({ length: 52 }, (_, week) => ((row + 1) * (week + 3)) % 500)
+}));
+
+@Component({
+  selector: 'app-weekly-sales',
+  imports: [NatGrid, NatTableSurface, NatTableVirtualize],
+  templateUrl: './weekly-sales.html'
+})
+export class WeeklySales {
+  readonly rows = products;
+  readonly columns: ColumnDef<ProductSales, unknown>[] = [
+    { accessorKey: 'name', header: 'Product', size: 160, meta: { rowHeader: true } },
+    ...Array.from({ length: 52 }, (_, week): ColumnDef<ProductSales, unknown> => ({
+      id: \`week-\${week + 1}\`,
+      header: \`Week \${week + 1}\`,
+      size: 110,
+      accessorFn: ({ weeks }) => weeks[week]
+    }))
+  ];
+}
+`
+  ),
+  snippet(
+    'css',
+    'CSS',
+    'css',
+    `
+.weekly-sales {
+  --nat-table-height: 24rem;
 }
 `
   )
@@ -1341,6 +1403,7 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
       { label: 'When to use it', path: '#when-to-use-virtualization' },
       { label: 'Basic wiring', path: '#basic-wiring' },
       { label: 'Fixed row height', path: '#fixed-row-height-contract' },
+      { label: 'Wide tables', path: '#wide-tables' },
       { label: 'Composition', path: '#composition' },
       { label: 'Sub-header group rows', path: '#sub-header-group-rows' },
       { label: 'Reacting to the window', path: '#reacting-to-the-mounted-window' },
@@ -1358,6 +1421,15 @@ const TOPIC_CONTENT: readonly DocsTopicContent[] = [
           'A fixed-height row window keeps the native table, sticky and pinned columns, sub-header group rows, and shared controller behavior.',
         component: Virtualization,
         snippets: virtualizationSnippets
+      },
+      {
+        kind: 'example',
+        id: 'virtualization-wide',
+        title: 'Ten thousand rows with 53 columns',
+        description:
+          'Rows draw only the columns in and near the view. The pinned product name stays in every row, and the header stays complete.',
+        component: VirtualizationWide,
+        snippets: virtualizationWideSnippets
       },
       {
         kind: 'example',

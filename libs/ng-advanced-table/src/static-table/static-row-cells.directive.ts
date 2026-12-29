@@ -97,7 +97,8 @@ export class NatStaticRowCells {
 
   private render(cell: StaticCell, index: number, templates: StaticCellTemplates): void {
     const kind = cell.isText ? 'text' : 'rendered';
-    const template = templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
+    const template =
+      (cell.field.span ? templates.gap : null) ?? templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
 
     cell.clear();
     cell.view = this.container.createEmbeddedView(template, cell, newViewIndex(this.container, this.cells, index));

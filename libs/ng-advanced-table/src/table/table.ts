@@ -29,6 +29,7 @@ import type { TableColumnRenderState } from '../common/column-render.type';
 import type { NatTableRowPlaceholderTemplateContext } from '../common/row-placeholder.type';
 import type { NatTableRowRenderedEvent } from '../common/row-render.type';
 import { NAT_TABLE_ROW_WINDOW_HOST } from '../common/row-window-host.type';
+import type { NatTableColumnWindowHost, NatTableRowWindowHost } from '../common/row-window-host.type';
 import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/row.type';
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, Column, ColumnDef, FilterFn, Header, HeaderGroup, Row } from '../common/table-features.type';
@@ -297,35 +298,25 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly rowPlaceholderTemplate = contentChild(NatTableRowPlaceholderTemplate);
 
-  protected readonly loadingTemplateRef = computed<TemplateRef<NatTableLoadingTemplateContext<TData>> | null>(() => {
-    const templateRef = this.loadingTemplate()?.templateRef;
+  protected readonly loadingTemplateRef = computed(
+    () => (this.loadingTemplate()?.templateRef ?? null) as TemplateRef<NatTableLoadingTemplateContext<TData>> | null
+  );
 
-    return templateRef ? (templateRef as TemplateRef<NatTableLoadingTemplateContext<TData>>) : null;
-  });
+  protected readonly emptyTemplateRef = computed(
+    () => (this.emptyTemplate()?.templateRef ?? null) as TemplateRef<NatTableEmptyTemplateContext<TData>> | null
+  );
 
-  protected readonly emptyTemplateRef = computed<TemplateRef<NatTableEmptyTemplateContext<TData>> | null>(() => {
-    const templateRef = this.emptyTemplate()?.templateRef;
+  protected readonly errorTemplateRef = computed(
+    () => (this.errorTemplate()?.templateRef ?? null) as TemplateRef<NatTableErrorTemplateContext<TData>> | null
+  );
 
-    return templateRef ? (templateRef as TemplateRef<NatTableEmptyTemplateContext<TData>>) : null;
-  });
+  protected readonly subHeaderTemplateRef = computed(
+    () => (this.subHeaderTemplate()?.templateRef ?? null) as TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null
+  );
 
-  protected readonly errorTemplateRef = computed<TemplateRef<NatTableErrorTemplateContext<TData>> | null>(() => {
-    const templateRef = this.errorTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableErrorTemplateContext<TData>>) : null;
-  });
-
-  protected readonly subHeaderTemplateRef = computed<TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null>(() => {
-    const templateRef = this.subHeaderTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableSubHeaderTemplateContext<TData>>) : null;
-  });
-
-  protected readonly rowPlaceholderTemplateRef = computed<TemplateRef<NatTableRowPlaceholderTemplateContext<TData>> | null>(() => {
-    const templateRef = this.rowPlaceholderTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableRowPlaceholderTemplateContext<TData>>) : null;
-  });
+  protected readonly rowPlaceholderTemplateRef = computed(
+    () => (this.rowPlaceholderTemplate()?.templateRef ?? null) as TemplateRef<NatTableRowPlaceholderTemplateContext<TData>> | null
+  );
 
   /** Unused here. A class that extends the grid can read it. */
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
@@ -363,8 +354,11 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     })
   );
 
+  private readonly columnWindow = (inject(NAT_TABLE_ROW_WINDOW_HOST) as NatTableColumnWindowHost & NatTableRowWindowHost).columnWindow;
+  protected readonly drawnColumns = computed(() => this.columnWindow()(this.bodyColumns()));
+
   protected readonly rowPlan = computed(
-    () => createRowPlan(this.bodyColumns(), { components: this.hasComponentRows(), locale: this.state.localeId() }),
+    () => createRowPlan(this.drawnColumns(), { components: this.hasComponentRows(), locale: this.state.localeId() }),
     { equal: isSameRowPlan }
   );
 

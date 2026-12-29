@@ -11,6 +11,7 @@ import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
 import {
+  findOwnedNatTableAncestor,
   findOwnedNatTableBodyRow,
   findOwnedNatTableCell,
   findOwnedNatTablePlaceholderRow,
@@ -18,6 +19,7 @@ import {
   findOwnedNatTableSubHeaderRow
 } from '../utils/table-ownership.util';
 import { resolveNatTableVirtualNavigation } from '../utils/table-virtual-keyboard.util';
+import { NatTableVirtualColumnsService } from './table-virtual-columns.service';
 import { NatTableVirtualLayoutService } from './table-virtual-layout.service';
 
 type PendingVirtualFocus = {
@@ -45,6 +47,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly state = inject<NatTableRowWindowHost<TData>>(NAT_TABLE_ROW_WINDOW_HOST);
   private readonly layout = inject<NatTableVirtualLayoutService<TData>>(NatTableVirtualLayoutService);
+  private readonly columns = inject<NatTableVirtualColumnsService<TData>>(NatTableVirtualColumnsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly controller = signal<NatTableVirtualizerController | null>(null);
   /**
@@ -211,6 +214,10 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   private readonly onFocusIn = (event: FocusEvent): void => {
     const host = this.elementRef.nativeElement;
     const bodyRow = findOwnedNatTableBodyRow(host, event.target);
+    // Focus can be in a grid inside the cell.
+    const column = findOwnedNatTableAncestor(host, event.target, '[ngGridCell][data-column-id]');
+
+    this.columns.onFocusIn(column?.dataset['columnId'], this.pendingFocus()?.columnId);
 
     if (!bodyRow) {
       this.retainSubHeader(event.target);
@@ -297,6 +304,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
     // The row below a sub-header is always mounted, so the grid can move there.
     if (subHeaderCell && event.key === 'ArrowDown') {
+      this.columns.prepareKey(event);
+
       return;
     }
 
@@ -319,12 +328,15 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     });
 
     if (!request) {
+      this.columns.prepareKey(event);
+
       return;
     }
 
     event.preventDefault();
     event.stopImmediatePropagation();
     this.pendingFocus.set({ ...request, preferHeader: request.rowIndex === null });
+    this.columns.prepareFocus(request.columnId);
 
     if (request.rowIndex === null) {
       controller.scrollToOffset(0);

@@ -35,7 +35,8 @@ export const stopAt = (row: HTMLTableRowElement | undefined, column: number): Gr
   let left = column;
 
   for (const cell of row?.cells ?? []) {
-    if (left < cell.colSpan) return left < 0 ? null : { cell, column };
+    // Virtual scrolling leaves gaps, which take no focus.
+    if (left < cell.colSpan) return left < 0 || !cell.hasAttribute('ngGridCell') ? null : { cell, column };
 
     left -= cell.colSpan;
   }
