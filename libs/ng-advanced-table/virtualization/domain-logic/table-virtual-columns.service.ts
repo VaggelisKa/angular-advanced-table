@@ -1,6 +1,8 @@
 import {
   ApplicationRef,
+  DestroyRef,
   Injectable,
+  afterNextRender,
   afterRenderEffect,
   computed,
   effect,
@@ -38,6 +40,7 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
   private readonly state = inject(NAT_TABLE_ROW_WINDOW_HOST) as NatTableRowWindowHost<TData> & ɵNatTableColumnWindowHost;
   private readonly layout = inject<NatTableVirtualLayoutService<TData>>(NatTableVirtualLayoutService);
   private readonly app = inject(ApplicationRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly span = signal(INITIAL_COLUMN_SPAN);
   private readonly focusedId = signal<string | undefined>(undefined);
@@ -110,6 +113,8 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
       this.columns();
       this.update();
     });
+
+    afterNextRender(() => this.observePageDirection());
   }
 
   /** Follows the scroll position. */
@@ -151,6 +156,26 @@ export class NatTableVirtualColumnsService<TData extends RowData = RowData> {
 
     // The first render can finish an earlier move of focus, and then the key starts from there.
     for (let renders = 0; renders < 2 && !this.isReady(); renders++) this.app.tick();
+  }
+
+  /** A new direction of the page moves the table to the other side of an unscrolled region, without a scroll event. */
+  private observePageDirection(): void {
+    const region = this.state.tableRegionRef()?.nativeElement;
+    const table = region?.querySelector('table');
+
+    if (!table || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // A hidden region has no scroll position to follow.
+        if (entries.at(-1)?.boundingClientRect.width) this.update();
+      },
+      // The strip to the right of the region. The table reaches into it on one side only.
+      { root: region, rootMargin: '0px 101% 0px -101%' }
+    );
+
+    observer.observe(table);
+    this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
   private isReady(): boolean {
