@@ -68,6 +68,23 @@ test.describe('FEATURE: Virtual grid with more columns than fit in the view', ()
       });
     });
 
+    test.describe('WHEN: the page is turned around and the grid is not', () => {
+      test('THEN: the reader sees no empty spot', async ({ page }) => {
+        const { region, row } = await openGrid(page);
+
+        for (const [direction, week] of [
+          ['rtl', 50],
+          ['ltr', 2]
+        ] as const) {
+          await page.evaluate((next) => {
+            document.documentElement.dir = next;
+          }, direction);
+          await expect(row.getByTestId(`nat-table-cell-week-${week}`)).toBeInViewport();
+          await expect.poll(async () => hasEmptySpot(region)).toBe(false);
+        }
+      });
+    });
+
     test.describe('WHEN: the reader uses the keyboard', () => {
       test('THEN: End, Home and the arrow keys reach every column', async ({ page }) => {
         const { region, row } = await openGrid(page);

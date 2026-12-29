@@ -9,6 +9,7 @@ import { NatGrid, NatTableService, flexRenderComponent } from 'ng-advanced-table
 import type { ColumnDef } from 'ng-advanced-table';
 
 import { NatTableVirtualize } from '../feature/table-virtualize.directive';
+import { mockIntersectionObserver, notifyIntersection } from './intersection-observer.helper';
 import { mockResizeObserver, notifyResize } from './resize-observer.helper';
 import { queryRequired } from './table-dom.helper';
 
@@ -104,6 +105,7 @@ export const mockLayout = (): void => {
   Object.assign(layout, { width: VIEW_WIDTH, isPageRightToLeft: false, isGridRightToLeft: false });
 
   mockResizeObserver();
+  mockIntersectionObserver();
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
     return this.matches(REGION) ? 200 : 0;
   });
@@ -164,12 +166,21 @@ export class WidePage {
   public async resize(width: number): Promise<void> {
     layout.width = width;
     notifyResize(new DOMRect(0, 0, width, 200));
+    notifyIntersection(layout.width);
     await this.nextFrame();
   }
 
   public async scrollSideways(left: number): Promise<void> {
     this.region.scrollLeft = left;
     this.region.dispatchEvent(new Event('scroll'));
+    await this.nextFrame();
+  }
+
+  /** A scrolled region goes back to its start. */
+  public async turnPage(isPageRightToLeft: boolean): Promise<void> {
+    layout.isPageRightToLeft = isPageRightToLeft;
+    this.region.scrollLeft = 0;
+    notifyIntersection(layout.width);
     await this.nextFrame();
   }
 

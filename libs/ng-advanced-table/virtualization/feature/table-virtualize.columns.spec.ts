@@ -157,6 +157,29 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
       });
     });
 
+    describe('WHEN: the page is turned around and the grid is not', () => {
+      it('THEN: it draws the columns that are in the view now, without a scroll event', async () => {
+        const page = await WidePage.open();
+
+        await page.turnPage(true);
+
+        expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(28, 39)]);
+
+        await page.turnPage(false);
+
+        expect(drawnIn(page.row())).toStrictEqual([...range(0, 11), 39]);
+      });
+
+      it('THEN: it stops watching once it is gone', async () => {
+        const page = await WidePage.open();
+        const disconnect = vi.spyOn(IntersectionObserver.prototype, 'disconnect');
+
+        page.fixture.destroy();
+
+        expect(disconnect).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('WHEN: it is shown smaller, as while a dialog opens', () => {
       it('THEN: the scroll position still leads to the same columns', async () => {
         const page = await WidePage.open();
@@ -216,6 +239,7 @@ describe('FEATURE: only the visible columns of a virtual grid are drawn', () => 
         const page = await WidePage.open();
 
         await page.scrollSideways(2000);
+        page.region.scrollLeft = 0;
         await page.resize(0);
 
         expect(drawnIn(page.row())).toStrictEqual([0, 1, ...range(16, 31), 39]);
