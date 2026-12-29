@@ -284,8 +284,7 @@
    --nat-table-pinned-edge-shadow-size cannot point the wrong way. The negative spread keeps the
    per-cell shadows from showing seams down the column. The hairline divider is a separate layer, so
    that tuning the fade never removes it. */
-:where(table:not([dir='rtl'])) .has-pinned-edge-left,
-:where(table[dir='rtl']) .has-pinned-edge-right {
+.has-pinned-edge-left {
   box-shadow:
     inset -1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
     var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) 0
@@ -294,11 +293,23 @@
       var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
 }
 
-:where(table:not([dir='rtl'])) .has-pinned-edge-right,
-:where(table[dir='rtl']) .has-pinned-edge-left {
+/* In RTL, the start zone sits on the right, so its divider and fade face left, and those of the end zone
+   face right. The `:where()` selector comes first: after a comma, Angular scopes it with a higher
+   specificity. */
+:where(table[dir='rtl']) .has-pinned-edge-left,
+.has-pinned-edge-right {
   box-shadow:
     inset 1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
     calc(-1 * var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))) 0
+      var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))
+      calc(var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) / -2)
+      var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
+}
+
+:where(table[dir='rtl']) .has-pinned-edge-right {
+  box-shadow:
+    inset -1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
+    var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) 0
       var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))
       calc(var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) / -2)
       var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
