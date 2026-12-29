@@ -419,6 +419,24 @@ describe('FEATURE: NatGrid', () => {
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-right')).not.toBeNull();
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-left')).toBeNull();
       });
+
+      it.each([
+        { zone: 'start', shadow: 'inset 1px 0 0' },
+        { zone: 'end', shadow: 'inset -1px 0 0' }
+      ])('THEN: it mirrors the pinned-edge shadow of the $zone zone in a right-to-left table', async ({ zone, shadow }) => {
+        host.state.set({ columnPinning: { start: [], end: [], [zone]: ['name'] } });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        queryRequired(fixture, 'table').setAttribute('dir', 'rtl');
+
+        const cell = queryRequired(fixture, 'thead th[data-column-id="name"]');
+        const edgeRules = Array.from(document.styleSheets)
+          .flatMap((sheet) => Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule))
+          .filter((rule) => rule.cssText.includes('--nat-table-pinned-edge-shadow-size') && cell.matches(rule.selectorText));
+
+        expect(edgeRules.at(-1)?.cssText).toContain(shadow);
+      });
     });
 
     describe('WHEN: all hidden descriptions are suppressed', () => {
