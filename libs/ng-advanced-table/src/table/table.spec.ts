@@ -51,6 +51,9 @@ const requireStyleRule = (rules: readonly CSSStyleRule[], selector: string): CSS
   return rule;
 };
 
+const readPinnedEdgeShadow = (rules: readonly CSSStyleRule[], cell: Element): string | undefined =>
+  rules.findLast((rule) => rule.cssText.includes('--nat-table-pinned-edge-shadow-size') && cell.matches(rule.selectorText))?.cssText;
+
 describe('FEATURE: NatGrid', () => {
   let fixture: ComponentFixture<TableHost>;
   let host: TableHost;
@@ -289,21 +292,13 @@ describe('FEATURE: NatGrid', () => {
           Array.from(styleSheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
         );
         const cssText = tableStyles.map((rule) => rule.cssText).join('\n');
-        const leftPinnedEdgeRule = requireStyleRule(tableStyles, '.has-pinned-edge-left');
-        const rightPinnedEdgeRule = requireStyleRule(tableStyles, '.has-pinned-edge-right');
         const constrainedCellRule = requireStyleRule(tableStyles, '.header-cell.is-width-constrained');
 
         expect(cssText).toContain('--nat-table-region-border-width');
         expect(cssText).toContain('--nat-table-cell-border-width');
         expect(cssText).toContain('--nat-table-header-border-width');
-        expect(leftPinnedEdgeRule.cssText).toContain('inset -1px 0 0');
-        expect(rightPinnedEdgeRule.cssText).toContain('inset 1px 0 0');
         expect(constrainedCellRule.style.overflow).toBe('hidden');
-        // The size token stays direction-agnostic; the library casts the fade outward per zone
-        // (+size left, -size right).
         expect(cssText).toContain('--nat-table-pinned-edge-shadow-size');
-        expect(leftPinnedEdgeRule.cssText).not.toContain('calc(-1 *');
-        expect(rightPinnedEdgeRule.cssText).toContain('calc(-1 * var(--nat-table-pinned-edge-shadow-size');
         expect(cssText).toContain('--nat-table-pinned-divider-shadow-color');
         expect(cssText).toContain('transparent');
       });
@@ -418,6 +413,27 @@ describe('FEATURE: NatGrid', () => {
 
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-right')).not.toBeNull();
         expect(query(fixture, 'thead th[data-column-id="name"].has-pinned-edge-left')).toBeNull();
+      });
+
+      it.each([
+        { zone: 'start', direction: 'ltr', towards: 'right' },
+        { zone: 'end', direction: 'ltr', towards: 'left' },
+        { zone: 'start', direction: 'rtl', towards: 'left' },
+        { zone: 'end', direction: 'rtl', towards: 'right' }
+      ])('THEN: it casts the shadow of the $zone zone to the $towards in a $direction table', async ({ zone, direction, towards }) => {
+        host.state.set({ columnPinning: { start: zone === 'start' ? ['name'] : [], end: zone === 'end' ? ['name'] : [] } });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        queryRequired(fixture, 'table').setAttribute('dir', direction);
+
+        const rules = Array.from(document.styleSheets).flatMap((sheet) =>
+          Array.from(sheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+        );
+        const shadow = readPinnedEdgeShadow(rules, queryRequired(fixture, 'thead th[data-column-id="name"]'));
+
+        expect(shadow).toContain(towards === 'right' ? 'inset -1px 0 0' : 'inset 1px 0 0');
+        expect(shadow?.includes('calc(-1 * var(--nat-table-pinned-edge-shadow-size')).toBe(towards === 'left');
       });
     });
 
