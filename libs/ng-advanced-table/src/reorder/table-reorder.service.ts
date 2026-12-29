@@ -62,12 +62,7 @@ export class NatTableReorderService<TData extends RowData = RowData> {
       return;
     }
 
-    const zone = this.state.getColumnZoneById(movingColumnId);
-
-    if (!zone) {
-      return;
-    }
-
+    const zone = getColumnZone(movingColumn);
     const nextVisibleZoneOrder = this.resolveDropZoneOrder(event, rowColumnIds, zone, movingColumnId);
 
     if (!nextVisibleZoneOrder) {
@@ -126,19 +121,9 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   }
 
   private isDropIndexWithinZone(rowColumnIds: readonly string[], zone: ColumnReorderZone, currentIndex: number): boolean {
-    const zoneIndices = rowColumnIds.reduce<number[]>((indices, columnId, index) => {
-      if (this.state.getColumnZoneById(columnId) === zone) {
-        indices.push(index);
-      }
+    const isInZone = rowColumnIds.map((columnId) => this.state.getColumnZoneById(columnId) === zone);
 
-      return indices;
-    }, []);
-
-    if (!zoneIndices.length) {
-      return false;
-    }
-
-    return currentIndex >= zoneIndices[0] && currentIndex <= zoneIndices[zoneIndices.length - 1];
+    return currentIndex >= isInZone.indexOf(true) && currentIndex <= isInZone.lastIndexOf(true);
   }
 
   /** `null` without a laid-out rect (jsdom). */
@@ -198,12 +183,6 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   }
 
   private getHeaderElement(columnId: string): HTMLElement | null {
-    for (const header of this.getHeaderElements()) {
-      if (header.getAttribute('data-column-id') === columnId) {
-        return header;
-      }
-    }
-
-    return null;
+    return this.getHeaderElements().find((header) => header.getAttribute('data-column-id') === columnId) ?? null;
   }
 }

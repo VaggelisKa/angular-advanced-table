@@ -1,11 +1,11 @@
 import type { ColumnSizingState, RowData } from '@tanstack/angular-table';
 
 import type { TableColumnSizingState } from '../../common/column-render.type';
-import type { Column } from '../../common/table-features.type';
+import type { Column, Header } from '../../common/table-features.type';
 import { readColumnEntry } from '../../utils/column-def.util';
 import { DEFAULT_MIN_COLUMN_WIDTH, RESIZE_KEYBOARD_STEP, RESIZE_KEYBOARD_STEP_LARGE } from '../column-resize.const';
 
-type ColumnResizeBounds = { readonly min: number; readonly max: number | null };
+export type ColumnResizeBounds = { readonly min: number; readonly max: number | null };
 
 type ClampWidthFn<TData extends RowData> = (column: Column<TData, unknown>, width: number) => number;
 
@@ -68,7 +68,47 @@ export const computeKeyboardResizeWidth = ({
       return null;
   }
 
-  return Math.max(min, max !== null ? Math.min(max, next) : next);
+  return clampWidth(next, { min, max });
+};
+
+/** The columns that hold cells under the header: several for a column group. */
+export const getHeaderColumns = <TData extends RowData>(header: Header<TData, unknown>): Column<TData, unknown>[] =>
+  header
+    .getLeafHeaders()
+    .filter(({ subHeaders }) => !subHeaders.length)
+    .map(({ column }) => column);
+
+/**
+ * Splits `total` in proportion to the widths in `start`. What a column can't take or give because of
+ * its bounds goes to the others.
+ */
+export const splitResizedWidth = <TData extends RowData>(
+  columns: readonly Column<TData, unknown>[],
+  start: ColumnSizingState,
+  total: number,
+  getBounds: (column: Column<TData, unknown>) => ColumnResizeBounds
+): ColumnSizingState => {
+  const result: ColumnSizingState = {};
+  let surplus = total;
+  let weight = columns.reduce((sum, { id }) => sum + start[id], 0);
+  const isGrowing = total > weight;
+  const getReach = (column: Column<TData, unknown>): number => {
+    const { min, max } = getBounds(column);
+
+    return (isGrowing ? (max ?? Infinity) : -min) / start[column.id];
+  };
+
+  // The columns that reach a bound first go first, so the others can share what is left.
+  // `|| 0` keeps the order of columns without a maximum, as Infinity - Infinity is NaN.
+  for (const column of [...columns].sort((left, right) => getReach(left) - getReach(right) || 0)) {
+    const { id } = column;
+
+    result[id] = clampWidth(weight > 0 ? (surplus * start[id]) / weight : surplus, getBounds(column));
+    surplus -= result[id];
+    weight -= start[id];
+  }
+
+  return result;
 };
 
 export const clampColumnSizingWidths = <TData extends RowData>(

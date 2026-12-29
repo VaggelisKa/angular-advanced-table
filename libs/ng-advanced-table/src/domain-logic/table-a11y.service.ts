@@ -43,7 +43,6 @@ export class NatTableA11yService<TData extends RowData = RowData> {
 
   private renderer: NatTableRendererKind = 'table';
   private lastAccessibilitySnapshot: TableAccessibilitySnapshot | null = null;
-  private previousResizingColumnId: string | null = null;
   /** A deferred repeat write yields to any newer message. */
   private announcementSequence = 0;
   private repeatAnnouncementTimer: ReturnType<typeof setTimeout> | null = null;
@@ -196,18 +195,20 @@ export class NatTableA11yService<TData extends RowData = RowData> {
     this.announce(formatter?.(context) ?? '');
   }
 
-  public announceColumnResize(column: Column<TData, unknown>, width: number): void {
+  /** For a column group, pass the `columns` that share the width. */
+  public announceColumnResize(
+    column: Column<TData, unknown>,
+    width: number,
+    columns: readonly Column<TData, unknown>[] = column.getLeafColumns()
+  ): void {
     const label = resolveColumnLabel(column);
     const formatter = this.state.resolvedAccessibilityText().columnResize;
-    const { min } = this.state.getResizeBounds(column);
-    const { max } = this.state.getResizeFitBounds(column);
     const context = buildColumnResizeContext(
       {
         columnId: column.id,
         label,
         widthValue: width,
-        min,
-        max
+        ...this.state.getResizeFitBounds(columns)
       },
       (value) => this.formatAccessibilityNumber(value)
     );
@@ -248,34 +249,17 @@ export class NatTableA11yService<TData extends RowData = RowData> {
 
   private registerResizeAnnouncementEffect(): void {
     effect(() => {
-      const resizingColumnId = this.state.table.atoms.columnResizing.get().isResizingColumn || null;
+      const isResizing = this.state.table.atoms.columnResizing.get().isResizingColumn !== false;
+      const commit = this.state.resizeCommit;
 
-      untracked(() => this.handleResizeEnd(resizingColumnId));
+      if (isResizing || !commit) return;
+
+      this.state.resizeCommit = null;
+
+      untracked(() => {
+        if (this.enableAnnouncements()) this.announceColumnResize(commit.column, commit.width, commit.columns);
+      });
     });
-  }
-
-  private handleResizeEnd(resizingColumnId: string | null): void {
-    const previous = this.previousResizingColumnId;
-
-    this.previousResizingColumnId = resizingColumnId;
-
-    if (!previous || resizingColumnId || !this.enableAnnouncements()) {
-      return;
-    }
-
-    const commit = this.state.resizeCommit;
-
-    this.state.resizeCommit = null;
-
-    if (commit?.columnId !== previous) {
-      return;
-    }
-
-    const column = this.state.table.getColumn(previous);
-
-    if (column) {
-      this.announceColumnResize(column, commit.width);
-    }
   }
 
   /**
