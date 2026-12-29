@@ -57,6 +57,7 @@ Check these if a table has columns far outside the view:
 - **Components in cells** are destroyed when their column scrolls far away and created again when it comes back. Keep a draft or an open state in your own state, keyed by row id. The column with focus stays, so an input keeps its text while someone types in it.
 - **Code and tests that look for a cell** have to scroll its column into view first. Find cells by `data-column-id` or `aria-colindex`. A place in the row, as in `row.cells[5]` or `td:nth-child(6)`, can be another column.
 - **Tab** skips controls in columns that are not drawn. This matters in Safari, where Tab goes from the control in one cell to the one in the next, and for cell content with a tab stop of its own. The arrow keys, Home and End reach every cell.
+- **Very fast swipes** sideways can show empty columns for a moment, as very fast swipes up and down can show empty rows.
 - **Row heights** follow the drawn cells. A cell that is taller than `rowHeight` changes the height of its row when its column comes and goes. The fixed height contract above avoids that.
 
 ## Composition
