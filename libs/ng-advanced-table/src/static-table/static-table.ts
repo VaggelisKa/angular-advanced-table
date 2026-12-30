@@ -49,7 +49,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
-import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
+import { activateRow } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { createBodyColumns, createRowPlan, isSameRowPlan } from './row-plan.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
@@ -442,18 +442,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   }
 
   protected onRowClick(event: MouseEvent, row: TanstackRow<TData>): void {
-    if (event.button !== 0 || event.defaultPrevented) {
-      return;
-    }
-
-    if (originatesFromInteractiveDescendant(event)) {
-      return;
-    }
-
-    this.rowActivate.emit({
-      rowData: row.original,
-      row,
-      originalEvent: event
-    });
+    if (event.button === 0) activateRow(event, row, this.rowActivate);
   }
 }

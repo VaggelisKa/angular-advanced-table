@@ -1,10 +1,13 @@
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
+import type { OutputEmitterRef } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTone } from '../common/column-meta.type';
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR, ROW_ACTIVATE_OPT_OUT_SELECTOR } from '../common/interaction.const';
-import type { CellContext, Column, Header } from '../common/table-features.type';
+import type { NatTableRowActivateEvent } from '../common/row.type';
+import type { CellContext, Column, Header, Row } from '../common/table-features.type';
+import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 
 const RESIZE_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
@@ -52,6 +55,25 @@ export const originatesFromInteractiveDescendant = (event: Event): boolean => {
   }
 
   return guarded !== currentTarget && currentTarget.contains(guarded);
+};
+
+export const activateRow = <TData extends RowData>(
+  event: KeyboardEvent | MouseEvent,
+  row: Row<TData>,
+  output: OutputEmitterRef<NatTableRowActivateEvent<TData>>
+): void => {
+  if (
+    event.defaultPrevented ||
+    originatesFromInteractiveDescendant(event) ||
+    // An error of the app can end an update before the row shows its new record.
+    (event.currentTarget as HTMLElement).dataset['rowId'] !== row.id
+  ) {
+    return;
+  }
+
+  if ('key' in event && isSpaceShortcutKey(event.key)) event.preventDefault();
+
+  output.emit({ rowData: row.original, row, originalEvent: event });
 };
 
 /**

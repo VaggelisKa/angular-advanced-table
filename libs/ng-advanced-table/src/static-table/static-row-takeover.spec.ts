@@ -198,6 +198,23 @@ describe.each([
     describe('WHEN: an error of the app ends the update that brings the next page', () => {
       const next = orders(6, 12).map((record, place) => ({ ...record, team: 'CDE'[Math.floor(place / 2)] }));
 
+      it('THEN: a row that still shows the old page does not report a new record', async () => {
+        await update(() => host.group.set('team'));
+        host.failing.set('D');
+        host.rows.set(next);
+        expect(() => {
+          fixture.detectChanges();
+        }).toThrow('No name for D');
+
+        for (const row of rows()) {
+          row.click();
+          row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        }
+
+        expect(rows().map(({ dataset }) => dataset['rowId'])).toStrictEqual(['order-6', 'order-7', 'order-2', 'order-4']);
+        expect(new Set(host.activated.map((record) => (record as Order).id))).toStrictEqual(new Set(['order-6', 'order-7']));
+      });
+
       it.each([
         { records: 'the same records', after: next },
         { records: 'the first page', after: orders(0, 6) },

@@ -72,24 +72,32 @@ test.describe('FEATURE: The rows of the next page', () => {
           const script = await rowsOf(page)
             .first()
             .evaluateHandle((row, name) => {
-              const ids: (string | null)[] = [];
-              const report = (entries: readonly { target: Element }[]): void => {
-                ids.push(...entries.map(({ target }) => target.getAttribute('data-row-id')));
-              };
+              const body = row.parentElement as Element;
+              const heard = { ids: [] as (string | null)[], finish: (): void => undefined };
+              const observer = new globalThis[name]((entries: readonly { target: Element }[]) => {
+                heard.ids.push(
+                  ...entries.filter(({ target }) => target !== body).map(({ target }) => target.getAttribute('data-row-id'))
+                );
 
-              return { ids, observer: new globalThis[name](report), body: row.parentElement as Element };
+                if (entries.some(({ target }) => target === body)) heard.finish();
+              });
+
+              return { heard, observer, body };
             }, kind);
           const observeRows = async (): Promise<(string | null)[]> =>
-            script.evaluate(async ({ ids, observer, body }, restarts) => {
+            script.evaluate(async ({ heard, observer, body }, restarts) => {
               if (restarts) observer.disconnect();
 
               for (const row of body.children) observer.observe(row);
 
-              await new Promise((resolve) => {
-                setTimeout(resolve, 200);
+              // Reported together with the rows, so nothing else comes after it.
+              await new Promise<void>((resolve) => {
+                heard.finish = resolve;
+                observer.unobserve(body);
+                observer.observe(body);
               });
 
-              return ids.splice(0);
+              return heard.ids.splice(0);
             }, isRestarted);
 
           expect(await observeRows()).toHaveLength(3);

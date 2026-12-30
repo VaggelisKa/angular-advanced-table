@@ -50,7 +50,6 @@ import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
-import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
 import { getHeaderColumns } from '../resize/utils/column-resize.util';
@@ -75,12 +74,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
-import {
-  canResizeColumn,
-  isResizeKey,
-  originatesFromInteractiveDescendant,
-  scrollCellIntoUnobscuredView
-} from '../utils/interaction.util';
+import { activateRow, canResizeColumn, isResizeKey, scrollCellIntoUnobscuredView } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatGridCellContent } from './grid-cell-content.directive';
 import { NatGridFocus } from './grid-focus.directive';
@@ -586,42 +580,10 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   }
 
   protected onRowClick(event: MouseEvent, row: Row<TData>): void {
-    if (event.button !== 0 || event.defaultPrevented) {
-      return;
-    }
-
-    if (originatesFromInteractiveDescendant(event)) {
-      return;
-    }
-
-    this.rowActivate.emit({
-      rowData: row.original,
-      row,
-      originalEvent: event
-    });
+    if (event.button === 0) activateRow(event, row, this.rowActivate);
   }
 
   protected onRowKeydown(event: KeyboardEvent, row: Row<TData>): void {
-    if (event.defaultPrevented) {
-      return;
-    }
-
-    if (!this.natTableService.keyboard().rowActivate(event)) {
-      return;
-    }
-
-    if (originatesFromInteractiveDescendant(event)) {
-      return;
-    }
-
-    if (isSpaceShortcutKey(event.key)) {
-      event.preventDefault();
-    }
-
-    this.rowActivate.emit({
-      rowData: row.original,
-      row,
-      originalEvent: event
-    });
+    if (!event.defaultPrevented && this.natTableService.keyboard().rowActivate(event)) activateRow(event, row, this.rowActivate);
   }
 }
