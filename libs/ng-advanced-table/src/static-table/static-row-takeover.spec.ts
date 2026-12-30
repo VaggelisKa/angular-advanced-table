@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { Order } from '../test-helpers/orders-host.helper';
@@ -17,15 +18,14 @@ describe.each([
   const body = isGrid ? 'nat-table-body' : 'nat-table-static-body';
   const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
   const cells = (target = fixture): HTMLElement[] => queryAll(target, `[data-testid="${body}"] [data-testid^="nat-table-cell-"]`);
-  /** Only a grid listens to keys. */
-  const activations = (records: readonly Order[]): Order[] => records.flatMap((record) => (isGrid ? [record, record] : [record]));
-  const activate = (): unknown[] => {
-    for (const row of rows()) {
-      row.click();
-      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    }
+  const reported = (): Record<'click' | 'enter', unknown[]> => {
+    for (const row of rows()) row.click();
 
-    return host.activated.splice(0);
+    const click = host.activated.splice(0);
+
+    for (const row of rows()) row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    return { click, enter: host.activated.splice(0) };
   };
   const texts = (): string[][] =>
     rows().map((element) =>
@@ -106,11 +106,20 @@ describe.each([
         expect(look.mock.contexts.some((element) => before.includes(element))).toBe(false);
       });
 
-      it('THEN: every row reports its new record, also if the ids of an app without strict types are numbers', async () => {
-        await update(() => host.getRowId.set(({ total }) => total as unknown as string));
-        await show(orders(6, 12));
+      it('THEN: rows whose ids are numbers, in an app without strict types, report their new records', async () => {
+        const next = orders(6, 12);
 
-        expect(activate()).toStrictEqual(activations(orders(6, 12)));
+        await update(() => host.getRowId.set(({ total }) => total as unknown as string));
+        await show(next);
+
+        expect(reported()).toStrictEqual({ click: next, enter: isGrid ? next : [] });
+      });
+
+      it('THEN: a row reports its new record for an event without an element, as in the unit test of an app', async () => {
+        await show(orders(6, 12));
+        fixture.debugElement.query(By.css('[data-row-id="order-8"]')).triggerEventHandler('click', { button: 0 });
+
+        expect(host.activated).toStrictEqual([order(8)]);
       });
 
       it('THEN: later edits and moves keep the elements of the new records', async () => {
@@ -224,7 +233,7 @@ describe.each([
         }).toThrow('No name for D');
 
         expect(rows().map(({ dataset }) => dataset['rowId'])).toStrictEqual(['order-6', 'order-7', 'order-2', 'order-4']);
-        expect(activate()).toStrictEqual(activations([next[0], next[1]]));
+        expect(reported()).toStrictEqual({ click: next.slice(0, 2), enter: isGrid ? next.slice(0, 2) : [] });
       });
 
       it.each([

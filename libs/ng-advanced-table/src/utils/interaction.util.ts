@@ -66,11 +66,12 @@ export const activateRow = <TData extends RowData>(
 
   if ('key' in event && isSpaceShortcutKey(event.key)) event.preventDefault();
 
-  // An error of the app can end an update before the row shows its new record. The id of an app
-  // without strict types can be a number.
-  if ((event.currentTarget as HTMLElement).dataset['rowId'] === String(row.id)) {
-    output.emit({ rowData: row.original, row, originalEvent: event });
-  }
+  const id = String(row.id);
+  // A test of the app can pass an event without an element.
+  const element = event.currentTarget as Partial<HTMLElement> | null;
+
+  // An error of the app can end an update before the row shows its new record.
+  if ((element?.dataset?.['rowId'] ?? id) === id) output.emit({ rowData: row.original, row, originalEvent: event });
 };
 
 /**
