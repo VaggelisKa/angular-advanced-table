@@ -2,6 +2,7 @@ import { Component, DestroyRef, Directive, inject, signal } from '@angular/core'
 
 import { flexRenderComponent } from '@tanstack/angular-table';
 
+import type { NatTableRowIdGetter } from '../common/row.type';
 import type { ColumnDef } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import type { NatTableDataStatus } from '../common/table-status.type';
@@ -60,6 +61,7 @@ class TestPager {
           [columns]="columns()"
           [data]="rows()"
           [dataStatus]="status()"
+          [getRowId]="getRowId()"
           [subHeaderColumn]="group()"
           accessibleName="Orders"
           enableRowSelection
@@ -79,6 +81,7 @@ class TestPager {
           [columns]="columns()"
           [data]="rows()"
           [dataStatus]="status()"
+          [getRowId]="getRowId()"
           [immutableRows]="isImmutable()"
           [subHeaderColumn]="group()"
           accessibleName="Orders"
@@ -109,6 +112,7 @@ export class Orders {
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly status = signal<NatTableDataStatus>('success');
   public readonly group = signal<string | undefined>(undefined);
+  public readonly getRowId = signal<NatTableRowIdGetter<Order> | undefined>(undefined);
   /** The group whose name throws an error. */
   public readonly failing = signal('');
   public readonly activated: unknown[] = [];

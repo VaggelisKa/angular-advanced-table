@@ -17,6 +17,16 @@ describe.each([
   const body = isGrid ? 'nat-table-body' : 'nat-table-static-body';
   const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
   const cells = (target = fixture): HTMLElement[] => queryAll(target, `[data-testid="${body}"] [data-testid^="nat-table-cell-"]`);
+  /** Only a grid listens to keys. */
+  const activations = (records: readonly Order[]): Order[] => records.flatMap((record) => (isGrid ? [record, record] : [record]));
+  const activate = (): unknown[] => {
+    for (const row of rows()) {
+      row.click();
+      row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    }
+
+    return host.activated.splice(0);
+  };
   const texts = (): string[][] =>
     rows().map((element) =>
       [...element.querySelectorAll('[data-testid^="nat-table-cell-"]')].map((content) => content.textContent.trim())
@@ -94,6 +104,13 @@ describe.each([
 
         expect(rows().some((element) => before.includes(element))).toBe(false);
         expect(look.mock.contexts.some((element) => before.includes(element))).toBe(false);
+      });
+
+      it('THEN: every row reports its new record, also if the ids of an app without strict types are numbers', async () => {
+        await update(() => host.getRowId.set(({ total }) => total as unknown as string));
+        await show(orders(6, 12));
+
+        expect(activate()).toStrictEqual(activations(orders(6, 12)));
       });
 
       it('THEN: later edits and moves keep the elements of the new records', async () => {
@@ -206,13 +223,8 @@ describe.each([
           fixture.detectChanges();
         }).toThrow('No name for D');
 
-        for (const row of rows()) {
-          row.click();
-          row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-        }
-
         expect(rows().map(({ dataset }) => dataset['rowId'])).toStrictEqual(['order-6', 'order-7', 'order-2', 'order-4']);
-        expect(new Set(host.activated.map((record) => (record as Order).id))).toStrictEqual(new Set(['order-6', 'order-7']));
+        expect(activate()).toStrictEqual(activations([next[0], next[1]]));
       });
 
       it.each([

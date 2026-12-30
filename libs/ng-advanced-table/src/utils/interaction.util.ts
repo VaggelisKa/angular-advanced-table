@@ -62,18 +62,15 @@ export const activateRow = <TData extends RowData>(
   row: Row<TData>,
   output: OutputEmitterRef<NatTableRowActivateEvent<TData>>
 ): void => {
-  if (
-    event.defaultPrevented ||
-    originatesFromInteractiveDescendant(event) ||
-    // An error of the app can end an update before the row shows its new record.
-    (event.currentTarget as HTMLElement).dataset['rowId'] !== row.id
-  ) {
-    return;
-  }
+  if (event.defaultPrevented || originatesFromInteractiveDescendant(event)) return;
 
   if ('key' in event && isSpaceShortcutKey(event.key)) event.preventDefault();
 
-  output.emit({ rowData: row.original, row, originalEvent: event });
+  // An error of the app can end an update before the row shows its new record. The id of an app
+  // without strict types can be a number.
+  if ((event.currentTarget as HTMLElement).dataset['rowId'] === String(row.id)) {
+    output.emit({ rowData: row.original, row, originalEvent: event });
+  }
 };
 
 /**
