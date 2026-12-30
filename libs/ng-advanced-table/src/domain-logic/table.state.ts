@@ -803,14 +803,17 @@ export class NatTableState<TData extends RowData = RowData> {
    */
   public applySortingChange(updater: Updater<SortingState>): void {
     const columnId = this.resolvedSubHeaderColumnId();
-    const { sorting } = this.mergedState();
+    const rendered = this.mergedState().sorting;
     const pending = this.getPendingState().sorting;
-    // TanStack takes the next direction of a toggle from the rendered state, so a second toggle of a
-    // column whose sort was just removed would add it back. Only added columns are safe to build on.
-    const current = pending.length > sorting.length ? pending : sorting;
-    const next = resolveUpdater(prependForcedSortingEntry(current, columnId), updater);
+    const resolve = (current: SortingState): SortingState =>
+      stripNatTableSubHeaderSorting(resolveUpdater(prependForcedSortingEntry(current, columnId), updater), columnId);
+    const renderedNext = resolve(rendered);
+    const next = pending === rendered ? renderedNext : resolve(pending);
+    // TanStack takes the next step of a toggle from the rendered state, so a second toggle that means
+    // to remove a sort would add it back once the first one has removed it.
+    const removed = rendered.filter(({ id }) => !renderedNext.some((entry) => entry.id === id));
 
-    this.updateState({ sorting: stripNatTableSubHeaderSorting(next, columnId) });
+    this.updateState({ sorting: next.filter(({ id }) => !removed.some((entry) => entry.id === id)) });
   }
 
   private applyPaginationChange(updater: Updater<PaginationState>): void {

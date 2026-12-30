@@ -82,7 +82,7 @@ describe('FEATURE: changes to controlled state that arrive before the table rend
     await fixture.whenStable();
   });
 
-  const toggleSort = (columnId: string): void => host.grid().table.getColumn(columnId)?.toggleSorting(undefined, true);
+  const toggleSort = (columnId: string, multi = true): void => host.grid().table.getColumn(columnId)?.toggleSorting(undefined, multi);
 
   const clickNext = (): void =>
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="nat-table-pager-next"]')?.click();
@@ -144,6 +144,50 @@ describe('FEATURE: changes to controlled state that arrive before the table rend
         await fixture.whenStable();
 
         expect(host.query().sorting?.map(({ id }) => id)).toStrictEqual(['name', 'team']);
+      });
+    });
+
+    describe('WHEN: a sorted column changes direction right before another change to the sort', () => {
+      beforeEach(async () => {
+        host.query.update((query) => ({ ...query, sorting: [{ id: 'name', desc: false }] }));
+        await fixture.whenStable();
+      });
+
+      it('THEN: it keeps the new direction when a column is added', async () => {
+        toggleSort('name');
+        toggleSort('team');
+        await fixture.whenStable();
+
+        expect(host.query().sorting).toStrictEqual([
+          { id: 'name', desc: true },
+          { id: 'team', desc: false }
+        ]);
+      });
+
+      it('THEN: it sorts by the last column alone when that one replaces the sort', async () => {
+        toggleSort('team', false);
+        toggleSort('name', false);
+        await fixture.whenStable();
+
+        expect(host.query().sorting).toStrictEqual([{ id: 'name', desc: true }]);
+      });
+    });
+
+    describe('WHEN: a column leaves the sort twice while another one changes direction', () => {
+      it('THEN: it stays out and the other one keeps its new direction', async () => {
+        const sorting = [
+          { id: 'name', desc: true },
+          { id: 'team', desc: false }
+        ];
+
+        host.query.update((query) => ({ ...query, sorting }));
+        await fixture.whenStable();
+        toggleSort('team');
+        toggleSort('name');
+        toggleSort('name');
+        await fixture.whenStable();
+
+        expect(host.query().sorting).toStrictEqual([{ id: 'team', desc: true }]);
       });
     });
 
