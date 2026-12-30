@@ -19,7 +19,6 @@ type FlexColumn = {
 type FillFlexPlan = {
   /** The width of each resized column and the minimum of each other one. */
   readonly widths: Record<string, number>;
-  /** The sum of `widths`. */
   readonly taken: number;
   /** The columns that can fill up. */
   readonly capped: readonly FlexColumn[];
@@ -84,10 +83,10 @@ const planFillFlex = <TData extends RowData>(
 };
 
 /**
- * Keeps an edge on a whole pixel there when the browser or the script computes slightly less. A
+ * Keeps an edge on its whole pixel when the browser or the script computes slightly less. A
  * power of two, because sizes such as 33 and 67 put edges at round decimals below a pixel.
  */
-const EDGE_TOLERANCE = 1 / 128;
+const TOLERANCE = 1 / 128;
 
 export const computeFillFlexWidths = <TData extends RowData>(
   visibleColumns: readonly Column<TData, unknown>[],
@@ -101,7 +100,7 @@ export const computeFillFlexWidths = <TData extends RowData>(
   let start = 0;
 
   for (const { id, weight, room } of capped) {
-    const extra = Math.min(room, Math.floor(weight * share + EDGE_TOLERANCE));
+    const extra = Math.min(room, Math.floor(weight * share + TOLERANCE));
 
     widths[id] += extra;
     space -= extra;
@@ -113,7 +112,7 @@ export const computeFillFlexWidths = <TData extends RowData>(
   for (const { id, weight } of rest) {
     filledWeight += weight;
 
-    const end = Math.floor((space * filledWeight) / (shares.at(-1)?.weight ?? 1) + EDGE_TOLERANCE);
+    const end = Math.floor((space * filledWeight) / (shares.at(-1)?.weight ?? 1) + TOLERANCE);
 
     widths[id] += end - start;
     start = end;
@@ -122,7 +121,7 @@ export const computeFillFlexWidths = <TData extends RowData>(
   return widths;
 };
 
-const floorCss = (length: string): string => `round(down, ${length} + ${EDGE_TOLERANCE}px, 1px)`;
+const floorCss = (length: string): string => `round(down, ${length} + ${TOLERANCE}px, 1px)`;
 
 /**
  * `computeFillFlexWidths` in CSS, for a region that is not measured yet, as on the server. Every
@@ -141,14 +140,14 @@ export const describeFillFlexWidths = <TData extends RowData>(
   let start = '0px';
 
   for (const { id, weight, room } of capped) {
-    extras[id] = `min(${room}px, ${floorCss(`${weight} * var(--sys-nat-fill-share)`)})`;
+    extras[id] = `min(${room}px, ${floorCss(`${weight} * var(--sys-nat-table-share)`)})`;
     space += ` - ${extras[id]}`;
   }
 
   for (const { id, weight } of rest) {
     filledWeight += weight;
 
-    const end = floorCss(`var(--sys-nat-fill-space) * ${filledWeight} / ${shares.at(-1)?.weight}`);
+    const end = floorCss(`var(--sys-nat-table-space) * ${filledWeight} / ${shares.at(-1)?.weight}`);
 
     extras[id] = `${end} - ${start}`;
     start = end;
@@ -159,11 +158,11 @@ export const describeFillFlexWidths = <TData extends RowData>(
       Object.entries(widths).map(([id, width]) => [id, extras[id] ? `calc(${width}px + ${extras[id]})` : `${width}px`])
     ),
     table: {
-      // The browser widens a fixed layout to fit its columns. One without `round()` drops this width
-      // and the columns' too, which leaves an automatic layout.
-      width: 'round(0px, 1px)',
-      '--sys-nat-fill-share': `max(0px, ${shares.map((step) => `(round(100cqi, 1px) - ${step.taken}px) / ${step.weight}`).join(', ')})`,
-      '--sys-nat-fill-space': `clamp(0px, ${space}, ${Math.min(restRoom, 1e7)}px)`
+      // The browser widens a fixed layout to fit its columns. One without `round()` or `cqi` drops
+      // this width and the columns' too, which leaves an automatic layout.
+      width: 'round(0cqi, 1px)',
+      '--sys-nat-table-share': `max(0px, ${shares.map((step) => `(round(100cqi, 1px) - ${step.taken}px) / ${step.weight}`).join(', ')})`,
+      '--sys-nat-table-space': `clamp(0px, ${space}, ${Math.min(restRoom, 1e7)}px)`
     }
   };
 };

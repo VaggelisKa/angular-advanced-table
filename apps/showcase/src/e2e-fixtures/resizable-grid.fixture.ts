@@ -3,10 +3,11 @@ import { Component } from '@angular/core';
 import type { ColumnDef } from 'ng-advanced-table';
 import { NatGrid } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
+import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
 @Component({
   selector: 'app-root',
-  imports: [NatGrid, NatTableSurface],
+  imports: [NatGrid, NatTableSurface, NatTableVirtualize],
   template: `
     <nat-table-surface
       [enableColumnResizing]="true"
@@ -19,10 +20,24 @@ import { NatTableSurface } from 'ng-advanced-table/components';
     <nat-table-surface [enableColumnResizing]="true">
       <nat-grid [columns]="sizedColumns" [data]="rows" accessibleName="Sized" data-testid="sized" />
     </nat-table-surface>
+    <nat-table-surface>
+      <nat-grid
+        [columns]="columns"
+        [data]="manyRows"
+        [natTableVirtualize]="{ rowHeight: 40 }"
+        accessibleName="Virtual"
+        data-testid="virtual" />
+    </nat-table-surface>
+  `,
+  styles: `
+    [data-testid='virtual'] {
+      --nat-table-height: 200px;
+    }
   `
 })
 export class ResizableGridFixture {
   protected readonly rows = [{ id: 'one' }];
+  protected readonly manyRows = Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }));
   protected readonly columns: ColumnDef<{ id: string }, unknown>[] = [
     { id: 'small', header: 'Small', size: 60 },
     { id: 'capped', header: 'Capped', maxSize: 90 },

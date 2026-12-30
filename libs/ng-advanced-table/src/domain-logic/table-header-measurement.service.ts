@@ -91,13 +91,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   }
 
   private measureRegionViewportWidth(): void {
-    const region = this.state.tableRegionRef()?.nativeElement;
-
-    if (!region) {
-      return;
-    }
-
-    const width = region.clientWidth;
+    const width = this.state.tableRegionRef()?.nativeElement.clientWidth;
 
     if (width) {
       this.state.regionViewportWidth.set(width);
