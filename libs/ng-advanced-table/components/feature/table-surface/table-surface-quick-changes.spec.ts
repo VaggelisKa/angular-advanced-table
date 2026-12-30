@@ -182,6 +182,21 @@ describe('FEATURE: changes to controlled state that arrive before the table rend
         }
       );
     });
+
+    describe('WHEN: the page size changes right before the next page button is clicked', () => {
+      it.each([
+        { pageSize: 5, expected: { pageIndex: 7, pageSize: 5 } },
+        { pageSize: 50, expected: { pageIndex: 0, pageSize: 50 } }
+      ])('THEN: it goes to the next page that $pageSize rows per page leave', async ({ pageSize, expected }) => {
+        host.query.update((query) => ({ ...query, pagination: { pageIndex: 3, pageSize: 10 } }));
+        await fixture.whenStable();
+        host.grid().table.setPageSize(pageSize);
+        clickNext();
+        await fixture.whenStable();
+
+        expect(host.query().pagination).toStrictEqual(expected);
+      });
+    });
   });
 
   describe('GIVEN: an app that ignores changes', () => {
