@@ -7,21 +7,24 @@ import type { ColumnDef } from 'ng-advanced-table';
 
 import { buildRowWindow } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
-import { queryRequired } from '../test-helpers/table-dom.helper';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import { NatTableVirtualize } from './table-virtualize.directive';
 
 const REGION = '[data-testid="nat-table-region"]';
 const stableRowId = (row: Row): string => row.id;
+/** The row whose button is disabled. */
+const disabledId = signal('');
 
 @Component({
   selector: 'test-row-controls',
   template: `
-    <button [attr.data-testid]="'button-' + id()" type="button">Edit</button>
+    <button [attr.data-testid]="'button-' + id()" [disabled]="disabledId() === id()" type="button">Up</button>
     <input [attr.data-testid]="'input-' + id()" aria-label="Note" />
   `
 })
 class RowControls {
   public readonly id = input.required<string>();
+  protected readonly disabledId = disabledId;
 }
 
 @Component({
@@ -70,6 +73,11 @@ describe('FEATURE: focus on a control in a cell of a virtualized grid', () => {
   const removeRow = (index: number): void =>
     fixture.componentInstance.rows.update((rows) => rows.filter(({ id }) => id !== rowId(index)));
 
+  const noteCell = (rowTestId: string, rowIndex: number): Element | undefined =>
+    queryAll<HTMLTableRowElement>(fixture, `[data-testid="${rowTestId}"]`).find(
+      ({ dataset }) => dataset['rowIndex'] === String(rowIndex)
+    )?.cells[2];
+
   const focusControl = async (name: string): Promise<HTMLInputElement> => {
     const control = queryRequired<HTMLInputElement>(fixture, `[data-testid="${name}-${rowId(3)}"]`);
 
@@ -98,6 +106,7 @@ describe('FEATURE: focus on a control in a cell of a virtualized grid', () => {
   });
 
   afterEach(() => {
+    disabledId.set('');
     vi.restoreAllMocks();
   });
 
@@ -133,13 +142,26 @@ describe('FEATURE: focus on a control in a cell of a virtualized grid', () => {
       });
     });
 
+    describe('WHEN: a button moves their row to the top and is disabled there', () => {
+      it('THEN: focus moves to the cell', async () => {
+        const control = await focusControl('button');
+
+        disabledId.set(rowId(3));
+        fixture.componentInstance.rows.update((rows) => [rows[3], ...rows.slice(0, 3), ...rows.slice(4)]);
+        await fixture.whenStable();
+
+        expect(control.closest('tr')?.dataset['rowIndex']).toBe('0');
+        expect(document.activeElement).toBe(control.closest('td'));
+      });
+    });
+
     describe('WHEN: their own row is removed', () => {
       it('THEN: focus moves to the same column of the first row', async () => {
         await focusControl('input');
         removeRow(3);
         await fixture.whenStable();
 
-        expect(document.activeElement).toBe(queryRequired(fixture, '[data-row-index="0"] [data-column-id="controls"]'));
+        expect(document.activeElement).toBe(noteCell('nat-table-row', 0));
       });
     });
 
@@ -168,9 +190,7 @@ describe('FEATURE: focus on a control in a cell of a virtualized grid', () => {
         host.rowWindowOffset.set(480);
         await fixture.whenStable();
 
-        expect(document.activeElement).toBe(
-          queryRequired(fixture, '.placeholder-row[data-row-index="3"] [data-column-id="controls"]')
-        );
+        expect(document.activeElement).toBe(noteCell('nat-table-row-placeholder', 3));
         expect(region.scrollTop).toBe(20_000);
       });
     });

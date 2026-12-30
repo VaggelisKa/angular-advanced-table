@@ -427,8 +427,9 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       if (cell) {
         const focused = request.focused ?? null;
 
-        // A control in the cell keeps focus. If the row moved, `NatMovedFocus` gives it back after this.
-        if (focused === cell || !cell.contains(focused)) {
+        // A control in the cell keeps focus, unless it can no longer have it. If the row moved,
+        // `NatMovedFocus` gives it back.
+        if (focused === cell || !cell.contains(focused) || focused?.closest('[hidden], [inert], :disabled')) {
           cell.focus({ preventScroll: true });
         }
 
