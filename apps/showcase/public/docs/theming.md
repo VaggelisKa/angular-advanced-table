@@ -186,7 +186,7 @@ These are the most common stable `ng-advanced-table` tokens to override directly
 
 Set the border-width tokens to `0` when a design needs to remove the outer table boundary or internal dividers.
 
-In a table that renders hundreds of rows, much of the work while the mouse moves or the reader scrolls comes from the hover color, because the browser paints many of the rows around the pointer again. Turn it off when such a table feels slow.
+In a table that renders hundreds of rows, the hover color can be most of the work while someone moves the mouse over the rows or scrolls with the wheel, because the browser paints many of the rows around the pointer again. Turn it off when such a table feels slow with a mouse. Touch screens never show the color. With pinned columns the mouse still gets faster, but scrolling hardly does.
 
 ```css
 .orders-surface {
@@ -195,7 +195,7 @@ In a table that renders hundreds of rows, much of the work while the mouse moves
 }
 ```
 
-If the rows have a color of their own, set `--nat-table-row-background-hover` to the value of `--nat-table-row-background`, or hovered rows lose it. The focus color does not change. With `natTableVirtualize` only a few rows are drawn, so the hover color can stay.
+If the rows have a color of their own, set `--nat-table-row-background-hover` to the value of `--nat-table-row-background`, or hovered rows lose it. The focus outline stays, but the row that has focus loses its tint while the pointer is on it. With `natTableVirtualize` only a few rows are drawn, so the hover color can stay.
 
 ### List renderer tokens
 
