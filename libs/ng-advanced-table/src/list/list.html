@@ -89,8 +89,8 @@
   </ng-template>
 
   <ng-template #stateItemContent let-state="state">
-    @if (stateTemplateView(); as stateTemplate) {
-      <ng-container [ngTemplateOutlet]="stateTemplate.templateRef" [ngTemplateOutletContext]="stateTemplate.context" />
+    @if (state.templateRef) {
+      <ng-container [ngTemplateOutlet]="state.templateRef" [ngTemplateOutletContext]="state.context" />
     } @else {
       <span aria-hidden="true" class="list-state-indicator"></span>
       <span class="list-state-message">{{ state.message }}</span>
@@ -148,9 +148,13 @@
           }
         }
         @default {
-          @if (stateView(); as state) {
+          @if (stateViews()[0]; as state) {
             <li class="list-row" ngGridRow>
-              <div [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className" ngGridCell>
+              <div
+                [attr.data-state]="state.status"
+                [attr.data-testid]="`nat-list-${state.status}-state`"
+                [class]="`list-state list-state-${state.status}`"
+                ngGridCell>
                 <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
               </div>
             </li>
@@ -212,8 +216,11 @@
           }
         }
         @default {
-          @if (stateView(); as state) {
-            <li [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className">
+          @if (stateViews()[0]; as state) {
+            <li
+              [attr.data-state]="state.status"
+              [attr.data-testid]="`nat-list-${state.status}-state`"
+              [class]="`list-state list-state-${state.status}`">
               <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
             </li>
           }

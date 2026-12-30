@@ -26,6 +26,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   private headerResizeObserver: ResizeObserver | null = null;
 
   public constructor() {
+    this.state.regionViewportWidth.set(0);
     this.destroyRef.onDestroy(() => this.headerResizeObserver?.disconnect());
 
     afterNextRender(() => this.initializeHeaderObservation());
@@ -75,11 +76,9 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
     for (const cell of getHeaderCells(region)) {
       const columnId = cell.dataset['columnId'];
 
-      if (!columnId) {
-        continue;
+      if (columnId) {
+        next[columnId] = cell.getBoundingClientRect().width;
       }
-
-      next[columnId] = cell.getBoundingClientRect().width;
     }
 
     if (hasSameWidths(this.state.measuredHeaderWidths(), next)) {
@@ -90,15 +89,9 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   }
 
   private measureRegionViewportWidth(): void {
-    const region = this.state.tableRegionRef()?.nativeElement;
+    const width = this.state.tableRegionRef()?.nativeElement.clientWidth;
 
-    if (!region) {
-      return;
-    }
-
-    const width = region.clientWidth;
-
-    if (width > 0 && width !== this.state.regionViewportWidth()) {
+    if (width) {
       this.state.regionViewportWidth.set(width);
     }
   }
