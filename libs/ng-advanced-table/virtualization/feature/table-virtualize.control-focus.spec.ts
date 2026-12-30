@@ -102,23 +102,21 @@ describe('FEATURE: focus on a control in a cell of a virtualized grid', () => {
   });
 
   describe('GIVEN: a reader on a control in row 3', () => {
-    for (const name of ['checkbox', 'button', 'input']) {
-      describe(`WHEN: another row is removed while the ${name} has focus`, () => {
-        it('THEN: the control keeps focus and never loses it in between', async () => {
-          const control = await focusControl(name);
-          const onBlur = vi.fn<() => void>();
+    describe.each(['checkbox', 'button', 'input'])('WHEN: another row is removed while the %s has focus', (name) => {
+      it('THEN: the control keeps focus and never loses it in between', async () => {
+        const control = await focusControl(name);
+        const onBlur = vi.fn<() => void>();
 
-          control.addEventListener('blur', onBlur);
-          removeRow(40);
-          await fixture.whenStable();
-          removeRow(1);
-          await fixture.whenStable();
+        control.addEventListener('blur', onBlur);
+        removeRow(40);
+        await fixture.whenStable();
+        removeRow(1);
+        await fixture.whenStable();
 
-          expect(document.activeElement).toBe(control);
-          expect(onBlur).not.toHaveBeenCalled();
-        });
+        expect(document.activeElement).toBe(control);
+        expect(onBlur).not.toHaveBeenCalled();
       });
-    }
+    });
 
     describe('WHEN: a sort moves their row to the other end', () => {
       it('THEN: the grid follows the row, and the input keeps its text and focus', async () => {
