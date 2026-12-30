@@ -33,8 +33,8 @@ export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
   const styles = {
     '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
     height: cellHeight,
-    'inset-inline-start': left === null ? null : `${left}px`,
-    'inset-inline-end': right === null ? null : `${right}px`,
+    'inset-inline-start': left,
+    'inset-inline-end': right,
     width,
     'min-width': minWidth,
     'max-width': maxWidth

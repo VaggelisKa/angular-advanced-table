@@ -253,13 +253,13 @@ describe('FEATURE: Column order utilities', () => {
     it('THEN: it accumulates the running width sum in iteration order', () => {
       const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: 0, b: 100, c: 150 });
+      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: '0px', b: '100px', c: '150px' });
     });
 
     it('THEN: it treats a column missing from the widths record as zero width', () => {
       const columns = [createColumn('a'), createColumn('b')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: 0, b: 100 });
+      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: '0px', b: '100px' });
     });
 
     it('THEN: it returns an empty offsets record when there are no columns', () => {
