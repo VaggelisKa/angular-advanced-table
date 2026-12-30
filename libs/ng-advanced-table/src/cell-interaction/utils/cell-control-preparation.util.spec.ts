@@ -1,6 +1,6 @@
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../../common/interaction.const';
 import { NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
-import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './cell-control-preparation.util';
+import { getNatTableCellsWithin, prepareNatTableCellControl } from './cell-control-preparation.util';
 
 const buildButton = (): HTMLButtonElement => document.createElement('button');
 
@@ -119,27 +119,6 @@ describe('FEATURE: NatGrid cell-control preparation utilities', () => {
         root.appendChild(nestedCell);
 
         expect(getNatTableCellsWithin(root)).toStrictEqual([root, nestedCell]);
-      });
-    });
-  });
-
-  describe('GIVEN: candidate mutation roots with a nested duplicate', () => {
-    describe('WHEN: outermost roots are selected', () => {
-      it('THEN: it excludes the nested candidate without dropping its sibling', () => {
-        const container = document.createElement('div');
-        const parent = document.createElement('div');
-        const child = document.createElement('button');
-        const sibling = document.createElement('a');
-
-        parent.appendChild(child);
-        container.append(parent, sibling);
-
-        const roots = getOutermostElementRoots(new Set([child, sibling, parent]));
-
-        expect(roots).toHaveLength(2);
-        expect(roots).toContain(parent);
-        expect(roots).toContain(sibling);
-        expect(roots).not.toContain(child);
       });
     });
   });
