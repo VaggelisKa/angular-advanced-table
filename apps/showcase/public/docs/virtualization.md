@@ -168,6 +168,36 @@ Set the number to a few more rows than fit on the screen. The attribute alone me
 - **Code that looks for a row further down**, such as a test or a scroll to a selected row, has to wait for it. `ApplicationRef.whenStable()` and `fixture.whenStable()` wait for the last step.
 - **Printing, server rendering, and hydration** always include every row.
 
+## Large tables on server-rendered pages
+
+A server-rendered table is visible before it reacts. Angular first has to load the code of the table and go through every cell, which is called hydration. With hundreds of rows, that keeps a slow phone busy while the page loads. If people read the table before they use it, [incremental hydration](https://angular.dev/guide/incremental-hydration) can put this work off until the first click or key press inside the table. It needs server rendering and `provideClientHydration()`.
+
+Put the surface, its controls, and the table in one component, and wrap that component in a `@defer` block.
+
+```ts
+@Component({
+  selector: 'app-orders-page',
+  imports: [OrdersTable],
+  template: `
+    @defer (on immediate; hydrate on interaction) {
+      <app-orders-table />
+    } @placeholder {
+      <p>Loading orders</p>
+    }
+  `
+})
+export class OrdersPage {}
+```
+
+The server still sends the finished table. The placeholder shows only when the reader comes from another page of the app, because the browser then draws the table itself.
+
+The work does not go away. It moves to the first click, so check these before you use it:
+
+- **The first click or key press is slow.** It is not lost, but it waits until the code is loaded and every row is hydrated. With 500 rows and 12 columns, expect one to one and a half seconds on a slow phone, and more on a slow network. Without the block, the same click takes about half a second. Later clicks are as fast as usual.
+- **Fields in the block can lose letters.** What someone types into a search field or another input while the table hydrates can disappear. Leave the block out for tables with such fields.
+- **New data does not show yet.** The table keeps the rows from the server until it is hydrated. If the data can change before that, add a trigger for it, such as `hydrate when hasNewOrders()`.
+- **Do not combine it with `natTableVirtualize`.** The server sends only the first ten rows of a virtualized table, and the others would be missing until the first click.
+
 ## Render metrics under virtualization
 
 `emitRowRenderEvents` keeps working when a table is virtualized, with one change to what a render cycle means.
