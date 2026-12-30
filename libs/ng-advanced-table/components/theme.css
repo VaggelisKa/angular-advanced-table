@@ -5,8 +5,8 @@
      @import 'ng-advanced-table/components/theme.css';
 
    It sets the public --nat-table-* tokens on :root as an app-wide default. Your own --nat-table-*
-   tokens on a nearer wrapper win. Never set the internal --sys-nat-table-* bridge tokens; override
-   the matching --nat-table-* token.
+   tokens on a nearer wrapper win. Never set the internal --sys-nat-table-* tokens; override the
+   matching --nat-table-* token.
 
    The palette follows the system color scheme, or a color-scheme you set on a closer scope.
    Browsers without light-dark() (Safari < 17.5) only follow the OS preference. */

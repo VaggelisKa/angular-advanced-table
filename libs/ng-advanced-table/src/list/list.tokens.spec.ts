@@ -37,8 +37,8 @@ describe('FEATURE: NatList styling tokens', () => {
         expect(groupLastRule?.selectorText).toContain('.list-item');
         expect(groupLastRule?.selectorText).toContain('.list-row');
         expect(groupLastRule?.selectorText).toContain(':has(+ .list-sub-header');
-        expect(cssText).toContain('border-width: var( --nat-list-group-last-item-border-width');
-        expect(cssText).toContain('var(--nat-list-item-border-width, var(--sys-nat-table-list-item-border-width, 1px))');
+        expect(cssText).toContain('border-width: var(--nat-list-group-last-item-border-width');
+        expect(cssText).toContain('var(--nat-list-item-border-width, 1px)');
       });
 
       it('THEN: it fills the sub-header row and lays the content out from the sub-header content tokens', async () => {
@@ -52,12 +52,10 @@ describe('FEATURE: NatList styling tokens', () => {
         const cssText = contentRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
         expect(cssText).toContain('flex: 1 1 auto');
-        expect(cssText).toContain(
-          'display: var(--nat-list-sub-header-content-display, var(--sys-nat-table-list-sub-header-content-display, block))'
-        );
-        expect(cssText).toContain('grid-template-columns: var( --nat-list-sub-header-columns');
-        expect(cssText).toContain('var(--nat-list-item-columns, var(--sys-nat-table-list-item-columns, 1fr))');
-        expect(cssText).toContain('var(--nat-list-item-gap, var(--sys-nat-table-list-item-gap, 0.25rem))');
+        expect(cssText).toContain('display: var(--nat-list-sub-header-content-display, block)');
+        expect(cssText).toContain('grid-template-columns: var(--nat-list-sub-header-columns');
+        expect(cssText).toContain('var(--nat-list-item-columns, 1fr)');
+        expect(cssText).toContain('var(--nat-list-item-gap, 0.25rem)');
         expect(cssText).toContain('--nat-list-sub-header-content-align');
         expect(cssText).toContain('--nat-list-sub-header-content-justify');
       });
@@ -71,9 +69,7 @@ describe('FEATURE: NatList styling tokens', () => {
         const fieldsRule = listStyles.find((rule) => rule.cssText.includes('--nat-list-item-align'));
 
         expect(fieldsRule?.selectorText).toContain('.list-item-fields');
-        expect(fieldsRule?.cssText).toContain(
-          'align-items: var(--nat-list-item-align, var(--sys-nat-table-list-item-align, stretch))'
-        );
+        expect(fieldsRule?.cssText).toContain('align-items: var(--nat-list-item-align, stretch)');
       });
     });
   });

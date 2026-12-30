@@ -205,10 +205,8 @@ describe('FEATURE: NatGrid', () => {
 
         const cssText = finalRowRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
-        expect(cssText).toContain(
-          'border-bottom-width: var(--nat-table-last-row-border-width, var(--sys-nat-table-last-row-border-width, 0))'
-        );
-        expect(cssText).toContain('border-bottom-color: var( --nat-table-last-row-border-color');
+        expect(cssText).toContain('border-bottom-width: var(--nat-table-last-row-border-width, 0)');
+        expect(cssText).toContain('border-bottom-color: var(--nat-table-last-row-border-color');
         expect(cssText).toContain('var(--nat-table-cell-border-color');
         expect(cssText).not.toContain('border-bottom-style');
       });
@@ -225,7 +223,7 @@ describe('FEATURE: NatGrid', () => {
 
         const cssText = rowRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
-        expect(cssText).toContain('height: var(--nat-table-row-min-height, var(--sys-nat-table-row-min-height, auto))');
+        expect(cssText).toContain('height: var(--nat-table-row-min-height, auto)');
         expect(rowRule?.style.getPropertyValue('min-height')).toBe('');
       });
 
@@ -240,8 +238,8 @@ describe('FEATURE: NatGrid', () => {
         const cssText = groupLastRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
         expect(groupLastRule?.selectorText).toContain('.data-row.before-group');
-        expect(cssText).toContain('border-bottom-width: var( --nat-table-group-last-row-border-width');
-        expect(cssText).toContain('var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px))');
+        expect(cssText).toContain('border-bottom-width: var(--nat-table-group-last-row-border-width');
+        expect(cssText).toContain('var(--nat-table-cell-border-width, 1px)');
       });
 
       it('THEN: it fills the sub-header cell and lays the content out from the sub-header content tokens', () => {
@@ -255,14 +253,10 @@ describe('FEATURE: NatGrid', () => {
         const cssText = contentRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
         expect(cssText).toContain('min-width: min(100%, 100cqi)');
-        expect(cssText).toContain(
-          'display: var(--nat-table-sub-header-content-display, var(--sys-nat-table-sub-header-content-display, inline-flex))'
-        );
-        expect(cssText).toContain('var(--nat-table-sub-header-content-gap, var(--sys-nat-table-sub-header-content-gap, 0))');
-        expect(cssText).toContain('var(--nat-table-sub-header-content-align, var(--sys-nat-table-sub-header-content-align, center))');
-        expect(cssText).toContain(
-          'var(--nat-table-sub-header-content-justify, var(--sys-nat-table-sub-header-content-justify, flex-start))'
-        );
+        expect(cssText).toContain('display: var(--nat-table-sub-header-content-display, inline-flex)');
+        expect(cssText).toContain('var(--nat-table-sub-header-content-gap, 0)');
+        expect(cssText).toContain('var(--nat-table-sub-header-content-align, center)');
+        expect(cssText).toContain('var(--nat-table-sub-header-content-justify, flex-start)');
       });
 
       it('THEN: it tints hovered sortable headers from the header hover token, transparent by default', () => {
@@ -277,9 +271,7 @@ describe('FEATURE: NatGrid', () => {
         expect(hoverRule?.selectorText).toContain('.header-cell');
         expect(hoverRule?.selectorText).toContain('.is-sortable');
         expect(hoverRule?.selectorText).toContain(':hover');
-        expect(hoverRule?.cssText).toContain(
-          'var(--nat-table-header-background-hover, var(--sys-nat-table-header-background-hover, transparent))'
-        );
+        expect(hoverRule?.cssText).toContain('var(--nat-table-header-background-hover, transparent)');
       });
 
       it('THEN: it keeps constrained pinned content clipped without enabling pinned-edge shadows by default', () => {

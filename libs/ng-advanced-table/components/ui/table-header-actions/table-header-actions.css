@@ -12,7 +12,7 @@
 .header-actions-row {
   display: flex;
   flex-wrap: nowrap;
-  gap: var(--nat-table-space-header-actions-gap, var(--sys-nat-table-space-header-actions-gap, 12px));
+  gap: var(--nat-table-space-header-actions-gap, 12px);
   align-items: center;
   justify-content: space-between;
   inline-size: 100%;
@@ -34,7 +34,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   flex-wrap: nowrap;
-  gap: var(--nat-table-space-header-controls-gap, var(--sys-nat-table-space-header-controls-gap, 6px));
+  gap: var(--nat-table-space-header-controls-gap, 6px);
   align-items: center;
 }
 
@@ -74,17 +74,17 @@
   cursor: pointer;
   background: transparent;
   border: 0;
-  border-radius: var(--nat-table-radius-chip, var(--sys-nat-table-radius-chip, 100vmax));
+  border-radius: var(--nat-table-radius-chip, 100vmax);
 }
 
 .sort-button,
 .menu-button {
   transition:
-    background-color var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease)),
-    border-color var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease)),
-    box-shadow var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease)),
-    transform var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease)),
-    color var(--nat-table-transition-medium, var(--sys-nat-table-transition-medium, 180ms ease));
+    background-color var(--nat-table-transition-medium, 180ms ease),
+    border-color var(--nat-table-transition-medium, 180ms ease),
+    box-shadow var(--nat-table-transition-medium, 180ms ease),
+    transform var(--nat-table-transition-medium, 180ms ease),
+    color var(--nat-table-transition-medium, 180ms ease);
 }
 
 /* The 24px minimums meet the WCAG 2.5.8 (AA) target size in small fonts too. The block minimum
@@ -93,7 +93,7 @@
    button instead of clipping it. */
 .sort-button {
   display: inline-flex;
-  gap: var(--nat-table-space-chip-row-gap, var(--sys-nat-table-space-chip-row-gap, 10px));
+  gap: var(--nat-table-space-chip-row-gap, 10px);
   align-items: center;
   min-inline-size: min(24px, 100%);
   max-width: 100%;
@@ -127,7 +127,7 @@
 }
 
 .sort-button.is-sorted {
-  color: var(--nat-table-sort-button-color-sorted, var(--sys-nat-table-sort-button-color-sorted, inherit));
+  color: var(--nat-table-sort-button-color-sorted, inherit);
 }
 
 .menu-button[aria-expanded='true'] {
@@ -143,9 +143,8 @@
 
 .sort-button:focus-visible,
 .menu-button:focus-visible {
-  outline: var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px)) solid
-    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, currentColor));
-  outline-offset: var(--nat-table-focus-ring-offset, var(--sys-nat-table-focus-ring-offset, 2px));
+  outline: var(--nat-table-focus-ring-width, 2px) solid var(--nat-table-focus-ring-color, currentColor);
+  outline-offset: var(--nat-table-focus-ring-offset, 2px);
 }
 
 .sort-icon {
@@ -153,26 +152,23 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-width: var(--nat-table-sort-icon-min-width, var(--sys-nat-table-sort-icon-min-width, 1.05rem));
+  min-width: var(--nat-table-sort-icon-min-width, 1.05rem);
   line-height: 0;
 }
 
 /* Follows the colour tokens through `color`, so that content drawn with `currentColor` picks them
    up. Without a token the indicator keeps the header's own colour. */
 .sort-icon--custom {
-  color: var(--nat-table-sort-icon-color-idle, var(--sys-nat-table-sort-icon-color-idle, inherit));
-  transition: color var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
+  color: var(--nat-table-sort-icon-color-idle, inherit);
+  transition: color var(--nat-table-transition-fast, 120ms ease);
 }
 
 .sort-button.is-sorted .sort-icon--custom {
-  color: var(
-    --nat-table-sort-icon-color-active,
-    var(--sys-nat-table-sort-icon-color-active, var(--nat-table-sort-icon-color, var(--sys-nat-table-sort-icon-color, inherit)))
-  );
+  color: var(--nat-table-sort-icon-color-active, var(--nat-table-sort-icon-color, inherit));
 }
 
 .sort-button[disabled] .sort-icon--custom {
-  color: var(--nat-table-sort-icon-color-disabled, var(--sys-nat-table-sort-icon-color-disabled, inherit));
+  color: var(--nat-table-sort-icon-color-disabled, inherit);
 }
 
 .sort-priority {
@@ -188,9 +184,9 @@
   line-height: 1;
 
   /* The digit inherits the text color, because accents are too light for small text (WCAG 1.4.3). */
-  color: var(--nat-table-sort-priority-color, var(--sys-nat-table-sort-priority-color, inherit));
-  background: var(--nat-table-sort-icon-chip-background-active, var(--sys-nat-table-sort-icon-chip-background-active, transparent));
-  border-radius: var(--nat-table-radius-chip, var(--sys-nat-table-radius-chip, 100vmax));
+  color: var(--nat-table-sort-priority-color, inherit);
+  background: var(--nat-table-sort-icon-chip-background-active, transparent);
+  border-radius: var(--nat-table-radius-chip, 100vmax);
 }
 
 .menu-button__icon {
@@ -204,94 +200,73 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--nat-table-sort-icon-chip-padding, var(--sys-nat-table-sort-icon-chip-padding, 2px 3px));
+  padding: var(--nat-table-sort-icon-chip-padding, 2px 3px);
   line-height: 0;
-  background: var(--nat-table-sort-icon-chip-background, var(--sys-nat-table-sort-icon-chip-background, transparent));
-  border-radius: var(--nat-table-sort-icon-chip-radius, var(--sys-nat-table-sort-icon-chip-radius, 6px));
+  background: var(--nat-table-sort-icon-chip-background, transparent);
+  border-radius: var(--nat-table-sort-icon-chip-radius, 6px);
   transition:
-    background-color var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    box-shadow var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
+    background-color var(--nat-table-transition-fast, 120ms ease),
+    box-shadow var(--nat-table-transition-fast, 120ms ease);
 }
 
 .nat-default-sort[data-sort-state='asc'],
 .nat-default-sort[data-sort-state='desc'] {
   background: var(
     --nat-table-sort-icon-chip-background-active,
-    var(
-      --sys-nat-table-sort-icon-chip-background-active,
-      color-mix(in srgb, var(--nat-table-sort-icon-color, var(--sys-nat-table-sort-icon-color, currentColor)) 14%, transparent)
-    )
+    color-mix(in srgb, var(--nat-table-sort-icon-color, currentColor) 14%, transparent)
   );
 }
 
 .nat-default-sort__svg {
   display: block;
   flex-shrink: 0;
-  width: var(--nat-table-sort-icon-svg-width, var(--sys-nat-table-sort-icon-svg-width, 10px));
-  height: var(--nat-table-sort-icon-svg-height, var(--sys-nat-table-sort-icon-svg-height, 12px));
+  width: var(--nat-table-sort-icon-svg-width, 10px);
+  height: var(--nat-table-sort-icon-svg-height, 12px);
   overflow: visible;
 }
 
 .nat-default-sort__up,
 .nat-default-sort__down {
-  fill: var(
-    --nat-table-sort-icon-color-idle,
-    var(--sys-nat-table-sort-icon-color-idle, color-mix(in srgb, currentColor 45%, transparent))
-  );
+  fill: var(--nat-table-sort-icon-color-idle, color-mix(in srgb, currentColor 45%, transparent));
   stroke: none;
   transform-origin: center;
   transition:
-    fill var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    opacity var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    transform var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
+    fill var(--nat-table-transition-fast, 120ms ease),
+    opacity var(--nat-table-transition-fast, 120ms ease),
+    transform var(--nat-table-transition-fast, 120ms ease);
 }
 
 .nat-default-sort[data-sort-state='asc'] .nat-default-sort__up,
 .nat-default-sort[data-sort-state='desc'] .nat-default-sort__down {
-  fill: var(
-    --nat-table-sort-icon-color-active,
-    var(--sys-nat-table-sort-icon-color-active, var(--nat-table-sort-icon-color, var(--sys-nat-table-sort-icon-color, currentColor)))
-  );
+  fill: var(--nat-table-sort-icon-color-active, var(--nat-table-sort-icon-color, currentColor));
   transform: scale(1.05);
 }
 
 .nat-default-sort[data-sort-state='asc'] .nat-default-sort__down,
 .nat-default-sort[data-sort-state='desc'] .nat-default-sort__up {
-  opacity: var(--nat-table-sort-icon-muted-opacity, var(--sys-nat-table-sort-icon-muted-opacity, 0.75));
-  fill: var(
-    --nat-table-sort-icon-color-muted,
-    var(--sys-nat-table-sort-icon-color-muted, color-mix(in srgb, currentColor 22%, transparent))
-  );
+  opacity: var(--nat-table-sort-icon-muted-opacity, 0.75);
+  fill: var(--nat-table-sort-icon-color-muted, color-mix(in srgb, currentColor 22%, transparent));
 }
 
 .sort-button[disabled] .nat-default-sort__up,
 .sort-button[disabled] .nat-default-sort__down {
   opacity: 1;
-  fill: var(
-    --nat-table-sort-icon-color-disabled,
-    var(--sys-nat-table-sort-icon-color-disabled, color-mix(in srgb, currentColor 22%, transparent))
-  );
+  fill: var(--nat-table-sort-icon-color-disabled, color-mix(in srgb, currentColor 22%, transparent));
   transform: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sort-button:hover:not([disabled]) .nat-default-sort {
-    background: var(
-      --nat-table-sort-icon-chip-background-hover,
-      var(--sys-nat-table-sort-icon-chip-background-hover, color-mix(in srgb, currentColor 8%, transparent))
-    );
+    background: var(--nat-table-sort-icon-chip-background-hover, color-mix(in srgb, currentColor 8%, transparent));
   }
 
   .sort-button:hover:not([disabled]) .nat-default-sort[data-sort-state='none'] .nat-default-sort__up,
   .sort-button:hover:not([disabled]) .nat-default-sort[data-sort-state='none'] .nat-default-sort__down {
-    fill: var(
-      --nat-table-sort-icon-color-hover,
-      var(--sys-nat-table-sort-icon-color-hover, color-mix(in srgb, currentColor 78%, transparent))
-    );
+    fill: var(--nat-table-sort-icon-color-hover, color-mix(in srgb, currentColor 78%, transparent));
   }
 
   .sort-button:hover:not([disabled], .is-sorted) .sort-icon--custom {
-    color: var(--nat-table-sort-icon-color-hover, var(--sys-nat-table-sort-icon-color-hover, inherit));
+    color: var(--nat-table-sort-icon-color-hover, inherit);
   }
 }
 

@@ -7,11 +7,11 @@
   gap: 2px;
   min-width: 12rem;
   padding: 6px;
-  color: var(--nat-table-header-color, var(--sys-nat-table-header-color, inherit));
+  color: var(--nat-table-header-color, inherit);
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--nat-table-region-background, var(--sys-nat-table-region-background, canvas)) 96%, currentcolor 4%),
-    color-mix(in srgb, var(--nat-table-region-background, var(--sys-nat-table-region-background, canvas)) 90%, currentcolor 10%)
+    color-mix(in srgb, var(--nat-table-region-background, canvas) 96%, currentcolor 4%),
+    color-mix(in srgb, var(--nat-table-region-background, canvas) 90%, currentcolor 10%)
   );
   border: 1px solid color-mix(in srgb, currentcolor 12%, transparent);
   border-radius: 14px;
@@ -37,9 +37,9 @@
   border: 0;
   border-radius: 10px;
   transition:
-    background-color var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    color var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    transform var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
+    background-color var(--nat-table-transition-fast, 120ms ease),
+    color var(--nat-table-transition-fast, 120ms ease),
+    transform var(--nat-table-transition-fast, 120ms ease);
 }
 
 .column-menu-item[data-active='true']:not([disabled]),
@@ -70,12 +70,8 @@
 }
 
 .column-menu-item.is-active {
-  color: var(--nat-table-pin-color-pinned, var(--sys-nat-table-pin-color-pinned, inherit));
-  background: color-mix(
-    in srgb,
-    var(--nat-table-pin-color-pinned, var(--sys-nat-table-pin-color-pinned, currentColor)) 12%,
-    transparent
-  );
+  color: var(--nat-table-pin-color-pinned, inherit);
+  background: color-mix(in srgb, var(--nat-table-pin-color-pinned, currentColor) 12%, transparent);
 }
 
 .column-menu-item[disabled] {
@@ -88,8 +84,8 @@
   opacity: 0;
   transform: scale(0.75);
   transition:
-    opacity var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease)),
-    transform var(--nat-table-transition-fast, var(--sys-nat-table-transition-fast, 120ms ease));
+    opacity var(--nat-table-transition-fast, 120ms ease),
+    transform var(--nat-table-transition-fast, 120ms ease);
 }
 
 .column-menu-item__check.is-visible {

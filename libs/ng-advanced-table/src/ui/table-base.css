@@ -1,51 +1,31 @@
 :host {
   display: block;
-  font-family: var(--nat-table-font-family, var(--sys-nat-table-font-family, inherit));
-  color: var(--nat-table-color-text, var(--sys-nat-table-color-text, inherit));
+  font-family: var(--nat-table-font-family, inherit);
+  color: var(--nat-table-color-text, inherit);
 }
 
 .table-region {
   position: relative;
-  height: var(--nat-table-height, var(--sys-nat-table-height, inherit));
-  min-height: var(--nat-table-min-height, var(--sys-nat-table-min-height, auto));
-  max-height: var(--nat-table-max-height, var(--sys-nat-table-max-height, inherit));
+  height: var(--nat-table-height, inherit);
+  min-height: var(--nat-table-min-height, auto);
+  max-height: var(--nat-table-max-height, inherit);
   container-type: inline-size;
-  overflow: var(
-      --nat-table-region-overflow-x,
-      var(--sys-nat-table-region-overflow-x, var(--nat-table-region-overflow, var(--sys-nat-table-region-overflow, auto)))
-    )
-    var(
-      --nat-table-region-overflow-y,
-      var(--sys-nat-table-region-overflow-y, var(--nat-table-region-overflow, var(--sys-nat-table-region-overflow, auto)))
-    );
-  overscroll-behavior: var(
-      --nat-table-region-overscroll-behavior-x,
-      var(
-        --sys-nat-table-region-overscroll-behavior-x,
-        var(--nat-table-region-overscroll-behavior, var(--sys-nat-table-region-overscroll-behavior, none))
-      )
-    )
-    var(
-      --nat-table-region-overscroll-behavior-y,
-      var(
-        --sys-nat-table-region-overscroll-behavior-y,
-        var(--nat-table-region-overscroll-behavior, var(--sys-nat-table-region-overscroll-behavior, auto))
-      )
-    );
-  background: var(--nat-table-region-background, var(--sys-nat-table-region-background, transparent));
-  border: var(--nat-table-region-border-width, var(--sys-nat-table-region-border-width, 1px)) solid
-    var(--nat-table-region-border-color, var(--sys-nat-table-region-border-color, rgb(128 128 128 / 24%)));
-  border-radius: var(--nat-table-radius-region, var(--sys-nat-table-radius-region, 0));
+  overflow: var(--nat-table-region-overflow-x, var(--nat-table-region-overflow, auto))
+    var(--nat-table-region-overflow-y, var(--nat-table-region-overflow, auto));
+  overscroll-behavior: var(--nat-table-region-overscroll-behavior-x, var(--nat-table-region-overscroll-behavior, none))
+    var(--nat-table-region-overscroll-behavior-y, var(--nat-table-region-overscroll-behavior, auto));
+  background: var(--nat-table-region-background, transparent);
+  border: var(--nat-table-region-border-width, 1px) solid var(--nat-table-region-border-color, rgb(128 128 128 / 24%));
+  border-radius: var(--nat-table-radius-region, 0);
 }
 
 .table-region[tabindex]:focus-visible {
-  outline: var(--nat-table-focus-ring-width, var(--sys-nat-table-focus-ring-width, 2px)) solid
-    var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, currentColor));
+  outline: var(--nat-table-focus-ring-width, 2px) solid var(--nat-table-focus-ring-color, currentColor);
   outline-offset: -2px;
 }
 
 .table-region:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
-  border-color: var(--nat-table-focus-ring-color, var(--sys-nat-table-focus-ring-color, Highlight));
+  border-color: var(--nat-table-focus-ring-color, Highlight);
 }
 
 .data-table {
@@ -76,10 +56,9 @@
 .header-cell,
 .data-cell {
   box-sizing: border-box;
-  padding-block: var(--nat-table-space-cell-y, var(--sys-nat-table-space-cell-y, 0));
+  padding-block: var(--nat-table-space-cell-y, 0);
   text-align: start;
-  border-bottom: var(--nat-table-cell-border-width, var(--sys-nat-table-cell-border-width, 1px)) solid
-    var(--nat-table-cell-border-color, var(--sys-nat-table-cell-border-color, rgb(128 128 128 / 24%)));
+  border-bottom: var(--nat-table-cell-border-width, 1px) solid var(--nat-table-cell-border-color, rgb(128 128 128 / 24%));
 }
 
 .header-cell.is-width-constrained,
@@ -89,33 +68,21 @@
 
 .header-cell {
   position: relative;
-  padding-inline: var(
-    --nat-table-space-header-cell-x,
-    var(--sys-nat-table-space-header-cell-x, var(--nat-table-space-cell-x, var(--sys-nat-table-space-cell-x, 0)))
-  );
-  font-size: var(--nat-table-font-size-header, var(--sys-nat-table-font-size-header, 0.84rem));
-  font-weight: var(--nat-table-font-weight-header, var(--sys-nat-table-font-weight-header, 600));
-  color: var(--nat-table-header-color, var(--sys-nat-table-header-color, inherit));
-  text-transform: var(--nat-table-text-transform-header, var(--sys-nat-table-text-transform-header, uppercase));
-  letter-spacing: var(--nat-table-letter-spacing-header, var(--sys-nat-table-letter-spacing-header, 0.08em));
+  padding-inline: var(--nat-table-space-header-cell-x, var(--nat-table-space-cell-x, 0));
+  font-size: var(--nat-table-font-size-header, 0.84rem);
+  font-weight: var(--nat-table-font-weight-header, 600);
+  color: var(--nat-table-header-color, inherit);
+  text-transform: var(--nat-table-text-transform-header, uppercase);
+  letter-spacing: var(--nat-table-letter-spacing-header, 0.08em);
   white-space: nowrap;
-  background: var(
-    --nat-table-header-background,
-    var(--sys-nat-table-header-background, var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas)))
-  );
-  border-bottom: var(--nat-table-header-border-width, var(--sys-nat-table-header-border-width, 1px)) solid
-    var(
-      --nat-table-header-border-color,
-      var(
-        --sys-nat-table-header-border-color,
-        var(--nat-table-color-border, var(--sys-nat-table-color-border, rgb(128 128 128 / 30%)))
-      )
-    );
+  background: var(--nat-table-header-background, var(--nat-table-color-surface-sticky, canvas));
+  border-bottom: var(--nat-table-header-border-width, 1px) solid
+    var(--nat-table-header-border-color, var(--nat-table-color-border, rgb(128 128 128 / 30%)));
 }
 
 .header-cell-content {
   display: flex;
-  gap: var(--nat-table-space-header-content-gap, var(--sys-nat-table-space-header-content-gap, 8px));
+  gap: var(--nat-table-space-header-content-gap, 8px);
   align-items: center;
   justify-content: space-between;
 }
@@ -147,11 +114,8 @@
 }
 
 .data-cell {
-  padding-inline: var(
-    --nat-table-space-data-cell-x,
-    var(--sys-nat-table-space-data-cell-x, var(--nat-table-space-cell-x, var(--sys-nat-table-space-cell-x, 0)))
-  );
-  line-height: var(--nat-table-line-height-cell, var(--sys-nat-table-line-height-cell, 1.4));
+  padding-inline: var(--nat-table-space-data-cell-x, var(--nat-table-space-cell-x, 0));
+  line-height: var(--nat-table-line-height-cell, 1.4);
   vertical-align: middle;
   white-space: normal;
 }
@@ -159,7 +123,7 @@
 .is-cell-clamped .data-cell-content {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--nat-table-cell-max-lines, var(--sys-nat-table-cell-max-lines, 2));
+  -webkit-line-clamp: var(--nat-table-cell-max-lines, 2);
 }
 
 /* WebKit counts the lines of a nested table or list as lines of the cell and cuts it off, while other
@@ -185,29 +149,25 @@
 
 /* `height` on a table row is a floor, not a cap, and table rows ignore `min-height`. */
 .data-row {
-  height: var(--nat-table-row-min-height, var(--sys-nat-table-row-min-height, auto));
-  background: var(--nat-table-row-background, var(--sys-nat-table-row-background, transparent));
+  height: var(--nat-table-row-min-height, auto);
+  background: var(--nat-table-row-background, transparent);
 }
 
 .data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
-  background: var(--nat-table-row-background-focus, var(--sys-nat-table-row-background-focus, rgb(128 128 128 / 12%)));
+  background: var(--nat-table-row-background-focus, rgb(128 128 128 / 12%));
 }
 
 .data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) :is(.is-pinned-left, .is-pinned-right) {
-  background-image: linear-gradient(
-    var(--nat-table-row-background-focus-pinned, var(--sys-nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%))) 0 0
-  );
+  background-image: linear-gradient(var(--nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)) 0 0);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .data-row:hover {
-    background: var(--nat-table-row-background-hover, var(--sys-nat-table-row-background-hover, rgb(128 128 128 / 8%)));
+    background: var(--nat-table-row-background-hover, rgb(128 128 128 / 8%));
   }
 
   .data-row:hover :is(.is-pinned-left, .is-pinned-right) {
-    background-image: linear-gradient(
-      var(--nat-table-row-background-hover-pinned, var(--sys-nat-table-row-background-hover-pinned, rgb(128 128 128 / 12%))) 0 0
-    );
+    background-image: linear-gradient(var(--nat-table-row-background-hover-pinned, rgb(128 128 128 / 12%)) 0 0);
   }
 }
 
@@ -216,13 +176,13 @@
 }
 
 .data-row-header {
-  font-weight: var(--nat-table-font-weight-row-header, var(--sys-nat-table-font-weight-row-header, 600));
+  font-weight: var(--nat-table-font-weight-row-header, 600);
 }
 
 .has-sticky-header .header-cell {
   position: sticky;
-  top: var(--nat-table-sticky-top, var(--sys-nat-table-sticky-top, 0));
-  z-index: var(--nat-table-z-index-sticky-header, var(--sys-nat-table-z-index-sticky-header, 4));
+  top: var(--nat-table-sticky-top, 0);
+  z-index: var(--nat-table-z-index-sticky-header, 4);
 }
 
 /* WebKit rounds the top edge of the scrolled rows and of the header to device pixels on their own, so a
@@ -246,7 +206,7 @@
   }
 
   .has-sticky-header .header-cell {
-    top: var(--nat-table-sticky-top, var(--sys-nat-table-sticky-top, -0.5px));
+    top: var(--nat-table-sticky-top, -0.5px);
   }
 }
 
@@ -257,47 +217,20 @@
 /* Two classes, so that this also wins over `.sub-header-cell`. */
 .data-cell:is(.is-pinned-left, .is-pinned-right) {
   position: sticky;
-  z-index: var(--nat-table-z-index-pinned-cell, var(--sys-nat-table-z-index-pinned-cell, 5));
+  z-index: var(--nat-table-z-index-pinned-cell, 5);
 }
 
 :is(.is-pinned-left, .is-pinned-right) {
-  background: var(
-    --nat-table-pinned-background,
-    var(
-      --sys-nat-table-pinned-background,
-      var(
-        --nat-table-header-background,
-        var(
-          --sys-nat-table-header-background,
-          var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas))
-        )
-      )
-    )
-  );
+  background: var(--nat-table-pinned-background, var(--nat-table-header-background, var(--nat-table-color-surface-sticky, canvas)));
 }
 
 .has-sticky-header .header-cell:is(.is-pinned-left, .is-pinned-right),
 .header-cell:is(.is-pinned-left, .is-pinned-right) {
   position: sticky;
-  z-index: var(--nat-table-z-index-pinned-header, var(--sys-nat-table-z-index-pinned-header, 6));
+  z-index: var(--nat-table-z-index-pinned-header, 6);
   background: var(
     --nat-table-pinned-header-background,
-    var(
-      --sys-nat-table-pinned-header-background,
-      var(
-        --nat-table-pinned-background,
-        var(
-          --sys-nat-table-pinned-background,
-          var(
-            --nat-table-header-background,
-            var(
-              --sys-nat-table-header-background,
-              var(--nat-table-color-surface-sticky, var(--sys-nat-table-color-surface-sticky, canvas))
-            )
-          )
-        )
-      )
-    )
+    var(--nat-table-pinned-background, var(--nat-table-header-background, var(--nat-table-color-surface-sticky, canvas)))
   );
 }
 
@@ -307,11 +240,9 @@
    that tuning the fade never removes it. */
 .has-pinned-edge-left {
   box-shadow:
-    inset -1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
-    var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) 0
-      var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))
-      calc(var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) / -2)
-      var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
+    inset -1px 0 0 var(--nat-table-pinned-divider-color, rgb(128 128 128 / 34%)),
+    var(--nat-table-pinned-edge-shadow-size, 6px) 0 var(--nat-table-pinned-edge-shadow-size, 6px)
+      calc(var(--nat-table-pinned-edge-shadow-size, 6px) / -2) var(--nat-table-pinned-divider-shadow-color, transparent);
 }
 
 /* In RTL, the start zone sits on the right, so its divider and fade face left, and those of the end zone
@@ -320,20 +251,16 @@
 :where(table[dir='rtl']) .has-pinned-edge-left,
 .has-pinned-edge-right {
   box-shadow:
-    inset 1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
-    calc(-1 * var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))) 0
-      var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))
-      calc(var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) / -2)
-      var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
+    inset 1px 0 0 var(--nat-table-pinned-divider-color, rgb(128 128 128 / 34%)),
+    calc(-1 * var(--nat-table-pinned-edge-shadow-size, 6px)) 0 var(--nat-table-pinned-edge-shadow-size, 6px)
+      calc(var(--nat-table-pinned-edge-shadow-size, 6px) / -2) var(--nat-table-pinned-divider-shadow-color, transparent);
 }
 
 :where(table[dir='rtl']) .has-pinned-edge-right {
   box-shadow:
-    inset -1px 0 0 var(--nat-table-pinned-divider-color, var(--sys-nat-table-pinned-divider-color, rgb(128 128 128 / 34%))),
-    var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) 0
-      var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px))
-      calc(var(--nat-table-pinned-edge-shadow-size, var(--sys-nat-table-pinned-edge-shadow-size, 6px)) / -2)
-      var(--nat-table-pinned-divider-shadow-color, var(--sys-nat-table-pinned-divider-shadow-color, transparent));
+    inset -1px 0 0 var(--nat-table-pinned-divider-color, rgb(128 128 128 / 34%)),
+    var(--nat-table-pinned-edge-shadow-size, 6px) 0 var(--nat-table-pinned-edge-shadow-size, 6px)
+      calc(var(--nat-table-pinned-edge-shadow-size, 6px) / -2) var(--nat-table-pinned-divider-shadow-color, transparent);
 }
 
 .header-cell.is-align-end,
@@ -346,45 +273,30 @@
 }
 
 .data-cell[data-tone='positive'] {
-  color: var(
-    --nat-table-cell-color-positive,
-    var(--sys-nat-table-cell-color-positive, var(--nat-table-color-success, var(--sys-nat-table-color-success, currentColor)))
-  );
+  color: var(--nat-table-cell-color-positive, var(--nat-table-color-success, currentColor));
 }
 
 .data-cell[data-tone='negative'] {
-  color: var(
-    --nat-table-cell-color-negative,
-    var(--sys-nat-table-cell-color-negative, var(--nat-table-color-danger, var(--sys-nat-table-color-danger, currentColor)))
-  );
+  color: var(--nat-table-cell-color-negative, var(--nat-table-color-danger, currentColor));
 }
 
 .data-cell[data-tone='warning'] {
-  color: var(
-    --nat-table-cell-color-warning,
-    var(--sys-nat-table-cell-color-warning, var(--nat-table-color-warning, var(--sys-nat-table-color-warning, currentColor)))
-  );
+  color: var(--nat-table-cell-color-warning, var(--nat-table-color-warning, currentColor));
 }
 
 .data-cell[data-tone='neutral'] {
-  color: var(
-    --nat-table-cell-color-neutral,
-    var(--sys-nat-table-cell-color-neutral, var(--nat-table-color-text-muted, var(--sys-nat-table-color-text-muted, currentColor)))
-  );
+  color: var(--nat-table-cell-color-neutral, var(--nat-table-color-text-muted, currentColor));
 }
 
 .table-state {
-  padding: var(--nat-table-space-empty-state, var(--sys-nat-table-space-empty-state, 40px 24px));
+  padding: var(--nat-table-space-empty-state, 40px 24px);
   padding-inline: 0;
-  font-size: var(--nat-table-font-size-empty-state, var(--sys-nat-table-font-size-empty-state, 1rem));
-  line-height: var(--nat-table-line-height-empty-state, var(--sys-nat-table-line-height-empty-state, 1.6));
-  color: var(
-    --nat-table-empty-state-color,
-    var(--sys-nat-table-empty-state-color, var(--nat-table-color-text-muted, var(--sys-nat-table-color-text-muted, GrayText)))
-  );
+  font-size: var(--nat-table-font-size-empty-state, 1rem);
+  line-height: var(--nat-table-line-height-empty-state, 1.6);
+  color: var(--nat-table-empty-state-color, var(--nat-table-color-text-muted, GrayText));
   white-space: normal;
-  animation: nat-table-state-fade var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
-    var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
+  animation: nat-table-state-fade var(--nat-table-state-transition-duration, 140ms) var(--nat-table-state-transition-timing, ease-out)
+    both;
 }
 
 /* Centers state content in the visible scroll viewport, not in the full table. */
@@ -399,42 +311,21 @@
   align-items: center;
   justify-content: center;
   width: 100cqi;
-  min-height: var(
-    --nat-table-state-min-height,
-    var(--sys-nat-table-state-min-height, var(--nat-table-min-height, var(--sys-nat-table-min-height, 0)))
-  );
+  min-height: var(--nat-table-state-min-height, var(--nat-table-min-height, 0));
   text-align: center;
 
   /* Move the content, not the cell: the cell reaches the bottom of the region, so moving it makes
      the region scroll. */
-  animation: nat-table-state-shift var(--nat-table-state-transition-duration, var(--sys-nat-table-state-transition-duration, 140ms))
-    var(--nat-table-state-transition-timing, var(--sys-nat-table-state-transition-timing, ease-out)) both;
+  animation: nat-table-state-shift var(--nat-table-state-transition-duration, 140ms) var(--nat-table-state-transition-timing, ease-out)
+    both;
 }
 
 .loading-state {
-  color: var(
-    --nat-table-loading-state-color,
-    var(
-      --sys-nat-table-loading-state-color,
-      var(
-        --nat-table-empty-state-color,
-        var(--sys-nat-table-empty-state-color, var(--nat-table-color-text-muted, var(--sys-nat-table-color-text-muted, GrayText)))
-      )
-    )
-  );
+  color: var(--nat-table-loading-state-color, var(--nat-table-empty-state-color, var(--nat-table-color-text-muted, GrayText)));
 }
 
 .error-state {
-  color: var(
-    --nat-table-error-state-color,
-    var(
-      --sys-nat-table-error-state-color,
-      var(
-        --nat-table-cell-color-negative,
-        var(--sys-nat-table-cell-color-negative, var(--nat-table-color-danger, var(--sys-nat-table-color-danger, currentColor)))
-      )
-    )
-  );
+  color: var(--nat-table-error-state-color, var(--nat-table-cell-color-negative, var(--nat-table-color-danger, currentColor)));
 }
 
 .sub-header-cell {
@@ -444,12 +335,12 @@
      per-cell layout directive in the `cells` layout. */
   padding: 0 !important;
   overflow: visible !important;
-  font-weight: var(--nat-table-font-weight-sub-header, var(--sys-nat-table-font-weight-sub-header, 600));
-  color: var(--nat-table-sub-header-color, var(--sys-nat-table-sub-header-color, currentColor));
+  font-weight: var(--nat-table-font-weight-sub-header, 600);
+  color: var(--nat-table-sub-header-color, currentColor);
   white-space: normal;
-  background: var(--nat-table-sub-header-background, var(--sys-nat-table-sub-header-background, transparent));
-  border: var(--nat-table-sub-header-border, var(--sys-nat-table-sub-header-border, none));
-  border-width: var(--nat-table-sub-header-border-width, var(--sys-nat-table-sub-header-border-width, 0));
+  background: var(--nat-table-sub-header-background, transparent);
+  border: var(--nat-table-sub-header-border, none);
+  border-width: var(--nat-table-sub-header-border-width, 0);
 }
 
 /* Sticky, so that the group label stays inside the visible scroll viewport while the full-width
@@ -459,24 +350,24 @@
   inset-inline-start: 0;
   z-index: 1;
   box-sizing: border-box;
-  display: var(--nat-table-sub-header-content-display, var(--sys-nat-table-sub-header-content-display, inline-flex));
-  gap: var(--nat-table-sub-header-content-gap, var(--sys-nat-table-sub-header-content-gap, 0));
-  align-items: var(--nat-table-sub-header-content-align, var(--sys-nat-table-sub-header-content-align, center));
-  justify-content: var(--nat-table-sub-header-content-justify, var(--sys-nat-table-sub-header-content-justify, flex-start));
+  display: var(--nat-table-sub-header-content-display, inline-flex);
+  gap: var(--nat-table-sub-header-content-gap, 0);
+  align-items: var(--nat-table-sub-header-content-align, center);
+  justify-content: var(--nat-table-sub-header-content-justify, flex-start);
   min-width: min(100%, 100cqi);
   max-width: 100cqi;
-  padding: var(--nat-table-space-sub-header, var(--sys-nat-table-space-sub-header, 8px 12px));
+  padding: var(--nat-table-space-sub-header, 8px 12px);
 }
 
 @keyframes nat-table-state-fade {
   from {
-    opacity: var(--nat-table-state-transition-opacity-from, var(--sys-nat-table-state-transition-opacity-from, 0));
+    opacity: var(--nat-table-state-transition-opacity-from, 0);
   }
 }
 
 @keyframes nat-table-state-shift {
   from {
-    transform: translateY(var(--nat-table-state-transition-distance, var(--sys-nat-table-state-transition-distance, 2px)));
+    transform: translateY(var(--nat-table-state-transition-distance, 2px));
   }
 }
 

@@ -69,7 +69,7 @@ describe('FEATURE: NatList (spike: list renderer on the shared table engine)', (
 
         const cssText = lastItemRule?.cssText.replaceAll(/\s+/gu, ' ') ?? '';
 
-        expect(cssText).toContain('var(--nat-list-last-item-border-width, var(--sys-nat-table-list-last-item-border-width, 0))');
+        expect(cssText).toContain('var(--nat-list-last-item-border-width, 0)');
         expect(cssText).toContain('var( --nat-list-last-item-border-color');
         expect(cssText).toContain('var(--nat-list-item-border-color');
       });

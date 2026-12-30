@@ -1,200 +1,39 @@
-/* Headless by default: each --sys-nat-table-* bridge token forwards its public --nat-table-* token
-   with NO baked default, so an unthemed surface falls back to the neutral literals of each
-   component. The stock look ships opt-in via ng-advanced-table/components/theme.css. */
+/* Headless by default: the card look has no defaults, so an unthemed surface draws no chrome. The stock
+   look ships opt-in via ng-advanced-table/components/theme.css. */
 :host {
-  --sys-nat-table-color-text: var(--nat-table-color-text);
-  --sys-nat-table-color-text-muted: var(--nat-table-color-text-muted);
-  --sys-nat-table-color-accent: var(--nat-table-color-accent);
-  --sys-nat-table-color-success: var(--nat-table-color-success);
-  --sys-nat-table-color-warning: var(--nat-table-color-warning);
-  --sys-nat-table-color-danger: var(--nat-table-color-danger);
-  --sys-nat-table-color-surface: var(--nat-table-color-surface);
-  --sys-nat-table-color-surface-elevated: var(--nat-table-color-surface-elevated);
-  --sys-nat-table-color-surface-sticky: var(--nat-table-color-surface-sticky);
-  --sys-nat-table-color-border: var(--nat-table-color-border);
-  --sys-nat-table-color-divider: var(--nat-table-color-divider);
-  --sys-nat-table-color-divider-subtle: var(--nat-table-color-divider-subtle);
-  --sys-nat-table-font-size-header: var(--nat-table-font-size-header);
-  --sys-nat-table-font-size-label: var(--nat-table-font-size-label);
-  --sys-nat-table-font-size-caption: var(--nat-table-font-size-caption);
-  --sys-nat-table-font-size-chip-meta: var(--nat-table-font-size-chip-meta);
-  --sys-nat-table-font-size-chip-compact: var(--nat-table-font-size-chip-compact);
-  --sys-nat-table-font-size-pager-label: var(--nat-table-font-size-pager-label);
-  --sys-nat-table-font-size-pin-button: var(--nat-table-font-size-pin-button);
-  --sys-nat-table-font-size-empty-state: var(--nat-table-font-size-empty-state);
-  --sys-nat-table-font-weight-pager: var(--nat-table-font-weight-pager);
-  --sys-nat-table-letter-spacing-header: var(--nat-table-letter-spacing-header);
-  --sys-nat-table-letter-spacing-label: var(--nat-table-letter-spacing-label);
-  --sys-nat-table-letter-spacing-pin-button: var(--nat-table-letter-spacing-pin-button);
-  --sys-nat-table-letter-spacing-pager: var(--nat-table-letter-spacing-pager);
-  --sys-nat-table-text-transform-header: var(--nat-table-text-transform-header);
-  --sys-nat-table-text-transform-label: var(--nat-table-text-transform-label);
-  --sys-nat-table-line-height-empty-state: var(--nat-table-line-height-empty-state);
-  --sys-nat-table-font-weight-row-header: var(--nat-table-font-weight-row-header);
-  --sys-nat-table-space-card: var(--nat-table-space-card);
-  --sys-nat-table-space-card-compact: var(--nat-table-space-card-compact);
-  --sys-nat-table-space-card-list: var(--nat-table-space-card-list);
-  --sys-nat-table-space-controls-gap: var(--nat-table-space-controls-gap);
-  --sys-nat-table-space-control-block-gap: var(--nat-table-space-control-block-gap);
-  --sys-nat-table-space-toolbar-gap: var(--nat-table-space-toolbar-gap);
-  --sys-nat-table-space-pager-gap: var(--nat-table-space-pager-gap);
-  --sys-nat-table-space-chip-row-gap: var(--nat-table-space-chip-row-gap);
-  --sys-nat-table-space-header-content-gap: var(--nat-table-space-header-content-gap);
-  --sys-nat-table-space-cell-y: var(--nat-table-space-cell-y);
-  --sys-nat-table-space-cell-x: var(--nat-table-space-cell-x);
-  --sys-nat-table-space-header-cell-x: var(--nat-table-space-header-cell-x);
-  --sys-nat-table-space-data-cell-x: var(--nat-table-space-data-cell-x);
-  --sys-nat-table-space-empty-state: var(--nat-table-space-empty-state);
-  --sys-nat-table-radius-card: var(--nat-table-radius-card);
-  --sys-nat-table-radius-card-compact: var(--nat-table-radius-card-compact);
-  --sys-nat-table-radius-region: var(--nat-table-radius-region);
-  --sys-nat-table-radius-input: var(--nat-table-radius-input);
-  --sys-nat-table-radius-chip: var(--nat-table-radius-chip);
-  --sys-nat-table-search-min-height: var(--nat-table-search-min-height);
-  --sys-nat-table-chip-min-height: var(--nat-table-chip-min-height);
-  --sys-nat-table-chip-min-height-compact: var(--nat-table-chip-min-height-compact);
-  --sys-nat-table-chip-padding-x: var(--nat-table-chip-padding-x);
-  --sys-nat-table-chip-padding-x-compact: var(--nat-table-chip-padding-x-compact);
-  --sys-nat-table-chip-min-width-column: var(--nat-table-chip-min-width-column);
-  --sys-nat-table-pager-min-height: var(--nat-table-pager-min-height);
-  --sys-nat-table-pager-padding-x: var(--nat-table-pager-padding-x);
-  --sys-nat-table-pin-min-height: var(--nat-table-pin-min-height);
-  --sys-nat-table-pin-padding-x: var(--nat-table-pin-padding-x);
-  --sys-nat-table-search-padding-x: var(--nat-table-search-padding-x);
-  --sys-nat-table-sort-icon-min-width: var(--nat-table-sort-icon-min-width);
-  --sys-nat-table-sort-icon-svg-width: var(--nat-table-sort-icon-svg-width);
-  --sys-nat-table-sort-icon-svg-height: var(--nat-table-sort-icon-svg-height);
-  --sys-nat-table-sort-icon-chip-radius: var(--nat-table-sort-icon-chip-radius);
-  --sys-nat-table-sort-icon-chip-padding: var(--nat-table-sort-icon-chip-padding);
-  --sys-nat-table-transition-fast: var(--nat-table-transition-fast);
-  --sys-nat-table-transition-medium: var(--nat-table-transition-medium);
-  --sys-nat-table-transition-slow: var(--nat-table-transition-slow);
-  --sys-nat-table-hover-lift: var(--nat-table-hover-lift);
-  --sys-nat-table-focus-ring-color: var(--nat-table-focus-ring-color);
-  --sys-nat-table-focus-ring-width: var(--nat-table-focus-ring-width);
-  --sys-nat-table-focus-ring-offset: var(--nat-table-focus-ring-offset);
-  --sys-nat-table-disabled-opacity: var(--nat-table-disabled-opacity);
-  --sys-nat-table-card-background: var(--nat-table-card-background);
-  --sys-nat-table-card-border-color: var(--nat-table-card-border-color);
-  --sys-nat-table-card-border-color-hover: var(--nat-table-card-border-color-hover);
-  --sys-nat-table-card-border-width: var(--nat-table-card-border-width);
-  --sys-nat-table-card-shadow: var(--nat-table-card-shadow);
-  --sys-nat-table-card-backdrop-filter: var(--nat-table-card-backdrop-filter);
-  --sys-nat-table-card-divider-color: var(--nat-table-card-divider-color);
-  --sys-nat-table-search-background: var(--nat-table-search-background);
-  --sys-nat-table-search-background-focus: var(--nat-table-search-background-focus);
-  --sys-nat-table-search-color: var(--nat-table-search-color);
-  --sys-nat-table-search-placeholder-color: var(--nat-table-search-placeholder-color);
-  --sys-nat-table-search-border-color: var(--nat-table-search-border-color);
-  --sys-nat-table-search-border-color-hover: var(--nat-table-search-border-color-hover);
-  --sys-nat-table-search-border-color-focus: var(--nat-table-search-border-color-focus);
-  --sys-nat-table-search-focus-ring: var(--nat-table-search-focus-ring);
-  --sys-nat-table-chip-background: var(--nat-table-chip-background);
-  --sys-nat-table-chip-background-hover: var(--nat-table-chip-background-hover);
-  --sys-nat-table-chip-background-active: var(--nat-table-chip-background-active);
-  --sys-nat-table-chip-border-color: var(--nat-table-chip-border-color);
-  --sys-nat-table-chip-border-color-hover: var(--nat-table-chip-border-color-hover);
-  --sys-nat-table-chip-border-color-active: var(--nat-table-chip-border-color-active);
-  --sys-nat-table-chip-shadow-active: var(--nat-table-chip-shadow-active);
-  --sys-nat-table-chip-count-color: var(--nat-table-chip-count-color);
-  --sys-nat-table-pager-background: var(--nat-table-pager-background);
-  --sys-nat-table-pager-background-hover: var(--nat-table-pager-background-hover);
-  --sys-nat-table-pager-border-color: var(--nat-table-pager-border-color);
-  --sys-nat-table-pager-shadow-hover: var(--nat-table-pager-shadow-hover);
-  --sys-nat-table-pager-label-color: var(--nat-table-pager-label-color);
-  --sys-nat-table-pager-disabled-opacity: var(--nat-table-pager-disabled-opacity);
-  --sys-nat-table-region-overflow-x: var(--nat-table-region-overflow-x);
-  --sys-nat-table-region-overflow-y: var(--nat-table-region-overflow-y);
-  --sys-nat-table-region-overscroll-behavior-x: var(--nat-table-region-overscroll-behavior-x);
-  --sys-nat-table-region-overscroll-behavior-y: var(--nat-table-region-overscroll-behavior-y);
-  --sys-nat-table-min-height: var(--nat-table-min-height);
-  --sys-nat-table-row-min-height: var(--nat-table-row-min-height);
-  --sys-nat-table-sticky-top: var(--nat-table-sticky-top);
-  --sys-nat-table-z-index-sticky-header: var(--nat-table-z-index-sticky-header);
-  --sys-nat-table-z-index-pinned-cell: var(--nat-table-z-index-pinned-cell);
-  --sys-nat-table-z-index-pinned-header: var(--nat-table-z-index-pinned-header);
-  --sys-nat-table-z-index-focus-cell: var(--nat-table-z-index-focus-cell);
-  --sys-nat-table-z-index-resize-handle: var(--nat-table-z-index-resize-handle);
-  --sys-nat-table-z-index-resize-guide: var(--nat-table-z-index-resize-guide);
-  --sys-nat-table-z-index-drag-preview: var(--nat-table-z-index-drag-preview);
-  --sys-nat-table-drag-preview-shadow: var(--nat-table-drag-preview-shadow);
-  --sys-nat-table-region-background: var(--nat-table-region-background);
-  --sys-nat-table-region-border-color: var(--nat-table-region-border-color);
-  --sys-nat-table-region-border-width: var(--nat-table-region-border-width);
-  --sys-nat-table-header-background: var(--nat-table-header-background);
-  --sys-nat-table-header-background-hover: var(--nat-table-header-background-hover);
-  --sys-nat-table-header-color: var(--nat-table-header-color);
-  --sys-nat-table-header-border-color: var(--nat-table-header-border-color);
-  --sys-nat-table-header-border-width: var(--nat-table-header-border-width);
-  --sys-nat-table-sort-icon-color: var(--nat-table-sort-icon-color);
-  --sys-nat-table-sort-icon-color-active: var(--nat-table-sort-icon-color-active);
-  --sys-nat-table-sort-icon-color-idle: var(--nat-table-sort-icon-color-idle);
-  --sys-nat-table-sort-icon-color-muted: var(--nat-table-sort-icon-color-muted);
-  --sys-nat-table-sort-icon-color-hover: var(--nat-table-sort-icon-color-hover);
-  --sys-nat-table-sort-icon-color-disabled: var(--nat-table-sort-icon-color-disabled);
-  --sys-nat-table-sort-icon-chip-background: var(--nat-table-sort-icon-chip-background);
-  --sys-nat-table-sort-icon-chip-background-hover: var(--nat-table-sort-icon-chip-background-hover);
-  --sys-nat-table-sort-icon-chip-background-active: var(--nat-table-sort-icon-chip-background-active);
-  --sys-nat-table-sort-icon-muted-opacity: var(--nat-table-sort-icon-muted-opacity);
-  --sys-nat-table-sort-button-color-sorted: var(--nat-table-sort-button-color-sorted);
-  --sys-nat-table-pin-background: var(--nat-table-pin-background);
-  --sys-nat-table-pin-border-color: var(--nat-table-pin-border-color);
-  --sys-nat-table-pin-color-pinned: var(--nat-table-pin-color-pinned);
-  --sys-nat-table-pin-border-color-pinned: var(--nat-table-pin-border-color-pinned);
-  --sys-nat-table-pin-shadow-pinned: var(--nat-table-pin-shadow-pinned);
-  --sys-nat-table-row-background: var(--nat-table-row-background);
-  --sys-nat-table-row-background-focus: var(--nat-table-row-background-focus);
-  --sys-nat-table-row-background-focus-pinned: var(--nat-table-row-background-focus-pinned);
-  --sys-nat-table-row-background-hover: var(--nat-table-row-background-hover);
-  --sys-nat-table-row-background-hover-pinned: var(--nat-table-row-background-hover-pinned);
-  --sys-nat-table-cell-border-color: var(--nat-table-cell-border-color);
-  --sys-nat-table-cell-color-positive: var(--nat-table-cell-color-positive);
-  --sys-nat-table-cell-color-negative: var(--nat-table-cell-color-negative);
-  --sys-nat-table-cell-color-warning: var(--nat-table-cell-color-warning);
-  --sys-nat-table-cell-color-neutral: var(--nat-table-cell-color-neutral);
-  --sys-nat-table-pinned-background: var(--nat-table-pinned-background);
-  --sys-nat-table-pinned-header-background: var(--nat-table-pinned-header-background);
-  --sys-nat-table-pinned-divider-color: var(--nat-table-pinned-divider-color);
-  --sys-nat-table-pinned-divider-shadow-color: var(--nat-table-pinned-divider-shadow-color);
-  --sys-nat-table-pinned-edge-shadow-size: var(--nat-table-pinned-edge-shadow-size);
-  --sys-nat-table-empty-state-color: var(--nat-table-empty-state-color);
-  --sys-nat-table-loading-state-color: var(--nat-table-loading-state-color);
-  --sys-nat-table-error-state-color: var(--nat-table-error-state-color);
-
   display: block;
   font-family: var(--nat-table-font-family, inherit);
-  color: var(--nat-table-color-text, var(--sys-nat-table-color-text));
+  color: var(--nat-table-color-text);
 }
 
 .surface {
-  padding: var(--nat-table-space-card, var(--sys-nat-table-space-card));
-  background: var(--nat-table-card-background, var(--sys-nat-table-card-background));
-  border: var(--nat-table-card-border-width, var(--sys-nat-table-card-border-width)) solid
-    var(--nat-table-card-border-color, var(--sys-nat-table-card-border-color));
-  border-radius: var(--nat-table-radius-card, var(--sys-nat-table-radius-card));
-  box-shadow: var(--nat-table-card-shadow, var(--sys-nat-table-card-shadow));
-  backdrop-filter: var(--nat-table-card-backdrop-filter, var(--sys-nat-table-card-backdrop-filter));
+  padding: var(--nat-table-space-card);
+  background: var(--nat-table-card-background);
+  border: var(--nat-table-card-border-width) solid var(--nat-table-card-border-color);
+  border-radius: var(--nat-table-radius-card);
+  box-shadow: var(--nat-table-card-shadow);
+  backdrop-filter: var(--nat-table-card-backdrop-filter);
   transition:
-    border-color var(--nat-table-transition-slow, var(--sys-nat-table-transition-slow)),
-    background-color var(--nat-table-transition-slow, var(--sys-nat-table-transition-slow));
+    border-color var(--nat-table-transition-slow),
+    background-color var(--nat-table-transition-slow);
 }
 
 /* A projected list draws its own item chrome. More specific than the compact media rule below, so
    that this wins at every viewport width. */
 .surface:has(nat-list) {
-  padding: var(--nat-table-space-card-list, var(--sys-nat-table-space-card-list, 0));
+  padding: var(--nat-table-space-card-list, 0);
 }
 
 @media (width <= 720px) {
   .surface {
-    padding: var(--nat-table-space-card-compact, var(--sys-nat-table-space-card-compact));
-    border-radius: var(--nat-table-radius-card-compact, var(--sys-nat-table-radius-card-compact));
+    padding: var(--nat-table-space-card-compact);
+    border-radius: var(--nat-table-radius-card-compact);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .surface:hover {
-    border-color: var(--nat-table-card-border-color-hover, var(--sys-nat-table-card-border-color-hover));
+    border-color: var(--nat-table-card-border-color-hover);
   }
 }
 
