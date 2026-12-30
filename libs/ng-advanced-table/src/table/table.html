@@ -27,8 +27,7 @@
     [attr.aria-rowcount]="gridRowCount()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natDir]="resolvedDirection()"
-    [natMovedFocus]="[bodyRows(), visibleColumns()]"
+    [natMovedFocus]="[bodyRows(), visibleColumns(), resolvedDirection()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     natGridFocus
     ngGrid>

@@ -1,5 +1,5 @@
 import type { OnChanges } from '@angular/core';
-import { Directive, ElementRef, Injector, NgZone, afterNextRender, inject, input } from '@angular/core';
+import { Directive, ElementRef, Injector, NgZone, Renderer2, afterNextRender, inject, input } from '@angular/core';
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
@@ -8,10 +8,13 @@ import { innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
 /**
  * Moving a view detaches it, which drops focus to the page. Bind the values that decide the order: a
  * change captures focus before the nested repeaters run.
+ *
+ * Also owns `dir`. Hydration writes a bound attribute again, and for `dir` Chromium then styles every
+ * cell again, even for the same value.
  */
 @Directive({ selector: '[natMovedFocus]', exportAs: 'natMovedFocus' })
 export class NatMovedFocus implements OnChanges {
-  public readonly natMovedFocus = input.required<readonly unknown[]>();
+  public readonly natMovedFocus = input.required<readonly [rows: unknown, columns: unknown, direction: 'ltr' | 'rtl']>();
 
   /**
    * True while focus returns to a cell that should not scroll into view, because the reader did not
@@ -22,12 +25,17 @@ export class NatMovedFocus implements OnChanges {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly renderer = inject(Renderer2);
 
   public constructor() {
     inject(NgZone).runOutsideAngular(() => markVisibleFocus(this.host));
   }
 
   public ngOnChanges(): void {
+    const [, , direction] = this.natMovedFocus();
+
+    if (this.host.getAttribute('dir') !== direction) this.renderer.setAttribute(this.host, 'dir', direction);
+
     const document = this.host.ownerDocument;
     const active = document.activeElement;
 

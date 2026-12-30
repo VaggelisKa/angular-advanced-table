@@ -46,7 +46,6 @@ import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatListPointerSurface } from '../ui/list-pointer-surface.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatDir } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
@@ -80,7 +79,6 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     Grid,
     GridCell,
     GridRow,
-    NatDir,
     NatListFieldArea,
     NatListItemOutlet,
     NatListPointerSurface,

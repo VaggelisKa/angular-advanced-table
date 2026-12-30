@@ -1,4 +1,4 @@
-import type { OnChanges, Signal } from '@angular/core';
+import type { Signal } from '@angular/core';
 import { Directive, ElementRef, Renderer2, afterRenderEffect, inject, input } from '@angular/core';
 
 import type { TableColumnRenderState } from '../common/column-render.type';
@@ -42,21 +42,6 @@ export class NatTableBodyCellLayout {
   public readonly state = input.required<TableColumnRenderState | undefined>({
     alias: 'natTableBodyCellLayout'
   });
-}
-
-// Hydration writes `[attr.dir]` again, and Chromium then styles every cell again for the same value.
-@Directive({
-  selector: '[natDir]'
-})
-export class NatDir implements OnChanges {
-  public readonly natDir = input.required<'ltr' | 'rtl'>();
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly renderer = inject(Renderer2);
-
-  public ngOnChanges(): void {
-    if (this.host.getAttribute('dir') !== this.natDir()) this.renderer.setAttribute(this.host, 'dir', this.natDir());
-  }
 }
 
 @Directive({

@@ -108,8 +108,7 @@
       [attr.aria-describedby]="ariaDescribedBy()"
       [attr.aria-label]="listAriaLabel()"
       [id]="tableElementId()"
-      [natDir]="resolvedDirection()"
-      [natMovedFocus]="[bodyRows(), visibleColumns()]"
+      [natMovedFocus]="[bodyRows(), visibleColumns(), resolvedDirection()]"
       class="nat-list"
       colWrap="nowrap"
       data-testid="nat-list"
@@ -171,8 +170,7 @@
       [attr.aria-describedby]="ariaDescribedBy()"
       [attr.aria-label]="listAriaLabel()"
       [id]="tableElementId()"
-      [natDir]="resolvedDirection()"
-      [natMovedFocus]="[bodyRows(), visibleColumns()]"
+      [natMovedFocus]="[bodyRows(), visibleColumns(), resolvedDirection()]"
       class="nat-list"
       data-testid="nat-list">
       @switch (bodyState()) {

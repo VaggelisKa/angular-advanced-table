@@ -21,8 +21,7 @@
     [attr.aria-rowcount]="rowSteps?.rowCount()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natDir]="resolvedDirection()"
-    [natMovedFocus]="[rows, visibleColumns()]"
+    [natMovedFocus]="[rows, visibleColumns(), resolvedDirection()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
