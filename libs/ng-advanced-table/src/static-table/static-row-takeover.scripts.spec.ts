@@ -128,10 +128,7 @@ describe.each([
 
     beforeEach(() => show.mockClear());
 
-    it.each([
-      { asks: 'when it starts to listen', isLate: false, shown: 'order-1' },
-      { asks: 'on each event', isLate: true, shown: 'order-7' }
-    ])('WHEN: it asks for the record $asks and the next page comes, THEN: it shows $shown on order-7', async ({ isLate, shown }) => {
+    const listenToRows = (isLate: boolean): void => {
       for (const element of rows()) {
         const { rowId } = element.dataset;
 
@@ -139,7 +136,22 @@ describe.each([
           show(isLate ? element.dataset['rowId'] : rowId);
         });
       }
+    };
 
+    it('WHEN: it listens again on the next page, THEN: it also shows the record that left', async () => {
+      listenToRows(false);
+      await showNextPage();
+      listenToRows(false);
+      row('order-7').dispatchEvent(new MouseEvent('mouseenter'));
+
+      expect(show.mock.calls).toStrictEqual([['order-1'], ['order-7']]);
+    });
+
+    it.each([
+      { asks: 'when it starts to listen', isLate: false, shown: 'order-1' },
+      { asks: 'on each event', isLate: true, shown: 'order-7' }
+    ])('WHEN: it asks for the record $asks and the next page comes, THEN: it shows $shown on order-7', async ({ isLate, shown }) => {
+      listenToRows(isLate);
       await showNextPage();
       row('order-7').dispatchEvent(new MouseEvent('mouseenter'));
 

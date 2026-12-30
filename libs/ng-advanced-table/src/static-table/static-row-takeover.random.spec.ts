@@ -7,13 +7,13 @@ import { Orders, order, orders } from '../test-helpers/orders-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
 /** The same numbers in every run. */
-const createRandom = (): ((limit: number) => number) => {
-  let seed = 7;
+const createRandom = (seed: number): ((limit: number) => number) => {
+  let last = seed;
 
   return (limit) => {
-    seed = (seed * 48_271) % 2_147_483_647;
+    last = (last * 48_271) % 2_147_483_647;
 
-    return seed % limit;
+    return last % limit;
   };
 };
 
@@ -46,16 +46,16 @@ describe.each([
     return fixture;
   };
 
-  it('WHEN: they come, go, change and move, THEN: the table looks like a new one after every change', async () => {
+  it.each([7, 8])('WHEN: they come, go, change and move (seed %i), THEN: the table always looks like a new one', async (seed) => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
 
-    const random = createRandom();
+    const random = createRandom(seed);
     const fixture = await create(() => undefined);
     let shown: readonly Order[] = orders(0, 6);
     let next = 6;
     let reused = 0;
 
-    for (let step = 0; step < 40; step++) {
+    for (let step = 0; step < 20; step++) {
       const count = 3 + random(5);
       const staying = random(3) ? shown.filter(() => random(3) === 0) : [];
 
@@ -100,6 +100,6 @@ describe.each([
       fresh.destroy();
     }
 
-    expect(reused).toBeGreaterThan(20);
+    expect(reused).toBeGreaterThan(10);
   });
 });

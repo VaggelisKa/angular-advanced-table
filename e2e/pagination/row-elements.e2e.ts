@@ -61,6 +61,49 @@ test.describe('FEATURE: The rows of the next page', () => {
     });
   });
 
+  // The table cannot see observers. They report an element when they start to observe it.
+  for (const kind of ['ResizeObserver', 'IntersectionObserver'] as const) {
+    test.describe(`GIVEN: a script that observes every row with one ${kind}`, () => {
+      for (const { does, isRestarted, reported } of [
+        { does: 'also observes the next page', isRestarted: false, reported: 0 },
+        { does: 'starts over on the next page', isRestarted: true, reported: 3 }
+      ]) {
+        test(`WHEN: it ${does}, THEN: it hears about ${reported} of the new records`, async ({ page }) => {
+          const script = await rowsOf(page)
+            .first()
+            .evaluateHandle((row, name) => {
+              const ids: (string | null)[] = [];
+              const report = (entries: readonly { target: Element }[]): void => {
+                ids.push(...entries.map(({ target }) => target.getAttribute('data-row-id')));
+              };
+
+              return { ids, observer: new globalThis[name](report), body: row.parentElement as Element };
+            }, kind);
+          const observeRows = async (): Promise<(string | null)[]> =>
+            script.evaluate(async ({ ids, observer, body }, restarts) => {
+              if (restarts) observer.disconnect();
+
+              for (const row of body.children) observer.observe(row);
+
+              await new Promise((resolve) => {
+                setTimeout(resolve, 200);
+              });
+
+              return ids.splice(0);
+            }, isRestarted);
+
+          expect(await observeRows()).toHaveLength(3);
+
+          await goToNextPage(page);
+
+          const shown = await rowsOf(page).evaluateAll((rows) => rows.map((row) => row.getAttribute('data-row-id')));
+
+          expect(await observeRows()).toStrictEqual(shown.slice(0, reported));
+        });
+      }
+    });
+  }
+
   // The table cannot find out that a page has such a style.
   test.describe('GIVEN: rows that come in with `@starting-style`', () => {
     test('WHEN: the next page comes, THEN: only rows without an earlier element fade in', async ({ page }) => {

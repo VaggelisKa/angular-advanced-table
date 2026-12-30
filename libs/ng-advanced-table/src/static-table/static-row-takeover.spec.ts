@@ -74,6 +74,28 @@ describe.each([
         expect(host.activated.every((record, place) => record === next[Math.floor(place / 3)])).toBe(true);
       });
 
+      it('THEN: a record that comes in selected gets a new row, so its color does not fade in', async () => {
+        await update(() => host.state.set({ rowSelection: { 'order-8': true } }));
+
+        const before = rows();
+
+        await show(orders(6, 12));
+
+        expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, 1, -1, 3, 4, 5]);
+      });
+
+      it('THEN: no row is looked at while text is selected', async () => {
+        const before: unknown[] = rows();
+        const look = vi.spyOn(Node.prototype, 'getRootNode');
+
+        document.getSelection()?.selectAllChildren(document.body);
+        await show(orders(6, 12));
+        document.getSelection()?.removeAllRanges();
+
+        expect(rows().some((element) => before.includes(element))).toBe(false);
+        expect(look.mock.contexts.some((element) => before.includes(element))).toBe(false);
+      });
+
       it('THEN: later edits and moves keep the elements of the new records', async () => {
         await show(orders(6, 12));
 

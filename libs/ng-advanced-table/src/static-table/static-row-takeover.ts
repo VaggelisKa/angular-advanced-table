@@ -8,6 +8,11 @@ type Id = Item['id'];
 /** The row whose element another one takes over. `@for` tracks both by the same id. */
 export type TakenRows = Map<Id, Id>;
 
+/** Sub-headers have none. */
+type Selectable = { readonly getIsSelected?: () => boolean };
+/** A table draws rows, and a grid items that hold one. */
+type NewItem = Item & Selectable & { readonly row?: Selectable };
+
 /**
  * Rows that come in take over the elements of rows that left, which is faster than new ones.
  * Whatever else such an element holds would pass to the next record too, so rows with content,
@@ -43,12 +48,7 @@ export class RowTakeover {
    * Call it before the table draws its rows. Rows only take over an element between the same two
    * rows that stay, because one from elsewhere would have to move.
    */
-  public start(
-    shown: readonly Item[],
-    items: readonly (Item & { readonly subHeader?: unknown })[],
-    takenRows: TakenRows,
-    interrupted: boolean
-  ): void {
+  public start(shown: readonly Item[], items: readonly NewItem[], takenRows: TakenRows, interrupted: boolean): void {
     if (this.isServer) return;
 
     // Angular would check the app after each change of a row.
@@ -74,9 +74,9 @@ export class RowTakeover {
     const after = new Set(items.map(({ id }) => id));
     let place = 0;
 
-    for (const { id, subHeader } of items) {
-      if (before.has(id)) {
-        while (place < shown.length && shown[place].id !== id) place++;
+    for (const item of items) {
+      if (before.has(item.id)) {
+        while (place < shown.length && shown[place].id !== item.id) place++;
 
         place++;
         continue;
@@ -86,20 +86,19 @@ export class RowTakeover {
 
       if (left === undefined || after.has(left)) continue;
 
-      if (!subHeader && this.isFree(this.body.rows[place], left)) takenRows.set(id, left);
+      // Slow, so only once a row could pass on.
+      this.isAnimated ??= [...this.body.querySelectorAll('*')].some(
+        (element) => (getComputedStyle(element).animationName || 'none') !== 'none'
+      );
+
+      // Marked text would stay marked, but show another record. `isCollapsed` misses it in a shadow root.
+      if (this.isAnimated || this.body.ownerDocument.getSelection()?.type === 'Range') return;
+
+      // The color of a selected row fades in and out.
+      if ((item.row ?? item).getIsSelected?.() === false && this.isFree(this.body.rows[place], left)) takenRows.set(item.id, left);
 
       place++;
     }
-
-    // Both checks are slow, so only do them if a row could pass on.
-    if (!takenRows.size) return;
-
-    this.isAnimated ??= [...this.body.querySelectorAll('*')].some(
-      (element) => (getComputedStyle(element).animationName || 'none') !== 'none'
-    );
-
-    // The marking would stay in the page, on other text. `isCollapsed` misses one in a shadow root.
-    if (this.isAnimated || this.body.ownerDocument.getSelection()?.type === 'Range') takenRows.clear();
   }
 
   private readonly onAnimation = ({ target }: Event): void => {
@@ -129,7 +128,6 @@ export class RowTakeover {
     return (
       row?.dataset['rowId'] === id &&
       !this.changed.has(row) &&
-      // The color of a selected row fades.
       !row.matches('[aria-selected="true"], [data-selected="true"]') &&
       // Some versions of jsdom throw for `:focus-within`.
       !row.contains((row.getRootNode() as Document | ShadowRoot).activeElement) &&
@@ -144,7 +142,7 @@ export class RowTakeover {
             !/^__(ng|jsaction)/.test(key) &&
             !(
               element === row &&
-              (row.role ? /^__zone_symbol__(click|keydown)false$/ : /^__zone_symbol__clickfalse$/).test(key) &&
+              ['__zone_symbol__clickfalse', row.role && '__zone_symbol__keydownfalse'].includes(key) &&
               (element as unknown as Record<string, unknown[] | null>)[key]?.length === 1
             )
         )
