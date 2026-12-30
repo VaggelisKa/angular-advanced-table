@@ -186,6 +186,17 @@ These are the most common stable `ng-advanced-table` tokens to override directly
 
 Set the border-width tokens to `0` when a design needs to remove the outer table boundary or internal dividers.
 
+In a table that renders hundreds of rows, the hover color can be most of the work while someone moves the mouse over the rows or scrolls with the wheel, because the browser paints many of the rows around the pointer again. If such a table feels slow, give hovered rows the same background as the others.
+
+```css
+.orders-table-theme {
+  --nat-table-row-background-hover: var(--nat-table-row-background, transparent);
+  --nat-table-row-background-hover-pinned: transparent;
+}
+```
+
+Devices whose main pointer is touch never show the color. With pinned columns the mouse still gets faster, but scrolling hardly does. The focus outline stays, but the row that has focus loses its tint while the pointer is on it. A `NatGrid` with `natTableVirtualize` draws only a few rows, so the color can stay there.
+
 ### List renderer tokens
 
 `NatList` is still a spike. These `--nat-list-*` tokens may change or be removed. By default the list lays every item out as a CSS grid whose field areas are named by column id, so you can position each column's field freely.
