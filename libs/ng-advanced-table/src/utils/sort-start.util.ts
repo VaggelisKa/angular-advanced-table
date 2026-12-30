@@ -37,7 +37,7 @@ const isInOrder = (rowCount: number, compare: RowComparator): boolean => {
   return true;
 };
 
-/** Rows that are almost in order sort several times faster, so start from the last order of the same column. */
+/** Rows that are almost in order sort several times faster, so start from the last order of the same columns. */
 export const continueLastSort = (
   last: LastSort,
   { id, desc }: Pick<LastSort, 'id' | 'desc'>,

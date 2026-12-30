@@ -17,6 +17,8 @@ import { natGetSortedRowModel } from './sorted-row-model.util';
 
 type SortStep<TData> = { readonly data: TData[]; readonly sorting: SortingState };
 
+type OddRow = { readonly id: string; readonly group: number; readonly value: unknown };
+
 /** One table for all steps, so that it can reuse its last sort. */
 const idsAfterEachStep = <TData extends { readonly id: string }>(
   columns: ColumnDef<TData, unknown>[],
@@ -56,10 +58,11 @@ const buildSteps = (count: number): SortStep<SortRow>[] => {
     const { data, sorting } = steps[steps.length - 1];
     const added = buildRows(3, steps.length).map((row) => ({ ...row, id: `${row.id}-${steps.length}` }));
     const flipped = sorting.map((sort) => ({ ...sort, desc: !sort.desc }));
+    const lastFlipped = [...sorting.slice(0, -1), ...flipped.slice(-1)];
 
     steps.push({
       data: pick(DATA_CHANGES)(data, added, Math.floor(random() * data.length)),
-      sorting: pick([sorting, flipped, pick(SORTINGS)])
+      sorting: pick([sorting, flipped, lastFlipped, sorting.slice(0, 1), pick(SORTINGS)])
     });
   }
 
@@ -78,24 +81,131 @@ describe('FEATURE: natGetSortedRowModel on a table that was sorted before', () =
   });
 
   describe('GIVEN: values the built-in functions order differently when the sort starts elsewhere', () => {
-    describe.each<readonly [string, readonly unknown[]]>([
+    const oddValues: readonly (readonly [string, readonly unknown[]])[] = [
       ['null and 0', [null, 0, 1, -1]],
       ['numbers and NaN', [Number.NaN, 0, 1, 2]],
       ['numbers and text', [1, 'a', 2, 'b', '1']],
       ['null and text', [null, 'a', 'b']],
       ['equal dates', [new Date(1), new Date(1), new Date(2)]],
       ['undefined and numbers', [undefined, 0, 1]]
-    ])('WHEN: a column of %s is turned around', (_, values) => {
+    ];
+    const buildOddRows = (values: readonly unknown[], seed: number): OddRow[] => {
+      const random = createRandom(seed);
+
+      return Array.from({ length: 80 }, (_value, index) => ({
+        id: `row-${index}`,
+        group: Math.floor(random() * 4),
+        value: values[Math.floor(random() * values.length)]
+      }));
+    };
+
+    describe.each(oddValues)(
+      'WHEN: a second column of %s arrives in a list sorted by two columns, and is turned around',
+      (_, values) => {
+        it('THEN: every order is the one TanStack gives a new table', () => {
+          const columns: ColumnDef<OddRow, unknown>[] = [
+            { accessorKey: 'group', sortFn: 'basic' },
+            { accessorKey: 'value', sortFn: 'basic', sortUndefined: false }
+          ];
+          const sortings = [false, true].flatMap((group) =>
+            [false, true].map((value) => [
+              { id: 'group', desc: group },
+              { id: 'value', desc: value }
+            ])
+          );
+          const lists = [buildOddRows([1, 2, 3], 5), buildOddRows(values, 6), buildOddRows(values, 7), buildOddRows([1, 2, 3], 8)];
+          const steps = lists.flatMap((data) => sortings.map((sorting) => ({ data, sorting })));
+
+          expect(idsAfterEachStep(columns, steps)).toStrictEqual(expectedIds(columns, steps));
+        });
+      }
+    );
+
+    describe.each(oddValues)('WHEN: a column of %s is turned around', (_, values) => {
       it('THEN: every order is the one TanStack gives a new table', () => {
-        const random = createRandom(5);
-        const data = Array.from({ length: 80 }, (_value, index) => ({
-          id: `row-${index}`,
-          value: values[Math.floor(random() * values.length)]
-        }));
-        const columns: ColumnDef<(typeof data)[number], unknown>[] = [{ accessorKey: 'value', sortFn: 'basic', sortUndefined: false }];
+        const data = buildOddRows(values, 5);
+        const columns: ColumnDef<OddRow, unknown>[] = [{ accessorKey: 'value', sortFn: 'basic', sortUndefined: false }];
         const steps = [false, true, false, true].map((desc) => ({ data, sorting: [{ id: 'value', desc }] }));
 
         expect(idsAfterEachStep(columns, steps)).toStrictEqual(expectedIds(columns, steps));
+      });
+    });
+  });
+
+  describe('GIVEN: a large table sorted by two columns', () => {
+    describe('WHEN: one row changes, a direction flips or the second column goes', () => {
+      it('THEN: it compares each row a few times instead of sorting everything again', () => {
+        const compare = vi.spyOn(sortFns.basic, 'sort');
+        const random = createRandom(29);
+        const data = buildRows(2000, 29, false).map((row) => ({ ...row, amount: random() }));
+        const columns = createColumns({ group: { sortFn: 'basic' }, amount: { sortFn: 'basic' } });
+        const sortedBy = (group: boolean, amount?: boolean): SortingState => [
+          { id: 'group', desc: group },
+          ...(amount === undefined ? [] : [{ id: 'amount', desc: amount }])
+        ];
+        const table = createSortedTable(data, columns, sortedBy(false), natGetSortedRowModel);
+        const comparisonsAfter = (options: Partial<TableOptions<NatTableFeatures, SortRow>>): number => {
+          compare.mockClear();
+          table.setOptions((current) => ({ ...current, ...options }));
+          table.getSortedRowModel();
+
+          return compare.mock.calls.length;
+        };
+
+        table.getSortedRowModel();
+
+        const first = comparisonsAfter({ state: { sorting: sortedBy(false, false) } });
+        const edited = data.map((row, index) => (index === 1000 ? { ...row, amount: 2 } : row));
+        const edit = comparisonsAfter({ data: edited });
+        const flipBoth = comparisonsAfter({ state: { sorting: sortedBy(true, true) } });
+        const flipOne = comparisonsAfter({ state: { sorting: sortedBy(true, false) } });
+        const single = comparisonsAfter({ state: { sorting: sortedBy(true) } });
+
+        compare.mockRestore();
+
+        // Two columns are two comparisons for each pair of rows.
+        expect(first).toBeGreaterThan(data.length * 8);
+        expect(edit).toBeLessThan(data.length * 2.5);
+        expect(flipBoth).toBeLessThan(data.length * 2.5);
+        expect(flipOne).toBeLessThan(data.length * 2.5);
+        expect(single).toBeLessThan(data.length * 1.5);
+      });
+    });
+
+    describe('WHEN: the second column has values that no order fits, and both directions flip', () => {
+      it('THEN: it compares as often as a new table, instead of sorting twice', () => {
+        const compare = vi.spyOn(sortFns.basic, 'sort');
+        const data: OddRow[] = Array.from({ length: 500 }, (_value, index) => ({
+          id: `row-${index}`,
+          group: (index * 7) % 5,
+          value: index % 3 ? index : `${index}`
+        }));
+        const columns: ColumnDef<OddRow, unknown>[] = [
+          { accessorKey: 'group', sortFn: 'basic' },
+          { accessorKey: 'value', sortFn: 'basic' }
+        ];
+        const sortedBy = (desc: boolean): SortingState => [
+          { id: 'group', desc },
+          { id: 'value', desc }
+        ];
+        const table = createSortedTable(data, columns, sortedBy(false), natGetSortedRowModel);
+        const newTable = createSortedTable(data, columns, sortedBy(true), natGetSortedRowModel);
+
+        table.getSortedRowModel();
+        compare.mockClear();
+        table.setOptions((current) => ({ ...current, state: { sorting: sortedBy(true) } }));
+        table.getSortedRowModel();
+
+        const flip = compare.mock.calls.length;
+
+        compare.mockClear();
+        newTable.getSortedRowModel();
+
+        const fresh = compare.mock.calls.length;
+
+        compare.mockRestore();
+
+        expect(flip).toBe(fresh);
       });
     });
   });
