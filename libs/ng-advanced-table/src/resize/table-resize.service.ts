@@ -9,11 +9,8 @@ import { readColumnEntry } from '../utils/column-def.util';
 import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
 import { clampWidth, computeKeyboardResizeWidth, getHeaderColumns, splitResizedWidth } from './utils/column-resize.util';
 
-const getRowsInView = (region: HTMLElement): Element[] => {
-  const view = region.getBoundingClientRect();
-  const windowHeight = region.ownerDocument.defaultView?.innerHeight ?? 0;
-
-  return Array.from(region.querySelectorAll('caption, tr')).filter((row) => {
+const getRowsInView = (region: HTMLElement): Element[] =>
+  Array.from(region.querySelectorAll('caption, tr')).filter((row) => {
     // The first visible cell is where the row is, also in a sticky header or with `display: contents`.
     let cell = row.firstElementChild ?? row;
 
@@ -21,9 +18,8 @@ const getRowsInView = (region: HTMLElement): Element[] => {
 
     const { top, bottom } = cell.getBoundingClientRect();
 
-    return Math.max(top, view.top, 0) < Math.min(bottom, view.bottom, windowHeight);
+    return bottom > 0 && top < (region.ownerDocument.defaultView?.innerHeight ?? 0);
   });
-};
 
 /** Uses the rendered widths, before a pointer resize begins. */
 const seedColumnSizingFromMeasuredWidth = <TData extends RowData>(
