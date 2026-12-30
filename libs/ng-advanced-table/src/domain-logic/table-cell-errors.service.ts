@@ -7,6 +7,18 @@ import type { NatTableCellTone } from '../common/column-meta.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 import { getCellTone } from '../utils/interaction.util';
 
+type Reported = WeakMap<object, Map<string, string>>;
+
+/** The message last reported for each cell. A cell that keeps failing runs again in every pass. */
+const contents: Reported = new WeakMap();
+/** Apart from the contents, because content that works says nothing about its tone. */
+const tones: Reported = new WeakMap();
+
+/** Lets a cell report the same message again when it fails later. */
+export const cellRecovered = (row: object, columnId: string, reported = contents): void => {
+  reported.get(row)?.delete(columnId);
+};
+
 /**
  * Angular ends the whole update at the first error it sees, which would leave every later row with
  * its old content. Cells hand their errors over here instead and stay blank. The first one is
@@ -18,8 +30,6 @@ import { getCellTone } from '../utils/interaction.util';
 export class NatTableCellErrors {
   public readonly injector = inject(Injector);
 
-  /** The message last reported for each cell. A cell that keeps failing runs again in every pass. */
-  private readonly reported = new WeakMap<object, Map<string, string>>();
   private readonly raised = signal<{ readonly error: unknown } | null>(null);
   private waiting: { readonly error: unknown } | null = null;
 
@@ -37,13 +47,13 @@ export class NatTableCellErrors {
     });
   }
 
-  public report<TData extends RowData>(row: Row<TData>, columnId: string, error: unknown): void {
-    const messages = this.reported.get(row) ?? new Map<string, string>();
+  public report<TData extends RowData>(row: Row<TData>, columnId: string, error: unknown, reported = contents): void {
+    const messages = reported.get(row) ?? new Map<string, string>();
     const message = String(error);
 
     if (messages.get(columnId) === message) return;
 
-    this.reported.set(row, messages.set(columnId, message));
+    reported.set(row, messages.set(columnId, message));
 
     if (this.waiting) return;
 
@@ -60,9 +70,13 @@ export class NatTableCellErrors {
     context: CellContext<TData, unknown>
   ): NatTableCellTone | null => {
     try {
-      return getCellTone(column, context);
+      const tone = getCellTone(column, context);
+
+      cellRecovered(context.row, column.id, tones);
+
+      return tone;
     } catch (error) {
-      this.report(context.row, column.id, error);
+      this.report(context.row, column.id, error, tones);
 
       return null;
     }
