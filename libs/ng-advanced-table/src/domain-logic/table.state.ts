@@ -810,7 +810,7 @@ export class NatTableState<TData extends RowData = RowData> {
         const next = resolveUpdater(current, updater);
 
         // A pager checks the range against the rendered page, so a second quick "next" can overshoot.
-        return this.findLastPageIndex(next.pageIndex) === null ? next : resolveUpdater(this.mergedState().pagination, updater);
+        return this.isAfterLastPage(next.pageIndex) ? resolveUpdater(this.mergedState().pagination, updater) : next;
       }
     });
   }
@@ -971,19 +971,19 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   /** For example after the app deletes rows or filters them itself. `null` while the page is in range. */
-  private findLastPageIndex(pageIndex = this.mergedState().pagination.pageIndex): number | null {
-    // Without data the page is kept, so rows that load late, or reload, open on it.
-    if (
-      !this.enablePagination() ||
-      this.manualPagination() ||
-      this.resolvedDataStatus() !== NAT_TABLE_DATA_STATUS.success ||
-      this.table.getCoreRowModel().rows.length === 0
-    ) {
-      return null;
-    }
+  private findLastPageIndex(): number | null {
+    return this.resolvedDataStatus() === NAT_TABLE_DATA_STATUS.success && this.isAfterLastPage(this.mergedState().pagination.pageIndex)
+      ? Math.max(0, this.table.getPageCount() - 1)
+      : null;
+  }
 
-    const lastPageIndex = Math.max(0, this.table.getPageCount() - 1);
-
-    return pageIndex > lastPageIndex ? lastPageIndex : null;
+  private isAfterLastPage(pageIndex: number): boolean {
+    return (
+      this.enablePagination() &&
+      !this.manualPagination() &&
+      // Without data the page is kept, so rows that load late, or reload, open on it.
+      this.table.getCoreRowModel().rows.length > 0 &&
+      pageIndex > Math.max(0, this.table.getPageCount() - 1)
+    );
   }
 }

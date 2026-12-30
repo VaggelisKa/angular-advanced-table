@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal, viewChild } from '@a
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import type { ColumnDef, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
+import type { ColumnDef, NatTableDataStatus, NatTableQueryState, NatTableViewState } from 'ng-advanced-table';
 import { NatGrid } from 'ng-advanced-table';
 
 import { NatTablePager } from '../table-pager/table-pager';
@@ -24,12 +24,13 @@ const rows: Row[] = Array.from({ length: 50 }, (_, index) => ({ id: `r${index}`,
     <nat-table-surface
       [query]="query()"
       [state]="state()"
+      enableColumnResizing
       enableMultiSort
       enablePinning
       enableSorting
       (queryChange)="onQueryChange($event)"
       (stateChange)="onStateChange($event)">
-      <nat-grid [columns]="columns" [data]="rows" accessibleName="Quick changes" enableRowSelection />
+      <nat-grid [columns]="columns" [data]="rows" [dataStatus]="dataStatus()" accessibleName="Quick changes" enableRowSelection />
       <nat-table-pager />
     </nat-table-surface>
   `
@@ -51,6 +52,7 @@ class QuickChangesHost {
     rowSelection: {}
   });
 
+  public readonly dataStatus = signal<NatTableDataStatus>('success');
   public readonly grid = viewChild.required<Grid>(NatGrid);
   public readonly queryProposals: Partial<NatTableQueryState>[] = [];
   public readonly stateProposals: Partial<NatTableViewState>[] = [];
@@ -121,6 +123,20 @@ describe('FEATURE: changes to controlled state that arrive before the table rend
       expect([...host.queryProposals, ...host.stateProposals]).toHaveLength(1);
     });
 
+    describe('WHEN: a column is dragged wider right after another one changed', () => {
+      it('THEN: it keeps both widths', async () => {
+        host.grid().patchState({ columnSizing: (current) => ({ ...current, name: 200 }) });
+        (fixture.nativeElement as HTMLElement)
+          .querySelector('[data-testid="nat-table-resize-handle-team"]')
+          ?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 0 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 50 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { clientX: 50 }));
+        await fixture.whenStable();
+
+        expect(host.state().columnSizing).toStrictEqual({ name: 200, team: 200 });
+      });
+    });
+
     describe('WHEN: two columns are added to the sort', () => {
       it('THEN: it sorts by both', async () => {
         toggleSort('name');
@@ -152,15 +168,19 @@ describe('FEATURE: changes to controlled state that arrive before the table rend
         expect(host.query().pagination?.pageIndex).toBe(2);
       });
 
-      it('THEN: it never proposes a page after the last one', async () => {
-        host.query.update((query) => ({ ...query, pagination: { pageIndex: 3, pageSize: 10 } }));
-        await fixture.whenStable();
-        clickNext();
-        clickNext();
-        await fixture.whenStable();
+      it.each(['success', 'loading'] as const)(
+        'THEN: it never proposes a page after the last one, data status %s',
+        async (dataStatus) => {
+          host.dataStatus.set(dataStatus);
+          host.query.update((query) => ({ ...query, pagination: { pageIndex: 3, pageSize: 10 } }));
+          await fixture.whenStable();
+          clickNext();
+          clickNext();
+          await fixture.whenStable();
 
-        expect(host.queryProposals.map(({ pagination }) => pagination?.pageIndex)).toStrictEqual([4]);
-      });
+          expect(host.queryProposals.map(({ pagination }) => pagination?.pageIndex)).toStrictEqual([4]);
+        }
+      );
     });
   });
 
