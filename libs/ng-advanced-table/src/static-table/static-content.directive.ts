@@ -37,13 +37,14 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     const { column, component, template } = field;
 
     if (failed) this.bindView(null, undefined);
-    else if (template) this.bindView(template, context);
-    else if (component) this.bindView(component, value);
-    else this.bindCallback(row, column, body.contents);
+    else if (template ?? component) {
+      this.bindView(template ?? component, template ? context : value);
+      cellRecovered(row, column.id);
+    } else this.bindCallback(row, column, body.contents);
   }
 
   /** The cell's own pass refreshes this content, so it needs no effect. */
-  private bindView(source: ColumnContent | null, value: unknown): void {
+  private bindView(source: ColumnContent | null | undefined, value: unknown): void {
     if (this.bound) {
       this.bound.contents.delete(this);
       this.bound = undefined;

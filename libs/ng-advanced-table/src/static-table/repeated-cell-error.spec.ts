@@ -1,4 +1,5 @@
-import { Component, ErrorHandler, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, ErrorHandler, input, provideZonelessChangeDetection, signal } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { vi } from 'vitest';
@@ -7,16 +8,22 @@ import type { ColumnDef } from '../common/table-features.type';
 import { NatGrid } from '../table/table';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
+import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import { NatTable } from './static-table';
 
-type Order = { readonly id: string };
+type Order = { readonly id: string; readonly status: string };
 type Column = Partial<ColumnDef<Order>>;
 
 /** The table looks at the first five to decide how to draw a column, so the last one fails. */
-const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing'].map((id) => ({ id }));
+const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing'].map((id) => ({ id, status: id }));
 
 @Component({ selector: 'test-badge', template: 'badge' })
 class Badge {}
+
+@Component({ selector: 'test-value', template: '{{ value() }}' })
+class Value {
+  public readonly value = input.required<string>();
+}
 
 @Component({ selector: 'test-broken', template: '' })
 class Broken {
@@ -27,13 +34,21 @@ class Broken {
 
 @Component({
   selector: 'test-repeated-error-host',
-  imports: [NatGrid, NatTable, TestTableSurface],
+  imports: [NatGrid, NatTable, NatTableCellTemplate, TestTableSurface],
   template: `
     <nat-table-surface [columnSizingMode]="sizing()" [state]="{ columnVisibility: { badge: showsBadge() } }">
       @if (grid()) {
-        <nat-grid [columns]="columns()" [data]="rows" [dataStatus]="status()" accessibleName="Orders" />
+        <nat-grid [columns]="columns()" [data]="rows" [dataStatus]="status()" accessibleName="Orders">
+          @if (projected()) {
+            <ng-template let-value natTableCell="status">{{ value }}</ng-template>
+          }
+        </nat-grid>
       } @else {
-        <nat-table [columns]="columns()" [data]="rows" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders" />
+        <nat-table [columns]="columns()" [data]="rows" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders">
+          @if (projected()) {
+            <ng-template let-value natTableCell="status">{{ value }}</ng-template>
+          }
+        </nat-table>
       }
     </nat-table-surface>
   `
@@ -42,6 +57,7 @@ class RepeatedErrorHost {
   public readonly grid = signal(false);
   public readonly sizing = signal<'fill' | 'fixed'>('fill');
   public readonly immutable = signal(false);
+  public readonly projected = signal(false);
   public readonly showsBadge = signal(false);
   public readonly status = signal<'error' | 'success'>('success');
   public readonly columns = signal<ColumnDef<Order>[]>([]);
@@ -91,6 +107,14 @@ const failures: { kind: string; column: (read: (id: string) => string) => Column
   }
 ];
 
+const failLast = (id: string): string => {
+  if (id === 'failing') throw new Error('broken record');
+
+  return 'ok';
+};
+
+const note: ColumnDef<Order> = { id: 'note', header: 'Note', cell: (): string => 'note' };
+
 describe('FEATURE: a cell that fails more than once', () => {
   describe.each([
     { renderer: 'NatGrid', grid: true, sizing: 'fill', immutable: false },
@@ -98,35 +122,40 @@ describe('FEATURE: a cell that fails more than once', () => {
     { renderer: 'NatTable with fixed widths', grid: false, sizing: 'fixed', immutable: false },
     { renderer: 'NatTable with immutable rows', grid: false, sizing: 'fixed', immutable: true }
   ] as const)('GIVEN: a $renderer', ({ grid, sizing, immutable }) => {
+    let fixture: ComponentFixture<RepeatedErrorHost>;
+    let host: RepeatedErrorHost;
+    let handleError: ReturnType<typeof vi.fn<(error: unknown) => void>>;
+
+    const texts = (): string[] => queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim());
+
+    beforeEach(() => {
+      handleError = vi.fn<(error: unknown) => void>();
+      TestBed.configureTestingModule({
+        providers: [provideZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError } }]
+      });
+      fixture = TestBed.createComponent(RepeatedErrorHost);
+      host = fixture.componentInstance;
+      host.grid.set(grid);
+      host.sizing.set(sizing);
+      host.immutable.set(immutable);
+    });
+
     describe.each(failures)('WHEN: $kind keeps failing, works again and fails with the same message', ({ column, working }) => {
       it('THEN: each of the two failures is reported once', async () => {
         const fails = signal(false);
         const pass = signal(0);
-        const handleError = vi.fn<(error: unknown) => void>();
 
         const status = column((id) => {
           pass();
 
-          if (id === 'failing' && fails()) throw new Error('broken record');
-
-          return 'ok';
+          return fails() ? failLast(id) : 'ok';
         });
         const columns = [
           { id: 'status', header: 'Status', ...status },
-          { id: 'note', header: 'Note', cell: (): string => 'note' },
+          note,
           { id: 'badge', header: 'Badge', cell: (): unknown => Badge }
         ] as ColumnDef<Order>[];
 
-        TestBed.configureTestingModule({
-          providers: [provideZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError } }]
-        });
-
-        const fixture = TestBed.createComponent(RepeatedErrorHost);
-        const host = fixture.componentInstance;
-
-        host.grid.set(grid);
-        host.sizing.set(sizing);
-        host.immutable.set(immutable);
         host.columns.set(columns);
 
         for (const reports of [1, 2]) {
@@ -154,9 +183,30 @@ describe('FEATURE: a cell that fails more than once', () => {
 
           fails.set(false);
           await fixture.whenStable();
-          expect(queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim())).toStrictEqual(
-            rows.map(() => working)
-          );
+          expect(texts()).toStrictEqual(rows.map(() => working));
+        }
+      });
+    });
+
+    describe.each<{ kind: string; between: Column; projected?: boolean }>([
+      { kind: 'a projected template', between: { accessorKey: 'id' }, projected: true },
+      { kind: 'a value component', between: { accessorKey: 'id', meta: { staticValueComponent: Value } } },
+      { kind: 'the plain value', between: { id: 'status', accessorKey: 'status' } },
+      { kind: 'another callback', between: { cell: ({ row }): string => row.id } }
+    ])('WHEN: $kind fills the cell in between', ({ between, projected = false }) => {
+      it('THEN: the callback reports its error again when it comes back', async () => {
+        const failing: ColumnDef<Order> = { id: 'status', header: 'Status', cell: ({ row }): string => failLast(row.id) };
+
+        for (const reports of [1, 2]) {
+          host.projected.set(false);
+          host.columns.set([failing, note]);
+          await expect(fixture.whenStable()).rejects.toThrow('broken record');
+          expect(handleError).toHaveBeenCalledTimes(reports);
+
+          host.projected.set(projected);
+          host.columns.set([{ id: 'status', header: 'Status', ...between } as ColumnDef<Order>, note]);
+          await fixture.whenStable();
+          expect(texts()).toStrictEqual(rows.map(({ id }) => id));
         }
       });
     });
