@@ -178,6 +178,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   public readonly localeId = this.state.localeId;
 
   protected readonly bodyRows = this.state.bodyRows;
+  // The template reads the fields from this and not from `row.getVisibleCells()`, so that a new column order
+  // or visibility renders them again.
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
 
@@ -488,7 +490,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   /**
    * Keyed by render index, not `row.id`: row ids come from the consumer's `getRowId` and may
-   * contain whitespace, which breaks an `aria-labelledby` reference.
+   * contain whitespace, which breaks an `aria-labelledby` reference. Only the plain list renders an
+   * activator, so only its items use it.
    */
   protected activatorLabelId(index: number): string {
     return `${this.tableElementId()}-item-${index}-label`;
@@ -541,6 +544,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     }
   }
 
+  // On the row, not the cell: the cell interaction handles Enter, Tab and Escape on the cell first, and
+  // stops the event when it does.
   protected onItemKeydown(event: KeyboardEvent, row: Row<TData>): void {
     if (event.defaultPrevented || !this.hasActivatableField()) {
       return;
