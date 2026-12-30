@@ -1,4 +1,4 @@
-// Needs a worker of its own, see `moved-cells.ssr.spec.ts`.
+// Needs a worker of its own, see `../table/moved-cells.ssr.spec.ts`.
 // @vitest-environment jsdom
 // @vitest-environment-options { "url": "https://example.test/direction" }
 

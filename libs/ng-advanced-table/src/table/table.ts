@@ -113,6 +113,7 @@ type NatGridField<TData extends RowData> = {
     NatGridCellContent,
     NatGridFocus,
     NatGridScroll,
+    NatDir,
     NatStaticBody,
     NatStaticCell,
     NatStaticCells,
@@ -124,7 +125,6 @@ type NatGridField<TData extends RowData> = {
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
     NatTablePxHeight,
-    NatDir,
     NatTablePxWidth,
     NatTableResizeGuide
   ],

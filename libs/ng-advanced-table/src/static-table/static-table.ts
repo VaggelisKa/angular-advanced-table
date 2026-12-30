@@ -83,6 +83,7 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
   exportAs: 'natTable',
   imports: [
     FlexRender,
+    NatDir,
     NatStaticBody,
     NatStaticCell,
     NatStaticCells,
@@ -95,7 +96,6 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
     NatTablePxHeight,
-    NatDir,
     NatTablePxWidth,
     NgTemplateOutlet
   ],

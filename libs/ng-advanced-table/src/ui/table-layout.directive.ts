@@ -52,9 +52,10 @@ export class NatDir implements OnChanges {
   public readonly natDir = input.required<'ltr' | 'rtl'>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly renderer = inject(Renderer2);
 
   public ngOnChanges(): void {
-    if (this.host.getAttribute('dir') !== this.natDir()) this.host.setAttribute('dir', this.natDir());
+    if (this.host.getAttribute('dir') !== this.natDir()) this.renderer.setAttribute(this.host, 'dir', this.natDir());
   }
 }
 
