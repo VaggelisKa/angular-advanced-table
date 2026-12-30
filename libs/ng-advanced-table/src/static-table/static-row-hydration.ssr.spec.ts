@@ -107,7 +107,7 @@ describe('FEATURE: Component rows that the server rendered', () => {
         app = await bootstrapApplication(ComponentRows, config);
         await app.whenStable();
 
-        expect(document.querySelector('[data-testid="nat-table-static"]')?.classList).toContain('nat-focus-visible');
+        expect(document.querySelector('[data-testid="nat-table-static"]')?.classList).toContain('has-visible-focus');
 
         expect(cells()).toHaveLength(195);
         expect(cells().every((cell, index) => cell === served[index])).toBe(true);

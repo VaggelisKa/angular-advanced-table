@@ -26,7 +26,7 @@
 
 /* In a dialog or popover, only WebKit matches `:focus-within` up here. The class can be a leftover while the
    region itself has focus. */
-.table-region:has(> .nat-focus-visible):where(:focus-within:not(:focus), :has(:focus)) {
+.table-region:has(> .has-visible-focus):where(:focus-within:not(:focus), :has(:focus)) {
   border-color: var(--nat-table-focus-ring-color, Highlight);
 }
 
@@ -169,7 +169,7 @@
 /* WebKit checks every element of the page when focus moves, for each `:has()` that styles a descendant.
    Its `:focus-within` reaches out of a dialog or popover, which it does not in other browsers. */
 @supports (hanging-punctuation: first) {
-  :where(.nat-focus-visible) .data-row:focus-within :is(.is-pinned-left, .is-pinned-right) {
+  :where(.has-visible-focus) .data-row:focus-within :is(.is-pinned-left, .is-pinned-right) {
     background-image: linear-gradient(var(--nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)) 0 0);
   }
 }

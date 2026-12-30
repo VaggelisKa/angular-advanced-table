@@ -186,8 +186,9 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   overflow: clip;
 }
 
+/* `.is-plain > *` stands next to `:has()` so that browsers skip the lookup in text cells. */
 .data-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.data-cell:where(:not(.is-plain)) .data-cell-content:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
+.data-cell .data-cell-content:where(:not(.is-plain > *)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 

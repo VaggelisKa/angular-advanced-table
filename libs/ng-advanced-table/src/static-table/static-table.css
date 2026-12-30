@@ -12,9 +12,10 @@
   overflow: clip;
 }
 
-/* Focus inside a modal can match :has(:focus-visible) without reaching the cell via :focus-within. */
+/* Focus inside a modal can match :has(:focus-visible) without reaching the cell via :focus-within.
+   `.is-plain > *` stands next to `:has()` so that browsers skip the lookup in text cells. */
 .rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.rendered-cell:where(:not(.is-plain)) .data-cell-content:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
+.rendered-cell .data-cell-content:where(:not(.is-plain > *)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 

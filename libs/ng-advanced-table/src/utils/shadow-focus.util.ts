@@ -9,12 +9,14 @@ export const innermostFocus = (host: HTMLElement, onMove?: () => void): HTMLElem
 };
 
 /**
- * Puts `nat-focus-visible` on the table while focus inside it is visible. Finding out in the styles means
+ * Puts `has-visible-focus` on the table while focus inside it is visible. Finding out in the styles means
  * going through every cell on each key press.
  *
- * A focused control in a shadow root puts it on its host too, which browsers do not match with
- * `:focus-visible`. The styles pair the class with `:focus-within`: it stays when a focused element goes
- * away without an event, and in `:has()`, WebKit misses changes of `:focus` on a host.
+ * Browsers do not match `:focus-visible` on the host of a focused control in a shadow root, so the host
+ * gets `nat-focus-visible`. With one name for both, a table in a cell would count as such a host, and the
+ * table around it would scroll differently. The styles pair both classes with `:focus-within`: they stay
+ * when a focused element goes away without an event, and in `:has()`, WebKit misses changes of `:focus`
+ * on a host.
  */
 export const markVisibleFocus = (table: HTMLElement): void => {
   let marked: Element | null = null;
@@ -35,7 +37,7 @@ export const markVisibleFocus = (table: HTMLElement): void => {
 
     host?.classList.toggle('nat-focus-visible', inner !== host && isVisible);
 
-    table.classList.toggle('nat-focus-visible', isVisible && table.contains(host));
+    table.classList.toggle('has-visible-focus', isVisible && table.contains(host));
   };
 
   // A key press can make the focus of an earlier click visible.
