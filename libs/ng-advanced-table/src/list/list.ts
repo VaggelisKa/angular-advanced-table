@@ -32,9 +32,10 @@ import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/ro
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, ColumnDef, FilterFn, HeaderContext, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
-import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
+import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { connectInputs } from '../domain-logic/table-state-inputs';
@@ -56,12 +57,10 @@ import { originatesFromInteractiveDescendant, originatesFromRaisedControl } from
 import { requireNatTableService } from '../utils/table-service.util';
 import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
 import type { NatListItemLayout } from './common/list-layout.type';
-import type { NatListStateKey } from './common/list-state.type';
 import { NatListFieldArea } from './list-field-area.directive';
 import { NatListFields } from './list-fields.directive';
 import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
 import { resolveListFieldWidth } from './utils/list-flow-layout.util';
-import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
 
 /**
  * SPIKE: list renderer on the shared table engine. Renders each row as a stacked list item whose
@@ -237,9 +236,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly tableAriaBusy = this.state.tableAriaBusy;
   protected readonly resolvedDirection = this.state.resolvedDirection;
   protected readonly resolvedDescription = this.state.resolvedDescription;
-  protected readonly resolvedEmptyState = this.state.resolvedEmptyState;
-  protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
-  protected readonly resolvedErrorState = this.state.resolvedErrorState;
   protected readonly listSummaryId = this.state.tableSummaryId;
   protected readonly tableDescriptionId = this.state.tableDescriptionId;
   protected readonly tableKeyboardInstructionsId = this.state.tableKeyboardInstructionsId;
@@ -256,17 +252,15 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly listAriaLabel = this.state.tableAriaLabel;
 
-  protected readonly stateView = computed(() =>
-    resolveListStateView(this.bodyState(), {
-      [NAT_TABLE_BODY_STATE.loading]: this.resolvedLoadingState(),
-      [NAT_TABLE_BODY_STATE.empty]: this.resolvedEmptyState(),
-      [NAT_TABLE_BODY_STATE.error]: this.resolvedErrorState()
-    })
-  );
-
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
+  protected readonly stateViews = createStateViews(this.state, {
+    loading: this.loadingTemplate,
+    empty: this.emptyTemplate,
+    error: this.errorTemplate
+  });
+
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly itemTemplate = contentChild(NatListItemTemplate);
@@ -382,25 +376,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected getSubHeaderAriaText(group: NatTableSubHeaderGroup<TData>): string {
     return this.state.getSubHeaderAnnouncement(group, 'list');
   }
-
-  protected readonly stateTemplateView = computed(() => {
-    const bodyState = this.bodyState();
-
-    if (bodyState === NAT_TABLE_BODY_STATE.rows) {
-      return null;
-    }
-
-    const templateRefs: Record<NatListStateKey, TemplateRef<unknown> | undefined> = {
-      [NAT_TABLE_BODY_STATE.loading]: this.loadingTemplate()?.templateRef,
-      [NAT_TABLE_BODY_STATE.empty]: this.emptyTemplate()?.templateRef,
-      [NAT_TABLE_BODY_STATE.error]: this.errorTemplate()?.templateRef
-    };
-    const templateRef = templateRefs[bodyState];
-
-    return templateRef
-      ? { templateRef, context: buildListStateTemplateContext(this.state.getStateTemplateBaseContext(), bodyState, this.error()) }
-      : null;
-  });
 
   protected readonly listSummary = this.a11yService.listSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;
