@@ -29,7 +29,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[bodyRows(), visibleColumns()]"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    [natTableWidth]="usesAuthoritativeLayout() ? (unmeasuredFill()?.table ?? fixedLayoutTableWidth()) : null"
     natGridFocus
     ngGrid>
     @if (resolvedCaption(); as caption) {
@@ -41,10 +41,10 @@
     }
     @let columnStates = columnRenderStates();
     @if (usesAuthoritativeLayout()) {
-      @let layoutWidths = resolvedColumnWidths();
+      @let layoutWidths = unmeasuredFill()?.widths ?? resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
+          <col [natTableWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
