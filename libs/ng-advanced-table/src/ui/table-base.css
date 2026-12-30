@@ -24,7 +24,9 @@
   outline-offset: -2px;
 }
 
-.table-region:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
+/* In a dialog or popover, only WebKit matches `:focus-within` up here. The class can be a leftover while the
+   region itself has focus. */
+.table-region:has(> .has-visible-focus):where(:focus-within:not(:focus), :has(:focus)) {
   border-color: var(--nat-table-focus-ring-color, Highlight);
 }
 
@@ -36,13 +38,13 @@
 }
 
 /* Chromium lays out a table in a flex box twice, each time a cell changes. */
-.table-region:has(.table-state) {
+.table-region:has(> .has-table-state) {
   display: flex;
   flex-direction: column;
 }
 
 /* Fills the region's min-height, so that `vertical-align: middle` centers the state message. */
-.data-table:has(.table-state) {
+.data-table.has-table-state {
   flex: auto;
 }
 
@@ -109,7 +111,7 @@
 /* Keeps focus rings visible inside clipped headers. Each renderer does the same for the body cells
    that can hold controls. */
 .header-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.header-cell.is-width-constrained:has(:focus-visible, :focus-within:where(.nat-focus-visible)) .header-cell-primary {
+.header-cell.is-width-constrained .header-cell-primary:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 
@@ -157,8 +159,19 @@
   background: var(--nat-table-row-background-focus, rgb(128 128 128 / 12%));
 }
 
-.data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) :is(.is-pinned-left, .is-pinned-right) {
-  background-image: linear-gradient(var(--nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)) 0 0);
+@supports not (hanging-punctuation: first) {
+  /* stylelint-disable-next-line selector-disallowed-list -- Costs nothing measurable in Chromium. */
+  .data-row:has(:focus-visible, :focus-within:where(.nat-focus-visible)) :is(.is-pinned-left, .is-pinned-right) {
+    background-image: linear-gradient(var(--nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)) 0 0);
+  }
+}
+
+/* WebKit checks every element of the page when focus moves, for each `:has()` that styles a descendant.
+   Its `:focus-within` reaches out of a dialog or popover, which it does not in other browsers. */
+@supports (hanging-punctuation: first) {
+  :where(.has-visible-focus) .data-row:focus-within :is(.is-pinned-left, .is-pinned-right) {
+    background-image: linear-gradient(var(--nat-table-row-background-focus-pinned, rgb(128 128 128 / 16%)) 0 0);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
