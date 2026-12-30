@@ -22,7 +22,7 @@ const createColumns = (options?: NatTableSelectionColumnOptions<Task>): ColumnDe
   selector: 'nat-new-columns-host',
   imports: [NatGrid, NatList, NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [locale]="locale()" data-testid="tasks">
+    <nat-table-surface [locale]="locale()">
       @switch (renderer) {
         @case ('table') {
           <nat-table [columns]="columns()" [data]="tasks()" [enableRowSelection]="true" accessibleName="Tasks" />
@@ -54,9 +54,9 @@ describe.each(renderers)('FEATURE: selection checkboxes and new columns, rendere
   let host: NewColumnsHost;
 
   const rowCheckboxes = (): HTMLInputElement[] =>
-    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('[data-testid="tasks"] input')).filter(
-      (checkbox) => !selectAllLabels.includes(checkbox.getAttribute('aria-label') ?? '')
-    );
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('[data-testid="nat-table-selection-checkbox"]')
+    ).filter((checkbox) => !selectAllLabels.includes(checkbox.getAttribute('aria-label') ?? ''));
 
   const labels = (): (string | null)[] => rowCheckboxes().map((checkbox) => checkbox.getAttribute('aria-label'));
 
