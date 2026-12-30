@@ -4,7 +4,8 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Row, Table } from 'ng-advanced-table';
 import { NAT_EN_LOCALE_ID, NAT_TABLE_CONTROLS_INTL, resolveNatTableControlsIntl } from 'ng-advanced-table/locale';
-import type { NatTableAccessibilitySelectionLabels } from 'ng-advanced-table/locale';
+
+import { resolveSelectionLabels } from '../../utils/selection-labels.util';
 
 /** `'all'` mode reflects and toggles the whole current row model, `'row'` mode a single row. */
 @Component({
@@ -51,7 +52,7 @@ export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
 
     if (explicit) return explicit;
 
-    const labels: NatTableAccessibilitySelectionLabels = this.tableUiIntl().selection?.accessibilityLabels ?? {};
+    const labels = resolveSelectionLabels(this.tableUiIntlConfig, this.localeId());
 
     if (this.mode() === 'all') {
       return labels.selectAllAriaLabel ?? '';
