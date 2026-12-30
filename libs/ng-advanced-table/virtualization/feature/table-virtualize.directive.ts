@@ -187,12 +187,10 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
     { equal: (previous, current) => !hasNatTableStateValueChanged(previous, current) }
   );
 
-  private readonly rowIdSequence = computed(() => this.state.bodyRows().map((row) => row.id));
-
   private registerRowModelResetEffect(): void {
     let previous: {
       readonly bodyState: ReturnType<NatTableRowWindowHost<TData>['bodyState']>;
-      readonly rowIdSequence: readonly string[];
+      readonly bodyRows: ReturnType<NatTableRowWindowHost<TData>['bodyRows']>;
       readonly rowModelState: NatTableVirtualRowModelState;
       readonly remoteRowCount: number | null;
     } | null = null;
@@ -204,7 +202,7 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
       this.state.data();
 
       const bodyState = this.state.bodyState();
-      const rowIdSequence = this.rowIdSequence();
+      const bodyRows = this.state.bodyRows();
       const rowModelState = this.rowModelState();
       const remoteRowCount = this.normalizedRemoteRowCount();
 
@@ -225,9 +223,9 @@ export class NatTableVirtualize<TData extends RowData = RowData> {
         (previous.bodyState !== bodyState ||
           previous.rowModelState !== rowModelState ||
           previous.remoteRowCount !== remoteRowCount ||
-          (remoteRowCount === null && !isAppendedRowSequence(previous.rowIdSequence, rowIdSequence)));
+          (remoteRowCount === null && !isAppendedRowSequence(previous.bodyRows, bodyRows)));
 
-      previous = { bodyState, rowIdSequence, rowModelState, remoteRowCount };
+      previous = { bodyState, bodyRows, rowModelState, remoteRowCount };
 
       untracked(() => {
         const focusTargetIndex = shouldReset ? this.focus.prepareRowModelReset() : null;

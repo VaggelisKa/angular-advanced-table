@@ -445,19 +445,19 @@
   },
   "NatGrid, 20,000 virtual rows": {
     "open": {
-      "calls": 344146,
+      "calls": 327470,
       "browserCalls": 49
     },
     "edit one row": {
-      "calls": 236038,
+      "calls": 216808,
       "browserCalls": 8
     },
     "same records in a new array": {
-      "calls": 235091,
+      "calls": 215855,
       "browserCalls": 8
     },
     "append a row": {
-      "calls": 235694,
+      "calls": 216457,
       "browserCalls": 12
     },
     "scroll by a page": {
@@ -469,7 +469,7 @@
       "browserCalls": 1
     },
     "sort the rows": {
-      "calls": 622218,
+      "calls": 563072,
       "browserCalls": 12
     },
     "close": {

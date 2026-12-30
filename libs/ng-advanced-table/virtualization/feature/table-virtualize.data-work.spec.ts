@@ -112,5 +112,30 @@ describe('FEATURE: work per data change in a virtualized grid', () => {
         expect(Object.keys(model.rowsById)).toContain('set-after-render');
       });
     });
+
+    describe('WHEN: the sorting changes', () => {
+      it('THEN: it does not read the id of every row', async () => {
+        const { table } = fixture.componentInstance.grid();
+        let idReads = 0;
+
+        for (const row of table.getCoreRowModel().rows) {
+          const { id } = row;
+
+          Object.defineProperty(row, 'id', {
+            get: () => {
+              idReads += 1;
+
+              return id;
+            }
+          });
+        }
+
+        table.setSorting([{ id: 'name', desc: true }]);
+        await fixture.whenStable();
+
+        expect(mountedIds(fixture)[0]).not.toBe(buildRows(1)[0].id);
+        expect(idReads).toBeLessThan(ROW_COUNT);
+      });
+    });
   });
 });
