@@ -127,6 +127,8 @@ export class RowTakeover {
       // The color of a selected row fades.
       !row.matches(':focus-within, [aria-selected="true"], [data-selected="true"]') &&
       !row.querySelector('[data-active], .rendered-cell:not(.is-plain)') &&
+      // A script can highlight a row this way. jsdom has no animations.
+      !(row as Partial<Element>).getAnimations?.({ subtree: true }).length &&
       // Libraries keep their notes on an element, and zone.js its listeners. The table has a listener
       // of its own on each row.
       ![row, ...row.querySelectorAll('*')].some((element) =>
@@ -135,7 +137,7 @@ export class RowTakeover {
             !/^__(ng|jsaction)/.test(key) &&
             !(
               element === row &&
-              /^__zone_symbol__(click|keydown)false$/.test(key) &&
+              (row.role ? /^__zone_symbol__(click|keydown)false$/ : /^__zone_symbol__clickfalse$/).test(key) &&
               (element as unknown as Record<string, unknown[] | null>)[key]?.length === 1
             )
         )

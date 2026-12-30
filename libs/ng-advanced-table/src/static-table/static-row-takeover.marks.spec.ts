@@ -69,6 +69,8 @@ describe.each([
       { holds: 'a listener on a cell', prepare: (): void => cell('order-1', 'team').addEventListener('click', vi.fn()) },
       { holds: 'a second click listener', prepare: (): void => row('order-1').addEventListener('click', vi.fn()) },
       { holds: 'a listener of another kind', prepare: (): void => row('order-1').addEventListener('contextmenu', vi.fn()) },
+      { holds: 'a key listener', prepare: (): void => row('order-1').addEventListener('keydown', vi.fn()) },
+      { holds: 'a listener that runs first', prepare: (): void => row('order-1').addEventListener('click', vi.fn(), true) },
       { holds: 'a tooltip on the row', prepare: (): void => row('order-1').setAttribute('title', 'All of it') },
       { holds: 'a mark of the app that hides it', prepare: (): void => void (row('order-1').hidden = true) },
       { holds: 'a mark of the app that turns it off', prepare: (): void => row('order-1').setAttribute('inert', '') },
@@ -129,6 +131,21 @@ describe.each([
       const before = rows();
 
       await show(orders(6, 12));
+
+      expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, -1, 2, 3, 4, 5]);
+    });
+
+    it('WHEN: a script animates it, THEN: only this row gets a new element', async () => {
+      const before = rows();
+
+      // jsdom has no animations.
+      Object.assign(Element.prototype, {
+        getAnimations(this: Element, { subtree }: GetAnimationsOptions): unknown[] {
+          return subtree && this === before[1] ? [{}] : [];
+        }
+      });
+      await show(orders(6, 12));
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
 
       expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, -1, 2, 3, 4, 5]);
     });
