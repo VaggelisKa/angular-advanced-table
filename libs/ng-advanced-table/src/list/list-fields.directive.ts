@@ -1,9 +1,9 @@
-import { Directive, Injector, inject, input } from '@angular/core';
+import { Directive, Injector, inject } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import { cellRecovered, reportCellError } from '../domain-logic/table-cell-errors.service';
 import { hasDefaultCell, isPlainValue } from '../static-table/static-cell.util';
 import type { StaticContentSource } from '../static-table/static-content-source';
 import { StaticTextSources } from '../static-table/static-content-source';
@@ -14,9 +14,6 @@ type PlainCellValue = { toString?(): string } | null | undefined;
 /** The callbacks of one item. */
 @Directive({ selector: '[natListFields]', exportAs: 'natListFields' })
 export class NatListFields {
-  /** Runs `bind` in the template pass. */
-  public readonly natListFields = input<unknown>();
-
   public readonly injector = inject(Injector);
   public readonly contents = new StaticContents(this.injector);
   private readonly sources = new StaticTextSources(this.injector);
@@ -28,14 +25,17 @@ export class NatListFields {
     this.contents.sources = { find: (row, column): StaticContentSource => this.sources.get(row, column) };
   }
 
-  public bind<TData extends RowData>(row: Row<TData>, columns: readonly Column<TData>[]): void {
-    if (row === this.row && columns === this.columns) return;
+  /** Returns the columns, so that the item can call it before its fields bind. */
+  public bind<TData extends RowData>(row: Row<TData>, columns: readonly Column<TData>[]): readonly Column<TData>[] {
+    if (row === this.row && columns === this.columns) return columns;
 
     this.row = row;
     this.columns = columns;
     this.sources.keep(new Set(columns as readonly Column<RowData>[]));
     // The effect of the contents runs before the fields bind, and must not call them for the old record.
     this.contents.update(row as Row);
+
+    return columns;
   }
 
   /**
@@ -50,6 +50,7 @@ export class NatListFields {
         this.sources.delete(column as Column<RowData>);
         // Only to find out whether the accessor throws, because the template would end the whole pass.
         row.getValue(column.id);
+        cellRecovered(row, column.id);
       }
 
       if (template || isBoxed) return null;
@@ -57,10 +58,14 @@ export class NatListFields {
       const content = hasDefaultCell(column)
         ? (row.getValue<PlainCellValue>(column.id) ?? (column.table.options.renderFallbackValue as PlainCellValue))?.toString?.()
         : this.sources.get(row as Row, column as Column<RowData>).read();
+      const isEmpty = content === null || content === undefined;
 
-      if (content === null || content === undefined) return '';
+      // Anything else can still fail when the field renders it.
+      if (!isEmpty && !isPlainValue(content)) return null;
 
-      return isPlainValue(content) ? ` ${content} ` : null;
+      cellRecovered(row, column.id);
+
+      return isEmpty ? '' : ` ${content} `;
     } catch (error) {
       reportCellError(this, row, column.id, error);
 

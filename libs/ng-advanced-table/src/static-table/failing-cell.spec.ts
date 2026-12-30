@@ -313,7 +313,7 @@ describe('FEATURE: a body cell that throws', () => {
 
         host.projected.set(true);
         host.columns.set([template]);
-        await fixture.whenStable();
+        await expect(fixture.whenStable()).rejects.toThrow('broken record');
         expect(texts('nat-table-cell-status')).toStrictEqual(['new', '', 'new']);
       });
     });

@@ -66,8 +66,8 @@ import {
   NatTableBodyCellLayout,
   NatTableHeaderCellLayout,
   NatTablePxHeight,
-  NatTablePxWidth,
-  NatTableResizeGuide
+  NatTableResizeGuide,
+  NatTableWidth
 } from '../ui/table-layout.directive';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
@@ -123,8 +123,8 @@ type NatGridField<TData extends RowData> = {
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
     NatTablePxHeight,
-    NatTablePxWidth,
-    NatTableResizeGuide
+    NatTableResizeGuide,
+    NatTableWidth
   ],
   providers: [
     NatTableRowRenderStrategyRegistry,
@@ -235,6 +235,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
   protected readonly isVirtualized = this.state.hasRowRenderStrategy;
+  protected readonly unmeasuredFill = this.state.unmeasuredFill;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
   protected readonly columnRenderStates = this.state.columnRenderStates;

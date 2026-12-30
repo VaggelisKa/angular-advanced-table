@@ -9,14 +9,8 @@
   @if (enableItemNavigation() && resolvedListKeyboardInstructions().trim()) {
     <p [id]="tableKeyboardInstructionsId()" class="sr-only">{{ resolvedListKeyboardInstructions() }}</p>
   }
-
-  @let listColumns = visibleColumns();
-  @let headerContexts = leafHeaderContexts();
-  <!-- The activator label id only exists while the plain branch renders the activator button. -->
   <ng-template #itemFields let-itemIndex="itemIndex" let-row="row" let-withActivator="withActivator">
     @if (itemTemplateRef(); as itemTemplate) {
-      <!-- The outlet hands the template its element injector, so that a `natListItemLabel`
-           inside it can name the activator. -->
       <div
         #itemOutlet="natListItemOutlet"
         [itemIndex]="itemIndex"
@@ -33,14 +27,14 @@
     } @else {
       <div
         #item="natListFields"
-        [natListFields]="item.bind(row, listColumns)"
         class="list-item-fields"
+        natListFields
         natListPointerSurface
         (surfaceClick)="onItemSurfaceClick($event, row, withActivator)">
-        @for (column of listColumns; track column.id) {
+        @for (column of item.bind(row, visibleColumns()); track column.id) {
           @let isSrOnly = isSrOnlyLabel(column);
           @let isBoxed = isSrOnly && isFlowLayout();
-          @let header = !hasStaticLabel(column) && column.columnDef.header && headerContexts.get(column.id);
+          @let header = !hasStaticLabel(column) && column.columnDef.header && leafHeaderContexts().get(column.id);
           @let cellTemplate = cellTemplates().get(column.id);
           @let text = item.readText(row, column, cellTemplate, isBoxed);
           <div
@@ -125,9 +119,7 @@
               </li>
             } @else {
               @let row = item.row;
-              <!-- The handlers sit on the row, not the gridcell: the cell-interaction model on the cell handles
-                   Enter/Tab/Escape first and stops propagation when it does. -->
-              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- its cell takes the focus. -->
               <li
                 [attr.aria-selected]="rowAriaSelected(row)"
                 [attr.data-row-id]="row.id"

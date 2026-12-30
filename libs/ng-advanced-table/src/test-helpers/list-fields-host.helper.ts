@@ -1,4 +1,4 @@
-import type { TemplateRef } from '@angular/core';
+import type { Provider, TemplateRef } from '@angular/core';
 import { Component, DestroyRef, computed, inject, input, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
@@ -89,8 +89,8 @@ export type ListFields = {
   setStatus(...values: unknown[]): void;
 };
 
-export const createListFields = (): ListFields => {
-  TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+export const createListFields = (...providers: Provider[]): ListFields => {
+  TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), ...providers] });
   Badge.destroyed = 0;
 
   const fixture = TestBed.createComponent(ListFieldsHost);
