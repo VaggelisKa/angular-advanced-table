@@ -2,4 +2,4 @@
 ng-advanced-table: patch
 ---
 
-The package gets 0.4 kB smaller: most comments in the templates of `NatGrid` and `NatList` are now kept in the source only.
+The published package is 0.4 kB smaller (gzip): most comments in the template of `NatList` and one in that of `NatGrid` stay in the source. App bundles do not change.
