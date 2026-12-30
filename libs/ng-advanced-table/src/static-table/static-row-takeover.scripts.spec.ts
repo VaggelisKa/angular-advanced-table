@@ -69,6 +69,30 @@ describe.each([
     });
   });
 
+  describe('GIVEN: a script that leaves something the table does not look for', () => {
+    it.each<{ leaves: string; prepare: () => unknown }>([
+      { leaves: 'a listener', prepare: (): void => listen(cell('order-1', 'team'), 'click', vi.fn()) },
+      { leaves: 'a click handler', prepare: (): unknown => (row('order-1').onclick = () => undefined) },
+      { leaves: 'a note under a symbol', prepare: (): unknown => Object.assign(cell('order-1', 'team'), { [Symbol('note')]: {} }) },
+      { leaves: 'a hidden note', prepare: (): unknown => Object.defineProperty(cell('order-1', 'team'), 'note', { value: {} }) },
+      {
+        leaves: 'a note on the text',
+        prepare: (): unknown => Object.assign(cell('order-1', 'team').firstElementChild?.firstChild as Text, { note: {} })
+      },
+      {
+        leaves: 'a shadow root',
+        prepare: (): unknown => cell('order-1', 'team').firstElementChild?.attachShadow({ mode: 'open' })
+      }
+    ])('WHEN: it leaves $leaves and the next page comes, THEN: the row still passes on', async ({ prepare }) => {
+      const before = rows();
+
+      prepare();
+      await showNextPage();
+
+      expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, 1, 2, 3, 4, 5]);
+    });
+  });
+
   describe('GIVEN: a tooltip that listens to every row', () => {
     const show = vi.fn<(id: string | undefined) => void>();
 
@@ -93,9 +117,9 @@ describe.each([
     });
 
     it('WHEN: it listens on the table instead, THEN: it shows the right record on every page', async () => {
-      const table = queryRequired(fixture, 'table');
+      const body = queryRequired(fixture, `[data-testid="${isGrid ? 'nat-table-body' : 'nat-table-static-body'}"]`);
 
-      table.addEventListener('mouseover', ({ target }) => {
+      body.addEventListener('mouseover', ({ target }) => {
         show((target as Element).closest<HTMLElement>('[data-row-id]')?.dataset['rowId']);
       });
       cell('order-1', 'team').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
@@ -167,8 +191,8 @@ describe.each([
   });
 
   it('WHEN: a cell has a button of the app, THEN: each button opens its own record', async () => {
-    for (const hasButtons of [false, true, true, false, true]) {
-      const next = orders(host.rows().length + host.opened.length, host.rows().length + host.opened.length + 6);
+    for (const [page, hasButtons] of [false, true, true, false, false, true, false, false].entries()) {
+      const next = orders(page * 6 + 6, page * 6 + 12);
 
       host.hasButtons.set(hasButtons);
       host.rows.set(next);

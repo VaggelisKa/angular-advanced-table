@@ -14,7 +14,7 @@ const goToNextPage = async (page: Page): Promise<void> => {
   const first = rowsOf(page).first();
   const id = await first.getAttribute('data-row-id');
 
-  await page.getByTestId('pagination-client').getByRole('button', { name: 'Next page' }).click();
+  await page.getByTestId('pagination-client').getByTestId('nat-table-pagination-next').click();
   await expect(first).not.toHaveAttribute('data-row-id', id ?? '');
 };
 

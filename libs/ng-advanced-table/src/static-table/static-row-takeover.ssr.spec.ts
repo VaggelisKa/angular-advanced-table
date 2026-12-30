@@ -70,6 +70,7 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
     app?.destroy();
     destroyPlatform();
     vi.restoreAllMocks();
+    handleError.mockClear();
   });
 
   describe('GIVEN: tables whose records changed while the server rendered them', () => {

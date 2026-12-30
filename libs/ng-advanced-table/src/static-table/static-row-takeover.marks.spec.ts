@@ -137,15 +137,18 @@ describe.each([
 
     it('WHEN: a script animates it, THEN: only this row gets a new element', async () => {
       const before = rows();
+      const getAnimations = vi.fn<(this: Element, options: GetAnimationsOptions) => unknown[]>(function ({ subtree }) {
+        return subtree && this === before[1] ? [{}] : [];
+      });
 
       // jsdom has no animations.
-      Object.assign(Element.prototype, {
-        getAnimations(this: Element, { subtree }: GetAnimationsOptions): unknown[] {
-          return subtree && this === before[1] ? [{}] : [];
-        }
-      });
-      await show(orders(6, 12));
-      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+      Object.assign(Element.prototype, { getAnimations });
+
+      try {
+        await show(orders(6, 12));
+      } finally {
+        Reflect.deleteProperty(Element.prototype, 'getAnimations');
+      }
 
       expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, -1, 2, 3, 4, 5]);
     });
@@ -363,7 +366,7 @@ describe('FEATURE: The watch on the rows of a table', () => {
     });
 
     const fixture = await create(provideZonelessChangeDetection());
-    const body = queryRequired(fixture, 'tbody');
+    const body = queryRequired(fixture, '[data-testid="nat-table-static-body"]');
     const added = vi.spyOn(body, 'addEventListener');
     const removed = vi.spyOn(body, 'removeEventListener');
 
