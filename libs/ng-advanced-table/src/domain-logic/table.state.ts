@@ -480,7 +480,8 @@ export class NatTableState<TData extends RowData = RowData> {
       'data-table',
       this.stickyHeader() && 'has-sticky-header',
       this.usesAuthoritativeLayout() && 'is-fixed-layout',
-      this.hasRowRenderStrategy() && 'is-virtualized'
+      this.hasRowRenderStrategy() && 'is-virtualized',
+      this.bodyState() !== NAT_TABLE_BODY_STATE.rows && 'has-table-state'
     ]
       .filter(Boolean)
       .join(' ')

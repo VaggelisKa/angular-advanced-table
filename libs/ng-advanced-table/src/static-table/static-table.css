@@ -14,7 +14,7 @@
 
 /* Focus inside a modal can match :has(:focus-visible) without reaching the cell via :focus-within. */
 .rendered-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.rendered-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
+.rendered-cell:where(:not(.is-plain)) .data-cell-content:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 

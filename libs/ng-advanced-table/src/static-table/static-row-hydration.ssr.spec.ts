@@ -68,7 +68,7 @@ describe('FEATURE: Component rows that the server rendered', () => {
   describe('GIVEN: a server-rendered table with activation off for two columns', () => {
     describe('WHEN: the client takes over, reorders and adds rows', () => {
       it('THEN: the same cells allow activation on the client and update in place', async () => {
-        const clientElement = Element;
+        const client = { Element, HTMLElement };
         const log = vi.spyOn(console, 'error');
         const html = await renderApplication(
           async (context) =>
@@ -80,8 +80,9 @@ describe('FEATURE: Component rows that the server rendered', () => {
           }
         );
 
-        // The server replaced it with its own.
-        vi.stubGlobal('Element', clientElement);
+        // The server replaced them with its own.
+        vi.stubGlobal('Element', client.Element);
+        vi.stubGlobal('HTMLElement', client.HTMLElement);
         const page = new DOMParser().parseFromString(html, 'text/html');
 
         document.head.innerHTML = page.head.innerHTML;
@@ -100,8 +101,13 @@ describe('FEATURE: Component rows that the server rendered', () => {
           expect(cell.getAttribute('data-nat-row-activation')).toBe('false');
         }
 
+        // jsdom's focus-visible heuristics are not reliable.
+        vi.spyOn(controls[0], 'matches').mockReturnValue(true);
+        controls[0].focus();
         app = await bootstrapApplication(ComponentRows, config);
         await app.whenStable();
+
+        expect(document.querySelector('[data-testid="nat-table-static"]')?.classList).toContain('nat-focus-visible');
 
         expect(cells()).toHaveLength(195);
         expect(cells().every((cell, index) => cell === served[index])).toBe(true);

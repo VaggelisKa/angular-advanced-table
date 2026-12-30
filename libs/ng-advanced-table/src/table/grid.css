@@ -172,12 +172,6 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   }
 }
 
-/* Relative positioning lets the inset ring paint predictably while the automatic z-order stays
-   below sticky pinned cells. Sticky headers and pinned cells keep `position: sticky`. */
-[ngGridCell]:focus-visible:not(.is-pinned-left, .is-pinned-right, .header-cell) {
-  position: relative;
-}
-
 .data-cell:is(.is-plain, .is-column-sized) {
   overflow: visible;
 }
@@ -187,7 +181,7 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 }
 
 .data-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.data-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
+.data-cell:where(:not(.is-plain)) .data-cell-content:has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 

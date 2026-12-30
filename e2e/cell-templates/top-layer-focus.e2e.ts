@@ -54,6 +54,7 @@ test.describe('FEATURE: Visible keyboard focus inside a static table cell', () =
           await expect(input).toBeFocused();
           await expect(row).toHaveCSS('background-color', 'rgba(128, 128, 128, 0.12)');
           await expect(cell).toHaveCSS('overflow', 'visible');
+          await expect(page.getByTestId('nat-table-static-region')).not.toHaveCSS('border-top-color', 'rgba(128, 128, 128, 0.24)');
           expect(await height()).toBe(initialHeight);
           expect(await lines()).toBe(initialLines);
 

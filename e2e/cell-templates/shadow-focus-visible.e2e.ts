@@ -2,10 +2,15 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 const FOCUSED_ROW = 'rgba(128, 128, 128, 0.12)';
+const REGION_BORDER = 'rgba(128, 128, 128, 0.24)';
 
 const expectVisibleFocus = async (page: Page, visible: boolean): Promise<void> => {
   const cell: Locator = page.getByTestId('nat-table-cell-field').first();
   const overflow = visible ? 'visible' : 'hidden';
+  const region = page.getByTestId(/^nat-table-(static-)?region$/);
+
+  if (visible) await expect(region).not.toHaveCSS('border-top-color', REGION_BORDER);
+  else await expect(region).toHaveCSS('border-top-color', REGION_BORDER);
 
   await expect(cell).toHaveCSS('overflow', overflow);
   await expect(cell.getByTestId('field').locator('..')).toHaveCSS('overflow', overflow);

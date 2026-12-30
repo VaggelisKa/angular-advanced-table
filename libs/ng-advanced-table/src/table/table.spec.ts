@@ -323,28 +323,29 @@ describe('FEATURE: NatGrid', () => {
         const tableStyles = Array.from(document.styleSheets).flatMap((styleSheet) =>
           Array.from(styleSheet.cssRules).filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
         );
-        const mediaStyles = Array.from(document.styleSheets).flatMap((styleSheet) =>
+        const conditionalStyles = Array.from(document.styleSheets).flatMap((styleSheet) =>
           Array.from(styleSheet.cssRules)
-            .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+            .filter((rule): rule is CSSGroupingRule => rule instanceof CSSGroupingRule)
             .flatMap((rule) =>
               Array.from(rule.cssRules).filter((nestedRule): nestedRule is CSSStyleRule => nestedRule instanceof CSSStyleRule)
             )
         );
         const focusRule = tableStyles.find((rule) => rule.style.boxShadow.includes('--nat-table-focus-ring-width'));
         const pinnedFocusRule = tableStyles.find((rule) => rule.style.zIndex.includes('--nat-table-z-index-focus-cell'));
-        const pinnedRowFocusRule = tableStyles.find((rule) =>
+        const pinnedRowFocusRules = conditionalStyles.filter((rule) =>
           rule.style.backgroundImage.includes('--nat-table-row-background-focus-pinned')
         );
-        const pinnedRowHoverRule = mediaStyles.find((rule) =>
+        const pinnedRowHoverRule = conditionalStyles.find((rule) =>
           rule.style.backgroundImage.includes('--nat-table-row-background-hover-pinned')
         );
         const dataRowRule = tableStyles.find((rule) => rule.style.background.includes('--nat-table-row-background'));
 
         expect(focusRule?.style.zIndex).toBe('');
         expect(pinnedFocusRule?.style.zIndex).toContain('--nat-table-z-index-focus-cell');
-        expect(pinnedRowFocusRule?.style.backgroundImage).toContain('--nat-table-row-background-focus-pinned');
+        // One for WebKit and one for the other browsers.
+        expect(pinnedRowFocusRules).toHaveLength(2);
         expect(pinnedRowHoverRule?.style.backgroundImage).toContain('--nat-table-row-background-hover-pinned');
-        expect(pinnedRowFocusRule?.style.background).toBe('');
+        expect(pinnedRowFocusRules.map((rule) => rule.style.background)).toStrictEqual(['', '']);
         expect(pinnedRowHoverRule?.style.background).toBe('');
         expect(dataRowRule?.style.transition).toBe('');
       });
