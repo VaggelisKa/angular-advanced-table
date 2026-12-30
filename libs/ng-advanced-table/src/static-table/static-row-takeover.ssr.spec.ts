@@ -76,7 +76,17 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
     describe('WHEN: the app takes them over and shows the next page', () => {
       it.each([
         { style: 'plain rows', css: '', isReused: true },
-        { style: 'rows that already played an animation', css: 'tr[data-row-id] { animation-name: enter; }', isReused: false }
+        { style: 'rows that already played an animation', css: 'tr[data-row-id] { animation-name: enter; }', isReused: false },
+        {
+          style: 'one row that already played an animation',
+          css: 'tr[data-row-id="order-9"] { animation-name: enter; }',
+          isReused: false
+        },
+        {
+          style: 'one text that already played an animation',
+          css: 'tr[data-row-id="order-9"] span { animation-name: enter; }',
+          isReused: false
+        }
       ])('THEN: both show the right records without an error, with $style', async ({ css, isReused }) => {
         const logError = vi.spyOn(console, 'error');
         const html = await renderApplication(

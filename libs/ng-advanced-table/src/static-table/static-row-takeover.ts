@@ -115,12 +115,10 @@ export class RowTakeover {
 
   private open(): MutationObserver {
     this.body = this.anchor.parentNode as HTMLTableSectionElement;
-
-    const row = this.body.querySelector('[data-row-id]');
-
     // Rows from the server can have played theirs.
-    this.isAnimated =
-      !!row && [row, ...row.querySelectorAll('*')].some((element) => (getComputedStyle(element).animationName || 'none') !== 'none');
+    this.isAnimated = Array.from(this.body.querySelectorAll('[data-row-id], [data-row-id] *')).some(
+      (element) => (getComputedStyle(element).animationName || 'none') !== 'none'
+    );
     this.body.addEventListener('animationstart', this.onAnimation);
 
     return new MutationObserver((changes) => {
