@@ -14,6 +14,7 @@ import { resolveReportedState } from '../utils/reported-state.util';
 import { normalizeSortingState } from '../utils/sorting.util';
 import { mergeUncontrolledState, resolveControlledState, resolveSeedState } from '../utils/state-seed.util';
 import { hasConfigValueChanged, isManualMode } from '../utils/surface-config.util';
+import { createPendingProposals } from './pending-proposals';
 
 const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
 
@@ -90,7 +91,7 @@ export class NatTableService<TData extends RowData = RowData> {
   private readonly lastCommit = signal<NatTableUserState | null>(null);
   /** The controlled state when `lastCommit` was reported. */
   private reportBase: Partial<NatTableUserState> = {};
-  private touchedKeys: ReadonlySet<keyof NatTableUserState> = new Set();
+  private readonly pendingProposals = createPendingProposals(this.controlledState, this.lastCommit);
 
   /**
    * A change made while the renderer mounts replaces it in `stateChanges` before the initiator
@@ -120,13 +121,10 @@ export class NatTableService<TData extends RowData = RowData> {
    *
    * @internal Initiator-only.
    */
-  public takeStateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
-    const touched = this.touchedKeys;
+  public readonly takeStateChangeSlices = this.pendingProposals.takeTouchedKeys;
 
-    this.touchedKeys = new Set();
-
-    return touched;
-  }
+  /** @internal Renderer-only. */
+  public readonly withPendingProposals = this.pendingProposals.applyTo;
 
   private readonly controllerSignal = signal<NatTableUiController<TData> | null>(null);
   /** Oldest first; the newest is active. */
@@ -226,7 +224,7 @@ export class NatTableService<TData extends RowData = RowData> {
 
   private report(state: NatTableUserState, touched: readonly (keyof NatTableUserState)[]): void {
     this.reportBase = untracked(this.controlledState);
-    this.touchedKeys = new Set([...this.touchedKeys, ...touched]);
+    this.pendingProposals.add(state, touched);
     this.lastCommit.set(state);
   }
 

@@ -3,7 +3,7 @@ import { Directionality } from '@angular/cdk/bidi';
 import type { ElementRef } from '@angular/core';
 import { Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 
-import type { ColumnSizingState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
+import type { ColumnSizingState, PaginationState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
 import { injectTable } from '@tanstack/angular-table';
 
 import {
@@ -326,7 +326,7 @@ export class NatTableState<TData extends RowData = RowData> {
       onColumnPinningChange: (updater) => this.updateState({ columnPinning: updater }),
       onColumnSizingChange: (updater) => this.applyColumnSizingChange(updater),
       onRowSelectionChange: (updater) => this.updateState({ rowSelection: updater }),
-      onPaginationChange: (updater) => this.updateState({ pagination: updater })
+      onPaginationChange: (updater) => this.applyPaginationChange(updater)
     };
   }
 
@@ -667,7 +667,7 @@ export class NatTableState<TData extends RowData = RowData> {
       return;
     }
 
-    let next = resolveUpdater(this.mergedState().columnSizing, updater);
+    let next = resolveUpdater(this.getPendingState().columnSizing, updater);
     const column = this.table.getColumn(isResizingColumn);
     const columns = this.getResizingColumns();
 
@@ -775,6 +775,11 @@ export class NatTableState<TData extends RowData = RowData> {
     return { ...this.mergedState(), globalFilter: this.userGlobalFilter() };
   }
 
+  /** What the next change builds on. */
+  private getPendingState(): NatTableUserState {
+    return this.natTableService.withPendingProposals(untracked(() => this.getReportedState()));
+  }
+
   public patchState(
     updaters: Partial<{
       [K in keyof NatTableUserState]: Updater<NatTableUserState[K]>;
@@ -788,9 +793,26 @@ export class NatTableState<TData extends RowData = RowData> {
    * entry is then stripped, so that user-visible state stays clean.
    */
   public applySortingChange(updater: Updater<SortingState>): void {
-    const next = resolveUpdater(this.tanstackSortingState(), updater);
+    const columnId = this.resolvedSubHeaderColumnId();
+    const { sorting } = this.mergedState();
+    const pending = this.getPendingState().sorting;
+    // TanStack takes the next direction of a toggle from the rendered state, so a second toggle of a
+    // column whose sort was just removed would add it back. Only added columns are safe to build on.
+    const current = pending.length > sorting.length ? pending : sorting;
+    const next = resolveUpdater(prependForcedSortingEntry(current, columnId), updater);
 
-    this.updateState({ sorting: stripNatTableSubHeaderSorting(next, this.resolvedSubHeaderColumnId()) });
+    this.updateState({ sorting: stripNatTableSubHeaderSorting(next, columnId) });
+  }
+
+  private applyPaginationChange(updater: Updater<PaginationState>): void {
+    this.updateState({
+      pagination: (current) => {
+        const next = resolveUpdater(current, updater);
+
+        // A pager checks the range against the rendered page, so a second quick "next" can overshoot.
+        return this.findLastPageIndex(next.pageIndex) === null ? next : resolveUpdater(this.mergedState().pagination, updater);
+      }
+    });
   }
 
   public updateState(
@@ -804,11 +826,10 @@ export class NatTableState<TData extends RowData = RowData> {
     // Untracked: an effect that writes would otherwise run again on its own commit, before the host
     // view can bind an accepted value, and never settle.
     untracked(() => {
-      const currentState = this.mergedState();
+      const currentState = this.getPendingState();
       const nextState: NatTableUserState = {
         sorting: normalizeSortingState(resolveUpdater(currentState.sorting, updaters.sorting), this.enableMultiSort()),
-        // Resolved against the ungated value so reported state keeps the consumer's filter.
-        globalFilter: resolveUpdater(this.userGlobalFilter(), updaters.globalFilter),
+        globalFilter: resolveUpdater(currentState.globalFilter, updaters.globalFilter),
         columnFilters: resolveUpdater(currentState.columnFilters, updaters.columnFilters),
         columnVisibility: resolveUpdater(currentState.columnVisibility, updaters.columnVisibility),
         columnOrder: retainColumnOrder(resolveUpdater(currentState.columnOrder, updaters.columnOrder), this.allLeafColumnIds()),
@@ -950,7 +971,7 @@ export class NatTableState<TData extends RowData = RowData> {
   }
 
   /** For example after the app deletes rows or filters them itself. `null` while the page is in range. */
-  private findLastPageIndex(): number | null {
+  private findLastPageIndex(pageIndex = this.mergedState().pagination.pageIndex): number | null {
     // Without data the page is kept, so rows that load late, or reload, open on it.
     if (
       !this.enablePagination() ||
@@ -963,6 +984,6 @@ export class NatTableState<TData extends RowData = RowData> {
 
     const lastPageIndex = Math.max(0, this.table.getPageCount() - 1);
 
-    return this.mergedState().pagination.pageIndex > lastPageIndex ? lastPageIndex : null;
+    return pageIndex > lastPageIndex ? lastPageIndex : null;
   }
 }
