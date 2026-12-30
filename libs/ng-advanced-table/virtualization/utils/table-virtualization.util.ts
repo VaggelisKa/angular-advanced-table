@@ -2,6 +2,8 @@ import type { NatTableVirtualItem } from 'ng-advanced-table';
 
 import type { NatTableVirtualRange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
 
+type RowIdentity = { readonly id: string };
+
 export const NAT_TABLE_DEFAULT_OVERSCAN = 5;
 
 /**
@@ -9,10 +11,10 @@ export const NAT_TABLE_DEFAULT_OVERSCAN = 5;
  * that the mounted window and scroll position survive it. A first load (empty to non-empty) is not
  * an append.
  */
-export const isAppendedRowSequence = (previous: readonly string[], current: readonly string[]): boolean =>
+export const isAppendedRowSequence = (previous: readonly RowIdentity[], current: readonly RowIdentity[]): boolean =>
   current.length >= previous.length &&
   (previous.length > 0 || current.length === 0) &&
-  previous.every((rowId, index) => current[index] === rowId);
+  previous.every(({ id }, index) => current[index].id === id);
 
 export const NAT_TABLE_INITIAL_VIRTUAL_ROW_COUNT = 10;
 
