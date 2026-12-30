@@ -72,7 +72,7 @@ describe.each([
   describe('GIVEN: a script that leaves something the table does not look for', () => {
     it.each<{ leaves: string; prepare: () => unknown }>([
       { leaves: 'a listener', prepare: (): void => listen(cell('order-1', 'team'), 'click', vi.fn()) },
-      { leaves: 'a click handler', prepare: (): unknown => (row('order-1').onclick = () => undefined) },
+      { leaves: 'a click handler', prepare: (): unknown => (row('order-1').onclick = (): void => undefined) },
       { leaves: 'a note under a symbol', prepare: (): unknown => Object.assign(cell('order-1', 'team'), { [Symbol('note')]: {} }) },
       { leaves: 'a hidden note', prepare: (): unknown => Object.defineProperty(cell('order-1', 'team'), 'note', { value: {} }) },
       {
