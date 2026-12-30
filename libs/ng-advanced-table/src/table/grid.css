@@ -172,9 +172,9 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   }
 }
 
-/* Relative positioning lets the inset ring paint predictably while the automatic z-order stays
-   below sticky pinned cells. Sticky headers and pinned cells keep `position: sticky`. */
-[ngGridCell]:focus-visible:not(.is-pinned-left, .is-pinned-right, .header-cell) {
+/* Positions the absolute content of an app from the cell. Text cells have none, and this lays out
+   the whole table. Sticky headers and pinned cells keep `position: sticky`. */
+[ngGridCell]:focus-visible:not(.is-plain, .is-pinned-left, .is-pinned-right, .header-cell) {
   position: relative;
 }
 
@@ -186,8 +186,9 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   overflow: clip;
 }
 
+/* `.is-plain > *` stands next to `:has()` so that browsers skip the lookup in text cells. */
 .data-cell.is-width-constrained:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)),
-.data-cell:where(:not(.is-plain)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) .data-cell-content {
+.data-cell .data-cell-content:where(:not(.is-plain > *)):has(:focus-visible, :focus-within:where(.nat-focus-visible)) {
   overflow: visible;
 }
 

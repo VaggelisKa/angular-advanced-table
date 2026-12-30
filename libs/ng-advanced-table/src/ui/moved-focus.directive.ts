@@ -3,7 +3,7 @@ import { Directive, ElementRef, Injector, NgZone, afterNextRender, inject, input
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
-import { innermostFocus, markShadowFocus } from '../utils/shadow-focus.util';
+import { innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
 
 /**
  * Moving a view detaches it, which drops focus to the page. Bind the values that decide the order: a
@@ -24,7 +24,7 @@ export class NatMovedFocus implements OnChanges {
   private readonly injector = inject(Injector);
 
   public constructor() {
-    inject(NgZone).runOutsideAngular(() => markShadowFocus(this.host));
+    inject(NgZone).runOutsideAngular(() => markVisibleFocus(this.host));
   }
 
   public ngOnChanges(): void {

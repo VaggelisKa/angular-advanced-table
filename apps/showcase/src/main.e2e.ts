@@ -157,6 +157,36 @@ class ScrollBoxFixture {
   protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [{ accessorKey: 'id', header: 'Id' }];
 }
 
+@Component({
+  selector: 'app-root',
+  imports: [NatGrid, NatTableCellTemplate, NatTableSurface],
+  template: `
+    <nat-table-surface>
+      <nat-grid [columns]="columns" [data]="orders" accessibleName="Orders" data-testid="orders">
+        <ng-template let-index="rowIndex" natTableCell="lines">
+          <nat-table-surface>
+            <nat-grid [attr.data-testid]="'lines-' + index" [columns]="lineColumns" [data]="lines[index]" accessibleName="Order lines">
+              <ng-template let-product natTableCell="product">
+                <span data-testid="product">{{ product }}</span>
+              </ng-template>
+            </nat-grid>
+          </nat-table-surface>
+        </ng-template>
+      </nat-grid>
+    </nat-table-surface>
+  `
+})
+class NestedGridFixture {
+  protected readonly orders = [{ id: 'two lines' }, { id: 'no lines' }];
+  protected readonly lines = [[{ product: 'Desk' }, { product: 'Lamp' }], []];
+  protected readonly columns: ColumnDef<{ id: string }, unknown>[] = [
+    { accessorKey: 'id', header: 'Id' },
+    { id: 'lines', header: 'Lines' }
+  ];
+
+  protected readonly lineColumns: ColumnDef<{ product: string }, unknown>[] = [{ accessorKey: 'product', header: 'Product' }];
+}
+
 const defineShadowField = (name: string, init: ShadowRootInit, content: string, recreates = false): void => {
   customElements.define(
     name,
@@ -268,6 +298,8 @@ if (location.search === '?fixture=static-table') {
   void bootstrapApplication(LeaveAnimationFixture);
 } else if (location.search.startsWith('?fixture=scroll-box')) {
   void bootstrapApplication(ScrollBoxFixture);
+} else if (location.search === '?fixture=nested-grid') {
+  void bootstrapApplication(NestedGridFixture);
 } else if (location.search.startsWith('?fixture=shadow-focus')) {
   void bootstrapApplication(ShadowFocusFixture);
 } else {

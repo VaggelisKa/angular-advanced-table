@@ -3,6 +3,15 @@ const INTERNAL_COPY = String.raw`/var\(\s*--nat-[\w-]+,\s*var\(\s*--sys-nat-(?!t
 
 const NO_DEFAULT = String.raw`/var\(\s*--nat-[\w-]+\s*\)/`;
 
+const NESTED = String.raw`(?:[^()]|\((?:[^()]|\([^()]*\))*\))*`;
+const REST_OF_COMPOUND = String.raw`(?:[\w.:-]|\[[^\]]*\]|\(${NESTED}\))*`;
+
+// Chromium goes through every cell on each key press for this.
+const TABLE_WIDE_HAS = String.raw`/(?:\.table-region|\.data-table|:host|\btable|\btbody)${REST_OF_COMPOUND}:has\((?!\s*[>+~]\s*[^\s,]+\))/`;
+
+// WebKit goes through the whole page for this.
+const FOCUS_HAS_BEFORE_DESCENDANT = String.raw`/:has\((?=${NESTED}:focus)${NESTED}\)${REST_OF_COMPOUND}(?:\s*[>+~]|\s+[\w.:[*#])/`;
+
 export default {
   extends: ['../../stylelint.config.mjs'],
   rules: {
@@ -17,6 +26,13 @@ export default {
     'declaration-property-value-disallowed-list': [
       { '/.+/': [INTERNAL_COPY, NO_DEFAULT] },
       { message: 'Read a public token once and follow it with its default look, such as `var(--nat-table-toolbar-gap, 12px)`.' }
+    ],
+    'selector-disallowed-list': [
+      [TABLE_WIDE_HAS, FOCUS_HAS_BEFORE_DESCENDANT],
+      {
+        message:
+          'This slows down every arrow key. Look at direct children only (`:has(> …)`), or put `:has(:focus…)` on the element that it styles.'
+      }
     ]
   },
   overrides: [
