@@ -12,7 +12,7 @@ import { StaticContents } from '../static-table/static-contents';
 type PlainCellValue = { toString?(): string } | null | undefined;
 
 /** The callbacks of one item. */
-@Directive({ selector: '[natListFields]', exportAs: 'natListFields' })
+@Directive({ selector: '.list-item-fields', exportAs: 'natListFields' })
 export class NatListFields {
   public readonly injector = inject(Injector);
   public readonly contents = new StaticContents(this.injector);

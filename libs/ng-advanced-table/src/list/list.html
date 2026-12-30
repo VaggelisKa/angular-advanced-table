@@ -28,7 +28,6 @@
       <div
         #item="natListFields"
         class="list-item-fields"
-        natListFields
         natListPointerSurface
         (surfaceClick)="onItemSurfaceClick($event, row, withActivator)">
         @for (column of item.bind(row, visibleColumns()); track column.id) {
