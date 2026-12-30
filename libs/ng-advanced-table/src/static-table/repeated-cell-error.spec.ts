@@ -282,14 +282,15 @@ describe('FEATURE: a cell that fails more than once', () => {
         const log = vi.spyOn(console, 'error').mockImplementation(() => null);
 
         setup(provideZoneChangeDetection());
+        fixture.autoDetectChanges();
         handleError.mockImplementation((error) => {
           inZone.push(NgZone.isInAngularZone());
 
-          throw error;
+          // Nothing catches what the handler throws for the first one, which Angular hands over itself.
+          if (messages().length > 1) throw error;
         });
         host.columns.set(['status', 'second', 'third'].map((id) => ({ id, header: id, cell: ({ row }): string => fail(row.id, id) })));
-        fixture.autoDetectChanges();
-        await fixture.whenStable().catch(() => null);
+        await expect(fixture.whenStable()).rejects.toThrow('status');
 
         expect(messages()).toStrictEqual(['status', 'second', 'third']);
         expect(inZone).toStrictEqual([false, false, false]);
