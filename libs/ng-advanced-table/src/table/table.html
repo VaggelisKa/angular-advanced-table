@@ -63,7 +63,8 @@
 
               @if (!hidePrimitiveHeaderLabel) {
                 <ng-template
-                  [flexRender]="header.column.columnDef.header"
+                  #kept="natKeptContent"
+                  [flexRender]="kept.bind(header.column.columnDef.header)"
                   [flexRenderProps]="headerContext"
                   let-rendered
                   natGridCellContent>

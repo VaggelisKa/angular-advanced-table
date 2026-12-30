@@ -3,6 +3,7 @@ import { ChangeDetectorRef, OutputEmitterRef, TemplateRef } from '@angular/core'
 
 import { FlexRenderComponentInstance } from '@tanstack/angular-table';
 
+import { canContinueComponent } from '../utils/component-reuse.util';
 import type { StaticCellContext } from './static-cell-injector';
 import { StaticCellInjector } from './static-cell-injector';
 
@@ -71,6 +72,7 @@ class ComponentView implements StaticContentView {
   private readonly component: ComponentRef<unknown>;
   private readonly listeners = new Map<string, Listener | undefined>();
   private checker?: ChangeDetectorRef;
+  private callback: unknown;
 
   public constructor(
     container: ViewContainerRef,
@@ -80,6 +82,7 @@ class ComponentView implements StaticContentView {
   ) {
     const { component, injector, directives, bindings } = content;
 
+    this.callback = context.column.columnDef.cell;
     this.injector = new StaticCellInjector(injector ?? parent, context);
     this.component = container.createComponent(component as Type<unknown>, {
       injector: this.injector,
@@ -93,8 +96,13 @@ class ComponentView implements StaticContentView {
   public update(content: unknown, context: StaticCellContext): boolean {
     const previous = this.content;
     const next = asComponent(content, context);
+    const callback = context.column.columnDef.cell;
 
     if (next?.component !== previous.component || !Object.is(next.key, previous.key)) return false;
+
+    if (callback !== this.callback && !canContinueComponent(previous, next)) return false;
+
+    this.callback = callback;
 
     this.injector.setContext(context);
 

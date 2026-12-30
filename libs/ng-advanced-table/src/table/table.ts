@@ -60,6 +60,7 @@ import { NatStaticContent } from '../static-table/static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from '../static-table/static-row-cells.directive';
 import { injectRowKind } from '../static-table/static-row-kind.util';
 import { NatStaticRow } from '../static-table/static-row.directive';
+import { NatKeptContent } from '../ui/kept-content.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import {
@@ -109,6 +110,7 @@ type NatGridField<TData extends RowData> = {
     CdkDropList,
     CdkDrag,
     FlexRender,
+    NatKeptContent,
     NatGridCellContent,
     NatGridFocus,
     NatGridScroll,

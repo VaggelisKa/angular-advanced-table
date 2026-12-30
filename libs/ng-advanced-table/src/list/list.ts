@@ -41,6 +41,7 @@ import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
+import { NatKeptContent } from '../ui/kept-content.directive';
 import { NatListItemOutlet } from '../ui/list-item-outlet.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatListPointerSurface } from '../ui/list-pointer-surface.directive';
@@ -76,6 +77,7 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
   },
   imports: [
     FlexRender,
+    NatKeptContent,
     Grid,
     GridCell,
     GridRow,

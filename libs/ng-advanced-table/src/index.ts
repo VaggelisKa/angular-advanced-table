@@ -34,6 +34,9 @@ export { flexRenderComponent } from '@tanstack/angular-table';
 
 export * from './ui';
 
+// Internal: only `ng-advanced-table/components` may use this. It can change in any release.
+export { NatKeptContent as ɵNatKeptContent } from './ui/kept-content.directive';
+
 export * from './common';
 
 export * from './domain-logic';

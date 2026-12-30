@@ -51,9 +51,13 @@
                 @let headerDef = column.columnDef.header;
                 @let headerContext = headerContexts.get(column.id);
                 @if (!hasStaticLabel(column) && headerDef && headerContext) {
-                  <ng-container *flexRender="headerDef; props: headerContext; let renderedLabel">
+                  <ng-template
+                    #kept="natKeptContent"
+                    [flexRender]="kept.bind(headerDef)"
+                    [flexRenderProps]="headerContext"
+                    let-renderedLabel>
                     {{ renderedLabel }}
-                  </ng-container>
+                  </ng-template>
                 } @else {
                   {{ resolveColumnLabel(column) }}
                 }
@@ -65,14 +69,18 @@
                     [ngTemplateOutletContext]="getCellTemplateContext(cell, itemIndex)"
                     ngTemplateOutletInjector="outlet" />
                 } @else {
-                  <ng-container *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered">
+                  <ng-template
+                    #kept="natKeptContent"
+                    [flexRender]="kept.bind(cell.column.columnDef.cell)"
+                    [flexRenderProps]="cell.getContext()"
+                    let-rendered>
                     @if (isFlowLayout() && isSrOnlyLabel(column)) {
                       <!-- A real flex item lets oversized plain text shrink too. -->
                       <span data-testid="nat-list-field-text">{{ rendered }}</span>
                     } @else {
                       {{ rendered }}
                     }
-                  </ng-container>
+                  </ng-template>
                 }
               </span>
             </div>

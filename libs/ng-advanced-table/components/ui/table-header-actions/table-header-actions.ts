@@ -4,6 +4,7 @@ import { FlexRender } from '@tanstack/angular-table';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { HeaderContext } from 'ng-advanced-table';
+import { ɵNatKeptContent as NatKeptContent } from 'ng-advanced-table';
 import {
   NAT_EN_LOCALE_ID,
   NAT_TABLE_CONTROLS_INTL,
@@ -37,7 +38,7 @@ import { NatTableHeaderMenuTrigger } from '../table-header-menu/table-header-men
 
 @Component({
   selector: 'nat-table-header-actions',
-  imports: [FlexRender, NatTableHeaderMenuTrigger],
+  imports: [FlexRender, NatKeptContent, NatTableHeaderMenuTrigger],
   templateUrl: './table-header-actions.html',
   styleUrl: './table-header-actions.css'
 })

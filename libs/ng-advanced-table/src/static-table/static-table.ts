@@ -41,6 +41,7 @@ import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
+import { NatKeptContent } from '../ui/kept-content.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
@@ -77,6 +78,7 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
   exportAs: 'natTable',
   imports: [
     FlexRender,
+    NatKeptContent,
     NatStaticBody,
     NatStaticCell,
     NatStaticCells,

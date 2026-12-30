@@ -19,7 +19,9 @@
             @if (hideLabel()) {
               {{ label() }}
             } @else {
-              <ng-container *flexRender="content(); props: context(); let rendered"> {{ rendered }} </ng-container>
+              <ng-template #kept="natKeptContent" [flexRender]="kept.bind(content())" [flexRenderProps]="context()" let-rendered>
+                {{ rendered }}
+              </ng-template>
             }
           </span>
           <span [class.sort-icon--custom]="hasCustomSortIndicator()" aria-hidden="true" class="sort-icon">
@@ -43,7 +45,9 @@
           @if (hideLabel()) {
             {{ label() }}
           } @else {
-            <ng-container *flexRender="content(); props: context(); let rendered"> {{ rendered }} </ng-container>
+            <ng-template #kept="natKeptContent" [flexRender]="kept.bind(content())" [flexRenderProps]="context()" let-rendered>
+              {{ rendered }}
+            </ng-template>
           }
         </span>
       }

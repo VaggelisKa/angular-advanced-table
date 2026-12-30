@@ -68,9 +68,13 @@
                     @if (!hidePrimitiveHeaderLabel && typeof headerContent === 'string') {
                       {{ headerContent }}
                     } @else if (!hidePrimitiveHeaderLabel) {
-                      <ng-container *flexRender="headerContent; props: header.getContext(); let rendered">
+                      <ng-template
+                        #kept="natKeptContent"
+                        [flexRender]="kept.bind(headerContent)"
+                        [flexRenderProps]="header.getContext()"
+                        let-rendered>
                         {{ rendered }}
-                      </ng-container>
+                      </ng-template>
                     }
                   </span>
                 </div>

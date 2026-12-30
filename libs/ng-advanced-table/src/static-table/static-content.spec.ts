@@ -293,14 +293,14 @@ describe.each([
     });
 
     describe('WHEN: a callback is replaced by one that renders the same component', () => {
-      it('THEN: it starts with a new component, as its options can differ', async () => {
+      it('THEN: the component keeps its state', async () => {
         await show(custom(ownerColumn, owner));
         const [button] = nodes('owner');
 
         button.click();
         await show(custom(ownerColumn, (context) => owner(context)));
-        expect(button.isConnected).toBe(false);
-        expect(text('owner')).toStrictEqual(['Ann/0', 'Bob/0']);
+        expect(button.isConnected).toBe(true);
+        expect(text('owner')).toStrictEqual(['Ann/1', 'Bob/0']);
       });
     });
 
