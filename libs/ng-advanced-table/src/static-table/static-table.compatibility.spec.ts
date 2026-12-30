@@ -8,6 +8,7 @@ import { queryRequired } from '../test-helpers/table-dom.helper';
 
 /** Protected members in the published types that `NatTable` itself no longer uses. */
 type InheritedMembers = {
+  rowPlan(): { readonly fixed: { readonly fields: ReadonlyMap<string, unknown>; readonly styled: boolean } | null } | null;
   readValue(row: Row<Product>, id: string, immutable: boolean): unknown;
   readCell(row: Row<Product>, id: string, plain: boolean, immutable: boolean): unknown;
   getCellTone(column: Column<Product>, context: CellContext<Product>): unknown;
@@ -46,6 +47,27 @@ describe('FEATURE: Compatibility of NatTable for apps that extend or style it', 
           renderer: 'table',
           table: column.table
         });
+      });
+    });
+  });
+
+  describe('GIVEN: columns of text', () => {
+    describe('WHEN: the plan of a row is read', () => {
+      it('THEN: it has the fields of the fixed text', async () => {
+        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+        const fixture = TestBed.createComponent(StaticRowHost);
+        const host = fixture.componentInstance;
+
+        host.columns.set(columns.slice(0, 2));
+        host.rows.set(products(2));
+        await fixture.whenStable();
+
+        const members = host.renderer() as unknown as InheritedMembers;
+
+        const fixed = members.rowPlan()?.fixed;
+
+        expect([...(fixed?.fields.keys() ?? [])]).toStrictEqual(['id', 'price']);
+        expect(fixed?.styled).toBe(false);
       });
     });
   });

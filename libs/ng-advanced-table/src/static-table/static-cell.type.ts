@@ -6,7 +6,6 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone, NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column } from '../common/table-features.type';
-import type { StyledFields } from './static-cell-style.util';
 
 export type PlainValue = string | number | boolean | bigint;
 
@@ -18,10 +17,10 @@ export type PlannedValue = {
 };
 
 export type RowPlan = {
+  /** `StaticField`s of the row's own record type. */
+  readonly fields: readonly object[];
   readonly values: readonly PlannedValue[];
   readonly texts: ReadonlySet<Column<RowData>> | null;
-  /** Set when every value can render as fixed text. `styled` tells whether any of its cells has styles. */
-  readonly fixed: { readonly fields: StyledFields; readonly styled: boolean } | null;
   readonly immutable: boolean;
 };
 

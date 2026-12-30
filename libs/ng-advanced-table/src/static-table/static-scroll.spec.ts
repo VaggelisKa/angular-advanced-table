@@ -305,5 +305,22 @@ describe('FEATURE: Scroll position when cells are moved or replaced', () => {
         }
       );
     });
+
+    describe('WHEN: a cell stops showing text in a table that always shows general cells', () => {
+      it('THEN: it never reads the position, which could force a layout', async () => {
+        host.projected.set('category');
+        await fixture.whenStable();
+
+        const cell = queryRequired(fixture, '[data-testid="nat-table-cell-amount"]');
+        const read = vi.fn(() => 120);
+
+        Object.defineProperty(region(), 'scrollTop', { configurable: true, get: read });
+        host.items.set([{ id: 'one', amount: { label: 'zero' }, category: 'A' }]);
+        await fixture.whenStable();
+
+        expect(cell.isConnected).toBe(false);
+        expect(read).not.toHaveBeenCalled();
+      });
+    });
   });
 });

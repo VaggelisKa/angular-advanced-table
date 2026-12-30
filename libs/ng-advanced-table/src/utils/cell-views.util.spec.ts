@@ -1,4 +1,4 @@
-import type { EmbeddedViewRef, ViewContainerRef } from '@angular/core';
+import type { ViewContainerRef } from '@angular/core';
 
 import { matchCells, placeCells } from './cell-views.util';
 
@@ -55,24 +55,24 @@ describe('FEATURE: Placing cells', () => {
       it('THEN: it moves only those cells, so a control in another cell keeps focus', () => {
         const row = document.createElement('tr');
         const end = document.createComment('');
-        const createCell = (id: string): { view: EmbeddedViewRef<unknown> } => {
+        const createCell = (id: string): { element: HTMLElement } => {
           const element = document.createElement('td');
 
           element.id = id;
 
-          return { view: { rootNodes: [element] } as unknown as EmbeddedViewRef<unknown> };
+          return { element };
         };
         const cells = new Map([...'abcd'].map((id) => [id, createCell(id)]));
-        const pick = (ids: string): { view: EmbeddedViewRef<unknown> }[] => [...ids].flatMap((id) => cells.get(id) ?? []);
-        const elements = pick('abcd').map(({ view }) => view.rootNodes[0] as HTMLElement);
-        const container = { element: { nativeElement: end }, injector: { get: () => 'browser' } } as unknown as ViewContainerRef;
+        const pick = (ids: string): { element: HTMLElement }[] => [...ids].flatMap((id) => cells.get(id) ?? []);
+        const elements = pick('abcd').map(({ element }) => element);
+        const container = { element: { nativeElement: end } } as unknown as ViewContainerRef;
 
         row.append(elements[0], document.createElement('td'), ...elements.slice(1), end);
 
         const observer = new MutationObserver(() => {});
 
         observer.observe(row, { childList: true });
-        placeCells(container, pick('abcd'), pick(to));
+        placeCells(container, pick('abcd'), pick(to), false);
 
         const added = observer.takeRecords().flatMap(({ addedNodes }) => Array.from(addedNodes, (node) => (node as HTMLElement).id));
 

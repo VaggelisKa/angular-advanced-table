@@ -9,11 +9,13 @@ import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.servi
 import type { StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
+import type { NatStaticScroll } from './static-scroll.directive';
 
 export type StaticRow = {
   readonly contents: StaticContents;
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
+  cells: StaticCell[];
   liveContext<T>(context: T): T;
 };
 
@@ -46,10 +48,23 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
 export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
 
 /** A cell keeps its element when it changes between text and other content if both use one template. */
-export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>> & { gap?: TemplateRef<unknown> }>;
+export type StaticCellTemplates = Readonly<
+  Record<StaticCellKind, TemplateRef<unknown>> & {
+    gap?: TemplateRef<unknown>;
+    /** What a copied cell shows instead of text. Without it, such a cell gets a new element. */
+    content?: TemplateRef<unknown>;
+  }
+>;
+
+export type StaticCellTable = {
+  readonly isServer: boolean;
+  /** Only a `NatTable` has it, because the rows of a grid keep their cells. */
+  readonly scroll: NatStaticScroll | null;
+};
 
 export type StaticCellSource = {
   readonly body: StaticRow;
+  readonly table: StaticCellTable;
   readonly templates: StaticCellTemplates;
   readonly cellErrors: NatTableCellErrors;
   /** Reads fields without subscribing to the row model. */
@@ -57,8 +72,14 @@ export type StaticCellSource = {
 };
 
 export class StaticCell<TData extends RowData = RowData> {
+  /** A copied cell only has one for content that it shows instead of text. */
   public view?: EmbeddedViewRef<unknown>;
-  /** The field that the element of this view was last styled for. */
+  public element?: HTMLElement;
+  /** Only a copied cell has it, because Angular does not update that one. */
+  public text?: Text;
+  public shownText?: string;
+  public shownClasses?: string;
+  /** The field that the element was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
   public value: unknown;
@@ -74,10 +95,16 @@ export class StaticCell<TData extends RowData = RowData> {
   public constructor(public field: StaticField<TData>) {}
 
   public clear(): void {
-    const { view } = this;
+    const { element, text, view } = this;
 
     // An app's `ngOnDestroy` can throw here.
     this.view = undefined;
+    this.element = undefined;
+    this.text = undefined;
+    this.styled = undefined;
+
+    if (text) element?.remove();
+
     view?.destroy();
   }
 

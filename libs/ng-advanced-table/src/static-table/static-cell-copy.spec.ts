@@ -1,0 +1,240 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import type { ComponentFixture } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+
+import type { NatTableUserState } from '../common/table-state.type';
+import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
+import type { Order } from '../test-helpers/text-rows-host.helper';
+import { GridInCell, TextRows, columns, grids, notes } from '../test-helpers/text-rows-host.helper';
+
+describe.each([
+  { table: 'NatTable', isGrid: false },
+  { table: 'NatGrid', isGrid: true }
+])('FEATURE: Text cells of $table that are copied from another row', ({ isGrid }) => {
+  let fixture: ComponentFixture<TextRows>;
+  let host: TextRows;
+
+  const CELLS = '[data-row-id] > [data-testid^="nat-table-cell-"]';
+
+  const cells = (): HTMLElement[] => queryAll(fixture, CELLS);
+  const cell = (id: string, column: string): HTMLElement =>
+    queryRequired(fixture, `[data-row-id="${id}"] [data-testid="nat-table-cell-${column}"]`);
+  const text = (element: Element): string => element.textContent.trim();
+  const textsOf = (shown: readonly Order[]): string[] => shown.flatMap(({ id, team, total }) => [id, team, `${total} EUR`]);
+
+  const update = async (change: () => void): Promise<void> => {
+    change();
+    await fixture.whenStable();
+  };
+  const setTeam = async (team: unknown): Promise<void> =>
+    update(() => host.rows.update(([first, ...others]) => [{ ...first, team: team as string }, ...others]));
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    fixture = TestBed.createComponent(TextRows);
+    host = fixture.componentInstance;
+    host.isGrid.set(isGrid);
+    await fixture.whenStable();
+  });
+
+  describe('GIVEN: a page of text', () => {
+    describe('WHEN: a test of the app looks for cells through Angular', () => {
+      it('THEN: it finds each of them once', () => {
+        const found = fixture.debugElement.queryAll(By.css(CELLS));
+
+        expect(found.map(({ nativeElement }) => nativeElement as HTMLElement)).toStrictEqual(cells());
+      });
+    });
+
+    describe('WHEN: the columns are moved, hidden and shown again', () => {
+      it('THEN: the cells that stay keep their elements', async () => {
+        const [id, , total] = cells();
+
+        await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: { team: false } }));
+        expect(cells().slice(0, 2)).toStrictEqual([total, id]);
+        expect(cells()[0]).toBe(total);
+
+        await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: {} }));
+        expect(cells().slice(0, 3).map(text)).toStrictEqual(['0 EUR', 'A', 'order-0']);
+        expect(cells()[0]).toBe(total);
+        expect(cells()[2]).toBe(id);
+        expect(
+          cells()
+            .slice(0, 3)
+            .map((element) => element.getAttribute('aria-colindex'))
+        ).toStrictEqual(isGrid ? ['1', '2', '3'] : [null, null, null]);
+      });
+    });
+
+    describe('WHEN: the app marks a cell and its text changes', () => {
+      it('THEN: the mark stays', async () => {
+        const team = cell('order-0', 'team');
+
+        team.classList.add('marked');
+        await setTeam('C');
+
+        expect(cell('order-0', 'team')).toBe(team);
+        expect(text(team)).toBe('C');
+        expect(team.classList).toContain('marked');
+      });
+    });
+
+    describe('WHEN: one of its columns gets components and goes back to text', () => {
+      it('THEN: they only replace its texts, and a grid keeps the focused cell', async () => {
+        const [id, team, total] = cells();
+
+        team.focus();
+        await update(() => host.columns.set(columns.with(1, notes)));
+
+        expect(queryAll(fixture, '[data-testid="nat-table-cell-team"] [data-testid="note"]')).toHaveLength(6);
+        expect(text(cell('order-0', 'team'))).toBe('');
+        expect(cell('order-0', 'team').contains(document.activeElement)).toBe(isGrid);
+        expect(cell('order-0', 'team') === team).toBe(isGrid);
+
+        await update(() => host.columns.set(columns));
+
+        expect(queryAll(fixture, '[data-testid="note"]')).toHaveLength(0);
+        expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
+        expect([cells()[0], cells()[2]]).toStrictEqual([id, total]);
+      });
+    });
+
+    describe('WHEN: one of its columns gets a tone and loses it again', () => {
+      it('THEN: the cells show it, then only their text', async () => {
+        await update(() =>
+          host.columns.set(
+            columns.with(1, { ...columns[1], meta: { cellTone: ({ row }) => (row.original.team === 'A' ? 'positive' : 'negative') } })
+          )
+        );
+        expect(cell('order-0', 'team').dataset['tone']).toBe('positive');
+        expect(cell('order-0', 'id').dataset['tone']).toBeUndefined();
+        expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
+
+        await setTeam('B');
+        expect(cell('order-0', 'team').dataset['tone']).toBe('negative');
+
+        await update(() => host.columns.set(columns));
+        expect(cell('order-0', 'team').dataset['tone']).toBeUndefined();
+        expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
+      });
+    });
+
+    describe('WHEN: its columns are pinned, resized and turned around', () => {
+      it('THEN: its cells are the same as those of a table that opens that way', async () => {
+        const describeCells = (table: ComponentFixture<TextRows>): object[] =>
+          queryAll(table, CELLS).map(({ attributes, innerHTML, style, tagName }) => ({
+            ...Object.fromEntries(Array.from(attributes, ({ name, value }) => [name, value])),
+            innerHTML,
+            style: style.cssText,
+            tagName
+          }));
+        const plain = { columnOrder: [], columnPinning: { start: [], end: [] }, columnSizing: {} };
+        const steps: Partial<NatTableUserState>[] = [
+          { ...plain, columnPinning: { start: ['total'], end: [] } },
+          { ...plain, columnPinning: { start: ['total'], end: ['id'] }, columnSizing: { total: 222 } },
+          { ...plain, columnOrder: ['total', 'team', 'id'], columnSizing: { team: 111 } },
+          plain
+        ];
+
+        for (const state of steps) {
+          await update(() => host.state.set(state));
+
+          const opened = TestBed.createComponent(TextRows);
+
+          opened.componentInstance.isGrid.set(isGrid);
+          opened.componentInstance.state.set(state);
+          await opened.whenStable();
+
+          expect(describeCells(fixture)).toStrictEqual(describeCells(opened));
+          opened.destroy();
+        }
+      });
+    });
+
+    describe('WHEN: a column changes its element', () => {
+      it('THEN: only its cells are new', async () => {
+        const [id, team] = cells();
+
+        await update(() => host.columns.set(columns.with(0, { accessorKey: 'id', header: 'Order' })));
+
+        expect(id.isConnected).toBe(false);
+        expect(cells()[0].tagName).toBe('TD');
+        expect(text(cells()[0])).toBe('order-0');
+        expect(cells()[1]).toBe(team);
+      });
+    });
+  });
+
+  describe('GIVEN: a value that no longer fits in a text cell', () => {
+    describe('WHEN: it comes and goes', () => {
+      it('THEN: the other cells stay, and the cell shows each value', async () => {
+        const [id, team, total] = cells();
+
+        await setTeam({ toString: () => 'object' });
+        expect(text(cell('order-0', 'team'))).toBe('object');
+        expect(cell('order-0', 'team') === team).toBe(isGrid);
+        expect(cell('order-0', 'team').classList).not.toContain('is-plain');
+
+        await setTeam(null);
+        expect(text(cell('order-0', 'team'))).toBe('');
+
+        await setTeam('B');
+        expect(text(cell('order-0', 'team'))).toBe('B');
+        expect(cell('order-0', 'team').classList).toContain('is-plain');
+        expect([cell('order-0', 'id'), cell('order-0', 'total')]).toStrictEqual([id, total]);
+        expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
+      });
+
+      it('THEN: an empty text leaves nothing in front of a component, and comes back', async () => {
+        await setTeam('');
+
+        const { textContent } = cell('order-0', 'team');
+
+        await update(() => host.columns.set(columns.with(1, notes)));
+        expect(cell('order-0', 'team').textContent).toBe('');
+
+        await update(() => host.columns.set(columns));
+        expect(cell('order-0', 'team').textContent).toBe(textContent);
+        expect(textContent).toBe(isGrid ? '  ' : '');
+      });
+
+      // A browser does this when it translates a page.
+      it('THEN: the cell also shows it after its text was replaced', async () => {
+        const translated = document.createElement('font');
+
+        translated.textContent = 'Translated';
+        queryRequired(fixture, '[data-row-id="order-0"] [data-testid="nat-table-cell-team"] > *').firstChild?.replaceWith(translated);
+        await setTeam({ toString: () => 'object' });
+
+        expect(text(cell('order-0', 'team'))).toContain('object');
+      });
+    });
+  });
+
+  describe('GIVEN: a grid of text inside a cell', () => {
+    it('THEN: its cells have the spaces and the column indexes of a grid', async () => {
+      await update(() => host.columns.set(columns.with(1, grids)));
+
+      const inner = (): (string | null)[][] =>
+        queryAll(fixture, '[data-row-id="order-0"] [data-testid="nat-table-cell-team"] [data-row-id="order-1"] > *').map((element) => [
+          element.textContent,
+          element.getAttribute('aria-colindex')
+        ]);
+      const grid = fixture.debugElement.query(By.directive(GridInCell)).componentInstance as GridInCell;
+
+      expect(inner()).toStrictEqual([
+        [' order-1 ', '1'],
+        [' A ', '2'],
+        [' 10 EUR ', '3']
+      ]);
+
+      await update(() => grid.state.set({ columnOrder: ['total', 'team', 'id'] }));
+      expect(inner()).toStrictEqual([
+        [' 10 EUR ', '1'],
+        [' A ', '2'],
+        [' order-1 ', '3']
+      ]);
+    });
+  });
+});

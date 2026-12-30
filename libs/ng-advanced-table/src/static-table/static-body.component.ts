@@ -1,5 +1,6 @@
+import { isPlatformServer } from '@angular/common';
 import type { AfterContentChecked, DoCheck, EmbeddedViewRef } from '@angular/core';
-import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
+import { Component, Directive, Injector, PLATFORM_ID, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -8,7 +9,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
-import type { StaticRow } from './static-row-cell';
+import type { StaticCell, StaticRow } from './static-row-cell';
 import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
@@ -26,8 +27,9 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   /** Whether the body started with rows of components. It keeps them when the columns change. */
   public rich?: boolean;
   public cells!: TemplateRef<unknown>;
-  /** A grid has none, because its rows keep their cells. */
-  public readonly scroll = inject(NatStaticScroll, { optional: true });
+  /** `host` leaves out the table around a grid that is in one of its cells. */
+  public readonly scroll = inject(NatStaticScroll, { host: true, optional: true });
+  public readonly isServer = isPlatformServer(inject(PLATFORM_ID));
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);
@@ -39,7 +41,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
     return (this.texts ??= untracked(() => new StaticTextWatch(this.injector, this.state.bodyRows)));
   }
 
-  public unstyled?: { styleCells(): void };
   /** An error ended the last pass, so any row can still show what it did before that. */
   public interrupted = false;
   /** What the rows show. A sort can show the items in another order first. */
@@ -55,7 +56,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   }
 
   public ngAfterContentChecked(): void {
-    this.unstyled?.styleCells();
     this.checking = false;
   }
 
@@ -76,7 +76,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
       return this.container.createEmbeddedView(rich ? richRows : textRows);
     });
     this.interrupted = this.checking;
-    this.unstyled = undefined;
     this.places = places;
     this.first = firstStep(this.items, items);
 
@@ -144,6 +143,7 @@ export class NatStaticBody implements StaticRow {
 
   public readonly contents = new StaticContents(inject(Injector));
   public values: unknown[] | null = null;
+  public cells: StaticCell[] = [];
   protected template!: TemplateRef<unknown>;
 
   private plan?: RowPlan | null;
