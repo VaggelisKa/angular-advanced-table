@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { getHeaderActionsMenuButton, getOpenPinMenu, requireOpenMenu } from '../../test-helpers/table-dom.helper';
 import { ReplacedColumnsHost } from '../../test-helpers/table-replaced-columns-host.helper';
 
 describe('FEATURE: Header actions of replaced columns', () => {
@@ -41,6 +42,24 @@ describe('FEATURE: Header actions of replaced columns', () => {
         expect(menus()).toBe(0);
         expect(queryAll(`[data-testid="${testId}"]`)[0]).toBe(control);
         expect(document.activeElement).toBe(control);
+      });
+    });
+
+    describe('WHEN: the app rebuilds its columns while a column menu is open', () => {
+      it('THEN: the menu stays open and keeps focus', async () => {
+        host.grid.set(grid);
+        await fixture.whenStable();
+        getHeaderActionsMenuButton(fixture, 'id').click();
+        await vi.waitFor(() => expect(requireOpenMenu().contains(document.activeElement)).toBe(true));
+
+        const menu = requireOpenMenu();
+
+        host.fill.set(true);
+        await fixture.whenStable();
+
+        expect(queryAll('.sort-button.is-fill')).toHaveLength(1);
+        expect(getOpenPinMenu()).toBe(menu);
+        expect(menu.contains(document.activeElement)).toBe(true);
       });
     });
   });

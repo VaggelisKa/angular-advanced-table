@@ -27,6 +27,7 @@ class Filter {}
 export class ReplacedColumnsHost {
   public readonly grid = signal(false);
   public readonly pinning = signal(true);
+  public readonly fill = signal(false);
   protected readonly items: Item[] = [{ id: 'a', rank: 1 }];
 
   protected readonly columns = computed(() => {
@@ -35,6 +36,6 @@ export class ReplacedColumnsHost {
       { accessorKey: 'rank', header: () => flexRenderComponent(Filter), enableSorting: false, meta: { label: 'Rank' } }
     ];
 
-    return withNatTableHeaderActions(columns, { enableColumnPinActions: this.pinning() });
+    return withNatTableHeaderActions(columns, { enableColumnPinActions: this.pinning(), sortButtonFill: this.fill() });
   });
 }

@@ -96,7 +96,7 @@ readonly columns: ColumnDef<InvoiceRow, unknown>[] = [
 
 The component receives row data and emits events. The host updates rows and table state.
 
-The component stays while its row, column, component class and `key` stay the same, also when the app rebuilds its columns. It gets the new inputs and outputs. To start over with a new component, for example after other `bindings`, pass another `key`.
+The component stays while its row, column, component class and `key` stay the same, also when the app rebuilds its columns. It gets the new inputs and outputs. To start over with a new component, pass another `key`.
 
 ```ts
 readonly invoice = input.required<InvoiceRow>();

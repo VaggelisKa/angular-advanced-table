@@ -37,7 +37,7 @@ export class NatKeptContent {
 
     // The app can cache its content for several cells, so leave that object alone.
     return this.rebuilds
-      ? (Object.create(content, { key: { value: `${this.rebuilds} ${content.key}` } }) as FlexRenderComponentInstance)
+      ? (Object.create(content, { key: { value: JSON.stringify([this.rebuilds, content.key]) } }) as FlexRenderComponentInstance)
       : content;
   };
 }

@@ -1,5 +1,5 @@
 import type { InputSignal, OutputEmitterRef } from '@angular/core';
-import { Component, input, inputBinding, output, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, Directive, Injector, input, inputBinding, output, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -24,6 +24,9 @@ class Control {
   public readonly locked: InputSignal<boolean> = input(false);
   public readonly changed: OutputEmitterRef<string> = output<string>();
 }
+
+@Directive()
+class Marked {}
 
 @Component({
   selector: 'test-replaced-columns',
@@ -120,6 +123,8 @@ describe('FEATURE: Components in cells and headers of replaced columns', () => {
         after: { bindings: [inputBinding('label', () => 'New')] },
         label: 'New'
       },
+      { change: 'add a directive', before: {}, after: { directives: [Marked] }, label: '' },
+      { change: 'bring another injector', before: {}, after: { injector: Injector.create({ providers: [] }) }, label: '' },
       { change: 'change the key', before: { key: 1 }, after: { key: 2 }, label: '' }
     ])('WHEN: the new columns $change', ({ before, after, label }) => {
       it('THEN: a new component shows them, and stays while its own callback updates it', async () => {
@@ -138,6 +143,10 @@ describe('FEATURE: Components in cells and headers of replaced columns', () => {
 
         await show(options);
         expect(control()).toBe(next);
+
+        options.set({ ...after, key: 3 });
+        await fixture.whenStable();
+        expect(control()).not.toBe(next);
       });
     });
   });
