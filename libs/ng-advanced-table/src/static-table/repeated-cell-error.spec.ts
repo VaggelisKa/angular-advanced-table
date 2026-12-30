@@ -14,8 +14,8 @@ import { NatTable } from './static-table';
 type Order = { readonly id: string; readonly status: string };
 type Column = Partial<ColumnDef<Order>>;
 
-/** The table looks at the first five to decide how to draw a column, so the last one fails. */
-const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing'].map((id) => ({ id, status: id }));
+/** The table looks at the first five to decide how to draw a column, so only later ones fail. */
+const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing', 'last'].map((id) => ({ id, status: id }));
 
 @Component({ selector: 'test-badge', template: 'badge' })
 class Badge {}
@@ -107,7 +107,7 @@ const failures: { kind: string; column: (read: (id: string) => string) => Column
   }
 ];
 
-const failLast = (id: string): string => {
+const failOne = (id: string): string => {
   if (id === 'failing') throw new Error('broken record');
 
   return 'ok';
@@ -148,7 +148,7 @@ describe('FEATURE: a cell that fails more than once', () => {
         const status = column((id) => {
           pass();
 
-          return fails() ? failLast(id) : 'ok';
+          return fails() ? failOne(id) : 'ok';
         });
         const columns = [
           { id: 'status', header: 'Status', ...status },
@@ -195,7 +195,7 @@ describe('FEATURE: a cell that fails more than once', () => {
       { kind: 'another callback', between: { cell: ({ row }): string => row.id } }
     ])('WHEN: $kind fills the cell in between', ({ between, projected = false }) => {
       it('THEN: the callback reports its error again when it comes back', async () => {
-        const failing: ColumnDef<Order> = { id: 'status', header: 'Status', cell: ({ row }): string => failLast(row.id) };
+        const failing: ColumnDef<Order> = { id: 'status', header: 'Status', cell: ({ row }): string => failOne(row.id) };
 
         for (const reports of [1, 2]) {
           host.projected.set(false);
@@ -208,6 +208,64 @@ describe('FEATURE: a cell that fails more than once', () => {
           await fixture.whenStable();
           expect(texts()).toStrictEqual(rows.map(({ id }) => id));
         }
+      });
+    });
+
+    describe('WHEN: several cells keep failing at the same time', () => {
+      const messages = (): string[] => handleError.mock.calls.map(([error]) => (error as Error).message);
+
+      const fail = async (failing: Record<string, string>[]): Promise<ReturnType<typeof signal<number>>> => {
+        const pass = signal(0);
+
+        host.columns.set(
+          failing.map((errors, index) => ({
+            id: index ? `status-${index}` : 'status',
+            header: 'Status',
+            cell: ({ row }): string => {
+              pass();
+
+              if (errors[row.id]) throw new Error(errors[row.id]);
+
+              return 'ok';
+            }
+          }))
+        );
+        await expect(fixture.whenStable()).rejects.toThrow('first');
+
+        return pass;
+      };
+
+      it.each([
+        { where: 'in two columns', failing: [{ failing: 'first' }, { failing: 'second' }] },
+        { where: 'in two rows', failing: [{ failing: 'first', last: 'second' }] },
+        { where: 'with one message in two columns', failing: [{ failing: 'first' }, { failing: 'first' }] }
+      ])('THEN: each error $where is reported once, one for each update', async ({ failing }) => {
+        const expected = failing.flatMap((errors) => Object.values(errors));
+        const pass = await fail(failing);
+
+        expect(messages()).toStrictEqual(expected.slice(0, 1));
+
+        pass.set(1);
+        await expect(fixture.whenStable()).rejects.toThrow(expected[1]);
+        expect(messages()).toStrictEqual(expected);
+
+        for (const count of [2, 3]) {
+          pass.set(count);
+          await fixture.whenStable();
+        }
+
+        expect(messages()).toStrictEqual(expected);
+      });
+
+      it('THEN: one error for all rows of a column is reported once', async () => {
+        const pass = await fail([{ failing: 'first', last: 'first' }]);
+
+        for (const count of [1, 2]) {
+          pass.set(count);
+          await fixture.whenStable();
+        }
+
+        expect(messages()).toStrictEqual(['first']);
       });
     });
   });
