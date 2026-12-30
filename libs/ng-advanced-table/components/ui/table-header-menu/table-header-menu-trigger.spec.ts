@@ -236,12 +236,16 @@ describe('FEATURE: Column menu button in a shadow root', () => {
     // jsdom has no popovers, so the overlay would go to the document body.
     const showPopover = vi.fn<() => void>();
     const { prototype } = HTMLElement;
+    let button: HTMLElement | undefined;
 
     beforeEach(() => {
       Object.assign(prototype, { showPopover, hidePopover: vi.fn<() => void>() });
     });
 
     afterEach(() => {
+      // jsdom does not drop focus when a shadow root is removed, and then throws on `:focus` in later specs.
+      button?.focus();
+      button?.blur();
       Reflect.deleteProperty(prototype, 'showPopover');
       Reflect.deleteProperty(prototype, 'hidePopover');
     });
@@ -255,7 +259,8 @@ describe('FEATURE: Column menu button in a shadow root', () => {
         await fixture.whenStable();
 
         const shadowRoot = (fixture.nativeElement as HTMLElement).shadowRoot as ShadowRoot;
-        const button = getByTestId('nat-table-header-actions-menu-name', shadowRoot);
+
+        button = getByTestId('nat-table-header-actions-menu-name', shadowRoot);
 
         button.focus();
         button.click();
@@ -265,10 +270,6 @@ describe('FEATURE: Column menu button in a shadow root', () => {
         expect(getByTestId('nat-table-header-menu-name', shadowRoot)).toBeTruthy();
         expect(shadowRoot.activeElement).toBe(getByTestId('nat-table-header-pin-left-name', shadowRoot));
         expect(button.getAttribute('aria-expanded')).toBe('true');
-
-        // jsdom does not drop focus when a shadow root is removed, and then throws on `:focus` in later specs.
-        button.focus();
-        button.blur();
       });
     });
   });
