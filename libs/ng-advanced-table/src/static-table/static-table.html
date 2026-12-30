@@ -23,7 +23,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[rows, visibleColumns()]"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    [natTableWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
@@ -37,7 +37,7 @@
       @let layoutWidths = resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
+          <col [natTableWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
