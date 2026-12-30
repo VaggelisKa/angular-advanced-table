@@ -34,8 +34,8 @@ export type TableColumnRenderState = {
   readonly pinnedRight: boolean;
   readonly hasPinnedEdgeLeft: boolean;
   readonly hasPinnedEdgeRight: boolean;
-  readonly left: number | null;
-  readonly right: number | null;
+  readonly left: string | null;
+  readonly right: string | null;
   readonly width: string | null;
   readonly minWidth: string | null;
   readonly maxWidth: string | null;
@@ -62,6 +62,6 @@ export type ColumnRenderStateContext<TData extends RowData> = {
   readonly rightVisibleColumns: Column<TData, unknown>[];
   readonly leftPinnedIds: ReadonlySet<string>;
   readonly rightPinnedIds: ReadonlySet<string>;
-  readonly leftOffsets: Record<string, number>;
-  readonly rightOffsets: Record<string, number>;
+  readonly leftOffsets: Record<string, string>;
+  readonly rightOffsets: Record<string, string>;
 };

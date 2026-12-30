@@ -99,17 +99,22 @@ export const hasSameStringOrder = (left: readonly string[], right: readonly stri
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
   hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
 
-/** Each column's offset is the running width sum before it, in iteration order. */
+/** Each column's offset is the sum of the widths before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number>
-): Record<string, number> => {
-  const offsets: Record<string, number> = {};
-  let offset = 0;
+  widths: Record<string, number | string>
+): Record<string, string> => {
+  const offsets: Record<string, string> = {};
+  let pixels = 0;
+  let css = '';
 
-  for (const column of columns) {
-    offsets[column.id] = offset;
-    offset += widths[column.id] ?? 0;
+  for (const { id } of columns) {
+    const width = widths[id] ?? 0;
+
+    offsets[id] = css ? `calc(${pixels}px${css})` : `${pixels}px`;
+
+    if (typeof width === 'string') css += ` + ${width}`;
+    else pixels += width;
   }
 
   return offsets;
