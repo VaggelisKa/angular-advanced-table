@@ -125,7 +125,9 @@ export class RowTakeover {
       row?.dataset['rowId'] === id &&
       !this.changed.has(row) &&
       // The color of a selected row fades.
-      !row.matches(':focus-within, [aria-selected="true"], [data-selected="true"]') &&
+      !row.matches('[aria-selected="true"], [data-selected="true"]') &&
+      // Some versions of jsdom throw for `:focus-within`.
+      !row.contains((row.getRootNode() as Document | ShadowRoot).activeElement) &&
       !row.querySelector('[data-active], .rendered-cell:not(.is-plain)') &&
       // A script can highlight a row this way. jsdom has no animations.
       !(row as Partial<Element>).getAnimations?.({ subtree: true }).length &&

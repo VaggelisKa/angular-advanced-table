@@ -69,6 +69,36 @@ describe.each([
     });
   });
 
+  // jsdom then has no active element, and `:focus-within` throws.
+  describe('GIVEN: a web component that left the page with the focus', () => {
+    const button = document.createElement('button');
+
+    beforeEach(() => {
+      const parent = document.body.appendChild(document.createElement('div'));
+
+      parent.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).append(button);
+      button.focus();
+      parent.remove();
+    });
+
+    afterEach(() => {
+      document.body.append(button);
+      button.focus();
+      button.remove();
+    });
+
+    it('WHEN: the next page comes, THEN: the rows still pass on', async () => {
+      const before = rows();
+
+      expect(document.activeElement).toBeNull();
+
+      await showNextPage();
+
+      expect(rows()).toStrictEqual(before);
+      expect(cell('order-7', 'team').textContent.trim()).toBe(orders(7, 8)[0].team);
+    });
+  });
+
   describe('GIVEN: a script that leaves something the table does not look for', () => {
     it.each<{ leaves: string; prepare: () => unknown }>([
       { leaves: 'a listener', prepare: (): void => listen(cell('order-1', 'team'), 'click', vi.fn()) },
