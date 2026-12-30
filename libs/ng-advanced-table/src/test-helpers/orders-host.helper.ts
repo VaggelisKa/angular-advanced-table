@@ -63,9 +63,14 @@ class TestPager {
           [subHeaderColumn]="group()"
           accessibleName="Orders"
           enableRowSelection
-          (rowActivate)="activated.push($event.row.id)">
+          (rowActivate)="activated.push($event.rowData)">
           @if (hasDrafts()) {
             <ng-template let-value natTableCell="team">{{ value }}<ng-container testDraft /></ng-template>
+          }
+          @if (hasButtons()) {
+            <ng-template let-row="row" natTableCell="team">
+              <button data-testid="open" type="button" (click)="opened.push(row.original)">Open</button>
+            </ng-template>
           }
           <ng-template let-value="value" natTableSubHeader>{{ name(value) }}</ng-template>
         </nat-grid>
@@ -78,9 +83,14 @@ class TestPager {
           [subHeaderColumn]="group()"
           accessibleName="Orders"
           enableRowSelection
-          (rowActivate)="activated.push($event.row.id)">
+          (rowActivate)="activated.push($event.rowData)">
           @if (hasDrafts()) {
             <ng-template let-value natTableCell="team">{{ value }}<ng-container testDraft /></ng-template>
+          }
+          @if (hasButtons()) {
+            <ng-template let-row="row" natTableCell="team">
+              <button data-testid="open" type="button" (click)="opened.push(row.original)">Open</button>
+            </ng-template>
           }
           <ng-template let-value="value" natTableSubHeader>{{ name(value) }}</ng-template>
         </nat-table>
@@ -92,6 +102,7 @@ export class Orders {
   public readonly isGrid = signal(false);
   public readonly isPaged = signal(false);
   public readonly hasDrafts = signal(false);
+  public readonly hasButtons = signal(false);
   public readonly isImmutable = signal(false);
   public readonly rows = signal(orders(0, 6));
   public readonly columns = signal(columns);
@@ -100,7 +111,8 @@ export class Orders {
   public readonly group = signal<string | undefined>(undefined);
   /** The group whose name throws an error. */
   public readonly failing = signal('');
-  public readonly activated: string[] = [];
+  public readonly activated: unknown[] = [];
+  public readonly opened: unknown[] = [];
 
   protected name(group: unknown): string {
     if (group === this.failing()) throw new Error(`No name for ${group as string}`);

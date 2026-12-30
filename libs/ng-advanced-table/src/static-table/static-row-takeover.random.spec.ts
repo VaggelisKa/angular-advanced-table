@@ -83,6 +83,15 @@ describe.each([
       const after = rows(fixture);
 
       expect(stayed.every(([row, id]) => after.includes(row) && row.dataset['rowId'] === id)).toBe(true);
+      // The app hears about the right record, however often the element passed on.
+      fixture.componentInstance.activated.length = 0;
+
+      for (const row of after) row.click();
+
+      expect(fixture.componentInstance.activated.map((record) => shown.indexOf(record as Order))).toStrictEqual(
+        after.map((row) => shown.findIndex(({ id }) => id === row.dataset['rowId']))
+      );
+
       reused += after.filter((row) => before.has(row) && before.get(row) !== row.dataset['rowId']).length;
 
       const fresh = await create(change);

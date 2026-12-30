@@ -17,8 +17,6 @@ describe.each([
   const body = isGrid ? 'nat-table-body' : 'nat-table-static-body';
   const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
   const cells = (target = fixture): HTMLElement[] => queryAll(target, `[data-testid="${body}"] [data-testid^="nat-table-cell-"]`);
-  const cell = (id: string, column: string): HTMLElement =>
-    queryRequired(fixture, `[data-row-id="${id}"] [data-testid="nat-table-cell-${column}"]`);
   const texts = (): string[][] =>
     rows().map((element) =>
       [...element.querySelectorAll('[data-testid^="nat-table-cell-"]')].map((content) => content.textContent.trim())
@@ -65,11 +63,15 @@ describe.each([
         expect(texts()).toStrictEqual(textsOf(orders(6, 12)));
       });
 
-      it('THEN: a click belongs to the new record', async () => {
-        await show(orders(6, 12));
-        cell('order-7', 'team').click();
+      it('THEN: a click on any cell belongs to the new record', async () => {
+        const next = orders(6, 12);
 
-        expect(host.activated).toStrictEqual(['order-7']);
+        await show(next);
+
+        for (const element of cells()) element.click();
+
+        expect(host.activated).toHaveLength(18);
+        expect(host.activated.every((record, place) => record === next[Math.floor(place / 3)])).toBe(true);
       });
 
       it('THEN: later edits and moves keep the elements of the new records', async () => {
