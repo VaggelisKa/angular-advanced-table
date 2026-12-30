@@ -1,3 +1,17 @@
+/* Not measured yet: `describeFillFlexWidths` sets these on the table. Unregistered, the browser would
+   compute them again for each pinned cell. */
+@property --sys-nat-fill-share {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --sys-nat-fill-space {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 /* An image layer over the cell's own background colour, so it composes with the plain, sticky and
    pinned header backgrounds. The `.data-table` prefix outranks the pinned-header rules, whose
    `background` shorthand would reset the layer. */

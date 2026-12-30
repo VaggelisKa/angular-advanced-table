@@ -82,8 +82,8 @@ describe('FEATURE: Column widths from the server', () => {
 
         expect(served.map((column) => column.getAttribute('style'))).toStrictEqual([
           'width: 90px;',
-          'width: var(--sys-nat-width-1);',
-          'width: var(--sys-nat-width-0);'
+          'width: calc(48px + round(down, var(--sys-nat-fill-space) * 200 / 200 + 0.0078125px, 1px) - 0px);',
+          'width: calc(48px + min(72px, round(down, 100 * var(--sys-nat-fill-share) + 0.0078125px, 1px)));'
         ]);
 
         app = await bootstrapApplication(GridWidthsHost, config);
@@ -93,7 +93,7 @@ describe('FEATURE: Column widths from the server', () => {
 
         expect(hydrated).toHaveLength(served.length);
         expect(hydrated.every((column, index) => column === served[index])).toBe(true);
-        expect(document.querySelectorAll('[data-testid="static"] col')).toHaveLength(0);
+        expect(document.querySelectorAll('[data-testid="static"] [data-testid="nat-table-col"]')).toHaveLength(0);
         expect(handleError).not.toHaveBeenCalled();
         expect(logError).not.toHaveBeenCalled();
       });

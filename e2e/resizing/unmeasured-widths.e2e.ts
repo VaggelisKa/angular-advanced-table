@@ -1,37 +1,51 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const readHeaderEdges = async (page: Page): Promise<number[][]> =>
-  page.getByTestId(/^nat-table-header-/).evaluateAll((headers) =>
-    headers.map((header) => {
-      const { left, right } = header.getBoundingClientRect();
+const GRIDS = ['mixed', 'all-capped', 'sized'];
+const WIDTHS = [...Array.from({ length: 16 }, (_, index) => 320 + index * 83), 1043];
 
-      return [left, right];
-    })
+const readHeaderEdges = async (page: Page): Promise<number[][][]> =>
+  Promise.all(
+    GRIDS.map(async (grid) =>
+      page
+        .getByTestId(grid)
+        .getByTestId(/^nat-table-header-/)
+        .evaluateAll((headers) =>
+          headers.map((header) => {
+            const { left, right } = header.getBoundingClientRect();
+
+            return [left, right];
+          })
+        )
+    )
   );
 
 test.describe('FEATURE: Column widths before the grid is measured', () => {
-  test.describe('GIVEN: a resizable grid with resized, capped and pinned columns', () => {
-    test.describe('WHEN: nothing measures it, as in a page from the server', () => {
-      test('THEN: every column already has the place it gets once it is measured', async ({ context, page }) => {
+  test.describe('GIVEN: resizable grids with resized, capped and pinned columns', () => {
+    test.describe('WHEN: nothing measures them, as in a page from the server', () => {
+      test('THEN: every column already has the place it gets once the grid is measured', async ({ context, page }) => {
         const unmeasured = await context.newPage();
 
-        // Without it, the grid never learns how wide it is.
+        // Without it, a grid never learns how wide it is.
         await unmeasured.addInitScript(() => {
           Reflect.deleteProperty(globalThis, 'ResizeObserver');
         });
 
-        for (const width of [320, 700, 1001, 1283, 1600]) {
-          for (const target of [page, unmeasured]) {
-            await target.setViewportSize({ width, height: 600 });
-            await target.goto('/?fixture=resizable-grid');
-            await expect(target.getByTestId('nat-table-header-last')).toBeVisible();
-          }
+        for (const target of [page, unmeasured]) {
+          await target.goto('/?fixture=resizable-grid');
+          await expect(target.getByTestId('nat-table-header-last')).toBeVisible();
+        }
 
-          await expect(page.getByTestId('nat-table-col').first()).toHaveAttribute('style', /^width: \d+px;$/);
-          await expect(unmeasured.getByTestId('nat-table-col').first()).toHaveAttribute('style', /var\(--sys-nat-width-/);
+        await expect(page.getByTestId('nat-table-col').first()).toHaveAttribute('style', /^width: \d+px;$/);
+        await expect(unmeasured.getByTestId('nat-table-col').first()).toHaveAttribute('style', /var\(--sys-nat-fill-/);
 
-          expect(await readHeaderEdges(unmeasured)).toStrictEqual(await readHeaderEdges(page));
+        for (const width of WIDTHS) {
+          for (const target of [page, unmeasured]) await target.setViewportSize({ width, height: 600 });
+
+          const edges = await readHeaderEdges(unmeasured);
+
+          expect(edges.map((headers) => headers.length)).toStrictEqual([7, 5, 4]);
+          await expect.poll(async () => readHeaderEdges(page), { message: `at a width of ${width}px` }).toStrictEqual(edges);
         }
       });
     });

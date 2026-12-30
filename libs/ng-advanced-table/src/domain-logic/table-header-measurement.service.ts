@@ -99,7 +99,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
 
     const width = region.clientWidth;
 
-    if (width > 0 && width !== this.state.regionViewportWidth()) {
+    if (width) {
       this.state.regionViewportWidth.set(width);
     }
   }

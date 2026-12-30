@@ -47,7 +47,8 @@ import {
   retainColumnPinning
 } from '../utils/column-order.util';
 import { buildColumnRenderState } from '../utils/column-render-state.util';
-import { computeFillFlexWidths, computeIntrinsicWidths, describeFillFlexWidths, sumCssWidths } from '../utils/column-width.util';
+import { computeIntrinsicWidths } from '../utils/column-width.util';
+import { computeFillFlexWidths, describeFillFlexWidths } from '../utils/fill-width.util';
 import { genericGlobalFilter } from '../utils/global-filter.util';
 import { isColumnReorderable, isColumnResizable } from '../utils/interaction.util';
 import { normalizeDataStatus, normalizeRowSelection, resolveDefaultRowId } from '../utils/row-state.util';
@@ -533,7 +534,7 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   /** Lets the browser fill the region the way `resolvedColumnWidths` does once it is measured. */
-  private readonly unmeasuredFill = computed(() =>
+  public readonly unmeasuredFill = computed(() =>
     this.fillsRegion() && !this.isFillFlexLayout()
       ? describeFillFlexWidths(this.visibleColumns(), this.mergedState().columnSizing, {
           clamp: this.clampColumnWidth,
@@ -541,17 +542,6 @@ export class NatTableState<TData extends RowData = RowData> {
         })
       : null
   );
-
-  public readonly widthVariables = computed(() => this.unmeasuredFill()?.variables);
-  public readonly layoutWidths = computed<Record<string, number | string>>(
-    () => this.unmeasuredFill()?.widths ?? this.resolvedColumnWidths()
-  );
-
-  public readonly layoutTableWidth = computed(() => {
-    const widths = this.layoutWidths();
-
-    return sumCssWidths(this.visibleColumns().map(({ id }) => widths[id] ?? 0));
-  });
 
   // A getter can add or remove a size constraint without rebuilding the column tree or changing the
   // width. That also changes plain cell layout.
@@ -564,6 +554,7 @@ export class NatTableState<TData extends RowData = RowData> {
     }),
     computation: ({ columns, widths, userColumnSizing, state }, previous) => {
       const visibleColumns = this.visibleColumns();
+      const layoutWidths = this.unmeasuredFill()?.widths ?? widths;
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
       const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
       const rightVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById);
@@ -576,8 +567,8 @@ export class NatTableState<TData extends RowData = RowData> {
         rightVisibleColumns,
         leftPinnedIds: new Set(leftVisibleColumns.map((column) => column.id)),
         rightPinnedIds: new Set(rightVisibleColumns.map((column) => column.id)),
-        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, this.layoutWidths()),
-        rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), this.layoutWidths())
+        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, layoutWidths),
+        rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), layoutWidths)
       };
       const result: Record<string, TableColumnRenderState> = {};
 
@@ -641,10 +632,10 @@ export class NatTableState<TData extends RowData = RowData> {
    * Never below the current width, so that an already-overflowing pin set doesn't force a shrink.
    */
   private getViewportFitMax(columns: readonly Column<TData, unknown>[]): number {
-    const region = this.regionViewportWidth() ?? 0;
+    const region = this.regionViewportWidth();
     const isCapped = (column: Column<TData, unknown>): boolean => !this.isFixedLayout() || column.getIsPinned() !== false;
 
-    if (region <= 0 || !columns.some(isCapped)) return Infinity;
+    if (!region || !columns.some(isCapped)) return Infinity;
 
     const widths = this.resolvedColumnWidths();
     const { columnSizing } = this.mergedState();

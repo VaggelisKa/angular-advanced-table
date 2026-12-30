@@ -235,10 +235,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
   protected readonly isVirtualized = this.state.hasRowRenderStrategy;
-  protected readonly widthVariables = this.state.widthVariables;
-  protected readonly layoutWidths = this.state.layoutWidths;
-  protected readonly layoutTableWidth = this.state.layoutTableWidth;
-  /** Unused here, like `resolvedColumnWidths`. A class that extends the grid can read both. */
+  protected readonly unmeasuredFill = this.state.unmeasuredFill;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
   protected readonly columnRenderStates = this.state.columnRenderStates;

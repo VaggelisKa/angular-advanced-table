@@ -11,7 +11,13 @@ import { NatTableSurface } from 'ng-advanced-table/components';
     <nat-table-surface
       [enableColumnResizing]="true"
       [state]="{ columnSizing: { resized: 130 }, columnPinning: { start: ['small', 'capped'], end: ['large', 'last'] } }">
-      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" data-testid="orders" />
+      <nat-grid [columns]="columns" [data]="rows" accessibleName="Orders" data-testid="mixed" />
+    </nat-table-surface>
+    <nat-table-surface [enableColumnResizing]="true">
+      <nat-grid [columns]="cappedColumns" [data]="rows" accessibleName="Capped" data-testid="all-capped" />
+    </nat-table-surface>
+    <nat-table-surface [enableColumnResizing]="true">
+      <nat-grid [columns]="sizedColumns" [data]="rows" accessibleName="Sized" data-testid="sized" />
     </nat-table-surface>
   `
 })
@@ -26,4 +32,17 @@ export class ResizableGridFixture {
     { id: 'large', header: 'Large', size: 230 },
     { id: 'last', header: 'Last' }
   ];
+
+  protected readonly cappedColumns: ColumnDef<{ id: string }, unknown>[] = [90, 210, 150, 400, 120].map((maxSize, index) => ({
+    id: `capped-${index}`,
+    header: `C${index}`,
+    maxSize
+  }));
+
+  /** Their edges fall right below whole pixels at some widths. */
+  protected readonly sizedColumns: ColumnDef<{ id: string }, unknown>[] = [130, 170, 200, 500].map((size, index) => ({
+    id: `sized-${index}`,
+    header: `S${index}`,
+    size
+  }));
 }

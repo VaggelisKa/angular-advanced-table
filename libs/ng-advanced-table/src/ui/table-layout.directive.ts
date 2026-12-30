@@ -47,16 +47,18 @@ export class NatTableBodyCellLayout {
 @Directive({
   selector: '[natTableWidth]',
   host: {
-    '[style]': 'natTableWidthVariables()',
-    '[style.width]': 'natTableWidth()'
+    '[style]': 'natTableWidth()'
   }
 })
 export class NatTableWidth {
+  /** Pixels, a CSS width, or a style map when the width needs more than one property. */
   public readonly natTableWidth = input.required({
-    transform: (width: number | string | null | undefined) => (typeof width === 'number' ? `${width}px` : width)
-  });
+    transform: (width: number | string | Readonly<Record<string, string>> | null | undefined) => {
+      if (typeof width === 'number') return { width: `${width}px` };
 
-  public readonly natTableWidthVariables = input<Readonly<Record<string, string>>>();
+      return typeof width === 'string' ? { width } : width;
+    }
+  });
 }
 
 @Directive({
