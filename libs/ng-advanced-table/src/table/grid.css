@@ -120,11 +120,13 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   overflow-anchor: none;
 }
 
-/* Always a flex box, not only for a state message: WebKit loses the scroll position when that
-   changes. */
-.table-region.is-virtualized {
-  display: flex;
-  flex-direction: column;
+/* In WebKit always a flex box, not only for a state message: it loses the horizontal scroll position
+   when that changes. */
+@supports (hanging-punctuation: first) {
+  .table-region.is-virtualized {
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 /* The region is a size container, so WebKit lays it out once with the old rows gone and the new

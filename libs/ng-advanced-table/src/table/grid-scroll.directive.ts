@@ -14,7 +14,7 @@ type GridContent = readonly [rows: unknown, cells: unknown, state: unknown] | nu
  */
 @Directive({ selector: '[natGridScroll]' })
 export class NatGridScroll implements OnChanges {
-  /** `null` for a windowed body, which reserves its own scroll height and always is in a flex box. */
+  /** `null` for a windowed body, which reserves its own scroll height and in WebKit always is in a flex box. */
   public readonly natGridScroll = input.required<GridContent>();
 
   private readonly host = inject<ElementRef<Comment>>(ElementRef).nativeElement;
