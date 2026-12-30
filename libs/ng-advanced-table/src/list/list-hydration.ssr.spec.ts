@@ -45,14 +45,15 @@ class Price {
           [columns]="columns"
           [data]="rows()"
           [enableItemNavigation]="navigation"
+          [itemLayout]="navigation ? 'flow' : 'grid'"
           accessibleName="Items"
-          enableRowActivation
-          itemLayout="flow">
+          enableRowActivation>
           <ng-template let-value natTableCell="name">
             @if (value) {
               <i data-testid="name">{{ value }}</i>
             }
           </ng-template>
+          <ng-template let-value natTableCell="price">{{ value }} kr.</ng-template>
         </nat-list>
       </nat-table-surface>
     }
@@ -66,6 +67,7 @@ class ListHydrationHost {
     { accessorKey: 'price', header: 'Price' },
     { id: 'text', header: 'Text', cell: ({ row }) => `${row.original.name}${suffix()}` },
     { id: 'component', header: 'Component', cell: ({ row }) => flexRenderComponent(Price, { inputs: { value: row.original.price } }) },
+    { id: 'array', header: 'Array', cell: ({ row }) => [row.original.id, row.original.price] },
     { id: 'boxed', meta: { hiddenHeaderLabel: 'Boxed' }, cell: ({ row }) => row.original.name }
   ];
 
@@ -127,7 +129,7 @@ describe('FEATURE: List items from the server', () => {
           Array.from(document.querySelectorAll('[data-testid="nat-list-field-value"]'), ({ textContent }) => textContent.trim());
         const served = all();
         const servedTexts = served.map(({ textContent }) => textContent);
-        const itemValues = ['a', 'Apple', '1', 'Apple', '1', 'Apple', 'b', '', '', '', '', ''];
+        const itemValues = ['a', 'Apple', '1 kr.', 'Apple', '1', 'a,1', 'Apple', 'b', '', 'kr.', '', '', 'b,', ''];
 
         expect(values()).toStrictEqual([...itemValues, ...itemValues]);
 
