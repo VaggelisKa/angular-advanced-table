@@ -4,6 +4,7 @@ import { Injector, inject, linkedSignal, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
+import type { NatTableState } from '../domain-logic/table.state';
 import { callAhead } from './static-callback-result';
 import { hasDefaultCell, isCallbackField, isPlainField, isPlainValue, needsComponentRow } from './static-cell.util';
 
@@ -89,13 +90,19 @@ export const resolveRowKind = <TData extends RowData>(
 
 /** Hiding the last component column must not replace the row or a focused sibling, so `columns` has hidden ones too. */
 export const injectRowKind = <TData extends RowData>(
-  source: () => RowKindSource<TData>,
+  state: NatTableState<TData>,
+  templates: Signal<ReadonlyMap<string, unknown>>,
+  isShown: () => boolean,
   rows: () => readonly Row<TData>[]
 ): Signal<RowKind<TData>> => {
   const injector = inject(Injector);
 
   return linkedSignal<RowKindSource<TData>, RowKind<TData>>({
-    source,
+    source: () => ({
+      columns: state.allLeafColumns(),
+      called: state.visibleColumns().filter(({ id }) => !templates().has(id)),
+      shown: isShown()
+    }),
     computation: (current, previous) => resolveRowKind(current, current.shown ? untracked(rows) : [], previous?.value, injector)
   });
 };

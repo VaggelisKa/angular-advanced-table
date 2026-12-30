@@ -867,22 +867,6 @@ export class NatTableState<TData extends RowData = RowData> {
     });
   }
 
-  public getStateTemplateBaseContext(): {
-    readonly table: Table<TData>;
-    readonly visibleRowsValue: number;
-    readonly totalRowsValue: number;
-    readonly visibleColumnsValue: number;
-    readonly filtered: boolean;
-  } {
-    return {
-      table: this.table,
-      visibleRowsValue: this.renderedVisibleRowCount(),
-      totalRowsValue: this.stateTotalRowCount(),
-      visibleColumnsValue: this.visibleColumnCount(),
-      filtered: this.isFiltered()
-    };
-  }
-
   public getSubHeaderTemplateContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {
     return {
       $implicit: group.value,

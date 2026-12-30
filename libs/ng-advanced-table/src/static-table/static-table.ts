@@ -204,11 +204,17 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
-  protected readonly stateViews = createStateViews(this.state, {
-    loading: this.loadingTemplate,
-    empty: this.emptyTemplate,
-    error: this.errorTemplate
-  });
+  protected readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+  protected readonly loadingTemplateRef = this.stateViews.loading.templateRef;
+  protected readonly emptyTemplateRef = this.stateViews.empty.templateRef;
+  protected readonly errorTemplateRef = this.stateViews.error.templateRef;
+  protected readonly loadingTemplateContext = this.stateViews.loading.context;
+  protected readonly emptyTemplateContext = this.stateViews.empty.context;
+  protected readonly errorTemplateContext = this.stateViews.error.context;
 
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
@@ -245,26 +251,17 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  private readonly rowKind = injectRowKind<TData>(
-    () => ({
-      columns: this.state.allLeafColumns(),
-      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
-      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
-    }),
+  private readonly rowKind = injectRowKind(
+    this.state,
+    this.cellTemplates,
+    () => this.bodyState() === NAT_TABLE_BODY_STATE.rows,
     this.bodyRows
   );
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
   protected readonly bodyColumns = computed(() =>
-    createBodyColumns({
-      columns: this.visibleColumns(),
-      templates: this.cellTemplates(),
-      states: this.columnRenderStates(),
-      hasColgroup: this.usesAuthoritativeLayout(),
-      texts: this.rowKind().texts,
-      valueComponent: staticValueComponent
-    })
+    createBodyColumns(this.state, this.cellTemplates(), this.rowKind().texts, staticValueComponent)
   );
 
   protected readonly rowPlan = computed(

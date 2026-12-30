@@ -250,14 +250,14 @@
           </ng-template>
         }
         @default {
-          @for (view of stateViews(); track view.status) {
+          @for (view of stateViews.current(); track view) {
             <tr>
               <td [class]="`table-state ${view.status}-state`" [colSpan]="emptyStateColSpan()">
                 <div class="table-state-content">
-                  @if (view.templateRef; as templateRef) {
-                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context" />
+                  @if (view.templateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context()" />
                   } @else {
-                    {{ view.message }}
+                    {{ view.message() }}
                   }
                 </div>
               </td>

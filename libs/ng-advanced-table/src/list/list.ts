@@ -55,6 +55,7 @@ import { originatesFromInteractiveDescendant, originatesFromRaisedControl } from
 import { requireNatTableService } from '../utils/table-service.util';
 import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
 import type { NatListItemLayout } from './common/list-layout.type';
+import type { NatListStateTemplateView, NatListStateView } from './common/list-state.type';
 import { NatListFieldArea } from './list-field-area.directive';
 import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
 import { resolveListFieldWidth } from './utils/list-flow-layout.util';
@@ -243,10 +244,30 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
-  protected readonly stateViews = createStateViews(this.state, {
-    loading: this.loadingTemplate,
-    empty: this.emptyTemplate,
-    error: this.errorTemplate
+  private readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+
+  protected readonly stateView = computed((): NatListStateView | null => {
+    const view = this.stateViews.current().at(0);
+
+    return view
+      ? {
+          className: `list-state list-state-${view.status}`,
+          testId: `nat-list-${view.status}-state`,
+          state: view.status,
+          message: view.message()
+        }
+      : null;
+  });
+
+  protected readonly stateTemplateView = computed((): NatListStateTemplateView<TData> | null => {
+    const view = this.stateViews.current().at(0);
+    const templateRef = view?.templateRef();
+
+    return view && templateRef ? { templateRef, context: view.context() } : null;
   });
 
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);

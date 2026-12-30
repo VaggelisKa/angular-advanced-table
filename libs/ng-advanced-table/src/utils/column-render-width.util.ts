@@ -22,23 +22,12 @@ const resolveColumnRenderWidth = <TData extends RowData>(
   return normalizeColumnDimension(numeric);
 };
 
-const resolveSizedDimension = (hasBound: boolean, boundValue: number | undefined, width: string | null): string | null => {
+const resolveBound = (hasBound: boolean, boundValue: number | string | undefined, width: string | null): string | null => {
   if (hasBound) {
     return normalizeColumnDimension(boundValue);
   }
 
   return width;
-};
-
-export const normalizeMetaDimension = (value: number | string | undefined): string | null =>
-  value !== undefined ? normalizeColumnDimension(value) : null;
-
-const resolveHeaderBound = (metaValue: number | string | undefined, headerWidth: string | null): string | null => {
-  if (metaValue !== undefined) {
-    return normalizeColumnDimension(metaValue);
-  }
-
-  return headerWidth;
 };
 
 export const buildColumnWidths = <TData extends RowData>(
@@ -51,8 +40,8 @@ export const buildColumnWidths = <TData extends RowData>(
 
   return {
     width,
-    minWidth: resolveSizedDimension(sizing?.hasMinSize === true, column.columnDef.minSize, width),
-    maxWidth: resolveSizedDimension(sizing?.hasMaxSize === true, column.columnDef.maxSize, width)
+    minWidth: resolveBound(sizing?.hasMinSize === true, column.columnDef.minSize, width),
+    maxWidth: resolveBound(sizing?.hasMaxSize === true, column.columnDef.maxSize, width)
   };
 };
 
@@ -61,11 +50,11 @@ export const buildHeaderWidths = <TData extends RowData>(
   meta: Column<TData, unknown>['columnDef']['meta'],
   resizedDimension: string | null
 ): { readonly headerWidth: string | null; readonly headerMinWidth: string | null; readonly headerMaxWidth: string | null } => {
-  const headerWidth = resizedDimension ?? normalizeMetaDimension(meta?.headerSize);
+  const headerWidth = resizedDimension ?? normalizeColumnDimension(meta?.headerSize);
 
   return {
     headerWidth,
-    headerMinWidth: resizedDimension ?? resolveHeaderBound(meta?.headerMinSize, headerWidth),
-    headerMaxWidth: resizedDimension ?? resolveHeaderBound(meta?.headerMaxSize, headerWidth)
+    headerMinWidth: resizedDimension ?? resolveBound(meta?.headerMinSize !== undefined, meta?.headerMinSize, headerWidth),
+    headerMaxWidth: resizedDimension ?? resolveBound(meta?.headerMaxSize !== undefined, meta?.headerMaxSize, headerWidth)
   };
 };
