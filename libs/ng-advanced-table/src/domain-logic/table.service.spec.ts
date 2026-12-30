@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
+import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Table } from '../common/table-features.type';
+import type { NatTableUserState } from '../common/table-state.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NAT_TABLE_KEYBINDINGS } from '../hotkey-a11y/common/keybindings.const';
 import { NatTableService } from './table.service';
@@ -310,6 +312,42 @@ describe('FEATURE: NatTableService', () => {
         expect(service.state().globalFilter).toBe('bound');
         expect(service.state().pagination.pageIndex).toBe(3);
         expect(service.stateChanges()?.globalFilter).toBe('proposed');
+      });
+    });
+
+    describe('WHEN: a proposal for a linked controlled slice is still unanswered', () => {
+      const setup = (): { readonly service: NatTableService; readonly state: WritableSignal<Partial<NatTableUserState>> } => {
+        const service = createService();
+        const state = signal<Partial<NatTableUserState>>({ globalFilter: 'bound' });
+
+        service.connect({ state });
+        service.seedState();
+        TestBed.tick();
+        service.commitState({ ...service.state(), globalFilter: 'proposed' });
+
+        return { service, state };
+      };
+
+      it('THEN: the next change builds on it', () => {
+        const { service } = setup();
+
+        expect(service.withPendingProposals(service.state()).globalFilter).toBe('proposed');
+      });
+
+      it('THEN: a value the host sets in the meantime wins', () => {
+        const { service, state } = setup();
+
+        state.set({ globalFilter: 'answer' });
+
+        expect(service.withPendingProposals(service.state()).globalFilter).toBe('answer');
+      });
+
+      it('THEN: it is dropped once a host that never answers had its chance', () => {
+        const { service } = setup();
+
+        TestBed.tick();
+
+        expect(service.withPendingProposals(service.state()).globalFilter).toBe('bound');
       });
     });
 

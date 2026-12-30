@@ -13,8 +13,8 @@ type ColumnPinnedEdges = {
   readonly pinnedRight: boolean;
   readonly hasPinnedEdgeLeft: boolean;
   readonly hasPinnedEdgeRight: boolean;
-  readonly left: number | null;
-  readonly right: number | null;
+  readonly left: string | null;
+  readonly right: string | null;
 };
 
 type ColumnRenderFlags = Pick<
@@ -34,8 +34,8 @@ const buildPinnedEdges = <TData extends RowData>(
     pinnedRight,
     hasPinnedEdgeLeft: pinnedLeft && context.leftVisibleColumns.at(-1)?.id === column.id,
     hasPinnedEdgeRight: pinnedRight && context.rightVisibleColumns.at(0)?.id === column.id,
-    left: pinnedLeft ? (context.leftOffsets[column.id] ?? 0) : null,
-    right: pinnedRight ? (context.rightOffsets[column.id] ?? 0) : null
+    left: pinnedLeft ? (context.leftOffsets[column.id] ?? '0px') : null,
+    right: pinnedRight ? (context.rightOffsets[column.id] ?? '0px') : null
   };
 };
 

@@ -326,9 +326,9 @@ describe('FEATURE: NatGrid', () => {
 
         expect(host.columnSizingEvents.at(-1)).toStrictEqual({ status: 48 });
 
-        const statusCell = queryRequired<HTMLElement>(fixture, 'tbody tr:first-child td[data-column-id="status"]');
+        const statusColumn = queryAll<HTMLElement>(fixture, '[data-testid="nat-table-col"]')[statusHeader.cellIndex];
 
-        expect(statusCell.style.width).toBe('48px');
+        expect(statusColumn.style.width).toBe('48px');
         expect(statusHeader.style.width).toBe('48px');
       });
     });

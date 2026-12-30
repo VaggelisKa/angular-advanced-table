@@ -94,8 +94,8 @@
   </ng-template>
 
   <ng-template #stateItemContent let-state="state">
-    @if (stateTemplateView(); as stateTemplate) {
-      <ng-container [ngTemplateOutlet]="stateTemplate.templateRef" [ngTemplateOutletContext]="stateTemplate.context" />
+    @if (state.templateRef) {
+      <ng-container [ngTemplateOutlet]="state.templateRef" [ngTemplateOutletContext]="state.context" />
     } @else {
       <span aria-hidden="true" class="list-state-indicator"></span>
       <span class="list-state-message">{{ state.message }}</span>
@@ -128,9 +128,7 @@
               </li>
             } @else {
               @let row = item.row;
-              <!-- The handlers sit on the row, not the gridcell: the cell-interaction model on the cell handles
-                   Enter/Tab/Escape first and stops propagation when it does. -->
-              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- its cell takes the focus. -->
               <li
                 [attr.aria-selected]="rowAriaSelected(row)"
                 [attr.data-row-id]="row.id"
@@ -155,9 +153,13 @@
           }
         }
         @default {
-          @if (stateView(); as state) {
+          @if (stateViews()[0]; as state) {
             <li class="list-row" ngGridRow>
-              <div [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className" ngGridCell>
+              <div
+                [attr.data-state]="state.status"
+                [attr.data-testid]="`nat-list-${state.status}-state`"
+                [class]="`list-state list-state-${state.status}`"
+                ngGridCell>
                 <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
               </div>
             </li>
@@ -177,8 +179,6 @@
       data-testid="nat-list">
       @switch (bodyState()) {
         @case ('rows') {
-          <!-- The visibleColumns() signal, not row.getVisibleCells(), so that column order and
-               visibility changes re-render the fields. -->
           @let listColumns = visibleColumns();
           @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {
@@ -221,8 +221,11 @@
           }
         }
         @default {
-          @if (stateView(); as state) {
-            <li [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className">
+          @if (stateViews()[0]; as state) {
+            <li
+              [attr.data-state]="state.status"
+              [attr.data-testid]="`nat-list-${state.status}-state`"
+              [class]="`list-state list-state-${state.status}`">
               <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
             </li>
           }
