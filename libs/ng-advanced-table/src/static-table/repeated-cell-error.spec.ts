@@ -1,4 +1,12 @@
-import { Component, ErrorHandler, input, provideZonelessChangeDetection, signal } from '@angular/core';
+import {
+  Component,
+  ErrorHandler,
+  NgZone,
+  input,
+  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
+  signal
+} from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -127,16 +135,20 @@ describe('FEATURE: a cell that fails more than once', () => {
 
     const texts = (): string[] => queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim());
 
-    beforeEach(() => {
+    const setup = (changeDetection = provideZonelessChangeDetection()): void => {
       handleError = vi.fn<(error: unknown) => void>();
-      TestBed.configureTestingModule({
-        providers: [provideZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError } }]
+      TestBed.resetTestingModule().configureTestingModule({
+        providers: [changeDetection, { provide: ErrorHandler, useValue: { handleError } }]
       });
       fixture = TestBed.createComponent(RepeatedErrorHost);
       host = fixture.componentInstance;
       host.grid.set(grid);
       host.sizing.set(sizing);
       host.immutable.set(immutable);
+    };
+
+    beforeEach(() => {
+      setup();
     });
 
     describe.each(failures)('WHEN: $kind keeps failing, works again and fails with the same message', ({ column, working }) => {
@@ -263,6 +275,26 @@ describe('FEATURE: a cell that fails more than once', () => {
             );
           }
         });
+      });
+
+      it('THEN: an error handler that throws still gets the error of every column, outside the zone', async () => {
+        const inZone: boolean[] = [];
+        const log = vi.spyOn(console, 'error').mockImplementation(() => null);
+
+        setup(provideZoneChangeDetection());
+        handleError.mockImplementation((error) => {
+          inZone.push(NgZone.isInAngularZone());
+
+          throw error;
+        });
+        host.columns.set(['status', 'second', 'third'].map((id) => ({ id, header: id, cell: ({ row }): string => fail(row.id, id) })));
+        fixture.autoDetectChanges();
+        await fixture.whenStable().catch(() => null);
+
+        expect(messages()).toStrictEqual(['status', 'second', 'third']);
+        expect(inZone).toStrictEqual([false, false, false]);
+        expect(log.mock.calls.flat().map(String)).toStrictEqual(['Error: second', 'Error: third']);
+        log.mockRestore();
       });
 
       it.each([

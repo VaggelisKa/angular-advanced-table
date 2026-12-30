@@ -1,5 +1,16 @@
 import { isPlatformServer } from '@angular/common';
-import { ErrorHandler, Injectable, Injector, PLATFORM_ID, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ErrorHandler,
+  Injectable,
+  Injector,
+  NgZone,
+  PLATFORM_ID,
+  afterNextRender,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -34,6 +45,7 @@ export class NatTableCellErrors {
 
   private readonly raised = signal<Failures | null>(null);
   private readonly errorHandler = inject(ErrorHandler);
+  private readonly zone = inject(NgZone);
   private waiting: Failures | null = null;
 
   public constructor() {
@@ -49,7 +61,17 @@ export class NatTableCellErrors {
         // The error makes Angular forget which views below still wait for an update. This has it look again.
         this.raised.set(null);
 
-        for (const { error } of others) this.errorHandler.handleError(error);
+        // Angular calls the handler outside its zone too.
+        this.zone.runOutsideAngular(() => {
+          for (const { error } of others) {
+            try {
+              this.errorHandler.handleError(error);
+            } catch (thrown) {
+              // Uncaught, it would drop the errors after it and could end a server process.
+              console.error(thrown);
+            }
+          }
+        });
       });
 
       throw first.error;
