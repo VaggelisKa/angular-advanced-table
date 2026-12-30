@@ -12,6 +12,9 @@ import { NatTable } from './static-table';
 type Order = { readonly id: string };
 type Column = Partial<ColumnDef<Order>>;
 
+/** The table looks at the first five to decide how to draw a column, so the last one fails. */
+const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing'].map((id) => ({ id }));
+
 @Component({ selector: 'test-badge', template: 'badge' })
 class Badge {}
 
@@ -28,9 +31,9 @@ class Broken {
   template: `
     <nat-table-surface [columnSizingMode]="sizing()" [state]="{ columnVisibility: { badge: showsBadge() } }">
       @if (grid()) {
-        <nat-grid [columns]="columns()" [data]="rows" accessibleName="Orders" />
+        <nat-grid [columns]="columns()" [data]="rows" [dataStatus]="status()" accessibleName="Orders" />
       } @else {
-        <nat-table [columns]="columns()" [data]="rows" [immutableRows]="immutable()" accessibleName="Orders" />
+        <nat-table [columns]="columns()" [data]="rows" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders" />
       }
     </nat-table-surface>
   `
@@ -40,14 +43,15 @@ class RepeatedErrorHost {
   public readonly sizing = signal<'fill' | 'fixed'>('fill');
   public readonly immutable = signal(false);
   public readonly showsBadge = signal(false);
+  public readonly status = signal<'error' | 'success'>('success');
   public readonly columns = signal<ColumnDef<Order>[]>([]);
 
-  protected readonly rows: Order[] = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  protected readonly rows = rows;
 }
 
-const componentOrBroken = (read: () => string): unknown => {
+const orBroken = (read: () => unknown): unknown => {
   try {
-    return read() && Badge;
+    return read();
   } catch {
     return Broken;
   }
@@ -67,8 +71,13 @@ const failures: { kind: string; column: (read: (id: string) => string) => Column
   },
   {
     kind: 'the constructor of a component',
-    column: (read) => ({ cell: ({ row }) => componentOrBroken(() => read(row.id)) }),
+    column: (read) => ({ cell: ({ row }) => orBroken(() => read(row.id) && Badge) }),
     working: 'badge'
+  },
+  {
+    kind: 'the constructor of a component instead of text',
+    column: (read) => ({ cell: ({ row }) => orBroken(() => read(row.id)) }),
+    working: 'ok'
   },
   {
     kind: 'a callback next to a working tone',
@@ -98,7 +107,7 @@ describe('FEATURE: a cell that fails more than once', () => {
         const status = column((id) => {
           pass();
 
-          if (id === 'b' && fails()) throw new Error('broken record');
+          if (id === 'failing' && fails()) throw new Error('broken record');
 
           return 'ok';
         });
@@ -128,6 +137,9 @@ describe('FEATURE: a cell that fails more than once', () => {
             // The component makes rows of text draw their general cells.
             (): void => host.showsBadge.set(true),
             (): void => host.showsBadge.set(false),
+            // The rows leave the page and come back, as in a virtual scroll.
+            (): void => host.status.set('error'),
+            (): void => host.status.set('success'),
             (): void => host.columns.update((shown) => shown.toReversed())
           ];
 
@@ -142,11 +154,9 @@ describe('FEATURE: a cell that fails more than once', () => {
 
           fails.set(false);
           await fixture.whenStable();
-          expect(queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim())).toStrictEqual([
-            working,
-            working,
-            working
-          ]);
+          expect(queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim())).toStrictEqual(
+            rows.map(() => working)
+          );
         }
       });
     });
