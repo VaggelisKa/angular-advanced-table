@@ -13,8 +13,8 @@ type NatTableResizeGuideGeometry = {
 @Directive({
   selector: 'th[natTableHeaderCellLayout]',
   host: {
-    '[style.inset-inline-start.px]': 'state()?.left',
-    '[style.inset-inline-end.px]': 'state()?.right',
+    '[style.inset-inline-start]': 'state()?.left',
+    '[style.inset-inline-end]': 'state()?.right',
     '[style.width]': 'state()?.headerWidth',
     '[style.min-width]': 'state()?.headerMinWidth',
     '[style.max-width]': 'state()?.headerMaxWidth'
@@ -31,8 +31,8 @@ export class NatTableHeaderCellLayout {
   host: {
     '[style.--nat-table-cell-max-lines]': 'state()?.cellMaxLines',
     '[style.height]': 'state()?.cellHeight',
-    '[style.inset-inline-start.px]': 'state()?.left',
-    '[style.inset-inline-end.px]': 'state()?.right',
+    '[style.inset-inline-start]': 'state()?.left',
+    '[style.inset-inline-end]': 'state()?.right',
     '[style.width]': 'state()?.width',
     '[style.min-width]': 'state()?.minWidth',
     '[style.max-width]': 'state()?.maxWidth'
@@ -45,13 +45,18 @@ export class NatTableBodyCellLayout {
 }
 
 @Directive({
-  selector: '[natTablePxWidth]',
+  selector: '[natTableWidth]',
   host: {
-    '[style.width.px]': 'natTablePxWidth()'
+    '[style]': 'natTableWidthVariables()',
+    '[style.width]': 'natTableWidth()'
   }
 })
-export class NatTablePxWidth {
-  public readonly natTablePxWidth = input.required<number | null | undefined>();
+export class NatTableWidth {
+  public readonly natTableWidth = input.required({
+    transform: (width: number | string | null | undefined) => (typeof width === 'number' ? `${width}px` : width)
+  });
+
+  public readonly natTableWidthVariables = input<Readonly<Record<string, string>>>();
 }
 
 @Directive({

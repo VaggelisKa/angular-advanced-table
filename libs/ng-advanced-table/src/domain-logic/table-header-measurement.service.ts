@@ -26,6 +26,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   private headerResizeObserver: ResizeObserver | null = null;
 
   public constructor() {
+    this.state.regionViewportWidth.set(0);
     this.destroyRef.onDestroy(() => this.headerResizeObserver?.disconnect());
 
     afterNextRender(() => this.initializeHeaderObservation());

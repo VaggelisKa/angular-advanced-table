@@ -2,6 +2,7 @@ import type { ColumnOrderState, ColumnPinningState, RowData } from '@tanstack/an
 
 import type { ColumnReorderKeyboardDirection, ColumnReorderZone } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { sumCssWidths } from './column-width.util';
 
 const uniqueStringValues = (values: readonly string[]): string[] => Array.from(new Set(values));
 
@@ -99,21 +100,14 @@ export const hasSameStringOrder = (left: readonly string[], right: readonly stri
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
   hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
 
-/** Each column's offset is the running width sum before it, in iteration order. */
+/** Each column's offset is the sum of the widths before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number>
-): Record<string, number> => {
-  const offsets: Record<string, number> = {};
-  let offset = 0;
-
-  for (const column of columns) {
-    offsets[column.id] = offset;
-    offset += widths[column.id] ?? 0;
-  }
-
-  return offsets;
-};
+  widths: Record<string, number | string>
+): Record<string, string> =>
+  Object.fromEntries(
+    columns.map(({ id }, place) => [id, sumCssWidths(columns.slice(0, place).map((before) => widths[before.id] ?? 0))] as const)
+  );
 
 export const resolvePinnedZoneColumns = <TData extends RowData>(
   zoneColumnIds: readonly string[] | undefined,
