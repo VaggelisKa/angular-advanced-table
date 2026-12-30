@@ -1,4 +1,4 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZoneChangeDetection, provideZonelessChangeDetection, signal } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -11,6 +11,10 @@ import { NatTableSurface } from './table-surface';
 type Task = { readonly id: string; readonly name: string };
 
 const renderers = ['table', 'grid', 'list'] as const;
+const setups = renderers.flatMap((renderer) => [
+  { renderer, changeDetection: 'zoneless', provider: provideZonelessChangeDetection() },
+  { renderer, changeDetection: 'zone.js', provider: provideZoneChangeDetection() }
+]);
 const columns = withNatTableSelectionColumn<Task>([
   { accessorKey: 'name', header: 'Name', meta: { label: 'Name', rowHeader: true } } satisfies ColumnDef<Task>
 ]);
@@ -19,7 +23,7 @@ const columns = withNatTableSelectionColumn<Task>([
   selector: 'nat-refused-selection-host',
   imports: [NatGrid, NatList, NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [state]="state()" data-testid="tasks" (stateChange)="onStateChange($event)">
+    <nat-table-surface [state]="state()" (stateChange)="onStateChange($event)">
       @switch (renderer) {
         @case ('table') {
           <nat-table
@@ -69,22 +73,23 @@ class RefusedSelectionHost {
   }
 }
 
-describe.each(renderers)('FEATURE: refused selection changes, renderer %s', (renderer) => {
+describe.each(setups)('FEATURE: refused selection changes, renderer $renderer, $changeDetection', ({ renderer, provider }) => {
   let fixture: ComponentFixture<RefusedSelectionHost>;
   let host: RefusedSelectionHost;
 
   const checkbox = (label: string): HTMLInputElement =>
-    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('[data-testid="tasks"] input')).find(
-      (input) => input.getAttribute('aria-label') === label
-    ) as HTMLInputElement;
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('[data-testid="nat-table-selection-checkbox"]')
+    ).find((input) => input.getAttribute('aria-label') === label) as HTMLInputElement;
 
   const rowTicks = (): boolean[] => ['Select row a', 'Select row b'].map((label) => checkbox(label).checked);
 
   beforeEach(async () => {
     RefusedSelectionHost.renderer = renderer;
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    TestBed.configureTestingModule({ providers: [provider] });
     fixture = TestBed.createComponent(RefusedSelectionHost);
     host = fixture.componentInstance;
+    fixture.autoDetectChanges();
     await fixture.whenStable();
   });
 
