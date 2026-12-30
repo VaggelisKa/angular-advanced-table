@@ -3,7 +3,16 @@ import { TestBed } from '@angular/core/testing';
 
 import { InnerGrid, TwoButtons } from '../test-helpers/cell-content.helper';
 import { queryRequired } from '../test-helpers/table-dom.helper';
-import { WidePage, buildColumn, drawnIn, focusedPlace, mockLayout, range, sendKey } from '../test-helpers/wide-grid.helper';
+import {
+  WidePage,
+  buildColumn,
+  buildWideRows,
+  drawnIn,
+  focusedPlace,
+  mockLayout,
+  range,
+  sendKey
+} from '../test-helpers/wide-grid.helper';
 
 describe('FEATURE: keys and focus in a virtual grid that draws only the visible columns', () => {
   beforeEach(() => {
@@ -45,7 +54,8 @@ describe('FEATURE: keys and focus in a virtual grid that draws only the visible 
       });
 
       it('THEN: a grid inside the cell keeps focus as well', async () => {
-        const page = await WidePage.open(({ columns }) => {
+        const page = await WidePage.open(({ columns, rows }) => {
+          rows.set(buildWideRows(2));
           columns.update((all) => all.map((column, index) => (index === 5 ? buildColumn(index, InnerGrid) : column)));
         });
 

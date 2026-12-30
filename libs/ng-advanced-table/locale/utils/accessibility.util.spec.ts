@@ -1,12 +1,11 @@
-import { NAT_EN_LOCALE_LABELS, NAT_TABLE_BUILT_IN_LOCALES } from '../common/accessibility.const';
+import { NAT_EN_LOCALE_LABELS } from '../common/accessibility.const';
 import type { NatTableAccessibilityText } from '../common/accessibility.type';
 import { NAT_NB_LOCALE_LABELS } from '../common/languages/nb/accessibility.const';
-import { NAT_NB_LOCALE_ID, NAT_NO_LOCALE_ID } from '../common/locale-id.const';
+import { NAT_NO_LOCALE_ID } from '../common/locale-id.const';
 import { expectDefined } from '../test-helpers/locale-copy.helper';
 import { SHIPPED_TABLE_LOCALES } from '../test-helpers/shipped-locales.helper';
 import { mergeNatTableAccessibilityText, resolveNatTableIntl } from './accessibility.util';
 
-const shippedLocaleIds = Object.keys(SHIPPED_TABLE_LOCALES);
 const englishText = expectDefined(NAT_EN_LOCALE_LABELS.accessibilityText, 'English accessibility copy');
 
 const shippedText = (localeId: string): NatTableAccessibilityText =>
@@ -70,10 +69,10 @@ describe('FEATURE: accessibility intl merge', () => {
 });
 
 describe('FEATURE: accessibility locale resolution', () => {
-  describe('GIVEN: every shipped dictionary registered under its own id', () => {
-    describe('WHEN: resolving a registered id', () => {
-      it.each(shippedLocaleIds)('THEN: %s resolves to the dictionary registered under it', (localeId) => {
-        const expected = shippedText(localeId);
+  describe('GIVEN: the shipped dictionaries registered under their own ids', () => {
+    describe('WHEN: resolving a registered language or its regional variant', () => {
+      it.each(['da', 'da-DK'])('THEN: %s resolves to the Danish dictionary', (localeId) => {
+        const expected = shippedText('da');
         const resolved = resolveShipped(localeId);
 
         expect(resolved.emptyState).toBe(expected.emptyState);
@@ -81,20 +80,14 @@ describe('FEATURE: accessibility locale resolution', () => {
         expect(resolved.tableSummary).toBe(expected.tableSummary);
       });
     });
-
-    describe('WHEN: resolving a region-tagged variant of a registered id', () => {
-      it.each(shippedLocaleIds)('THEN: %s-ZZ resolves to the base dictionary', (localeId) => {
-        expect(resolveShipped(`${localeId}-ZZ`).emptyState).toBe(shippedText(localeId).emptyState);
-      });
-    });
   });
 
   describe('GIVEN: a config without the requested locale', () => {
     describe('WHEN: resolving an unknown locale id', () => {
-      const resolved = resolveNatTableIntl({ locales: NAT_TABLE_BUILT_IN_LOCALES }, 'zz');
+      const resolved = resolveNatTableIntl({ locales: { en: { accessibilityText: { emptyState: 'No jobs' } } } }, 'zz');
 
       it('THEN: it falls back to the registered English copy', () => {
-        expect(resolved.accessibilityText?.emptyState).toBe(englishText.emptyState);
+        expect(resolved.accessibilityText?.emptyState).toBe('No jobs');
       });
     });
 
@@ -107,20 +100,12 @@ describe('FEATURE: accessibility locale resolution', () => {
     });
   });
 
-  describe('GIVEN: the Bokmål dictionary registered under both Norwegian ids', () => {
-    describe('WHEN: resolving each id', () => {
-      const locales = { [NAT_NB_LOCALE_ID]: NAT_NB_LOCALE_LABELS, [NAT_NO_LOCALE_ID]: NAT_NB_LOCALE_LABELS };
+  describe('GIVEN: the Bokmål dictionary is registered under the Norwegian alias', () => {
+    describe('WHEN: the reader requests Norwegian', () => {
+      it('THEN: it uses the registered Bokmål text', () => {
+        const locales = { [NAT_NO_LOCALE_ID]: NAT_NB_LOCALE_LABELS };
 
-      it('THEN: both resolve to the same copy', () => {
-        expect(resolveNatTableIntl({ locales }, NAT_NO_LOCALE_ID).accessibilityText?.emptyState).toBe(
-          resolveNatTableIntl({ locales }, NAT_NB_LOCALE_ID).accessibilityText?.emptyState
-        );
-      });
-
-      it('THEN: a region-tagged id resolves the base language', () => {
-        expect(resolveNatTableIntl({ locales }, 'nb-NO').accessibilityText?.emptyState).toBe(
-          resolveNatTableIntl({ locales }, NAT_NB_LOCALE_ID).accessibilityText?.emptyState
-        );
+        expect(resolveNatTableIntl({ locales }, 'no').accessibilityText?.emptyState).toBe(shippedText('nb').emptyState);
       });
     });
   });

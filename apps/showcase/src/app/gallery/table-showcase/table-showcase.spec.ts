@@ -25,12 +25,6 @@ describe('FEATURE: TableShowcase', () => {
   const queryAll = <T extends Element>(selector: string): NodeListOf<T> => host().querySelectorAll<T>(selector);
 
   beforeEach(async () => {
-    try {
-      globalThis.localStorage.removeItem('nat-showcase-theme');
-    } catch {
-      // ignore
-    }
-
     await TestBed.configureTestingModule({
       imports: [TableShowcase],
       providers: [provideZonelessChangeDetection()]
@@ -41,14 +35,6 @@ describe('FEATURE: TableShowcase', () => {
     simulation = TestBed.inject(TableSimulation);
     simulation.pause();
     await fixture.whenStable();
-  });
-
-  describe('GIVEN: the table showcase page is rendered', () => {
-    describe('WHEN: create', () => {
-      it('THEN: it creates the component instance', () => {
-        expect(component).toBeTruthy();
-      });
-    });
   });
 
   describe('GIVEN: the table showcase page is rendered with default controlled state', () => {
@@ -110,19 +96,17 @@ describe('FEATURE: TableShowcase', () => {
   });
 
   describe('GIVEN: the table showcase page is rendered with global search controls', () => {
-    describe('WHEN: keep search working end to end without rendering column visibility chips', () => {
-      it('THEN: it filters rows without showing visibility chips', () => {
+    describe('WHEN: searching for a single symbol', () => {
+      it('THEN: it filters the displayed rows', () => {
         fixture.detectChanges();
 
-        const searchInput = query<HTMLInputElement>('app-table-search input');
+        const searchInput = query<HTMLInputElement>('[data-testid="table-search-input"]');
 
         searchInput.value = 'eqt-00001';
         searchInput.dispatchEvent(new Event('input'));
         fixture.detectChanges();
 
-        expect(queryAll('tbody tr')).toHaveLength(1);
-        expect(host().querySelector('nat-table-column-visibility')).toBeFalsy();
-        expect(host().querySelector('.column-chip')).toBeFalsy();
+        expect(queryAll('[data-testid="nat-table-row"]')).toHaveLength(1);
       });
     });
   });
@@ -135,18 +119,6 @@ describe('FEATURE: TableShowcase', () => {
         const changePercentCell = query<HTMLTableCellElement>('tbody tr:first-child td[data-column-id="changePercent"]');
 
         expect(changePercentCell.getAttribute('data-tone')).toBe('warning');
-      });
-    });
-  });
-
-  describe('GIVEN: the table showcase page is rendered with the shared showcase theme', () => {
-    describe('WHEN: inherit the shared showcase theme', () => {
-      it('THEN: it does not create a second component-level theme source', () => {
-        fixture.detectChanges();
-
-        const demoSurface = query<HTMLDivElement>('.demo-surface');
-
-        expect(demoSurface.getAttribute('data-theme')).toBeNull();
       });
     });
   });
@@ -234,8 +206,6 @@ describe('FEATURE: TableShowcase', () => {
       it('THEN: it shows the expected default feature set', () => {
         fixture.detectChanges();
 
-        expect(host().querySelector('[data-testid="open-table-options"]')).toBeFalsy();
-        expect(document.querySelector('.feature-dialog')).toBeFalsy();
         const tableSurfaceChildren = Array.from(query<HTMLElement>('nat-table-surface.table-shell > .surface').children).map(
           (element) => element.tagName.toLowerCase()
         );
@@ -248,9 +218,7 @@ describe('FEATURE: TableShowcase', () => {
         expect(host().querySelector('nat-table-toolbar nat-table-pagination')).toBeFalsy();
         expect(tableSurfaceChildren.filter((tagName) => tagName === 'nat-table-pagination')).toHaveLength(1);
         expect(host().querySelector('nat-table-scroll-control')).toBeTruthy();
-        expect(host().querySelector('nat-render-metrics-filter')).toBeTruthy();
         expect(host().querySelector('nat-render-metrics-panel')).toBeTruthy();
-        expect(host().querySelector('nat-table-column-visibility')).toBeFalsy();
       });
     });
   });

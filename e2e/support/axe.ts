@@ -17,6 +17,15 @@ const formatViolations = (violations: readonly Result[]): string =>
 
 /** Pass `include` (a CSS selector) to leave out unrelated showcase chrome. */
 export async function expectNoAxeViolations(page: Page, include?: string): Promise<void> {
+  // Axe reads blended colors during fades. Loading indicators can animate forever.
+  await page.evaluate(async () => {
+    const animations = document
+      .getAnimations()
+      .filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime));
+
+    await Promise.allSettled(animations.map(async (animation) => animation.finished));
+  });
+
   const builder = new AxeBuilder({ page }).withTags([...WCAG_AA_TAGS]);
   const results = await (include ? builder.include(include) : builder).analyze();
 

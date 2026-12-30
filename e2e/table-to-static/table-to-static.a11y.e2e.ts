@@ -27,10 +27,6 @@ test.describe('FEATURE: Static table accessibility', () => {
         });
 
         await test.step('THEN: axe checks the complete static table region', async () => {
-          // The showcase fades in above the table, and Axe needs the final colors.
-          await page.evaluate(async () => {
-            await Promise.allSettled(document.getAnimations().map(async (animation) => animation.finished));
-          });
           await expectNoAxeViolations(page, '[data-testid="nat-table-static-region"]');
         });
       });

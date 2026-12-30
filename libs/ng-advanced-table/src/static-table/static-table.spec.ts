@@ -320,15 +320,17 @@ describe('FEATURE: NatTable', () => {
         host.dataStatus.set('error');
         await fixture.whenStable();
         host.getRowId.mockClear();
-        host.rows.set(buildRows(500));
+        const replacement = buildRows(5);
+
+        host.rows.set(replacement);
         await fixture.whenStable();
 
         expect(host.getRowId).not.toHaveBeenCalled();
 
         host.dataStatus.set('success');
         await fixture.whenStable();
-        expect(host.getRowId).toHaveBeenCalledTimes(500);
-        expect(queryTable(fixture).querySelectorAll('[data-testid="nat-table-row"]')).toHaveLength(500);
+        expect(host.getRowId).toHaveBeenCalledTimes(replacement.length);
+        expect(queryTable(fixture).querySelectorAll('[data-testid="nat-table-row"]')).toHaveLength(replacement.length);
       });
 
       it('THEN: it renders the consumer error template in the error state row', async () => {

@@ -4,5 +4,5 @@
     "noEmit": true,
     "rootDir": "../../.."
   },
-  "files": ["cell-template.fixture.ts"]
+  "include": ["*.fixture.ts"]
 }

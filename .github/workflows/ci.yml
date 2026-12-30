@@ -37,8 +37,8 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/nx-refs
       - uses: ./.github/actions/nx-cache
-      - name: Lint, stylelint, test, build (affected)
-        run: pnpm exec nx affected -t stylelint,lint,test,build --base="$NX_BASE" --head="$NX_HEAD"
+      - name: Lint, stylelint, build (affected)
+        run: pnpm exec nx affected -t stylelint,lint,build --base="$NX_BASE" --head="$NX_HEAD"
       # Counts work per table change instead of timing it, so a slow runner gives the same result.
       - name: Check the render work of both tables (affected)
         timeout-minutes: 5
@@ -52,6 +52,21 @@ jobs:
       - name: Type-check natTableCell template bindings
         run: pnpm run test:template-types
 
+  # Apart from `checks`, because both keep every core of a runner busy.
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/nx-refs
+      - uses: ./.github/actions/nx-cache
+      - name: Unit tests (affected)
+        run: pnpm exec nx affected -t test --base="$NX_BASE" --head="$NX_HEAD"
+
   # Uses the Chrome that ships with the runner image; `playwright install chrome` would only
   # reinstall it.
   e2e:
@@ -60,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:

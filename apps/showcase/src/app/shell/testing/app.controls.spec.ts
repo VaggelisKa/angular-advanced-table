@@ -21,11 +21,8 @@ describe('FEATURE: App controls', () => {
         fixture.detectChanges();
 
         const compiled = fixture.nativeElement as HTMLElement;
-        const shell = compiled.querySelector('.showcase-shell') as HTMLDivElement;
         const darkOption = compiled.querySelectorAll('.showcase-theme-option')[1] as HTMLButtonElement;
         const lightOption = compiled.querySelectorAll('.showcase-theme-option')[0] as HTMLButtonElement;
-
-        expect(shell.getAttribute('data-theme')).toBeNull();
 
         darkOption.click();
         fixture.detectChanges();

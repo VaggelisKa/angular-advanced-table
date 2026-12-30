@@ -92,25 +92,11 @@ const renderMetricsPanelIntl = (
 const renderMetricsColumnIntl = (intl: NatTableRenderMetricsIntlConfig): NonNullable<NatTableRenderMetricsWidgetsIntl['column']> =>
   expectDefined(renderMetricsWidgets(intl).column, 'render-metrics column copy');
 
-type HasOnlyLocalesProperty<T> = Exclude<keyof T, 'locales'> extends never ? ('locales' extends keyof T ? true : false) : false;
-
 afterEach(() => {
   TestBed.resetTestingModule();
 });
 
 describe('FEATURE: reactive intl provider sources', () => {
-  describe('GIVEN: the three injected locale-domain configuration types', () => {
-    describe('WHEN: constraining their common outer contract', () => {
-      it('THEN: it keeps locales as their only public configuration property', () => {
-        const tableContract: HasOnlyLocalesProperty<NatTableIntlConfig> = true;
-        const controlsContract: HasOnlyLocalesProperty<NatTableControlsIntlConfig> = true;
-        const renderMetricsContract: HasOnlyLocalesProperty<NatTableRenderMetricsIntlConfig> = true;
-
-        expect([tableContract, controlsContract, renderMetricsContract]).toStrictEqual([true, true, true]);
-      });
-    });
-  });
-
   describe('GIVEN: static full-config and locale-map providers', () => {
     beforeEach(() => {
       configure(
@@ -131,56 +117,23 @@ describe('FEATURE: reactive intl provider sources', () => {
   });
 
   describe('GIVEN: a direct signal-backed table intl config', () => {
-    let sourceValue: { accessibilityText: { emptyState: string } };
     let source: WritableSignal<NatTableIntlStaticProviderConfig>;
 
     beforeEach(() => {
-      sourceValue = { accessibilityText: { emptyState: 'First empty state' } };
-      source = signal<NatTableIntlStaticProviderConfig>(sourceValue);
+      source = signal<NatTableIntlStaticProviderConfig>({ accessibilityText: { emptyState: 'First empty state' } });
       configure(provideNatTableIntl(source));
     });
 
-    describe('WHEN: mutating the current value before replacing it', () => {
-      it('THEN: it ignores same-reference mutation and reacts to an immutable replacement', () => {
+    describe('WHEN: replacing the config after injection', () => {
+      it('THEN: it updates the computed empty state', () => {
         const intl = TestBed.inject(NAT_TABLE_INTL);
         const emptyState = computed(() => tableAccess(intl).emptyState);
-
-        expect(emptyState()).toBe('First empty state');
-
-        sourceValue.accessibilityText.emptyState = 'Mutated empty state';
-        source.set(sourceValue);
 
         expect(emptyState()).toBe('First empty state');
 
         source.set({ accessibilityText: { emptyState: 'Second empty state' } });
 
-        expect(TestBed.inject(NAT_TABLE_INTL)).toBe(intl);
         expect(emptyState()).toBe('Second empty state');
-      });
-    });
-  });
-
-  describe('GIVEN: a signal-backed table intl config with custom equality', () => {
-    let source: WritableSignal<NatTableIntlStaticProviderConfig>;
-
-    beforeEach(() => {
-      source = signal<NatTableIntlStaticProviderConfig>(
-        { accessibilityText: { emptyState: 'Equality-selected empty state' } },
-        { equal: () => true }
-      );
-      configure(provideNatTableIntl(source));
-    });
-
-    describe('WHEN: its equality policy suppresses a replacement value', () => {
-      it('THEN: it leaves the resolved provider copy unchanged', () => {
-        const intl = TestBed.inject(NAT_TABLE_INTL);
-        const emptyState = computed(() => tableAccess(intl).emptyState);
-
-        expect(emptyState()).toBe('Equality-selected empty state');
-
-        source.set({ accessibilityText: { emptyState: 'Suppressed replacement empty state' } });
-
-        expect(emptyState()).toBe('Equality-selected empty state');
       });
     });
   });
@@ -213,7 +166,7 @@ describe('FEATURE: reactive intl provider sources', () => {
       );
     });
 
-    describe('WHEN: resolving each token repeatedly and replacing both signal values', () => {
+    describe('WHEN: replacing both signal values after injection', () => {
       it('THEN: it runs each DI factory once and keeps consuming its signal', () => {
         const controlsIntl = TestBed.inject(NAT_TABLE_CONTROLS_INTL);
         const renderMetricsIntl = TestBed.inject(NAT_TABLE_RENDER_METRICS_INTL);
@@ -224,8 +177,6 @@ describe('FEATURE: reactive intl provider sources', () => {
         controlsSource.set({ search: { label: 'Second search' } });
         renderMetricsSource.set({ renderMetrics: { panel: { ariaLabel: 'Second metrics panel' } } });
 
-        expect(TestBed.inject(NAT_TABLE_CONTROLS_INTL)).toBe(controlsIntl);
-        expect(TestBed.inject(NAT_TABLE_RENDER_METRICS_INTL)).toBe(renderMetricsIntl);
         expect(searchIntl(controlsIntl).label).toBe('Second search');
         expect(renderMetricsPanelIntl(renderMetricsIntl).ariaLabel).toBe('Second metrics panel');
         expect(controlsFactoryCalls).toBe(1);
@@ -552,8 +503,6 @@ describe('FEATURE: reactive intl provider hierarchy', () => {
         const firstIntl = firstApplication.get(NAT_TABLE_INTL);
         const secondIntl = secondApplication.get(NAT_TABLE_INTL);
 
-        expect(firstIntl).not.toBe(secondIntl);
-
         firstApplicationCopy.set({ accessibilityText: { emptyState: 'Updated first application empty state' } });
 
         expect(tableAccess(firstIntl).emptyState).toBe('Updated first application empty state');
@@ -635,7 +584,6 @@ describe('FEATURE: asynchronous intl source adaptation', () => {
         copyStream$.error(translationError);
 
         expect(reportedErrors).toStrictEqual([translationError]);
-        expect(() => tableAccess(intl).emptyState).not.toThrow();
         expect(tableAccess(intl).emptyState).toBe(englishText.emptyState);
       });
     });

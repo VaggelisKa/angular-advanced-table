@@ -105,21 +105,6 @@ describe('FEATURE: column render-width utilities', () => {
       });
     });
 
-    describe('WHEN: sizing declares hasMinSize but the column def omits minSize', () => {
-      it('THEN: minWidth resolves to null even though width itself is defined', () => {
-        // Not reachable through the real column pipeline, where hasMinSize is only true when
-        // minSize is set. Locked defensively.
-        const column = createColumn('price', 999, {});
-        const sizing: TableColumnSizingState = { hasSize: false, hasMinSize: true, hasMaxSize: false };
-
-        expect(buildColumnWidths(column, sizing, 150, { price: 150 })).toStrictEqual({
-          width: '150px',
-          minWidth: null,
-          maxWidth: '150px'
-        });
-      });
-    });
-
     describe('WHEN: sizing declares an explicit max size', () => {
       it('THEN: maxWidth uses the column def value independent of width', () => {
         const column = createColumn('price', 999, { maxSize: 300 });

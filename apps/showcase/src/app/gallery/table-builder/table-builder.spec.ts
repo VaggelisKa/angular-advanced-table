@@ -226,6 +226,32 @@ describe('FEATURE: table builder code snippet highlighting', () => {
       });
     });
 
+    describe('WHEN: resizing is the only feature on top of the Minimal preset', () => {
+      it('THEN: the preview and the snippet let every column but the last one resize', async () => {
+        const fixture = TestBed.createComponent(TableBuilderPage);
+
+        await flushRender(fixture);
+
+        const compiled = fixture.nativeElement as HTMLElement;
+        const handles = (): (string | null)[] =>
+          Array.from(compiled.querySelectorAll('[data-testid^="nat-table-resize-handle-"]')).map((handle) =>
+            handle.getAttribute('data-testid')
+          );
+
+        queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-preset-minimal"]').click();
+        await flushRender(fixture);
+        expect(handles()).toStrictEqual([]);
+
+        queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-feature-withColumnResizing"] input').click();
+        await flushRender(fixture);
+
+        expect(handles()).toStrictEqual(['name', 'category', 'status', 'owner'].map((id) => `nat-table-resize-handle-${id}`));
+        expect(queryRequiredElement<HTMLElement>(compiled, '[data-testid="table-builder-code"]').textContent).toContain(
+          `<nat-table-surface [(state)]="tableState" [enableColumnResizing]="true" [columnSizingMode]="'fill'">`
+        );
+      });
+    });
+
     describe('WHEN: fixed sizing is selected while resizing is enabled', () => {
       it('THEN: it marks Fixed active and emits fixed sizing in the generated HTML', async () => {
         const fixture = TestBed.createComponent(TableBuilderPage);
@@ -256,70 +282,6 @@ describe('FEATURE: table builder code snippet highlighting', () => {
         expect(queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code').textContent).toContain(
           `[columnSizingMode]="'fixed'"`
         );
-      });
-    });
-
-    describe('WHEN: column reordering is toggled off', () => {
-      it('THEN: the generated TS snippet never mentions meta.reorderable (reordering is a surface-level default)', async () => {
-        const fixture = TestBed.createComponent(TableBuilderPage);
-
-        await flushRender(fixture);
-
-        const compiled = fixture.nativeElement as HTMLElement;
-        const tsTab = findRequired(
-          Array.from(compiled.querySelectorAll<HTMLButtonElement>('.tab-btn')),
-          (button) => button.textContent.includes('custom-table.ts'),
-          'Expected the custom-table.ts tab button to exist.'
-        );
-
-        tsTab.click();
-        await flushRender(fixture);
-
-        expect(queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code').textContent).not.toContain('reorderable');
-
-        const reorderToggle = findRequired(
-          Array.from(compiled.querySelectorAll<HTMLLabelElement>('.toggle-control')),
-          (control) => control.querySelector('.toggle-label')?.textContent === 'Column Reordering',
-          'Expected the Column Reordering feature toggle to exist.'
-        );
-
-        queryRequiredElement<HTMLInputElement>(reorderToggle, 'input.toggle-checkbox').click();
-        await flushRender(fixture);
-
-        expect(queryRequiredElement<HTMLElement>(compiled, 'code.code-content-code').textContent).not.toContain('reorderable');
-      });
-    });
-
-    describe('WHEN: the Minimal preset is applied then column resizing is enabled', () => {
-      it('THEN: resize handles render on name, category and status but not value', async () => {
-        const fixture = TestBed.createComponent(TableBuilderPage);
-
-        await flushRender(fixture);
-
-        const compiled = fixture.nativeElement as HTMLElement;
-        const minimalPreset = findRequired(
-          Array.from(compiled.querySelectorAll<HTMLButtonElement>('.preset-row button')),
-          (button) => button.textContent.includes('Minimal'),
-          'Expected the Minimal preset button to exist.'
-        );
-
-        minimalPreset.click();
-        await flushRender(fixture);
-
-        const resizingToggle = findRequired(
-          Array.from(compiled.querySelectorAll<HTMLLabelElement>('.toggle-control')),
-          (control) => control.querySelector('.toggle-label')?.textContent === 'Column Resizing',
-          'Expected the Column Resizing feature toggle to exist.'
-        );
-
-        queryRequiredElement<HTMLInputElement>(resizingToggle, 'input.toggle-checkbox').click();
-        await flushRender(fixture);
-
-        const handleIds = Array.from(compiled.querySelectorAll<HTMLElement>('.column-resize-handle')).map((handle) =>
-          handle.getAttribute('data-testid')
-        );
-
-        expect(handleIds).not.toContain('nat-table-resize-handle-value');
       });
     });
   });

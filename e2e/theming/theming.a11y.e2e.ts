@@ -4,7 +4,6 @@ import type { Page } from '@playwright/test';
 import { expectNoAxeViolations } from '../support/axe';
 import { loadDocsExamplePreview } from '../support/docs-example';
 import { emulateForcedColors, paintedColorsOf } from '../support/media';
-import { waitForTransitions } from '../support/transitions';
 
 const PREVIEW_PANEL = '[data-testid="docs-example-theme-example-preview-panel"]';
 
@@ -56,10 +55,6 @@ test.describe('FEATURE: Theming accessibility', () => {
 
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
         await expect(lightThemeButton).toHaveAttribute('aria-pressed', 'true');
-
-        // Scanning mid-transition reads a blended background against the already-swapped foreground
-        // and reports a false violation.
-        await waitForTransitions(page.locator(PREVIEW_PANEL));
 
         await expectNoAxeViolations(page, PREVIEW_PANEL);
       });

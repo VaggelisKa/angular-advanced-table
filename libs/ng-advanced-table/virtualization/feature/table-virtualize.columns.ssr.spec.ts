@@ -25,7 +25,8 @@ const TAG = 'test-wide-page';
   template: `<nat-grid [columns]="columns" [data]="rows" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Wide" />`
 })
 class WidePage {
-  protected readonly rows: Item[] = Array.from({ length: 50 }, (_, index) => ({ id: `r${index}` }));
+  // One more than the server draws, so that the app also takes over the space of a missing row.
+  protected readonly rows: Item[] = Array.from({ length: 11 }, (_, index) => ({ id: `r${index}` }));
   protected readonly columns: ColumnDef<Item, unknown>[] = Array.from({ length: 60 }, (_, index) => ({
     id: `c${index}`,
     header: `Column ${index}`,
@@ -78,6 +79,7 @@ describe('FEATURE: a wide virtual grid that the server rendered', () => {
 
         const served = firstCells();
 
+        expect(document.querySelectorAll('[data-testid="nat-table-row"]')).toHaveLength(10);
         expect(served).toHaveLength(26);
         expect((served.at(-2) as HTMLTableCellElement).colSpan).toBe(35);
 
@@ -86,7 +88,7 @@ describe('FEATURE: a wide virtual grid that the server rendered', () => {
 
         const kept = firstCells();
 
-        expect(kept.slice(0, 20).every((cell, index) => cell === served[index])).toBe(true);
+        expect(served.slice(0, 20).every((cell, index) => kept[index] === cell)).toBe(true);
         expect(document.querySelector('[ngh]')).toBeNull();
         expect(handleError).not.toHaveBeenCalled();
         expect(logs.flatMap(({ mock }) => mock.calls)).toStrictEqual([]);

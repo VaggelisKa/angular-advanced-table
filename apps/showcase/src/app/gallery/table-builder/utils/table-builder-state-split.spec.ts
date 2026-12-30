@@ -1,4 +1,4 @@
-import { DEFAULT_FLAGS } from '../common';
+import { DEFAULT_FLAGS, PRESETS } from '../common';
 import { buildTemplateSource } from './table-builder-preview.util';
 import { buildComponentSource } from './table-builder-source.util';
 import { buildSeedState, pickQueryState, pickViewState } from './table-builder.util';
@@ -21,6 +21,30 @@ describe('FEATURE: table builder query and view state split', () => {
 
         expect(pickQueryState(seed)).toStrictEqual({ sorting: [{ id: 'name', desc: false }] });
         expect(pickViewState(seed)).toStrictEqual({ columnVisibility: { name: true } });
+      });
+    });
+  });
+
+  describe('GIVEN: the Minimal preset', () => {
+    describe('WHEN: generating the template and component source', () => {
+      it('THEN: they contain a plain grid without controls, state or column options', () => {
+        const seed = buildSeedState(PRESETS.minimal);
+        const source = buildComponentSource(PRESETS.minimal, seed);
+
+        expect(Object.keys(seed)).toStrictEqual(['columnVisibility']);
+        expect(buildTemplateSource(PRESETS.minimal)).toBe(
+          [
+            '<nat-table-surface>',
+            '  <nat-grid',
+            '    [columns]="columns"',
+            '    [data]="data"',
+            '    accessibleName="Custom configured table preview"',
+            '  />',
+            '</nat-table-surface>'
+          ].join('\n')
+        );
+        expect(source).toContain("import { Component } from '@angular/core';");
+        expect(source).toContain("{ accessorKey: 'status', header: 'Status', meta: { label: 'Status' } }");
       });
     });
   });

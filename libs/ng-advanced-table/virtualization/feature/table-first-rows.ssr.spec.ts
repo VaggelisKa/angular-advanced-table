@@ -62,7 +62,10 @@ describe('FEATURE: First rows of a large table that the server rendered', () => 
         expect(document.querySelector('[data-testid="nat-table-static"]')?.hasAttribute('aria-rowcount')).toBe(false);
 
         await app.whenStable();
-        expect(drawnRows().every((row, index) => row === rows[index])).toBe(true);
+        const hydrated = drawnRows();
+
+        expect(hydrated).toHaveLength(TOTAL);
+        expect(rows.every((row, index) => hydrated[index] === row)).toBe(true);
         expect(document.querySelector('[ngh]')).toBeNull();
         expect(handleError).not.toHaveBeenCalled();
         expect(logs.flatMap(({ mock }) => mock.calls)).toStrictEqual([]);

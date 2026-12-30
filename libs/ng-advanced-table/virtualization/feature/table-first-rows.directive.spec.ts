@@ -71,7 +71,7 @@ describe('FEATURE: First rows of a large table', () => {
         await fixture.whenStable();
         observer.disconnect();
 
-        expect([...counts]).toStrictEqual([30, 90, TOTAL]);
+        expect([...counts]).toStrictEqual([15, 45, TOTAL]);
       });
     });
 

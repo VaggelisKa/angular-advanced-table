@@ -1,5 +1,8 @@
 import type { ColumnDef, FilterFn } from 'ng-advanced-table';
 
+// Registers the headerActions augmentation on TanStack's ColumnMeta.
+import type {} from '../common/column-meta.type';
+
 export type Row = {
   readonly id: string;
   readonly name: string;

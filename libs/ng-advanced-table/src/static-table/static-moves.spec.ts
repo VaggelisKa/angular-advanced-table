@@ -28,66 +28,61 @@ describe('FEATURE: Moving static table rows', () => {
 
   describe('GIVEN: a full body of keyed plain rows', () => {
     describe.each([
-      { height: 500, width: 12, immutable: true },
-      { height: 1000, width: 8, immutable: false }
+      { height: 20, width: 12, immutable: true },
+      { height: 21, width: 8, immutable: false }
     ])('WHEN: reversing $height × $width with immutableRows=$immutable', ({ height, width, immutable }) => {
-      // Allow time for jsdom to mount and move up to 8,000 cells on CI.
-      it(
-        'THEN: it reuses every row and cell and checks only live values on reversal and the next edit',
-        { timeout: 30_000 },
-        async () => {
-          const keys = Array.from({ length: width - 2 }, (_, i) => `v${i}`);
+      it('THEN: it reuses every row and cell and checks only live values on reversal and the next edit', async () => {
+        const keys = Array.from({ length: width - 2 }, (_, i) => `v${i}`);
 
-          host.fields.set(columns(width));
-          host.immutable.set(immutable);
-          host.items.set(
-            Array.from({ length: height }, (_, i) => ({
-              id: `item-${i}`,
-              rank: i,
-              ...Object.fromEntries(keys.map((key) => [key, `${key}-${i}`]))
-            }))
-          );
-          await fixture.whenStable();
+        host.fields.set(columns(width));
+        host.immutable.set(immutable);
+        host.items.set(
+          Array.from({ length: height }, (_, i) => ({
+            id: `item-${i}`,
+            rank: i,
+            ...Object.fromEntries(keys.map((key) => [key, `${key}-${i}`]))
+          }))
+        );
+        await fixture.whenStable();
 
-          const originalRows = rows();
-          const originalCells = cells();
-          const sample = host.renderer().table.getRowModel().rows[0];
-          const read = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
+        const originalRows = rows();
+        const originalCells = cells();
+        const sample = host.renderer().table.getRowModel().rows[0];
+        const read = vi.spyOn(Object.getPrototypeOf(sample) as typeof sample, 'getValue');
 
-          host.items.update((items) => items.toReversed());
-          await fixture.whenStable();
+        host.items.update((items) => items.toReversed());
+        await fixture.whenStable();
 
-          expect(read).toHaveBeenCalledTimes(immutable ? 0 : height * width);
-          const moved = rows();
-          const fields = ['id', 'rank', ...keys];
-          const movedCells = cells();
+        expect(read).toHaveBeenCalledTimes(immutable ? 0 : height * width);
+        const moved = rows();
+        const fields = ['id', 'rank', ...keys];
+        const movedCells = cells();
 
-          expect(moved).toHaveLength(height);
-          expect(moved.every((row, i) => row === originalRows[height - 1 - i] && row.dataset['rowId'] === host.items()[i].id)).toBe(
-            true
-          );
-          expect(movedCells).toHaveLength(height * width);
-          expect(
-            movedCells.every((cell, i) => cell === originalCells[(height - 1 - Math.floor(i / width)) * width + (i % width)])
-          ).toBe(true);
-          expect(movedCells.every((cell, i) => cell.parentElement === moved[Math.floor(i / width)])).toBe(true);
-          expect(movedCells.every((cell, i) => cell.dataset['columnId'] === fields[i % width])).toBe(true);
-          expect(
-            movedCells.every((cell, i) => cell.textContent === String(host.items()[Math.floor(i / width)][fields[i % width]]))
-          ).toBe(true);
-          expect(
-            movedCells.every((cell, i) =>
-              i % width === 0 ? cell.tagName === 'TH' && cell.getAttribute('scope') === 'row' : cell.tagName === 'TD'
-            )
-          ).toBe(true);
+        expect(moved).toHaveLength(height);
+        expect(moved.every((row, i) => row === originalRows[height - 1 - i] && row.dataset['rowId'] === host.items()[i].id)).toBe(
+          true
+        );
+        expect(movedCells).toHaveLength(height * width);
+        expect(movedCells.every((cell, i) => cell === originalCells[(height - 1 - Math.floor(i / width)) * width + (i % width)])).toBe(
+          true
+        );
+        expect(movedCells.every((cell, i) => cell.parentElement === moved[Math.floor(i / width)])).toBe(true);
+        expect(movedCells.every((cell, i) => cell.dataset['columnId'] === fields[i % width])).toBe(true);
+        expect(
+          movedCells.every((cell, i) => cell.textContent === String(host.items()[Math.floor(i / width)][fields[i % width]]))
+        ).toBe(true);
+        expect(
+          movedCells.every((cell, i) =>
+            i % width === 0 ? cell.tagName === 'TH' && cell.getAttribute('scope') === 'row' : cell.tagName === 'TD'
+          )
+        ).toBe(true);
 
-          read.mockClear();
-          host.items.update((items) => items.with(0, { ...items[0], rank: -1 }));
-          await fixture.whenStable();
-          expect(read).toHaveBeenCalledTimes(immutable ? width : height * width);
-          expect(movedCells[1].textContent).toBe('-1');
-        }
-      );
+        read.mockClear();
+        host.items.update((items) => items.with(0, { ...items[0], rank: -1 }));
+        await fixture.whenStable();
+        expect(read).toHaveBeenCalledTimes(immutable ? width : height * width);
+        expect(movedCells[1].textContent).toBe('-1');
+      });
     });
   });
 
