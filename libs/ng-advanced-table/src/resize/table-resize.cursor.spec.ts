@@ -21,8 +21,10 @@ describe('FEATURE: Cursor while a column is resized', () => {
 
   /** Puts the row with `firstVisible` at the top of the window, which only shows one row. */
   const scrollTo = (firstVisible: number): void => {
+    mockClientRect(queryRequired(fixture, '[data-testid="nat-table-header-region"]'), { top: 0, height: ROW_HEIGHT });
+
     for (const [index, row] of rows().entries()) {
-      mockClientRect(row, { top: (index - firstVisible) * window.innerHeight, height: ROW_HEIGHT });
+      mockClientRect(row.firstElementChild as HTMLElement, { top: (index - firstVisible) * window.innerHeight, height: ROW_HEIGHT });
     }
   };
 

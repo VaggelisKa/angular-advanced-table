@@ -125,32 +125,47 @@ test.describe('FEATURE: Cursor while a column is resized', () => {
     });
   });
 
-  test.describe('GIVEN: an app that hides the first column with CSS', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto('/docs/column-layout');
-      await loadDocsExamplePreview(page, 'column-resizing', 'Column resizing');
-      await page.addStyleTag({ content: 'th:first-child, td:first-child { display: none; }' });
-    });
+  for (const { change, content, target, display } of [
+    {
+      change: 'hides the first column',
+      content: 'th:first-child, td:first-child { display: none; }',
+      target: 'nat-table-cell-name',
+      display: 'none'
+    },
+    {
+      change: 'lays out the cells as a grid',
+      content: 'table { display: grid; grid-template-columns: repeat(4, 1fr); } thead, tbody, tr { display: contents; }',
+      target: 'nat-table-row',
+      display: 'contents'
+    }
+  ]) {
+    test.describe(`GIVEN: an app whose CSS ${change}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto('/docs/column-layout');
+        await loadDocsExamplePreview(page, 'column-resizing', 'Column resizing');
+        await page.addStyleTag({ content });
+      });
 
-    test.describe('WHEN: the reader drags the resize handle of another column', () => {
-      test('THEN: its header and rows show the resize cursor', async ({ page }) => {
-        const table = page.getByRole('grid', { name: 'Column resizing demo table' });
-        const handle = table.getByTestId('nat-table-resize-handle-category');
+      test.describe('WHEN: the reader drags a resize handle', () => {
+        test('THEN: the header and the rows show the resize cursor', async ({ page }) => {
+          const table = page.getByRole('grid', { name: 'Column resizing demo table' });
+          const handle = table.getByTestId('nat-table-resize-handle-category');
 
-        await expect(table.getByTestId('nat-table-header-name')).toBeHidden();
-        await handle.scrollIntoViewIfNeeded();
+          await expect(table.getByTestId(target).first()).toHaveCSS('display', display);
+          await handle.scrollIntoViewIfNeeded();
 
-        const start = await centerOf(handle);
+          const start = await centerOf(handle);
 
-        await page.mouse.move(start.x, start.y);
-        await page.mouse.down();
-        await expect(page.getByTestId('nat-table-resize-guide')).toBeVisible();
+          await page.mouse.move(start.x, start.y);
+          await page.mouse.down();
+          await expect(page.getByTestId('nat-table-resize-guide')).toBeVisible();
 
-        expect(await cursorOf(table.getByTestId('nat-table-header-category'))).toBe(RESIZE);
-        expect(await cursorOf(table.getByTestId('nat-table-cell-category').first())).toBe(RESIZE);
+          expect(await cursorOf(table.getByTestId('nat-table-header-category'))).toBe(RESIZE);
+          expect(await cursorOf(table.getByTestId('nat-table-cell-category').first())).toBe(RESIZE);
 
-        await page.mouse.up();
+          await page.mouse.up();
+        });
       });
     });
-  });
+  }
 });
