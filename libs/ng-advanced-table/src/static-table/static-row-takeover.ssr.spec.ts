@@ -74,7 +74,10 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
 
   describe('GIVEN: tables whose records changed while the server rendered them', () => {
     describe('WHEN: the app takes them over and shows the next page', () => {
-      it('THEN: both show the right records in the rows of the server, without an error', async () => {
+      it.each([
+        { style: 'plain rows', css: '', isReused: true },
+        { style: 'rows that already played an animation', css: 'tr[data-row-id] { animation-name: enter; }', isReused: false }
+      ])('THEN: both show the right records without an error, with $style', async ({ css, isReused }) => {
         const logError = vi.spyOn(console, 'error');
         const html = await renderApplication(
           async (context) =>
@@ -95,7 +98,7 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
         expect(handleError).not.toHaveBeenCalled();
         expect(idsOf(rows(page))).toStrictEqual(idsInBoth(LOADED_ROWS));
 
-        document.head.innerHTML = page.head.innerHTML;
+        document.head.innerHTML = `${page.head.innerHTML}<style>${css}</style>`;
         document.body.innerHTML = page.body.innerHTML;
 
         const served = rows(document);
@@ -108,7 +111,7 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
         const shown = rows(document);
 
         expect(shown).toHaveLength(served.length);
-        expect(shown.every((row, place) => row === served[place])).toBe(true);
+        expect(shown.map((row, place) => row === served[place])).toStrictEqual(served.map(() => isReused));
         expect(idsOf(shown)).toStrictEqual(idsInBoth(orders(12, 18)));
         expect(shown[0].textContent).toContain('120 EUR');
         expect(handleError).not.toHaveBeenCalled();

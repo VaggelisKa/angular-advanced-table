@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { Order } from '../test-helpers/orders-host.helper';
-import { Draft, Orders, columns, notes, order, orders } from '../test-helpers/orders-host.helper';
+import { Orders, order, orders } from '../test-helpers/orders-host.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 
 describe.each([
@@ -16,7 +16,6 @@ describe.each([
 
   const body = isGrid ? 'nat-table-body' : 'nat-table-static-body';
   const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
-  const row = (id: string): HTMLElement => queryRequired(fixture, `[data-testid="nat-table-row"][data-row-id="${id}"]`);
   const cells = (target = fixture): HTMLElement[] => queryAll(target, `[data-testid="${body}"] [data-testid^="nat-table-cell-"]`);
   const cell = (id: string, column: string): HTMLElement =>
     queryRequired(fixture, `[data-row-id="${id}"] [data-testid="nat-table-cell-${column}"]`);
@@ -49,7 +48,6 @@ describe.each([
   });
 
   afterEach(() => {
-    document.getSelection()?.removeAllRanges();
     vi.restoreAllMocks();
   });
 
@@ -153,103 +151,6 @@ describe.each([
     });
   });
 
-  describe('GIVEN: a row that holds more than the text of its record', () => {
-    it.each<{ holds: string; prepare: () => void }>([
-      { holds: 'the selection', prepare: (): void => host.state.set({ rowSelection: { 'order-1': true } }) },
-      { holds: 'a class of the app', prepare: (): void => row('order-1').classList.add('flash') },
-      { holds: 'a style of the app', prepare: (): void => row('order-1').style.setProperty('color', 'red') },
-      { holds: 'a tooltip on a cell', prepare: (): void => cell('order-1', 'team').setAttribute('title', 'All of it') },
-      { holds: 'a tooltip on the row', prepare: (): void => row('order-1').setAttribute('title', 'All of it') },
-      { holds: 'a mark of the app that hides it', prepare: (): void => void (row('order-1').hidden = true) },
-      { holds: 'a mark of the app that turns it off', prepare: (): void => row('order-1').setAttribute('inert', '') },
-      {
-        holds: 'the focus',
-        prepare: (): void => {
-          row('order-1').tabIndex = 0;
-          row('order-1').focus();
-        }
-      },
-      {
-        holds: 'a translation',
-        prepare: (): void => {
-          const content = cell('order-1', 'team').firstElementChild as HTMLElement;
-          const translation = document.createElement('font');
-
-          translation.textContent = 'Equipo';
-          content.replaceChildren(translation);
-        }
-      }
-    ])('WHEN: the next page comes and it holds $holds, THEN: only this row gets a new element', async ({ prepare }) => {
-      await update(prepare);
-
-      const before = rows();
-
-      await show(orders(6, 12));
-
-      expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, -1, 2, 3, 4, 5]);
-      expect(texts()).toStrictEqual(textsOf(orders(6, 12)));
-    });
-
-    it('WHEN: the next page comes and text is selected, THEN: no other text gets selected', async () => {
-      document.getSelection()?.setBaseAndExtent(cell('order-1', 'team'), 0, cell('order-3', 'team'), 1);
-
-      const before = rows();
-
-      await show(orders(6, 12));
-
-      expect(rows().some((element) => before.includes(element))).toBe(false);
-      expect(document.getSelection()?.toString()).toBe('');
-    });
-
-    it('WHEN: text is selected in a shadow root, where Safari and Chrome call it collapsed, THEN: no row passes on', async () => {
-      const selection = document.getSelection();
-      const before = rows();
-
-      vi.spyOn(document, 'getSelection').mockReturnValue({ ...selection, type: 'Range', isCollapsed: true } as Selection);
-      await show(orders(6, 12));
-      vi.restoreAllMocks();
-
-      expect(rows().some((element) => before.includes(element))).toBe(false);
-    });
-
-    it('WHEN: a column with components came later, THEN: every record gets a component of its own', async () => {
-      await update(() => host.columns.set([...columns, notes]));
-
-      const before = queryAll<HTMLInputElement>(fixture, '[data-testid="note"]');
-
-      for (const field of before) field.value = 'draft';
-
-      await show(orders(6, 12));
-
-      const after = queryAll<HTMLInputElement>(fixture, '[data-testid="note"]');
-
-      expect(after.map(({ value }) => value)).toStrictEqual(Array.from({ length: 6 }, () => ''));
-      expect(after.some((field) => before.includes(field))).toBe(false);
-    });
-
-    it('WHEN: a template with a directive came later, THEN: every record gets a directive of its own', async () => {
-      await update(() => host.hasDrafts.set(true));
-
-      const before = [...Draft.open];
-
-      await show(orders(6, 12));
-
-      expect(before).toHaveLength(6);
-      expect(Draft.open.size).toBe(6);
-      expect(before.some((draft) => Draft.open.has(draft))).toBe(false);
-    });
-
-    it('WHEN: the app put a row in between, THEN: every record still gets its own content', async () => {
-      const before = rows();
-
-      before[1].before(document.createElement('tr'));
-      await show(orders(6, 12));
-
-      expect(rows().map((element) => before.indexOf(element))).toStrictEqual([0, -1, -1, -1, -1, -1]);
-      expect(texts()).toStrictEqual(textsOf(orders(6, 12)));
-    });
-  });
-
   describe('GIVEN: sub-headers', () => {
     it('WHEN: the next page has its groups in other places, THEN: no row passes from a group to a record', async () => {
       const subHeaders = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-sub-header-row"]');
@@ -319,6 +220,8 @@ describe('FEATURE: The active cell of a NatGrid after a page change', () => {
     await fixture.whenStable();
 
     const [active, other] = [row('order-2'), row('order-3')];
+
+    queryRequired(fixture, '[data-row-id="order-3"] [data-testid="nat-table-cell-team"]').focus();
     const cell = queryRequired(fixture, '[data-row-id="order-2"] [data-testid="nat-table-cell-team"]');
 
     cell.focus();

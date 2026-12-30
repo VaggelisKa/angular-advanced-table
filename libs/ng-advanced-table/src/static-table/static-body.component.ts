@@ -1,6 +1,5 @@
-import { isPlatformServer } from '@angular/common';
 import type { AfterContentChecked, DoCheck, EmbeddedViewRef } from '@angular/core';
-import { Component, Directive, Injector, PLATFORM_ID, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
+import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -14,7 +13,7 @@ import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
 import type { TakenRows } from './static-row-takeover';
-import { takeOverRows } from './static-row-takeover';
+import { RowTakeover } from './static-row-takeover';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
@@ -36,7 +35,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   private readonly template = inject(TemplateRef);
   private readonly injector = inject(Injector);
   private readonly state = inject(NatTableState);
-  private readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+  private readonly takeover = new RowTakeover();
   private texts?: StaticTextWatch;
 
   public get watch(): StaticTextWatch {
@@ -60,6 +59,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
 
   public ngAfterContentChecked(): void {
     this.unstyled?.styleCells();
+    this.takeover.watch();
     this.checking = false;
   }
 
@@ -87,6 +87,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
     if (!this.first) return;
 
     this.places ??= new Map(items.map(({ id }, place) => [id, place]));
+    this.checking = true;
 
     try {
       this.rows.detectChanges();
@@ -97,7 +98,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
       // An error must not leave the rows in this order.
       if (this.first) {
         this.first = undefined;
-        this.checking = true;
         this.rows.detectChanges();
       }
     }
@@ -113,9 +113,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
 
     this.items = this.first ?? items;
 
-    if (takenRows && !this.isServer) {
-      takeOverRows(shown, this.items, takenRows, (this.container.element.nativeElement as Node).parentNode as HTMLTableSectionElement);
-    }
+    // A second check in development runs no hook that would end the takeover.
+    if (takenRows && this.checking) this.takeover.start(shown, this.items, takenRows, this.interrupted);
 
     return this.items as readonly TItem[];
   }
