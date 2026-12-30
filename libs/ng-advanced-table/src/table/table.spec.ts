@@ -1372,8 +1372,10 @@ describe('FEATURE: NatGrid', () => {
         await fixture.whenStable();
         fixture.detectChanges();
 
-        expect(queryAll(fixture, 'tbody tr.data-row[aria-selected="true"]')).toHaveLength(2);
-        expect(queryRequired<HTMLElement>(fixture, 'p[aria-live="polite"]').textContent.trim()).toBe('2 rows selected.');
+        expect(queryAll(fixture, '[data-testid="nat-table-row"][aria-selected="true"]')).toHaveLength(2);
+        expect(queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]').textContent.trim()).toBe(
+          '2 rows selected.'
+        );
       });
     });
 

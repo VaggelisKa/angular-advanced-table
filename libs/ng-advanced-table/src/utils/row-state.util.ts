@@ -62,7 +62,7 @@ export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: 
   return { [selectedIds[0]]: true };
 };
 
-/** In no particular order. */
+/** In no particular order, and no id twice in one list. */
 export const hasSameRowIds = (left: readonly string[], right: readonly string[]): boolean =>
   left.length === right.length &&
   (left.every((id, index) => id === right[index]) || new Set([...left, ...right]).size === left.length);

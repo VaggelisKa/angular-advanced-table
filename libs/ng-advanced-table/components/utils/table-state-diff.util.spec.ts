@@ -40,6 +40,13 @@ describe('FEATURE: table state diff', () => {
       });
     });
 
+    describe('WHEN: their row ids look the same once they are joined', () => {
+      it('THEN: it is a change', () => {
+        expect(selectionChanged({ a: true, b: true }, { 'a|b': true })).toBe(true);
+        expect(selectionChanged({}, { '': true })).toBe(true);
+      });
+    });
+
     describe('WHEN: a row id is also the name of an object member', () => {
       it('THEN: only an own entry counts as selected', () => {
         expect(selectionChanged({ constructor: true }, {})).toBe(true);
