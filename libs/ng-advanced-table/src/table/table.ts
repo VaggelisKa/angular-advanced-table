@@ -35,13 +35,9 @@ import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '.
 import type { Cell, Column, ColumnDef, FilterFn, Header, HeaderGroup, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import type {
-  NatTableDataStatus,
-  NatTableEmptyTemplateContext,
-  NatTableErrorTemplateContext,
-  NatTableLoadingTemplateContext
-} from '../common/table-status.type';
+import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
+import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableHeaderMeasurementService } from '../domain-logic/table-header-measurement.service';
@@ -239,9 +235,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly renderCycleToken = this.renderCycle.token;
   protected readonly renderCycleStartedAt = this.renderCycle.startedAt;
   protected readonly resolvedDescription = this.state.resolvedDescription;
-  protected readonly resolvedEmptyState = this.state.resolvedEmptyState;
-  protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
-  protected readonly resolvedErrorState = this.state.resolvedErrorState;
 
   protected readonly tableCaptionId = this.state.tableCaptionId;
   protected readonly tableSummaryId = this.state.tableSummaryId;
@@ -289,21 +282,15 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
+  protected readonly stateViews = createStateViews(this.state, {
+    loading: this.loadingTemplate,
+    empty: this.emptyTemplate,
+    error: this.errorTemplate
+  });
+
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly rowPlaceholderTemplate = contentChild(NatTableRowPlaceholderTemplate);
-
-  protected readonly loadingTemplateRef = computed(
-    () => (this.loadingTemplate()?.templateRef ?? null) as TemplateRef<NatTableLoadingTemplateContext<TData>> | null
-  );
-
-  protected readonly emptyTemplateRef = computed(
-    () => (this.emptyTemplate()?.templateRef ?? null) as TemplateRef<NatTableEmptyTemplateContext<TData>> | null
-  );
-
-  protected readonly errorTemplateRef = computed(
-    () => (this.errorTemplate()?.templateRef ?? null) as TemplateRef<NatTableErrorTemplateContext<TData>> | null
-  );
 
   protected readonly subHeaderTemplateRef = computed(
     () => (this.subHeaderTemplate()?.templateRef ?? null) as TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null
@@ -429,29 +416,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   }
 
   protected readonly bodyRowTrackId = getGridItemId<TData>;
-
-  protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.loading,
-    status: NAT_TABLE_BODY_STATE.loading
-  }));
-
-  protected readonly emptyTemplateContext = computed<NatTableEmptyTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.empty,
-    status: NAT_TABLE_BODY_STATE.empty
-  }));
-
-  protected readonly errorTemplateContext = computed<NatTableErrorTemplateContext<TData>>(() => {
-    const error = this.error();
-
-    return {
-      ...this.state.getStateTemplateBaseContext(),
-      $implicit: error,
-      status: NAT_TABLE_BODY_STATE.error,
-      error
-    };
-  });
 
   protected readonly tableSummary = this.a11yService.tableSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;

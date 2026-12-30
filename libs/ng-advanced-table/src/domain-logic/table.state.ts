@@ -3,7 +3,7 @@ import { Directionality } from '@angular/cdk/bidi';
 import type { ElementRef } from '@angular/core';
 import { Injectable, computed, effect, inject, linkedSignal, signal, untracked } from '@angular/core';
 
-import type { ColumnSizingState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
+import type { ColumnSizingState, PaginationState, RowData, SortingState, TableOptions, Updater } from '@tanstack/angular-table';
 import { injectTable } from '@tanstack/angular-table';
 
 import {
@@ -263,9 +263,6 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   public readonly resolvedDescription = computed(() => this.resolvedAccessibilityText().description ?? '');
-  public readonly resolvedEmptyState = computed(() => this.resolvedAccessibilityText().emptyState ?? '');
-  public readonly resolvedLoadingState = computed(() => this.resolvedAccessibilityText().loadingState ?? '');
-  public readonly resolvedErrorState = computed(() => this.resolvedAccessibilityText().errorState ?? '');
   public readonly resolvedDataStatus = computed(() => normalizeDataStatus(this.dataStatus()));
   public readonly resolvedCaption = computed(() => this.caption()?.trim() ?? '');
   public readonly resolvedDirection = computed<'ltr' | 'rtl'>(() => this.direction() ?? this.directionality?.value ?? 'ltr');
@@ -327,7 +324,7 @@ export class NatTableState<TData extends RowData = RowData> {
       onColumnPinningChange: (updater) => this.updateState({ columnPinning: updater }),
       onColumnSizingChange: (updater) => this.applyColumnSizingChange(updater),
       onRowSelectionChange: (updater) => this.updateState({ rowSelection: updater }),
-      onPaginationChange: (updater) => this.updateState({ pagination: updater })
+      onPaginationChange: (updater) => this.applyPaginationChange(updater)
     };
   }
 
@@ -670,7 +667,7 @@ export class NatTableState<TData extends RowData = RowData> {
       return;
     }
 
-    let next = resolveUpdater(this.mergedState().columnSizing, updater);
+    let next = resolveUpdater(this.getPendingState().columnSizing, updater);
     const column = this.table.getColumn(isResizingColumn);
     const columns = this.getResizingColumns();
 
@@ -778,6 +775,11 @@ export class NatTableState<TData extends RowData = RowData> {
     return { ...this.mergedState(), globalFilter: this.userGlobalFilter() };
   }
 
+  /** What the next change builds on. */
+  private getPendingState(): NatTableUserState {
+    return this.natTableService.withPendingProposals(untracked(() => this.getReportedState()));
+  }
+
   public patchState(
     updaters: Partial<{
       [K in keyof NatTableUserState]: Updater<NatTableUserState[K]>;
@@ -791,9 +793,31 @@ export class NatTableState<TData extends RowData = RowData> {
    * entry is then stripped, so that user-visible state stays clean.
    */
   public applySortingChange(updater: Updater<SortingState>): void {
-    const next = resolveUpdater(this.tanstackSortingState(), updater);
+    const columnId = this.resolvedSubHeaderColumnId();
+    const rendered = this.mergedState().sorting;
+    const pending = this.getPendingState().sorting;
+    const resolve = (current: SortingState): SortingState =>
+      stripNatTableSubHeaderSorting(resolveUpdater(prependForcedSortingEntry(current, columnId), updater), columnId);
+    const renderedNext = resolve(rendered);
+    const next = pending === rendered ? renderedNext : resolve(pending);
+    // TanStack takes the next step of a toggle from the rendered state, so a second toggle that means
+    // to remove a sort would add it back once the first one has removed it.
+    const removed = rendered.filter(({ id }) => !renderedNext.some((entry) => entry.id === id));
 
-    this.updateState({ sorting: stripNatTableSubHeaderSorting(next, this.resolvedSubHeaderColumnId()) });
+    this.updateState({ sorting: next.filter(({ id }) => !removed.some((entry) => entry.id === id)) });
+  }
+
+  private applyPaginationChange(updater: Updater<PaginationState>): void {
+    this.updateState({
+      pagination: (current) => {
+        const next = resolveUpdater(current, updater);
+
+        // A pager checks the range against the rendered page, so a second quick "next" can overshoot.
+        return current === this.mergedState().pagination
+          ? next
+          : { ...next, pageIndex: Math.min(next.pageIndex, this.getLastPageIndex(next.pageSize)) };
+      }
+    });
   }
 
   public updateState(
@@ -807,11 +831,10 @@ export class NatTableState<TData extends RowData = RowData> {
     // Untracked: an effect that writes would otherwise run again on its own commit, before the host
     // view can bind an accepted value, and never settle.
     untracked(() => {
-      const currentState = this.mergedState();
+      const currentState = this.getPendingState();
       const nextState: NatTableUserState = {
         sorting: normalizeSortingState(resolveUpdater(currentState.sorting, updaters.sorting), this.enableMultiSort()),
-        // Resolved against the ungated value so reported state keeps the consumer's filter.
-        globalFilter: resolveUpdater(this.userGlobalFilter(), updaters.globalFilter),
+        globalFilter: resolveUpdater(currentState.globalFilter, updaters.globalFilter),
         columnFilters: resolveUpdater(currentState.columnFilters, updaters.columnFilters),
         columnVisibility: resolveUpdater(currentState.columnVisibility, updaters.columnVisibility),
         columnOrder: retainColumnOrder(resolveUpdater(currentState.columnOrder, updaters.columnOrder), this.allLeafColumnIds()),
@@ -954,18 +977,16 @@ export class NatTableState<TData extends RowData = RowData> {
 
   /** For example after the app deletes rows or filters them itself. `null` while the page is in range. */
   private findLastPageIndex(): number | null {
+    const { pageIndex, pageSize } = this.mergedState().pagination;
+    const lastPageIndex = this.getLastPageIndex(pageSize);
+
+    return this.resolvedDataStatus() === NAT_TABLE_DATA_STATUS.success && pageIndex > lastPageIndex ? lastPageIndex : null;
+  }
+
+  private getLastPageIndex(pageSize: number): number {
     // Without data the page is kept, so rows that load late, or reload, open on it.
-    if (
-      !this.enablePagination() ||
-      this.manualPagination() ||
-      this.resolvedDataStatus() !== NAT_TABLE_DATA_STATUS.success ||
-      this.table.getCoreRowModel().rows.length === 0
-    ) {
-      return null;
-    }
-
-    const lastPageIndex = Math.max(0, this.table.getPageCount() - 1);
-
-    return this.mergedState().pagination.pageIndex > lastPageIndex ? lastPageIndex : null;
+    return this.enablePagination() && !this.manualPagination() && this.table.getCoreRowModel().rows.length > 0
+      ? Math.max(0, Math.ceil(this.table.getRowCount() / pageSize) - 1)
+      : Infinity;
   }
 }
