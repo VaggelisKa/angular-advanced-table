@@ -58,6 +58,7 @@ import { planFixedText, readField, readStaticCell, staticValueComponent } from '
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import { injectRowKind } from './static-row-kind.util';
+import type { TakenRows } from './static-row-takeover';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticScroll } from './static-scroll.directive';
 
@@ -308,6 +309,8 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
       valueComponent: staticValueComponent
     })
   );
+
+  protected readonly takenRows: TakenRows = new Map();
 
   protected readonly rowPlan = computed(
     () =>

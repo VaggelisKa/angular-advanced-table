@@ -173,6 +173,7 @@ describe('FEATURE: First rows of a large table when something comes in between',
         const scrollTo = vi.fn();
 
         expect(drawnRows()).toHaveLength(FIRST);
+        row.classList.add('row-of-the-app');
         vi.stubGlobal('CSS', { supports: () => false });
         Object.defineProperties(region, {
           scrollTop: { get: () => (row.isConnected ? 300 : 0) },

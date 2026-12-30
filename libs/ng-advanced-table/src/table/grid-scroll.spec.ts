@@ -212,10 +212,13 @@ describe('FEATURE: Scroll position of a grid when its rows or columns change', (
     describe('WHEN: all rows are replaced', () => {
       it('THEN: it returns to its position', async () => {
         const inner = scrolled(region(), 0, 120);
+        const [row] = queryAll(fixture, '[data-testid="nat-table-row"]');
 
+        row.classList.add('row-of-the-app');
         host.items.set(items('c', 'd'));
         await fixture.whenStable();
 
+        expect(row.isConnected).toBe(false);
         expect(inner.mock.calls).toStrictEqual([[{ left: 0, top: 120, behavior: 'instant' }]]);
       });
     });

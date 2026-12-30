@@ -59,6 +59,7 @@ import { NatStaticBody, NatStaticCells, NatStaticTemplate } from '../static-tabl
 import { NatStaticContent } from '../static-table/static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from '../static-table/static-row-cells.directive';
 import { injectRowKind } from '../static-table/static-row-kind.util';
+import type { TakenRows } from '../static-table/static-row-takeover';
 import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
@@ -357,6 +358,8 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   private readonly columnWindow = (inject(NAT_TABLE_ROW_WINDOW_HOST) as NatTableColumnWindowHost & NatTableRowWindowHost).columnWindow;
   protected readonly drawnColumns = computed(() => this.columnWindow()(this.bodyColumns()));
+
+  protected readonly takenRows: TakenRows = new Map();
 
   protected readonly rowPlan = computed(
     () => createRowPlan(this.drawnColumns(), { components: this.hasComponentRows(), locale: this.state.localeId() }),

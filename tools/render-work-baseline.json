@@ -58,6 +58,10 @@
       "calls": 171523,
       "browserCalls": 0
     },
+    "go to the next page": {
+      "calls": 135314,
+      "browserCalls": 0
+    },
     "close": {
       "calls": 24301,
       "browserCalls": 0
@@ -218,6 +222,10 @@
       "calls": 66658,
       "browserCalls": 0
     },
+    "go to the next page": {
+      "calls": 148889,
+      "browserCalls": 0
+    },
     "close": {
       "calls": 26563,
       "browserCalls": 0
@@ -356,6 +364,10 @@
     },
     "sort the rows": {
       "calls": 203987,
+      "browserCalls": 0
+    },
+    "go to the next page": {
+      "calls": 162801,
       "browserCalls": 0
     },
     "close": {

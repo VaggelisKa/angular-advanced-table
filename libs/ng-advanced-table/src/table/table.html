@@ -330,7 +330,10 @@
             }
           </ng-template>
           <ng-template #textRows>
-            @for (item of factory.order(gridRows()); track item.id) {
+            @for (
+              item of factory.order(gridRows(), isVirtualized() ? undefined : takenRows);
+              track takenRows.get(item.id) ?? item.id
+            ) {
               <tr
                 [attr.aria-busy]="item.kind === 'placeholder' || null"
                 [attr.aria-hidden]="item.kind === 'spacer' || null"
