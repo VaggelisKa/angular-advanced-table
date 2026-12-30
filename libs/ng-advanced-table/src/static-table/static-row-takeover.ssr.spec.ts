@@ -113,9 +113,14 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
         document.body.innerHTML = page.body.innerHTML;
 
         const served = rows(document);
+        const readStyles = vi.spyOn(globalThis, 'getComputedStyle');
 
         app = await bootstrapApplication(LoadedRows, configFor(LOADED_ROWS));
         await app.whenStable();
+
+        // Slow with many rows, so it waits until it is needed.
+        expect(readStyles).not.toHaveBeenCalled();
+
         (app.components[0].instance as LoadedRows).rows.set(orders(12, 18));
         await app.whenStable();
 

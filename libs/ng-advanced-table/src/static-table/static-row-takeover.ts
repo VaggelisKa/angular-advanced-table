@@ -21,8 +21,8 @@ export class RowTakeover {
   private observer?: MutationObserver;
   /** Rows that anything but the table changed. */
   private readonly changed = new WeakSet<Element>();
-  /** An animation of the app plays once per element, so a page change needs new ones. */
-  private isAnimated = false;
+  /** An animation of the app plays once per element, so a page change needs new ones. Unset for rows from the server. */
+  private isAnimated?: boolean;
 
   public constructor() {
     // The body stays when a table without records replaces the rows.
@@ -54,10 +54,9 @@ export class RowTakeover {
     // Angular would check the app after each change of a row.
     this.observer ??= this.zone.runOutsideAngular(() => {
       this.body = this.anchor.parentNode as HTMLTableSectionElement;
-      // Rows from the server can have played theirs.
-      this.isAnimated = [...this.body.querySelectorAll('[data-row-id], [data-row-id] *')].some(
-        (element) => (getComputedStyle(element).animationName || 'none') !== 'none'
-      );
+
+      if (!this.body.rows.length) this.isAnimated = false;
+
       this.body.addEventListener('animationstart', this.onAnimation);
 
       return new MutationObserver(this.note);
@@ -92,13 +91,19 @@ export class RowTakeover {
       place++;
     }
 
+    // Both checks are slow, so only do them if a row could pass on.
+    if (!takenRows.size) return;
+
+    this.isAnimated ??= [...this.body.querySelectorAll('*')].some(
+      (element) => (getComputedStyle(element).animationName || 'none') !== 'none'
+    );
+
     // The marking would stay in the page, on other text. `isCollapsed` misses one in a shadow root.
-    // Reading it makes the browser lay out the page, so only do it if a row could pass on.
-    if (takenRows.size && this.body.ownerDocument.getSelection()?.type === 'Range') takenRows.clear();
+    if (this.isAnimated || this.body.ownerDocument.getSelection()?.type === 'Range') takenRows.clear();
   }
 
   private readonly onAnimation = ({ target }: Event): void => {
-    this.isAnimated ||= target !== this.body;
+    if (target !== this.body) this.isAnimated = true;
   };
 
   private readonly note = (changes: readonly MutationRecord[]): void => {
