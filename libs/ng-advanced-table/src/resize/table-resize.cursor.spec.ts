@@ -19,13 +19,16 @@ describe('FEATURE: Cursor while a column is resized', () => {
     await fixture.whenStable();
   };
 
-  /** Puts the row with `firstVisible` at the top of the window, which only shows one row. */
-  const scrollTo = (firstVisible: number): void => {
+  /** Puts the row with `firstVisible` at the top of the region, with the others `rowDistance` apart. */
+  const scrollTo = (firstVisible: number, rowDistance = window.innerHeight): void => {
     mockClientRect(queryRequired(fixture, '[data-testid="nat-table-header-region"]'), { top: 0, height: ROW_HEIGHT });
 
     for (const [index, row] of rows().entries()) {
-      mockClientRect(row.firstElementChild as HTMLElement, { top: (index - firstVisible) * window.innerHeight, height: ROW_HEIGHT });
+      mockClientRect(row.firstElementChild as HTMLElement, { top: (index - firstVisible) * rowDistance, height: ROW_HEIGHT });
     }
+  };
+  const setRegionHeight = (height: number): void => {
+    mockClientRect(queryRequired(fixture, '[data-testid="nat-table-region"]'), { top: 0, height });
   };
 
   const press = async (): Promise<void> => {
@@ -48,6 +51,7 @@ describe('FEATURE: Cursor while a column is resized', () => {
 
     ({ fixture } = await createTableHostFixture({ enableColumnResizing: true, columns: resizableColumns, getRowId: ({ id }) => id }));
     await settle();
+    setRegionHeight(window.innerHeight * 10);
   });
 
   describe('GIVEN: a table with rows out of view', () => {
@@ -98,6 +102,23 @@ describe('FEATURE: Cursor while a column is resized', () => {
         requireAt([...second.children], 0).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
 
         expect(withCursor()).toContain(second.dataset['rowId']);
+
+        await release();
+      });
+    });
+  });
+
+  describe('GIVEN: a region that is shorter than the window', () => {
+    describe('WHEN: a resize starts', () => {
+      it('THEN: the rows that the region hides do not get the cursor', async () => {
+        const second = requireAt(rows(), 1);
+        const regionHeight = window.innerHeight / 4;
+
+        setRegionHeight(regionHeight);
+        scrollTo(1, regionHeight);
+        await press();
+
+        expect(withCursor()).toStrictEqual(['header', second.dataset['rowId']]);
 
         await release();
       });
