@@ -18,13 +18,8 @@ const primitiveMatchesFilterQuery = (value: unknown, normalizedQuery: string): b
 const dateMatchesFilterQuery = (value: unknown, normalizedQuery: string): boolean =>
   value instanceof Date && Number.isFinite(value.getTime()) && value.toISOString().toLowerCase().includes(normalizedQuery);
 
-const isNullish = (value: unknown): value is null | undefined => value === null || value === undefined;
-
 const scalarMatchesFilterQuery = (value: unknown, normalizedQuery: string): boolean =>
   primitiveMatchesFilterQuery(value, normalizedQuery) || dateMatchesFilterQuery(value, normalizedQuery);
-
-const shouldSkipArrayTraversal = (value: unknown, visitedArrays: WeakSet<unknown[]>): boolean =>
-  !Array.isArray(value) || visitedArrays.has(value);
 
 export const resolveDefaultRowId = <TData extends RowData>(row: TData, index: number, parent?: { readonly id: string }): string => {
   // v9 constrains RowData to records and arrays; `?.` still guards a null row from untyped callers.
@@ -46,6 +41,8 @@ export const resolveDefaultRowId = <TData extends RowData>(row: TData, index: nu
 /** v9 types selected ids as `true` only, but v8-era state can still carry `false` entries. */
 type LooseRowSelection = Readonly<Record<string, boolean>>;
 
+export const getSelectedRowIds = (selection: LooseRowSelection): string[] => Object.keys(selection).filter((id) => selection[id]);
+
 /** Single mode keeps the first selected key by sort order. */
 export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: boolean): RowSelectionState => {
   // TanStack v9 builds selection maps with `Object.create(null)`. The public state stays a plain
@@ -56,9 +53,7 @@ export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: 
     return plainSelection;
   }
 
-  const selectedIds = Object.keys(selection)
-    .filter((id) => selection[id])
-    .sort();
+  const selectedIds = getSelectedRowIds(selection).sort();
 
   if (selectedIds.length <= 1) {
     return plainSelection;
@@ -67,12 +62,10 @@ export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: 
   return { [selectedIds[0]]: true };
 };
 
-export const serializeRowSelection = (selection: LooseRowSelection): string => {
-  return Object.keys(selection)
-    .filter((id) => selection[id])
-    .sort()
-    .join('|');
-};
+/** In no particular order. */
+export const hasSameRowIds = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length &&
+  (left.every((id, index) => id === right[index]) || new Set([...left, ...right]).size === left.length);
 
 export const normalizeDataStatus = (status: NatTableDataStatus): NatTableDataStatus => {
   return status === NAT_TABLE_DATA_STATUS.loading || status === NAT_TABLE_DATA_STATUS.error ? status : NAT_TABLE_DATA_STATUS.success;
@@ -94,23 +87,15 @@ export const matchesFilterQuery = (value: unknown, query: string): boolean => {
 
     examinedNodes += 1;
 
-    if (isNullish(currentValue)) {
-      continue;
-    }
-
     if (scalarMatchesFilterQuery(currentValue, normalizedQuery)) {
       return true;
     }
 
-    if (currentValue instanceof Date) {
+    if (!Array.isArray(currentValue) || visitedArrays.has(currentValue)) {
       continue;
     }
 
-    if (shouldSkipArrayTraversal(currentValue, visitedArrays)) {
-      continue;
-    }
-
-    const currentArray = currentValue as unknown[];
+    const currentArray: unknown[] = currentValue;
 
     visitedArrays.add(currentArray);
 
@@ -127,37 +112,17 @@ export const matchesFilterQuery = (value: unknown, query: string): boolean => {
 
 export const hasSameWidths = (left: Record<string, number>, right: Record<string, number>): boolean => {
   const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
 
-  if (leftKeys.length !== rightKeys.length) {
-    return false;
-  }
-
-  for (const key of leftKeys) {
-    if (left[key] !== right[key]) {
-      return false;
-    }
-  }
-
-  return true;
+  return leftKeys.length === Object.keys(right).length && leftKeys.every((key) => left[key] === right[key]);
 };
 
 export const hasSameColumnVisibility = (
   current: readonly TableColumnAccessibilityState[],
   next: readonly TableColumnAccessibilityState[]
 ): boolean => {
-  if (current.length !== next.length) {
-    return false;
-  }
-
   // Ignores label changes on purpose: swapping i18n labels must not announce a visibility change.
-  return current.every((column) => {
-    const nextColumn = next.find((candidate) => candidate.id === column.id);
-
-    if (!nextColumn) {
-      return false;
-    }
-
-    return nextColumn.visible === column.visible;
-  });
+  return (
+    current.length === next.length &&
+    current.every((column) => next.find((candidate) => candidate.id === column.id)?.visible === column.visible)
+  );
 };
