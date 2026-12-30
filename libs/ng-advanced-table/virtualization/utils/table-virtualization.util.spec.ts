@@ -14,6 +14,8 @@ import {
   rangeToRowIndexes
 } from './table-virtualization.util';
 
+const toRows = (...ids: string[]): { readonly id: string }[] => ids.map((id) => ({ id }));
+
 const remoteDiagnosticsContext = {
   remoteRowCount: 1000 as number | undefined,
   rowWindowOffset: 0,
@@ -174,23 +176,23 @@ describe('FEATURE: NatGrid virtualization options and ranges', () => {
   describe('GIVEN: two row-id sequences from consecutive row models', () => {
     describe('WHEN: the newer sequence extends the older one', () => {
       it('THEN: it reads as an append, so the mounted window survives', () => {
-        expect(isAppendedRowSequence(['a', 'b'], ['a', 'b'])).toBe(true);
-        expect(isAppendedRowSequence(['a', 'b'], ['a', 'b', 'c'])).toBe(true);
+        expect(isAppendedRowSequence(toRows('a', 'b'), toRows('a', 'b'))).toBe(true);
+        expect(isAppendedRowSequence(toRows('a', 'b'), toRows('a', 'b', 'c'))).toBe(true);
       });
     });
 
     describe('WHEN: the newer sequence rewrites, truncates, or reorders the older one', () => {
       it('THEN: it reads as a rebuild, so the window resets', () => {
-        expect(isAppendedRowSequence(['a', 'b'], ['b', 'a'])).toBe(false);
-        expect(isAppendedRowSequence(['a', 'b', 'c'], ['a', 'b'])).toBe(false);
-        expect(isAppendedRowSequence(['a', 'b'], ['c', 'a', 'b'])).toBe(false);
+        expect(isAppendedRowSequence(toRows('a', 'b'), toRows('b', 'a'))).toBe(false);
+        expect(isAppendedRowSequence(toRows('a', 'b', 'c'), toRows('a', 'b'))).toBe(false);
+        expect(isAppendedRowSequence(toRows('a', 'b'), toRows('c', 'a', 'b'))).toBe(false);
       });
     });
 
     describe('WHEN: IDs contain text that could collide in a flattened representation', () => {
       it('THEN: it preserves row boundaries and reads the replacement as a rebuild', () => {
-        expect(isAppendedRowSequence(['a', 'b'], ['a\u001Fb', 'c'])).toBe(false);
-        expect(isAppendedRowSequence([], ['a'])).toBe(false);
+        expect(isAppendedRowSequence(toRows('a', 'b'), toRows('a\u001Fb', 'c'))).toBe(false);
+        expect(isAppendedRowSequence([], toRows('a'))).toBe(false);
       });
     });
   });

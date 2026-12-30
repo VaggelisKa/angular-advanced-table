@@ -257,6 +257,9 @@ describe('FEATURE: NatToolbarItem', () => {
       await implicitFixture.whenStable();
     });
 
+    // jsdom does not drop focus when a shadow root is removed, and then throws on `:focus` in later specs.
+    afterEach(() => shadowInner().blur());
+
     describe('WHEN: a light-DOM wrapper host receives focus', () => {
       it('THEN: it forwards focus to its first focusable descendant and suppresses its tab stop', () => {
         const inner = query('#light-wrapper .inner');
