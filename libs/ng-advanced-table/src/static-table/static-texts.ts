@@ -4,7 +4,7 @@ import { effect, runInInjectionContext, signal, untracked } from '@angular/core'
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import { cellRecovered, reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { Check, KnownTexts } from './static-callback-result';
 import { anyOf, callCell, keepText, readTexts, runOnce, toText } from './static-callback-result';
 import type { PlannedValue, RowPlan } from './static-cell.type';
@@ -146,7 +146,12 @@ export class StaticTexts {
   /** A cell that fails goes blank, so that the other cells still update. */
   private read(row: Row, column: Column<RowData>, read: () => unknown): unknown {
     try {
-      return toText(read());
+      const text = toText(read());
+
+      // Anything else can still fail when the cell renders it.
+      if (isPlainValue(text)) cellRecovered(row, column.id);
+
+      return text;
     } catch (error) {
       reportCellError(this, row, column.id, error);
 
