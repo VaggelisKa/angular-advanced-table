@@ -265,6 +265,10 @@ describe('FEATURE: Column menu button in a shadow root', () => {
         expect(getByTestId('nat-table-header-menu-name', shadowRoot)).toBeTruthy();
         expect(shadowRoot.activeElement).toBe(getByTestId('nat-table-header-pin-left-name', shadowRoot));
         expect(button.getAttribute('aria-expanded')).toBe('true');
+
+        // jsdom does not drop focus when a shadow root is removed, and then throws on `:focus` in later specs.
+        button.focus();
+        button.blur();
       });
     });
   });
