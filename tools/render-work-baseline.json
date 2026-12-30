@@ -59,7 +59,7 @@
       "browserCalls": 0
     },
     "go to the next page": {
-      "calls": 141705,
+      "calls": 138603,
       "browserCalls": 0
     },
     "close": {
@@ -367,7 +367,7 @@
       "browserCalls": 0
     },
     "go to the next page": {
-      "calls": 170922,
+      "calls": 166095,
       "browserCalls": 0
     },
     "close": {
