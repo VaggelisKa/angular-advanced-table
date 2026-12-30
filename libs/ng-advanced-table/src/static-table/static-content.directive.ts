@@ -117,7 +117,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     try {
       content = this.source.read();
     } catch (error) {
-      this.report(error);
+      reportCellError(this, row, column.id, error);
       content = failedValue;
     }
 
@@ -137,14 +137,10 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
         if (content !== failedValue) cellRecovered(row, column.id);
       } catch (error) {
-        this.report(error);
+        reportCellError(this, row, column.id, error);
         this.clear();
       }
     });
-  }
-
-  private report(error: unknown): void {
-    if (this.bound) reportCellError(this, this.bound.row, this.bound.column.id, error);
   }
 
   private clear(): void {

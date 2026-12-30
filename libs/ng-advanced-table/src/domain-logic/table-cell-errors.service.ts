@@ -15,8 +15,8 @@ const contents: Reported = new WeakMap();
 const tones: Reported = new WeakMap();
 
 /** Lets a cell report the same message again when it fails later. */
-export const cellRecovered = (row: object, columnId: string, reported = contents): void => {
-  reported.get(row)?.delete(columnId);
+export const cellRecovered = (row: object, columnId: string): void => {
+  contents.get(row)?.delete(columnId);
 };
 
 /**
@@ -72,7 +72,7 @@ export class NatTableCellErrors {
     try {
       const tone = getCellTone(column, context);
 
-      cellRecovered(context.row, column.id, tones);
+      tones.get(context.row)?.delete(column.id);
 
       return tone;
     } catch (error) {
