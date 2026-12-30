@@ -263,9 +263,6 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   public readonly resolvedDescription = computed(() => this.resolvedAccessibilityText().description ?? '');
-  public readonly resolvedEmptyState = computed(() => this.resolvedAccessibilityText().emptyState ?? '');
-  public readonly resolvedLoadingState = computed(() => this.resolvedAccessibilityText().loadingState ?? '');
-  public readonly resolvedErrorState = computed(() => this.resolvedAccessibilityText().errorState ?? '');
   public readonly resolvedDataStatus = computed(() => normalizeDataStatus(this.dataStatus()));
   public readonly resolvedCaption = computed(() => this.caption()?.trim() ?? '');
   public readonly resolvedDirection = computed<'ltr' | 'rtl'>(() => this.direction() ?? this.directionality?.value ?? 'ltr');
