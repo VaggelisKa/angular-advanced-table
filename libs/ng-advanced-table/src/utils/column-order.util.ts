@@ -99,17 +99,26 @@ export const hasSameStringOrder = (left: readonly string[], right: readonly stri
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
   hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
 
-const sumWidths = (widths: readonly (number | string)[]): string =>
-  typeof widths[0] === 'string' ? `calc(${widths.join(' + ')})` : `${widths.reduce<number>((sum, width) => sum + Number(width), 0)}px`;
-
 /** Each column's offset is the sum of the widths before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData>(
   columns: readonly Column<TData, unknown>[],
   widths: Record<string, number | string>
-): Record<string, string> =>
-  Object.fromEntries(
-    columns.map(({ id }, place) => [id, sumWidths(columns.slice(0, place).map((before) => widths[before.id] ?? 0))] as const)
-  );
+): Record<string, string> => {
+  const offsets: Record<string, string> = {};
+  let pixels = 0;
+  let css = '';
+
+  for (const { id } of columns) {
+    const width = widths[id] ?? 0;
+
+    offsets[id] = css ? `calc(${pixels}px${css})` : `${pixels}px`;
+
+    if (typeof width === 'string') css += ` + ${width}`;
+    else pixels += width;
+  }
+
+  return offsets;
+};
 
 export const resolvePinnedZoneColumns = <TData extends RowData>(
   zoneColumnIds: readonly string[] | undefined,

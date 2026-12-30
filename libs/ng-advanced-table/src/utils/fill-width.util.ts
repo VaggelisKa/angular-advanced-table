@@ -71,11 +71,11 @@ const planFillFlex = <TData extends RowData>(
   const firstRest = flex.findIndex(({ room }) => room === Infinity);
   const capped = flex.slice(0, firstRest);
   const rest = flex.slice(firstRest);
-  let takenWhenFull = taken;
+  let filled = taken;
 
   for (const { weight, room } of [...capped, ...rest.slice(0, 1)]) {
-    shares.push({ taken: takenWhenFull, weight: weightLeft });
-    takenWhenFull += room;
+    shares.push({ taken: filled, weight: weightLeft });
+    filled += room;
     weightLeft -= weight;
   }
 

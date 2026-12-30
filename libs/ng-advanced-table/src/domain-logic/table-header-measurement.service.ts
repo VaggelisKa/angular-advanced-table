@@ -76,11 +76,9 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
     for (const cell of getHeaderCells(region)) {
       const columnId = cell.dataset['columnId'];
 
-      if (!columnId) {
-        continue;
+      if (columnId) {
+        next[columnId] = cell.getBoundingClientRect().width;
       }
-
-      next[columnId] = cell.getBoundingClientRect().width;
     }
 
     if (hasSameWidths(this.state.measuredHeaderWidths(), next)) {
