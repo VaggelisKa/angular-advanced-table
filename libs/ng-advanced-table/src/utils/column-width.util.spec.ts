@@ -136,6 +136,31 @@ describe('FEATURE: column width utilities', () => {
         expect(widths).toStrictEqual({ a: 14, b: 486 });
       });
     });
+
+    describe('WHEN: the region is not measured and the user resized every column', () => {
+      it('THEN: it describes those widths in CSS and leaves nothing to share', () => {
+        const fill = fillRegion(
+          [createColumn('a', 100), createColumn('b', 100)],
+          { a: 120, b: 80 },
+          {
+            container: 0,
+            clamp: (_column, width) => width,
+            getBounds: () => ({ min: 48, max: null })
+          }
+        );
+
+        expect(fill).toStrictEqual({
+          css: {
+            widths: { a: '120px', b: '80px' },
+            table: {
+              width: 'round(0cqi, 1px)',
+              '--sys-nat-table-share': 'max(0px, )',
+              '--sys-nat-table-space': 'clamp(0px, round(100cqi, 1px) - 200px, 0px)'
+            }
+          }
+        });
+      });
+    });
   });
 
   describe('GIVEN: resolveIntrinsicColumnWidth', () => {

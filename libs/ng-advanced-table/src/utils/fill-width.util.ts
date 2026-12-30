@@ -160,17 +160,17 @@ export const fillRegion = <TData extends RowData>(
   const firstRest = flex.findIndex(({ room }) => room === Infinity);
   const capped = flex.slice(0, firstRest);
   const rest = flex.slice(firstRest);
+  let restWeight = 1;
   let filled = taken;
 
-  for (const { weight, room } of capped) {
+  for (const { weight, room } of flex.slice(0, capped.length + 1)) {
+    restWeight = weightLeft;
     shares.push({ taken: filled, weight: weightLeft });
     filled += room;
     weightLeft -= weight;
   }
 
-  shares.push({ taken: filled, weight: weightLeft });
-
-  const plan = { widths, taken, capped, rest, restRoom: rest.at(0)?.room ?? 0, restWeight: weightLeft, shares };
+  const plan = { widths, taken, capped, rest, restRoom: rest.at(0)?.room ?? 0, restWeight, shares };
 
   return container ? { widths: computeWidths(plan, container) } : { css: describeWidths(plan) };
 };

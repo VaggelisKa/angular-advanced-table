@@ -19,7 +19,7 @@ const MENU_CODE = {
 const GRID_CODE = ['@angular/aria/fesm2022/grid.mjs', '@angular/cdk/fesm2022/drag-drop.mjs'];
 
 /** Only in the code that shares the width of a grid between its columns. */
-const GRID_WIDTH_CODE = '--sys-nat-table-share';
+const GRID_WIDTH_CODE = 'var(--sys-nat-table-share)';
 
 const EMPTY_APP = `
   import { Component } from '@angular/core';
