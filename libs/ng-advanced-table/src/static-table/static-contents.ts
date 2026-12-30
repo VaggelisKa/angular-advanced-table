@@ -11,7 +11,7 @@ export class StaticContents {
   private readonly version = signal(0);
   private watching = false;
 
-  public sources?: StaticTextSources;
+  public sources?: Pick<StaticTextSources, 'find'>;
 
   /** The injector places the effect in the row's view, ahead of its cells. */
   public constructor(public readonly injector: Injector) {}

@@ -36,11 +36,13 @@ import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-sta
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
+import { NatStaticContent } from '../static-table/static-content.directive';
 import { NatListItemOutlet } from '../ui/list-item-outlet.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatListPointerSurface } from '../ui/list-pointer-surface.directive';
@@ -56,6 +58,7 @@ import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
 import type { NatListItemLayout } from './common/list-layout.type';
 import type { NatListStateKey } from './common/list-state.type';
 import { NatListFieldArea } from './list-field-area.directive';
+import { NatListFields } from './list-fields.directive';
 import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
 import { resolveListFieldWidth } from './utils/list-flow-layout.util';
 import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
@@ -80,13 +83,22 @@ import { buildListStateTemplateContext, resolveListStateView } from './utils/lis
     GridCell,
     GridRow,
     NatListFieldArea,
+    NatListFields,
     NatListItemOutlet,
     NatListPointerSurface,
     NatMovedFocus,
+    NatStaticContent,
     NatTableCellInteraction,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableClosedPopupExit, NatTableMousePress],
+  providers: [
+    NatTableState,
+    NatTableA11yService,
+    NatTableCellControlManager,
+    NatTableCellErrors,
+    NatTableClosedPopupExit,
+    NatTableMousePress
+  ],
   templateUrl: './list.html',
   styleUrl: './list.css'
 })

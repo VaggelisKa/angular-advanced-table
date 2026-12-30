@@ -62,7 +62,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     });
   }
 
-  private bindCallback<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
+  public bindCallback<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
     const { bound } = this;
 
     if (bound && (bound.row as unknown) === row && (bound.column as unknown) === column) return;
