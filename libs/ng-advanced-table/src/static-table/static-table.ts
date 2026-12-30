@@ -44,7 +44,13 @@ import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTablePxWidth } from '../ui/table-layout.directive';
+import {
+  NatDir,
+  NatTableBodyCellLayout,
+  NatTableHeaderCellLayout,
+  NatTablePxHeight,
+  NatTablePxWidth
+} from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
@@ -89,6 +95,7 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
     NatTablePxHeight,
+    NatDir,
     NatTablePxWidth,
     NgTemplateOutlet
   ],

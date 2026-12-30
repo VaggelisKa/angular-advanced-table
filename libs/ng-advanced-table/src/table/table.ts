@@ -63,6 +63,7 @@ import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
 import {
+  NatDir,
   NatTableBodyCellLayout,
   NatTableHeaderCellLayout,
   NatTablePxHeight,
@@ -123,6 +124,7 @@ type NatGridField<TData extends RowData> = {
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
     NatTablePxHeight,
+    NatDir,
     NatTablePxWidth,
     NatTableResizeGuide
   ],

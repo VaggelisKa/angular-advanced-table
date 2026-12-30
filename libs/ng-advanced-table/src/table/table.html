@@ -25,9 +25,9 @@
     [attr.aria-label]="tableAriaLabel()"
     [attr.aria-labelledby]="tableAriaLabelledBy()"
     [attr.aria-rowcount]="gridRowCount()"
-    [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
+    [natDir]="resolvedDirection()"
     [natMovedFocus]="[bodyRows(), visibleColumns()]"
     [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     natGridFocus
