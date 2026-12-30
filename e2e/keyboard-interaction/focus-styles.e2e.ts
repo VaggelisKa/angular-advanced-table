@@ -161,6 +161,32 @@ test.describe('FEATURE: Styles that follow the focus', () => {
     });
   });
 
+  test.describe('GIVEN: a mark with an absolute position in a NatGrid cell', () => {
+    test.describe('WHEN: the reader goes to its cell with an arrow key', () => {
+      test('THEN: the mark covers that cell', async ({ page }) => {
+        const cell = page.getByTestId('nat-table-cell-field').first();
+        const mark = cell.getByTestId('mark');
+
+        await page.goto('/?fixture=shadow-focus&renderer=NatGrid&kind=shadow');
+        await cell
+          .getByTestId('field')
+          .evaluate((element) =>
+            element.insertAdjacentHTML(
+              'afterend',
+              '<span data-testid="mark" style="position: absolute; inset: 0; pointer-events: none"></span>'
+            )
+          );
+        await page.getByTestId('nat-table-cell-name').first().click();
+        await page.keyboard.press('ArrowRight');
+        await expect(cell).toBeFocused();
+
+        const size = await cell.evaluate(({ clientHeight, clientWidth }) => [clientWidth, clientHeight]);
+
+        expect(await mark.evaluate(({ clientHeight, clientWidth }) => [clientWidth, clientHeight])).toEqual(size);
+      });
+    });
+  });
+
   test.describe('GIVEN: a NatGrid in each cell of another one, the second without rows', () => {
     test.describe('WHEN: a cell of the first inner grid has keyboard focus', () => {
       test('THEN: both boxes show it, and texts next to it stay cut off', async ({ page }) => {

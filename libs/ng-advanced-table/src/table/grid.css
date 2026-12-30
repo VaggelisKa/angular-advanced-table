@@ -172,6 +172,12 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   }
 }
 
+/* Positions the absolute content of an app from the cell. Text cells have none, and this lays out
+   the whole table. Sticky headers and pinned cells keep `position: sticky`. */
+[ngGridCell]:focus-visible:not(.is-plain, .is-pinned-left, .is-pinned-right, .header-cell) {
+  position: relative;
+}
+
 .data-cell:is(.is-plain, .is-column-sized) {
   overflow: visible;
 }
