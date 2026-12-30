@@ -26,6 +26,8 @@ type PendingVirtualFocus = {
   readonly rowIndex: NatTableVirtualNavigationRequest['rowIndex'] | null;
   readonly columnId: NatTableVirtualNavigationRequest['columnId'];
   readonly preferHeader?: boolean;
+  /** Had focus before the row model changed: the cell, or something inside it. */
+  readonly focused?: Element | null;
 };
 
 type RetainedCellPosition = {
@@ -172,7 +174,15 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     const logicalTargetIndex = targetIndex === null ? null : targetIndex + this.rowWindowOffset();
 
     this.retainedRowId.set(targetRowId);
-    this.pendingFocus.set({ rowIndex: logicalTargetIndex, columnId });
+    // A control that keeps focus sends no focusin that would set it.
+    this.retainedCellPosition.set(
+      logicalTargetIndex === null ? null : { logicalIndex: logicalTargetIndex, columnId, isFocused: true }
+    );
+    this.pendingFocus.set({
+      rowIndex: logicalTargetIndex,
+      columnId,
+      focused: this.elementRef.nativeElement.ownerDocument.activeElement
+    });
 
     return logicalTargetIndex;
   }
@@ -415,7 +425,13 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       const cell = cells.find((candidate) => candidate.dataset['columnId'] === request.columnId) ?? cells.at(0);
 
       if (cell) {
-        cell.focus({ preventScroll: true });
+        const focused = request.focused ?? null;
+
+        // A control in the cell keeps focus. If the row moved, `NatMovedFocus` gives it back after this.
+        if (focused === cell || !cell.contains(focused)) {
+          cell.focus({ preventScroll: true });
+        }
+
         const region = this.state.tableRegionRef()?.nativeElement;
 
         if (region) {
