@@ -156,6 +156,21 @@ describe('FEATURE: content in the fields of a list', () => {
       expect(fields.texts()).toStrictEqual(['badge', 'badge']);
       expect(fields.all('projected')).toHaveLength(0);
     });
+
+    it.each([
+      ['text', (status: unknown): unknown => status],
+      ['a component', (status: unknown): unknown => flexRenderComponent(Badge, { inputs: { value: status } })]
+    ])('THEN: it hands back a record that changed in place to a callback that returns %s', async (_, show) => {
+      fields.host.status.set({ cell: ({ row }) => show(row.original.status) });
+      await fields.fixture.whenStable();
+      fields.host.projected.set(true);
+      await fields.fixture.whenStable();
+      fields.host.rows()[0].status = 'changed';
+      fields.host.projected.set(false);
+      await fields.fixture.whenStable();
+
+      expect(fields.texts()).toStrictEqual(['changed', 'two']);
+    });
   });
 
   describe('GIVEN: a column without a visible label', () => {

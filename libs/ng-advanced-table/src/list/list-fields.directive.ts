@@ -45,8 +45,12 @@ export class NatListFields {
    */
   public readText<TData extends RowData>(row: Row<TData>, column: Column<TData>, template: unknown, isBoxed: boolean): string | null {
     try {
-      // Only to find out whether the accessor throws, because the template would end the whole pass.
-      if (template) row.getValue(column.id);
+      if (template) {
+        // The record may change in place until the callback shows again.
+        this.sources.delete(column as Column<RowData>);
+        // Only to find out whether the accessor throws, because the template would end the whole pass.
+        row.getValue(column.id);
+      }
 
       if (template || isBoxed) return null;
 
