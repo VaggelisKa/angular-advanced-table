@@ -1,5 +1,5 @@
 import { isPlatformServer } from '@angular/common';
-import { Injectable, Injector, PLATFORM_ID, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
+import { ErrorHandler, Injectable, Injector, PLATFORM_ID, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -8,7 +8,8 @@ import type { CellContext, Column, Row } from '../common/table-features.type';
 import { getCellTone } from '../utils/interaction.util';
 
 type Reported = WeakMap<object, Map<string, string>>;
-type Raised = { readonly error: unknown; readonly columnId: string; readonly message: string };
+/** The first failure of each column in one update. */
+type Failures = Map<string, { readonly error: unknown; readonly message: string }>;
 
 /** The message last reported for each cell. A cell that keeps failing runs again in every pass. */
 const contents: Reported = new WeakMap();
@@ -24,15 +25,16 @@ export const cellRecovered = (row: object, columnId: string): void => {
  * Angular ends the whole update at the first error it sees, which would leave every later row with
  * its old content. Cells hand their errors over here instead and stay blank. The first one is
  * thrown once the page is up to date, so that it still reaches `ErrorHandler`, an `@boundary`
- * around the table, and tests. The others get their turn when their cells fail in a later update.
+ * around the table, and tests. Only one can be thrown, so other columns go to `ErrorHandler` directly.
  */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance state, provided by NatGrid and NatTable, not root.
 @Injectable()
 export class NatTableCellErrors {
   public readonly injector = inject(Injector);
 
-  private readonly raised = signal<Raised | null>(null);
-  private waiting: Raised | null = null;
+  private readonly raised = signal<Failures | null>(null);
+  private readonly errorHandler = inject(ErrorHandler);
+  private waiting: Failures | null = null;
 
   public constructor() {
     effect(() => {
@@ -40,11 +42,17 @@ export class NatTableCellErrors {
 
       if (!raised) return;
 
-      this.waiting = null;
-      // The error makes Angular forget which views below still wait for an update. This has it look again.
-      queueMicrotask(() => this.raised.set(null));
+      const [first, ...others] = raised.values();
 
-      throw raised.error;
+      this.waiting = null;
+      queueMicrotask(() => {
+        // The error makes Angular forget which views below still wait for an update. This has it look again.
+        this.raised.set(null);
+
+        for (const { error } of others) this.errorHandler.handleError(error);
+      });
+
+      throw first.error;
     });
   }
 
@@ -55,15 +63,24 @@ export class NatTableCellErrors {
     if (messages.get(columnId) === message) return;
 
     const { waiting } = this;
+    const first = waiting?.get(columnId);
 
-    // One error for a whole column counts as reported for all of its rows.
-    if (waiting && (waiting.columnId !== columnId || waiting.message !== message)) return;
+    // Rows that each fail in their own way would flood `ErrorHandler`. The others get a later update.
+    if (first && first.message !== message) return;
 
     reported.set(row, messages.set(columnId, message));
 
-    if (waiting) return;
+    if (first) return;
 
-    this.waiting = { error, columnId, message };
+    const failure = { error, message };
+
+    if (waiting) {
+      waiting.set(columnId, failure);
+
+      return;
+    }
+
+    this.waiting = new Map([[columnId, failure]]);
     untracked(() => {
       // The server has no render hooks, and nothing on it is updated twice.
       if (isPlatformServer(this.injector.get(PLATFORM_ID))) this.raise();

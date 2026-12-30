@@ -38,13 +38,13 @@ class Broken {
   template: `
     <nat-table-surface [columnSizingMode]="sizing()" [state]="{ columnVisibility: { badge: showsBadge() } }">
       @if (grid()) {
-        <nat-grid [columns]="columns()" [data]="rows" [dataStatus]="status()" accessibleName="Orders">
+        <nat-grid [columns]="columns()" [data]="rows()" [dataStatus]="status()" accessibleName="Orders">
           @if (projected()) {
             <ng-template let-value natTableCell="status">{{ value }}</ng-template>
           }
         </nat-grid>
       } @else {
-        <nat-table [columns]="columns()" [data]="rows" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders">
+        <nat-table [columns]="columns()" [data]="rows()" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders">
           @if (projected()) {
             <ng-template let-value natTableCell="status">{{ value }}</ng-template>
           }
@@ -61,8 +61,7 @@ class RepeatedErrorHost {
   public readonly showsBadge = signal(false);
   public readonly status = signal<'error' | 'success'>('success');
   public readonly columns = signal<ColumnDef<Order>[]>([]);
-
-  protected readonly rows = rows;
+  public readonly rows = signal(rows);
 }
 
 const orBroken = (read: () => unknown): unknown => {
@@ -212,60 +211,87 @@ describe('FEATURE: a cell that fails more than once', () => {
     });
 
     describe('WHEN: several cells keep failing at the same time', () => {
+      const fail = (id: string, message: string): string => {
+        if (id === 'failing') throw new Error(message);
+
+        return 'ok';
+      };
       const messages = (): string[] => handleError.mock.calls.map(([error]) => (error as Error).message);
 
-      const fail = async (failing: Record<string, string>[]): Promise<ReturnType<typeof signal<number>>> => {
+      describe.each<{ kind: string; message?: string; second: Column }>([
+        { kind: 'a callback', second: { cell: ({ row }): string => fail(row.id, 'second') } },
+        { kind: 'a callback with the same message', message: 'first', second: { cell: ({ row }): string => fail(row.id, 'first') } },
+        {
+          kind: 'the constructor of a component',
+          message: 'broken record',
+          second: { cell: ({ row }): unknown => orBroken(() => fail(row.id, '')) }
+        },
+        {
+          kind: 'a tone',
+          second: {
+            cell: (): string => 'text',
+            meta: { cellTone: ({ row }): 'positive' | null => (fail(row.id, 'second') ? 'positive' : null) }
+          }
+        }
+      ])('AND: the second column fails in $kind', ({ message = 'second', second }) => {
+        it('THEN: both errors are reported at once, and again only for new records', async () => {
+          const pass = signal(0);
+
+          host.columns.set([
+            {
+              id: 'status',
+              header: 'Status',
+              cell: ({ row }): string => {
+                pass();
+
+                return fail(row.id, 'first');
+              }
+            },
+            { id: 'second', header: 'Second', ...second } as ColumnDef<Order>
+          ]);
+
+          for (const updates of [1, 2]) {
+            host.rows.set(rows.map((row) => ({ ...row })));
+            await expect(fixture.whenStable()).rejects.toThrow();
+            pass.set(updates);
+            await fixture.whenStable();
+            // Tones are read before the texts.
+            expect(messages().toSorted()).toStrictEqual(
+              Array.from({ length: updates }, () => ['first', message])
+                .flat()
+                .toSorted()
+            );
+          }
+        });
+      });
+
+      it.each([
+        { kind: 'the same error', last: 'first', expected: ['first'] },
+        { kind: 'its own error', last: 'second', expected: ['first', 'second'] }
+      ])('THEN: a column where each row has $kind reports one for each update', async ({ last, expected }) => {
         const pass = signal(0);
 
-        host.columns.set(
-          failing.map((errors, index) => ({
-            id: index ? `status-${index}` : 'status',
+        host.columns.set([
+          {
+            id: 'status',
             header: 'Status',
             cell: ({ row }): string => {
               pass();
 
-              if (errors[row.id]) throw new Error(errors[row.id]);
+              if (row.id === 'last') throw new Error(last);
 
-              return 'ok';
+              return fail(row.id, 'first');
             }
-          }))
-        );
+          }
+        ]);
         await expect(fixture.whenStable()).rejects.toThrow('first');
-
-        return pass;
-      };
-
-      it.each([
-        { where: 'in two columns', failing: [{ failing: 'first' }, { failing: 'second' }] },
-        { where: 'in two rows', failing: [{ failing: 'first', last: 'second' }] },
-        { where: 'with one message in two columns', failing: [{ failing: 'first' }, { failing: 'first' }] }
-      ])('THEN: each error $where is reported once, one for each update', async ({ failing }) => {
-        const expected = failing.flatMap((errors) => Object.values(errors));
-        const pass = await fail(failing);
-
-        expect(messages()).toStrictEqual(expected.slice(0, 1));
-
-        pass.set(1);
-        await expect(fixture.whenStable()).rejects.toThrow(expected[1]);
-        expect(messages()).toStrictEqual(expected);
-
-        for (const count of [2, 3]) {
-          pass.set(count);
-          await fixture.whenStable();
-        }
-
-        expect(messages()).toStrictEqual(expected);
-      });
-
-      it('THEN: one error for all rows of a column is reported once', async () => {
-        const pass = await fail([{ failing: 'first', last: 'first' }]);
-
-        for (const count of [1, 2]) {
-          pass.set(count);
-          await fixture.whenStable();
-        }
-
         expect(messages()).toStrictEqual(['first']);
+
+        for (const count of [1, 2, 3]) {
+          pass.set(count);
+          await fixture.whenStable().catch(() => null);
+          expect(messages()).toStrictEqual(expected);
+        }
       });
     });
   });
