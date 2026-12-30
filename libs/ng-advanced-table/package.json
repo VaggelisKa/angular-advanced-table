@@ -108,9 +108,6 @@
       "strip-nx": {
         "executor": "nx:run-commands"
       },
-      "strip-comments": {
-        "executor": "nx:run-commands"
-      },
       "nx-release-publish": {
         "executor": "@nx/js:release-publish"
       }

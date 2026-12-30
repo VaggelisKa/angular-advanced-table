@@ -94,9 +94,6 @@ catalogs:
       specifier: ^2.8.1
       version: 2.9.1
   shared-dev:
-    '@jridgewell/remapping':
-      specifier: ^2.3.5
-      version: 2.3.5
     '@nx/eslint':
       specifier: 24.1.1
       version: 24.1.1
@@ -118,9 +115,6 @@ catalogs:
     lint-suite:
       specifier: ^1.4.0
       version: 1.4.0
-    magic-string:
-      specifier: ^0.30.21
-      version: 0.30.21
     nx:
       specifier: 24.1.1
       version: 24.1.1
@@ -200,9 +194,6 @@ importers:
       '@axe-core/playwright':
         specifier: catalog:frontend-dev
         version: 4.12.1(playwright-core@1.61.0)
-      '@jridgewell/remapping':
-        specifier: catalog:shared-dev
-        version: 2.3.5
       '@nx/angular':
         specifier: catalog:frontend-dev
         version: 24.1.1(@angular-devkit/core@22.3.0(chokidar@6.0.0))(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/build@22.3.0(0106564512f498d278b5a9f0c5a6085a))(@babel/traverse@7.29.7)(@nx/playwright@24.1.1(@babel/traverse@7.29.7)(@playwright/test@1.61.0)(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0))(nx@24.1.1(typescript@6.0.3))(typescript@6.0.3))(@schematics/angular@22.3.0(chokidar@6.0.0))(@zkochan/js-yaml@0.0.7)(eslint@10.17.0(jiti@2.7.0))(ng-packagr@22.3.0(@angular/compiler-cli@22.3.2(@angular/compiler@22.3.2)(typescript@6.0.3))(oxc-resolver@11.24.2)(tslib@2.9.1)(typescript@6.0.3))(nx@24.1.1(typescript@6.0.3))(rxjs@7.8.2)(typescript@6.0.3)(webpack-merge@5.10.0)
@@ -236,9 +227,6 @@ importers:
       lint-suite:
         specifier: catalog:shared-dev
         version: 1.4.0(@angular/cli@22.3.0(@types/node@26.2.0)(chokidar@6.0.0))(@babel/traverse@7.29.7)(@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(chokidar@6.0.0)(eslint-import-resolver-node@0.3.9)(jiti@2.7.0)(nx@24.1.1(typescript@6.0.3))(postcss@8.5.31)(prettier@3.8.4)(stylelint-order@8.1.1(stylelint@17.12.0(typescript@6.0.3)))(typescript@6.0.3)(vitest@4.1.12)
-      magic-string:
-        specifier: catalog:shared-dev
-        version: 0.30.21
       ng-advanced-table:
         specifier: workspace:*
         version: link:libs/ng-advanced-table

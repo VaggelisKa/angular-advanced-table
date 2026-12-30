@@ -86,14 +86,8 @@
         "command": "node tools/strip-nx-manifest.mjs dist/{projectRoot}"
       }
     },
-    "strip-comments": {
-      "dependsOn": ["build"],
-      "options": {
-        "command": "node tools/strip-package-comments.mjs dist/{projectRoot}"
-      }
-    },
     "nx-release-publish": {
-      "dependsOn": ["build", "strip-nx", "strip-comments"],
+      "dependsOn": ["build", "strip-nx"],
       "options": {
         "packageRoot": "dist/{projectRoot}",
         "access": "public"

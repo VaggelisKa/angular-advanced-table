@@ -47,8 +47,6 @@ jobs:
         run: pnpm run test:mcp
       - name: Test the nightly version tools
         run: pnpm run test:nightly-version
-      - name: Test the package comment stripping
-        run: pnpm run test:strip-comments
       - name: Test the consumer migration codemod
         run: pnpm run test:migrations
       - name: Type-check natTableCell template bindings
