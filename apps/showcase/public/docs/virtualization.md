@@ -168,40 +168,6 @@ Set the number to a few more rows than fit on the screen. The attribute alone me
 - **Code that looks for a row further down**, such as a test or a scroll to a selected row, has to wait for it. `ApplicationRef.whenStable()` and `fixture.whenStable()` wait for the last step.
 - **Printing, server rendering, and hydration** always include every row.
 
-## Large tables on server-rendered pages
-
-This is for a table that renders hundreds of rows on the server, without `natTableVirtualize`, and that people read before they use it.
-
-A server-rendered table is visible before it reacts. Angular first has to load the code of the table and go through every cell, which is called hydration. That keeps a slow phone busy while the page loads. [Incremental hydration](https://angular.dev/guide/incremental-hydration) can put this work off until someone uses the table. It needs server rendering and `provideClientHydration()`.
-
-Put the surface, its controls, and the table in one component, and wrap that component in a `@defer` block.
-
-```ts
-@Component({
-  selector: 'app-orders-page',
-  imports: [OrdersTable],
-  template: `
-    @defer (on immediate; hydrate on interaction) {
-      <app-orders-table />
-    } @placeholder {
-      <p>Loading orders</p>
-    }
-  `
-})
-export class OrdersPage {}
-```
-
-The server still sends the table with its rows. The placeholder shows whenever the browser draws the table itself, for example when the reader comes from another page of the app.
-
-The work does not go away. It moves to the first click or key press, so check these before you use it:
-
-- **The first click or key press is slow.** It is not lost, but it waits until the code is loaded and every row is hydrated. In our test with 500 rows and 12 columns, the first sort took two to three times as long as the next one, more than a second on a slowed-down processor. A slow network adds to that.
-- **The first drag of a column header does nothing** except start the table. The next one moves the column.
-- **A `NatGrid` with `enableColumnResizing` can jump.** It sets its column widths when it hydrates, so columns and row heights can change under the first click. Leave the block out for these.
-- **Fields in the block can lose letters.** What someone types into a search field or another input while the table hydrates can disappear. Leave the block out for tables with such fields.
-- **New data does not show yet.** Until the table is hydrated, it keeps the rows from the server, also when a filter outside the block changes. Add a trigger for that, for example `@defer (on immediate; hydrate on interaction; hydrate when hasNewOrders())`.
-- **Do not combine it with `natTableVirtualize`.** The server sends only the first ten rows of a virtualized table, and the others would be missing until the first click.
-
 ## Render metrics under virtualization
 
 `emitRowRenderEvents` keeps working when a table is virtualized, with one change to what a render cycle means.
