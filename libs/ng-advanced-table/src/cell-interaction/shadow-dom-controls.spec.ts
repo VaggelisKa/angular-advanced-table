@@ -74,6 +74,13 @@ describe('FEATURE: a control with shadow DOM in a cell', () => {
     await fixture.whenStable();
   });
 
+  // jsdom does not drop focus when a shadow root is removed, and then throws on `:focus` in later specs.
+  afterEach(() => {
+    const control = document.activeElement?.shadowRoot?.activeElement;
+
+    if (control instanceof HTMLElement) control.blur();
+  });
+
   describe('GIVEN: focus on the control in the second row of a NatGrid', () => {
     describe.each([
       { key: 'ArrowDown', row: 2, columnId: 'region' },
