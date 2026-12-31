@@ -454,7 +454,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   /**
    * Keyed by render index, not `row.id`: row ids come from the consumer's `getRowId` and may
-   * contain whitespace, which breaks an `aria-labelledby` reference.
+   * contain whitespace, which breaks an `aria-labelledby` reference. The id is only rendered together
+   * with the activator button of the plain list.
    */
   protected activatorLabelId(index: number): string {
     return `${this.tableElementId()}-item-${index}-label`;
