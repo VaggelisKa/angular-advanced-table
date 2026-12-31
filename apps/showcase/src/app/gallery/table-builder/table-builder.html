@@ -12,7 +12,13 @@
       <div class="config-options">
         <div class="preset-row">
           @for (preset of presets; track preset.key) {
-            <button class="btn btn-sm" type="button" (click)="applyPreset(preset.key)">{{ preset.label }}</button>
+            <button
+              [attr.data-testid]="`table-builder-preset-${preset.key}`"
+              class="btn btn-sm"
+              type="button"
+              (click)="applyPreset(preset.key)">
+              {{ preset.label }}
+            </button>
           }
         </div>
 
