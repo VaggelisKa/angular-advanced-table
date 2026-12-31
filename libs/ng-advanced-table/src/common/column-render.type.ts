@@ -34,8 +34,8 @@ export type TableColumnRenderState = {
   readonly pinnedRight: boolean;
   readonly hasPinnedEdgeLeft: boolean;
   readonly hasPinnedEdgeRight: boolean;
-  readonly left: string | null;
-  readonly right: string | null;
+  readonly left: number | null;
+  readonly right: number | null;
   readonly width: string | null;
   readonly minWidth: string | null;
   readonly maxWidth: string | null;
@@ -53,6 +53,12 @@ export type TableColumnRenderState = {
   readonly cellClassMap: string;
 };
 
+/** What the renderers pass around. Apps read these states as `TableColumnRenderState`. */
+export type LaidOutColumnState = TableColumnRenderState & {
+  /** The pinned offset in CSS until the region is measured, when `left` and `right` are estimates. */
+  readonly cssOffset?: string;
+};
+
 export type ColumnRenderStateContext<TData extends RowData> = {
   readonly widths: Record<string, number>;
   readonly state: NatTableUserState;
@@ -62,6 +68,7 @@ export type ColumnRenderStateContext<TData extends RowData> = {
   readonly rightVisibleColumns: Column<TData, unknown>[];
   readonly leftPinnedIds: ReadonlySet<string>;
   readonly rightPinnedIds: ReadonlySet<string>;
-  readonly leftOffsets: Record<string, string>;
-  readonly rightOffsets: Record<string, string>;
+  readonly leftOffsets: Record<string, number>;
+  readonly rightOffsets: Record<string, number>;
+  readonly cssOffsets?: Record<string, string>;
 };

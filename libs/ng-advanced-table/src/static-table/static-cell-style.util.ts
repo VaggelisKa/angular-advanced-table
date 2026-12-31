@@ -1,5 +1,5 @@
 import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
-import type { TableColumnRenderState } from '../common/column-render.type';
+import type { LaidOutColumnState, TableColumnRenderState } from '../common/column-render.type';
 
 // A fixed colgroup already sets the column width, so only independent bounds, sticky insets,
 // heights and line clamps need cell styles.
@@ -18,23 +18,26 @@ export const needsCellStyle = (
 
 export type CellStyle = Readonly<Record<string, string>>;
 
+export const pinnedInset = (state: LaidOutColumnState | undefined, side: 'left' | 'right'): string | null =>
+  state?.[side] == null ? null : (state.cssOffset ?? `${state[side]}px`);
+
 const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
 
 /**
  * Every cell of a column shares one object, which keeps its identity until the state of the column
  * changes.
  */
-export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
+export const cellStyle = (state: LaidOutColumnState): CellStyle | null => {
   const known = cellStyles.get(state);
 
   if (known) return known;
 
-  const { cellMaxLines, cellHeight, left, right, width, minWidth, maxWidth } = state;
+  const { cellMaxLines, cellHeight, width, minWidth, maxWidth } = state;
   const styles = {
     '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
     height: cellHeight,
-    'inset-inline-start': left,
-    'inset-inline-end': right,
+    'inset-inline-start': pinnedInset(state, 'left'),
+    'inset-inline-end': pinnedInset(state, 'right'),
     width,
     'min-width': minWidth,
     'max-width': maxWidth
