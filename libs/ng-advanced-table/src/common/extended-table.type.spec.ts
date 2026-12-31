@@ -16,6 +16,12 @@ class ExtendedGrid extends NatGrid<Order> {
   protected override onHeaderKeydown(event: KeyboardEvent, column: Column<Order, unknown>): void {
     super.onHeaderKeydown(event, column);
   }
+
+  protected pinnedOffset(columnId: string): number | null {
+    const { left, right } = this.columnRenderStates()[columnId];
+
+    return left ?? right;
+  }
 }
 
 class ExtendedTable extends NatTable<Order> {

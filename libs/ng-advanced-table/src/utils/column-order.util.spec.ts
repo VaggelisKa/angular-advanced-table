@@ -3,6 +3,7 @@ import type { ColumnPinningState } from '@tanstack/angular-table';
 import type { Column } from '../common/table-features.type';
 import {
   accumulatePinnedOffsets,
+  describePinnedOffsets,
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
@@ -253,17 +254,29 @@ describe('FEATURE: Column order utilities', () => {
     it('THEN: it accumulates the running width sum in iteration order', () => {
       const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: '0px', b: '100px', c: '150px' });
+      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: 0, b: 100, c: 150 });
     });
 
     it('THEN: it treats a column missing from the widths record as zero width', () => {
       const columns = [createColumn('a'), createColumn('b')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: '0px', b: '100px' });
+      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: 0, b: 100 });
     });
 
     it('THEN: it returns an empty offsets record when there are no columns', () => {
       expect(accumulatePinnedOffsets([], {})).toStrictEqual({});
+    });
+  });
+
+  describe('GIVEN: describePinnedOffsets', () => {
+    it('THEN: it adds up the CSS widths before each column', () => {
+      const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
+
+      expect(describePinnedOffsets(columns, { a: '100px', b: 'min(5px, 1cqi)', c: '20px' })).toStrictEqual({
+        a: 'calc(0px)',
+        b: 'calc(0px + 100px)',
+        c: 'calc(0px + 100px + min(5px, 1cqi))'
+      });
     });
   });
 

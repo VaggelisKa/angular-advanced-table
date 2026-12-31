@@ -34,6 +34,7 @@ import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds, splitResize
 import { getColumnDefLeafIds, getUserColumnSizing, patchLeafColumnDefSorting, readColumnEntry } from '../utils/column-def.util';
 import {
   accumulatePinnedOffsets,
+  describePinnedOffsets,
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
@@ -542,10 +543,11 @@ export class NatTableState<TData extends RowData = RowData> {
     }),
     computation: ({ columns, widths, userColumnSizing, state }, previous) => {
       const visibleColumns = this.visibleColumns();
-      const layoutWidths = this.unmeasuredFill()?.widths ?? widths;
+      const cssWidths = this.unmeasuredFill()?.widths;
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
       const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
       const rightVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById);
+      const fromRight = [...rightVisibleColumns].reverse();
       const context: ColumnRenderStateContext<TData> = {
         widths,
         state,
@@ -555,8 +557,12 @@ export class NatTableState<TData extends RowData = RowData> {
         rightVisibleColumns,
         leftPinnedIds: new Set(leftVisibleColumns.map((column) => column.id)),
         rightPinnedIds: new Set(rightVisibleColumns.map((column) => column.id)),
-        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, layoutWidths),
-        rightOffsets: accumulatePinnedOffsets([...rightVisibleColumns].reverse(), layoutWidths)
+        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
+        rightOffsets: accumulatePinnedOffsets(fromRight, widths),
+        cssOffsets: cssWidths && {
+          ...describePinnedOffsets(leftVisibleColumns, cssWidths),
+          ...describePinnedOffsets(fromRight, cssWidths)
+        }
       };
       const result: Record<string, TableColumnRenderState> = {};
 
