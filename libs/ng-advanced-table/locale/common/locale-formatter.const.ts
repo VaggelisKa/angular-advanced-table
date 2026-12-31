@@ -6,17 +6,34 @@
 const PLAIN_DIGIT_LOCALE = /^(?:da|en|fi|nb|no|sv)(?:-[a-z]{2})?$/i;
 
 /**
+ * What `Intl` writes between groups of three digits. Only for regions that write it the same way:
+ * `en-IN` and `en-CH`, for example, do not.
+ */
+const GROUP_SEPARATORS: readonly (readonly [locale: RegExp, separator: string])[] = [
+  [/^en(?:-(?:us|gb))?$/i, ','],
+  [/^da(?:-dk)?$/i, '.'],
+  [/^(?:fi(?:-fi)?|(?:nb|no)(?:-no)?|sv(?:-(?:se|fi))?)$/i, '\u00A0']
+];
+
+/**
  * The first `Intl.NumberFormat` on a page is slow to create, which would be a large part of opening
  * a small table just to write its row and column counts.
  */
-const isPlainNumber = (value: number, options?: Intl.NumberFormatOptions, locale?: string): boolean =>
-  options === undefined &&
-  locale !== undefined &&
-  Number.isInteger(value) &&
-  value < 1000 &&
+const formatWithoutIntl = (value: number, locale: string): string | undefined => {
   // `Intl` keeps the sign of -0.
-  (value > 0 || Object.is(value, 0)) &&
-  PLAIN_DIGIT_LOCALE.test(locale);
+  if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {
+    return undefined;
+  }
+
+  if (value < 1000) {
+    return PLAIN_DIGIT_LOCALE.test(locale) ? String(value) : undefined;
+  }
+
+  const separator = GROUP_SEPARATORS.find(([locales]) => locales.test(locale))?.[1];
+
+  return separator && String(value).replace(/\B(?=(?:\d{3})+$)/g, separator);
+};
 
 export const DEFAULT_NUMBER_FORMATTER = (value: number, options?: Intl.NumberFormatOptions, locale?: string): string =>
-  isPlainNumber(value, options, locale) ? String(value) : new Intl.NumberFormat(locale, options).format(value);
+  (options === undefined && locale !== undefined ? formatWithoutIntl(value, locale) : undefined) ??
+  new Intl.NumberFormat(locale, options).format(value);

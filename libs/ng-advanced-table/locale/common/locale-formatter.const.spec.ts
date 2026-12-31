@@ -58,11 +58,41 @@ describe('FEATURE: shared default number formatter', () => {
       });
     });
 
+    describe('WHEN: a shipped locale formats a whole number from 1,000 on', () => {
+      const localeIds = [
+        ...Object.keys(SHIPPED_TABLE_LOCALES),
+        ...['EN', 'en-US', 'en-us', 'en-GB', 'da-DK', 'fi-FI', 'nb-NO', 'no-NO', 'sv-SE', 'sv-FI']
+      ];
+      const values = [1000, 1234, 9999, 10_000, 100_000, 999_999, 1_000_000, 12_345_678, 1_234_567_890, Number.MAX_SAFE_INTEGER];
+
+      it.each(localeIds)('THEN: it groups the digits as Intl does for %s, without creating a formatter', (locale) => {
+        const expected = values.map((value) => formatWithIntl(value, locale));
+        const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+
+        try {
+          const actual = values.map((value) => DEFAULT_NUMBER_FORMATTER(value, undefined, locale));
+
+          expect(numberFormat).not.toHaveBeenCalled();
+          expect(actual).toStrictEqual(expected);
+        } finally {
+          numberFormat.mockRestore();
+        }
+      });
+    });
+
     describe('WHEN: the number or locale needs localized digits, signs or separators', () => {
       it.each([
-        [1000, 'en'],
-        [1000, 'da'],
-        [12345, 'sv'],
+        [1234567, 'en-IN'],
+        [1000, 'en-CH'],
+        [1000, 'en-ZA'],
+        [1000, 'en-DK'],
+        [1000, 'de'],
+        [1000, 'es'],
+        [1000, 'en-u-nu-arab'],
+        [1000, undefined],
+        [-1000, 'da'],
+        [1000.5, 'en'],
+        [1e21, 'en'],
         [-1, 'sv'],
         [-0, 'en'],
         [0.5, 'da'],
