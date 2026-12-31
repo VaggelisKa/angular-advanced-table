@@ -47,6 +47,8 @@ const createContext = (overrides: Partial<ColumnRenderStateContext> = {}): Colum
   widths: {},
   state: createState(),
   userColumnSizing: {},
+  left: [],
+  right: [],
   leftOffsets: new Map(),
   rightOffsets: new Map(),
   ...overrides
@@ -185,10 +187,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it flags the left pinned edge and resolves the recorded offset', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          leftOffsets: new Map([
-            ['id', 0],
-            ['name', 120]
-          ])
+          left: [{ id: 'name' }],
+          leftOffsets: new Map([['name', 120]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -203,10 +203,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it does not flag the left pinned edge', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          leftOffsets: new Map([
-            ['name', 0],
-            ['id', 80]
-          ])
+          left: [{ id: 'id' }],
+          leftOffsets: new Map([['name', 0]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -220,10 +218,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it flags the right pinned edge and resolves the recorded offset', () => {
         const column = createColumn({ id: 'actions' });
         const context = createContext({
-          rightOffsets: new Map([
-            ['more', 0],
-            ['actions', 64]
-          ])
+          right: [{ id: 'actions' }],
+          rightOffsets: new Map([['actions', 64]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -253,10 +249,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it does not flag the right pinned edge', () => {
         const column = createColumn({ id: 'actions' });
         const context = createContext({
-          rightOffsets: new Map([
-            ['actions', 0],
-            ['more', 48]
-          ])
+          right: [{ id: 'more' }],
+          rightOffsets: new Map([['actions', 0]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -507,6 +501,7 @@ describe('FEATURE: column render state', () => {
       it('THEN: it composes every applicable header and cell class in declaration order', () => {
         const column = createColumn({ id: 'amount', size: 120, meta: { align: 'end', headerSize: 120 } });
         const context = createContext({
+          left: [{ id: 'amount' }],
           leftOffsets: new Map([['amount', 0]]),
           userColumnSizing: { amount: { hasSize: true, hasMinSize: false, hasMaxSize: false } }
         });
@@ -524,6 +519,7 @@ describe('FEATURE: column render state', () => {
       it('THEN: it composes only the applicable header and cell classes', () => {
         const column = createColumn({ id: 'actions', meta: { rowHeader: true, cellMaxLines: Infinity } });
         const context = createContext({
+          right: [{ id: 'actions' }],
           rightOffsets: new Map([['actions', 0]])
         });
 

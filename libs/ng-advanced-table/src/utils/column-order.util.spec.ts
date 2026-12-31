@@ -251,10 +251,10 @@ describe('FEATURE: Column order utilities', () => {
 
   describe('GIVEN: accumulatePinnedOffsets', () => {
     const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
+    const add = (sum: number, width: number): number => sum + width;
 
     it('THEN: it gives each column the sum of the widths before it', () => {
-      const widths: Record<string, number> = { a: 100, b: 50, c: 20 };
-      const offsets = accumulatePinnedOffsets(columns, 0, (sum, id) => sum + widths[id]);
+      const offsets = accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 }, 0, add);
 
       expect([...offsets]).toStrictEqual([
         ['a', 0],
@@ -264,17 +264,26 @@ describe('FEATURE: Column order utilities', () => {
     });
 
     it('THEN: it adds up widths in CSS the same way', () => {
-      const offsets = accumulatePinnedOffsets(columns, '0px', (sum, id) => `${sum} + ${id}`);
+      const offsets = accumulatePinnedOffsets(
+        columns,
+        { a: '100px', b: 'min(5px, 1cqi)', c: '20px' },
+        '0px',
+        (sum, width) => `${sum} + ${width}`
+      );
 
       expect([...offsets]).toStrictEqual([
         ['a', '0px'],
-        ['b', '0px + a'],
-        ['c', '0px + a + b']
+        ['b', '0px + 100px'],
+        ['c', '0px + 100px + min(5px, 1cqi)']
       ]);
     });
 
+    it('THEN: it treats a column without a width as zero width', () => {
+      expect([...accumulatePinnedOffsets(columns, { a: 100 }, 0, add).values()]).toStrictEqual([0, 100, 100]);
+    });
+
     it('THEN: it returns no offsets when there are no columns', () => {
-      expect([...accumulatePinnedOffsets([], 0, (sum) => sum)]).toStrictEqual([]);
+      expect([...accumulatePinnedOffsets([], {}, 0, add)]).toStrictEqual([]);
     });
   });
 

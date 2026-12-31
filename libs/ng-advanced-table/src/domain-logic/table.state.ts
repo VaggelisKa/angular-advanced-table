@@ -546,16 +546,22 @@ export class NatTableState<TData extends RowData = RowData> {
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
       const left = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
       const right = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById).reverse();
-      const add = (sum: number, id: string): number => sum + (widths[id] ?? 0);
-      const addCss = (sum: string, id: string): string => `${sum} + ${cssWidths?.[id]}`;
+      const add = (sum: number, width: number): number => sum + width;
+      const addCss = (sum: string, width: string): string => `${sum} + ${width}`;
       const context: ColumnRenderStateContext = {
         widths,
         state,
         userColumnSizing,
-        leftOffsets: accumulatePinnedOffsets(left, 0, add),
-        rightOffsets: accumulatePinnedOffsets(right, 0, add),
+        left,
+        right,
+        leftOffsets: accumulatePinnedOffsets(left, widths, 0, add),
+        rightOffsets: accumulatePinnedOffsets(right, widths, 0, add),
         cssOffsets:
-          cssWidths && new Map([...accumulatePinnedOffsets(left, '0px', addCss), ...accumulatePinnedOffsets(right, '0px', addCss)])
+          cssWidths &&
+          new Map([
+            ...accumulatePinnedOffsets(left, cssWidths, '0px', addCss),
+            ...accumulatePinnedOffsets(right, cssWidths, '0px', addCss)
+          ])
       };
       const result: Record<string, TableColumnRenderState> = {};
 

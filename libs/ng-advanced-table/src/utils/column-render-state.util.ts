@@ -14,12 +14,12 @@ type ColumnPinnedEdges = Pick<
 
 const buildPinnedEdges = <TData extends RowData>(
   { id }: Column<TData, unknown>,
-  { leftOffsets, rightOffsets }: ColumnRenderStateContext
+  { left, right, leftOffsets, rightOffsets }: ColumnRenderStateContext
 ): ColumnPinnedEdges => ({
   pinnedLeft: leftOffsets.has(id),
   pinnedRight: rightOffsets.has(id),
-  hasPinnedEdgeLeft: [...leftOffsets.keys()].at(-1) === id,
-  hasPinnedEdgeRight: [...rightOffsets.keys()].at(-1) === id,
+  hasPinnedEdgeLeft: left.at(-1)?.id === id,
+  hasPinnedEdgeRight: right.at(-1)?.id === id,
   left: leftOffsets.get(id) ?? null,
   right: rightOffsets.get(id) ?? null
 });

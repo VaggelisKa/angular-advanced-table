@@ -97,15 +97,16 @@ export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: P
 /** Each column's offset is the sum of the widths before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData, T>(
   columns: readonly Column<TData, unknown>[],
-  start: T,
-  add: (sum: T, columnId: string) => T
+  widths: Record<string, T>,
+  zero: T,
+  add: (sum: T, width: T) => T
 ): Map<string, T> => {
   const offsets = new Map<string, T>();
-  let sum = start;
+  let sum = zero;
 
   for (const { id } of columns) {
     offsets.set(id, sum);
-    sum = add(sum, id);
+    sum = add(sum, widths[id] ?? zero);
   }
 
   return offsets;

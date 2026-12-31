@@ -54,7 +54,9 @@ export type ColumnRenderStateContext = {
   readonly widths: Record<string, number>;
   readonly state: NatTableUserState;
   readonly userColumnSizing: Record<string, TableColumnSizingState>;
-  /** By column id, from the outer edge of the table. */
+  /** The pinned columns, from the outer edge of the table. */
+  readonly left: readonly { readonly id: string }[];
+  readonly right: readonly { readonly id: string }[];
   readonly leftOffsets: ReadonlyMap<string, number>;
   readonly rightOffsets: ReadonlyMap<string, number>;
   /** The offsets in CSS until the region is measured, when the numbers are estimates. */

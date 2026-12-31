@@ -18,7 +18,7 @@ export const needsCellStyle = (
 
 export type CellStyle = Readonly<Record<string, string>>;
 
-/** Pinned offsets in CSS. Apps can read the states, whose offsets are numbers. */
+/** Pinned offsets in CSS, as a sum without `calc()`. Apps can read the states, whose offsets are numbers. */
 export const cssOffsets = new WeakMap<TableColumnRenderState, string>();
 
 export const pinnedInset = (state: TableColumnRenderState | undefined, side: 'left' | 'right'): string | null => {
