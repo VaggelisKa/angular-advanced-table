@@ -1,10 +1,17 @@
-import type { LIST_STATE_VIEWS } from './list-state.const';
+import type { TemplateRef } from '@angular/core';
 
-export type NatListStateKey = keyof typeof LIST_STATE_VIEWS;
+import type { RowData } from '@tanstack/angular-table';
+
+import type { NatTableStateStatus, NatTableStateView } from '../../common/table-status.type';
 
 export type NatListStateView = {
   readonly className: string;
   readonly testId: string;
-  readonly state: NatListStateKey;
+  readonly state: NatTableStateStatus;
   readonly message: string;
+};
+
+export type NatListStateTemplateView<TData extends RowData> = {
+  readonly templateRef: TemplateRef<unknown>;
+  readonly context: ReturnType<NatTableStateView<TData>['context']>;
 };

@@ -144,6 +144,17 @@ describe.each(setups)('FEATURE: refused selection changes, renderer $renderer, $
   });
 
   describe('GIVEN: clicks that arrive before the table renders again', () => {
+    describe('WHEN: two rows are clicked in multiple mode', () => {
+      it('THEN: both rows are selected and ticked', async () => {
+        checkbox('Select row a').click();
+        checkbox('Select row b').click();
+        await fixture.whenStable();
+
+        expect(host.state().rowSelection).toStrictEqual({ a: true, b: true });
+        expect(rowTicks()).toStrictEqual([true, true]);
+      });
+    });
+
     describe('WHEN: two rows are clicked in single mode', () => {
       it('THEN: only the selected row is ticked', async () => {
         host.selectionMode.set('single');

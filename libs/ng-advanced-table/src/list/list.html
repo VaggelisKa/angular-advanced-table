@@ -128,9 +128,7 @@
               </li>
             } @else {
               @let row = item.row;
-              <!-- The handlers sit on the row, not the gridcell: the cell-interaction model on the cell handles
-                   Enter/Tab/Escape first and stops propagation when it does. -->
-              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focus lives on the roving gridcell child; the row only receives bubbled events, mirroring the table's tr handlers. -->
+              <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- its cell takes the focus. -->
               <li
                 [attr.aria-selected]="rowAriaSelected(row)"
                 [attr.data-row-id]="row.id"
@@ -177,8 +175,6 @@
       data-testid="nat-list">
       @switch (bodyState()) {
         @case ('rows') {
-          <!-- The visibleColumns() signal, not row.getVisibleCells(), so that column order and
-               visibility changes re-render the fields. -->
           @let listColumns = visibleColumns();
           @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {

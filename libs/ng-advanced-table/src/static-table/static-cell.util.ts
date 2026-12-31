@@ -6,7 +6,7 @@ import type { NatTableValueComponent } from '../common/column-meta.type';
 import type { TableColumnRenderState } from '../common/column-render.type';
 import type { CellContext, Column, Row } from '../common/table-features.type';
 import type { NatTableCellErrorHost } from '../domain-logic/table-cell-errors.service';
-import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import { cellRecovered, reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { CellStyle } from './static-cell-style.util';
 import type { PlainValue, PlannedValue, RowPlan } from './static-cell.type';
 
@@ -88,6 +88,8 @@ export const comparePlainValues = <TData extends RowData>(
 
     if (value !== failedValue && !isPlainValue(value)) return false;
 
+    if (value !== failedValue) cellRecovered(row, field.id);
+
     same = false;
     values[i] = value;
   }
@@ -113,6 +115,8 @@ export const readStaticCell = <TData extends RowData>(
     if (value === failedValue) return '';
 
     if (isPlainValue(value)) {
+      cellRecovered(row, id);
+
       return value;
     }
   }
