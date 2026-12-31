@@ -1,5 +1,5 @@
 import type { Column } from '../common/table-features.type';
-import { computeFillFlexWidths } from './column-width.util';
+import { computeFillFlexWidths } from './fill-width.util';
 
 type FixtureRow = Record<string, unknown>;
 
