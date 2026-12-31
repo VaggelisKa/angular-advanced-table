@@ -31,7 +31,7 @@ describe('FEATURE: Header actions of replaced columns', () => {
     host = fixture.componentInstance;
   });
 
-  describe.each(['NatTable', 'NatGrid'] as const)('GIVEN: wrapped columns in %s', (renderer) => {
+  describe.each(['NatTable', 'NatGrid', 'NatList'] as const)('GIVEN: wrapped columns in %s', (renderer) => {
     beforeEach(async () => {
       host.renderer.set(renderer);
       await fixture.whenStable();
@@ -41,7 +41,7 @@ describe('FEATURE: Header actions of replaced columns', () => {
       it('THEN: the button keeps focus and follows the title and the options', async () => {
         const button = focusFirst(sortButtonId);
 
-        expect(queryAll('nat-table-header-actions-menu-')).toHaveLength(2);
+        expect(queryAll('nat-table-header-actions-menu-id')).toHaveLength(1);
 
         host.title.set('Code');
         host.options.set({ enableColumnPinActions: false, sortButtonFill: true, sortIndicator: '*' });
@@ -70,8 +70,16 @@ describe('FEATURE: Header actions of replaced columns', () => {
         expect(menu.contains(document.activeElement)).toBe(true);
       });
     });
+  });
 
-    describe('WHEN: the app rebuilds them with the same header function', () => {
+  // NatList shows `meta.label` instead of a custom header.
+  describe.each(['NatTable', 'NatGrid'] as const)('GIVEN: a wrapped column with a custom header in %s', (renderer) => {
+    beforeEach(async () => {
+      host.renderer.set(renderer);
+      await fixture.whenStable();
+    });
+
+    describe('WHEN: the app rebuilds its columns with the same header function', () => {
       it('THEN: a control in that header keeps focus', async () => {
         const input = focusFirst('filter');
 
@@ -82,7 +90,7 @@ describe('FEATURE: Header actions of replaced columns', () => {
       });
     });
 
-    describe('WHEN: the app rebuilds them with a new header function', () => {
+    describe('WHEN: the app rebuilds its columns with a new header function', () => {
       it('THEN: that header starts with a new component', async () => {
         const [input] = queryAll('filter');
 
@@ -131,11 +139,11 @@ describe('FEATURE: Header actions of replaced columns', () => {
       });
     });
 
-    describe('WHEN: only its header function is copied to another column', () => {
-      it('THEN: the other column shows its own label', () => {
-        const { header } = wrap({ accessorKey: 'id', header: 'Id' });
+    describe('WHEN: the app clones it by its string keys', () => {
+      it('THEN: the clone shows the same header', () => {
+        const clone = Object.fromEntries(Object.entries(wrap({ accessorKey: 'id', header: 'Identifier' })));
 
-        expect(contentOf({ accessorKey: 'id', header, meta: { label: 'Code' } })).toBe('Code');
+        expect(contentOf(clone as ColumnDef<Item, unknown>)).toBe('Identifier');
       });
     });
   });

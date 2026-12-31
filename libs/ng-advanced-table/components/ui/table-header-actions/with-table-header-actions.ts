@@ -8,7 +8,8 @@ import type { NatTableHeaderActionsOptions, NatTableHeaderRenderContent } from '
 import { resolveNatTableColumnLabel } from '../../utils/column-label.util';
 import { NatTableHeaderActions } from './table-header-actions';
 
-const NAT_TABLE_HEADER_ACTIONS = Symbol('NatTableHeaderActions');
+/** Not a symbol, because apps that clone columns by their string keys would lose it. */
+const NAT_TABLE_HEADER_ACTIONS = 'ɵnatTableHeaderActions';
 
 type NatTableHeaderActionsSource = {
   readonly content: NatTableHeaderRenderContent;

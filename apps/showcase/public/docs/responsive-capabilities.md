@@ -28,7 +28,7 @@ Sort, pin, and resize UI are all gated by surface enablers that default off. Bin
 </nat-table-surface>
 ```
 
-When the breakpoint signal flips, the `computed` re-wraps the columns and the headers re-render. The generated sort and menu buttons keep focus. Define `cell` and `header` functions that render your own controls outside the `computed`, as `baseColumns` does above. A new function starts with a new component, which loses the focus and state of the old one. Applying `withNatTableHeaderActions(...)` repeatedly is safe. It unwraps previously wrapped headers before installing the next wrapper, so reactive column builders can compose it without nesting the generated controls.
+When the breakpoint signal flips, the `computed` re-wraps the columns and the headers re-render. The generated sort and menu buttons keep focus. Define `cell` and `header` functions that render your own controls outside the `computed`, as `baseColumns` does above. A new function starts with a new component, which loses the focus and state of the old one. A header that gains or loses its sort button also renders its content anew. Applying `withNatTableHeaderActions(...)` repeatedly is safe. It unwraps previously wrapped headers before installing the next wrapper, so reactive column builders can compose it without nesting the generated controls.
 
 ## Capability opt-out table
 
