@@ -28,7 +28,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[bodyRows(), visibleColumns()]"
-    [natTableWidth]="usesAuthoritativeLayout() ? (unmeasuredFill()?.table ?? fixedLayoutTableWidth()) : null"
+    [natTableSize]="usesAuthoritativeLayout() ? (unmeasuredFill()?.table ?? fixedLayoutTableWidth()) : null"
     natGridFocus
     ngGrid>
     @if (resolvedCaption(); as caption) {
@@ -43,7 +43,7 @@
       @let layoutWidths = unmeasuredFill()?.widths ?? resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTableWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
+          <col [natTableSize]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
@@ -228,7 +228,11 @@
           <ng-template #otherCells let-item>
             @switch (item.kind) {
               @case ('spacer') {
-                <td [colSpan]="emptyStateColSpan()" [natTablePxHeight]="item.size" aria-hidden="true" class="virtual-spacer-cell"></td>
+                <td
+                  [colSpan]="emptyStateColSpan()"
+                  [natTableSize]="{ height: `${item.size}px` }"
+                  aria-hidden="true"
+                  class="virtual-spacer-cell"></td>
               }
               @case ('placeholder') {
                 <!-- No fake content: it must not pass for data. -->
@@ -353,7 +357,7 @@
             <tr aria-hidden="true" class="virtual-spacer-row" data-testid="nat-table-virtual-spacer" role="presentation">
               <td
                 [colSpan]="emptyStateColSpan()"
-                [natTablePxHeight]="bodyPlan.afterSize"
+                [natTableSize]="{ height: `${bodyPlan.afterSize}px` }"
                 aria-hidden="true"
                 class="virtual-spacer-cell"></td>
             </tr>

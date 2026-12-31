@@ -1,4 +1,4 @@
-/* Not measured yet: `describeFillFlexWidths` sets these on the table. Unregistered, the browser would
+/* Not measured yet: `fillRegion` sets these on the table. Unregistered, the browser would
    compute them again for each pinned cell. */
 @property --sys-nat-table-share {
   syntax: '<length>';
