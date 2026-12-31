@@ -30,17 +30,6 @@
   justify-content: flex-end;
 }
 
-/* The label clips what does not fit, which would hide a select-all checkbox. Fixed columns only, because
-   an automatic layout widens the column instead. The path skips tables nested in a body cell. */
-:host-context(.is-fixed-layout > thead > tr > th) .header-actions-row:has(::ng-deep .nat-selection-checkbox) {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-:host-context(.is-fixed-layout > thead > tr > th) .header-leading:has(::ng-deep .nat-selection-checkbox) {
-  flex-shrink: 0;
-}
-
 .header-controls {
   display: inline-flex;
   flex: 0 0 auto;

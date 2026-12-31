@@ -40,7 +40,15 @@ readonly columns = withNatTableSelectionColumn(baseColumns, {
 
 The helper prepends a non-sortable, non-hideable, non-resizable column. It defaults to a 48px width, can be pinned, and uses generated locale labels unless you pass explicit overrides. Pin it with the normal `columnPinning` state when selection should stay visible during horizontal scrolling.
 
-When `withNatTableHeaderActions(...)` adds a pin or move menu, a column too narrow for both shows the menu button below the select-all checkbox. Pass a larger `size`, such as `size: 96`, to keep them side by side.
+The column gets no pin or move menu from `withNatTableHeaderActions(...)`, because the menu button would hide the select-all checkbox at the default width. Dragging and the keyboard still move the column. To add the menu back, replace the column's `meta.headerActions` and pass a larger `size` that fits both controls:
+
+```ts
+readonly columns = withNatTableHeaderActions(
+  withNatTableSelectionColumn(baseColumns, { columnId: 'select', size: 96 }).map((column) =>
+    column.id === 'select' ? { ...column, meta: { ...column.meta, headerActions: {} } } : column
+  )
+);
+```
 
 The select-all checkbox covers every matching row on every page. With 10 rows per page and 240 matching rows, checking it selects all 240, and it only shows as checked once all 240 are selected. Unchecking it clears those matching rows only. Selected rows hidden by the current filters stay selected. With manual pagination the table only holds the rows you passed in, so select-all covers that loaded page. If users need a "select this page" control, build it in the app against the `rowSelection` state.
 

@@ -165,14 +165,11 @@ test.describe('FEATURE: Row selection', () => {
         for (const checkbox of await checkboxes.all()) await expect(checkbox).toBeInViewport({ ratio: 1 });
       });
 
-      test('THEN: the select-all checkbox and the column menu both show whole', async ({ page }) => {
-        const header = page.locator('th', { has: page.getByTestId('nat-table-selection-checkbox') });
-
+      test('THEN: the select-all checkbox shows whole', async ({ page }) => {
         await page.goto('/examples/builder');
         await page.getByTestId('table-builder-preset-everything').click();
 
-        await expect(header.getByTestId('nat-table-selection-checkbox')).toBeInViewport({ ratio: 1 });
-        await expect(header.getByTestId(/^nat-table-header-actions-menu-/)).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('thead').getByTestId('nat-table-selection-checkbox')).toBeInViewport({ ratio: 1 });
       });
     });
   });
