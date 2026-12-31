@@ -39,11 +39,13 @@
             [natListFieldWidth]="fieldWidth(column.id)"
             class="list-field"
             data-testid="nat-list-field">
+            <!-- prettier-ignore -->
             <span [class.sr-only]="isSrOnlyLabel(column)" class="list-field-label" data-testid="nat-list-field-label">{{ header ? '' : ` ${resolveColumnLabel(column)} ` }}@if (header) {
                 <ng-container *flexRender="column.columnDef.header; props: header; let renderedLabel">
                   {{ renderedLabel }}
                 </ng-container>
               }</span>
+            <!-- prettier-ignore -->
             <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">{{ text }}@if (text === null && cellTemplate) {
                 <ng-container
                   [ngTemplateOutlet]="cellTemplate"

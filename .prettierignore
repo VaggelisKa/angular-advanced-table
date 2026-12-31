@@ -15,7 +15,3 @@ pnpm-lock.yaml
 
 # Generated changelogs are machine-written; don't reformat
 CHANGELOG.md
-
-# Prettier puts a space between a text and the @if that touches it, which shows in the list.
-# An ignore comment in the template would ship in the package.
-libs/ng-advanced-table/src/list/list.html
