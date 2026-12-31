@@ -11,7 +11,10 @@ import type { NatTableState } from './table.state';
  * Runs after render: a plain `effect` runs before Angular sets the inputs of templates inside `@if`
  * and `@for`, and reading a bound column id that early throws NG0950.
  */
-const warnUnknownCellTemplateIds = <TData extends RowData>(state: NatTableState<TData>, columnIds: () => Iterable<string>): void => {
+const warnUnknownCellTemplateIds = <TData extends RowData>(
+  state: NatTableState<TData>,
+  cellTemplates: () => ReadonlyMap<string, unknown>
+): void => {
   const warned = new Set<string>();
 
   afterRenderEffect({
@@ -21,7 +24,7 @@ const warnUnknownCellTemplateIds = <TData extends RowData>(state: NatTableState<
       // Columns that arrive later (async, feature-flagged) are not a mismatch yet.
       if (leafColumns.length === 0) return;
 
-      for (const columnId of columnIds()) {
+      for (const columnId of cellTemplates().keys()) {
         // Not `table.getColumn()`: TanStack logs its own error for an unknown id.
         if (warned.has(columnId) || leafColumns.some((column) => column.id === columnId)) continue;
 
@@ -81,10 +84,10 @@ const warnUnknownLocale = <TData extends RowData>(state: NatTableState<TData>): 
 /** Call it in the injection context. `ngDevMode` lets a production build leave out the code and texts. */
 export const registerStateWarnings = <TData extends RowData>(
   state: NatTableState<TData>,
-  cellTemplateIds: () => Iterable<string>
+  cellTemplates: () => ReadonlyMap<string, unknown>
 ): void => {
   if (typeof ngDevMode === 'undefined' || ngDevMode) {
-    warnUnknownCellTemplateIds(state, cellTemplateIds);
+    warnUnknownCellTemplateIds(state, cellTemplates);
     warnSubHeaderOptions(state);
     warnUnknownLocale(state);
   }
