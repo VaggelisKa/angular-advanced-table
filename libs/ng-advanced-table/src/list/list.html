@@ -47,14 +47,15 @@
               }</span>
             <!-- prettier-ignore -->
             <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">{{ text }}@if (text === null && cellTemplate) {
+                @let cell = cellForColumn(row, column.id);
                 <ng-container
                   [ngTemplateOutlet]="cellTemplate"
-                  [ngTemplateOutletContext]="getCellTemplateContext(cellForColumn(row, column.id)!, itemIndex)"
+                  [ngTemplateOutletContext]="cell && getCellTemplateContext(cell, itemIndex)"
                   ngTemplateOutletInjector="outlet" />
-              } @else if (text === null) {
+              } @else if (text === null && field.source) {
                 <ng-template
                   #content="natStaticContent"
-                  [natStaticContent]="content.show(field.source!, field.source!.read())"
+                  [natStaticContent]="content.show(field.source, field.source.read())"
                   let-rendered>
                   @if (isBoxed) {
                     <span data-testid="nat-list-field-text">{{ rendered }}</span>
