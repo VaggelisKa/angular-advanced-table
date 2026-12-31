@@ -301,7 +301,18 @@ describe('FEATURE: custom NatGrid row-render strategies', () => {
         expect(placeholderRows.every((row) => row.querySelectorAll('td[ngGridCell][data-column-id]').length === 2)).toBe(true);
         // No position by design, because aria-rowindex already announces it.
         expect(placeholderRows[0].querySelector('.sr-only')?.textContent).toBe('Loading.');
-        expect(placeholderRows[0].textContent.trim()).toBe('Loading.');
+
+        fixture.destroy();
+      });
+
+      it('THEN: its placeholder rows say only that they load, so that nothing in them passes for data', async () => {
+        const fixture = TestBed.createComponent(RemoteRowWindowHost);
+
+        await fixture.whenStable();
+
+        const rows = queryAll(fixture, '[data-testid="nat-table-row-placeholder"]');
+
+        expect(rows.map((row) => row.textContent.trim())).toStrictEqual(['Loading.', 'Loading.']);
 
         fixture.destroy();
       });
