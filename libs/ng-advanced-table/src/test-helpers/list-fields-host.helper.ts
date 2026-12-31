@@ -64,6 +64,7 @@ export class ListFieldsHost {
   ]);
 
   public readonly status = signal<Partial<ColumnDef<Order>>>({});
+  public readonly others = signal<ColumnDef<Order>[]>([]);
   public readonly order = signal(['id', 'status']);
   public readonly shown = signal(true);
   public readonly navigation = signal(false);
@@ -74,7 +75,8 @@ export class ListFieldsHost {
   protected readonly rowId = readId;
   protected readonly columns = computed<ColumnDef<Order>[]>(() => [
     { accessorKey: 'id', header: 'Id' },
-    Object.assign<ColumnDef<Order>, Partial<ColumnDef<Order>>>({ accessorKey: 'status', header: 'Status' }, this.status())
+    Object.assign<ColumnDef<Order>, Partial<ColumnDef<Order>>>({ accessorKey: 'status', header: 'Status' }, this.status()),
+    ...this.others()
   ]);
 }
 

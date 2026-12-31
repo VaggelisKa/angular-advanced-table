@@ -98,6 +98,33 @@ describe('FEATURE: a list field that fails more than once', () => {
     });
   });
 
+  describe('GIVEN: a text field and a component that fail in the same update', () => {
+    it('THEN: both errors are reported, and again only for new records', async () => {
+      const pass = signal(0);
+
+      fields.host.status.set({
+        cell: (): string => {
+          pass();
+
+          throw new Error('broken text');
+        }
+      });
+      fields.host.others.set([{ id: 'broken', header: 'Broken', cell: (): typeof Broken => Broken }]);
+
+      for (const updates of [1, 2]) {
+        fields.setStatus('new', 'new');
+        await expect(fields.fixture.whenStable()).rejects.toThrow('broken');
+        pass.set(updates);
+        await fields.fixture.whenStable();
+
+        expect(fields.texts('id')).toStrictEqual(['a', 'b']);
+        expect(handleError.mock.calls.map(String).toSorted()).toStrictEqual(
+          ['Error: broken record', 'Error: broken text'].flatMap((message) => Array.from({ length: updates }, () => message))
+        );
+      }
+    });
+  });
+
   describe('GIVEN: a failing callback', () => {
     it.each<{ kind: string; between: Column; projected?: boolean; shown: string }>([
       { kind: 'a projected template', between: {}, projected: true, shown: 'one|list|0|a' },
