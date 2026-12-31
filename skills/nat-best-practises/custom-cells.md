@@ -96,6 +96,8 @@ readonly columns: ColumnDef<InvoiceRow, unknown>[] = [
 
 The component receives row data and emits events. The host updates rows and table state.
 
+A new `cell` or `header` function starts with a new component, which loses the focus and state of the old one. When a `computed()` rebuilds the columns, define those functions outside it, so that every rebuild passes the same ones.
+
 ```ts
 readonly invoice = input.required<InvoiceRow>();
 readonly value = input.required<string>();
