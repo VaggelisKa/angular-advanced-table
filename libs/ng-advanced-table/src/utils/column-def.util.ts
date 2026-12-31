@@ -130,9 +130,7 @@ export const normalizeColumnDimension = (value: number | string | undefined): st
   }
 
   if (typeof value === 'string') {
-    const trimmedValue = value.trim();
-
-    return trimmedValue ? trimmedValue : null;
+    return value.trim() || null;
   }
 
   return null;

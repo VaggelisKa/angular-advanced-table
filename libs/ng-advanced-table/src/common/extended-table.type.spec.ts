@@ -1,7 +1,7 @@
 import { NatTable } from '../static-table/static-table';
 import { NatGrid } from '../table/table';
 import type { NatTableCellTemplateContext } from './cell-template.type';
-import type { Cell, Row } from './table-features.type';
+import type { Cell, Column, Row } from './table-features.type';
 
 type Order = { readonly id: string; readonly status: string };
 
@@ -11,6 +11,16 @@ class ExtendedGrid extends NatGrid<Order> {
     const context = super.getCellTemplateContext(cell, rowIndex);
 
     return { ...context, rowIndex: context.rowIndex + 1 };
+  }
+
+  protected override onHeaderKeydown(event: KeyboardEvent, column: Column<Order, unknown>): void {
+    super.onHeaderKeydown(event, column);
+  }
+
+  protected pinnedOffset(columnId: string): number | null {
+    const { left, right } = this.columnRenderStates()[columnId];
+
+    return left ?? right;
   }
 }
 
@@ -28,7 +38,7 @@ class ExtendedTable extends NatTable<Order> {
 
 describe('FEATURE: protected members of the table renderers', () => {
   describe('GIVEN: an app that extends NatGrid and NatTable', () => {
-    describe('WHEN: it overrides or calls the members that read cells', () => {
+    describe('WHEN: it overrides or calls their members', () => {
       it('THEN: it type-checks against their published signatures', () => {
         expect(ExtendedGrid.prototype).toBeInstanceOf(NatGrid);
         expect(ExtendedTable.prototype).toBeInstanceOf(NatTable);

@@ -1,6 +1,3 @@
-import type { RowData } from '@tanstack/angular-table';
-
-import type { Column } from './table-features.type';
 import type { NatTableUserState } from './table-state.type';
 
 export type ColumnReorderZone = 'left' | 'center' | 'right';
@@ -34,8 +31,8 @@ export type TableColumnRenderState = {
   readonly pinnedRight: boolean;
   readonly hasPinnedEdgeLeft: boolean;
   readonly hasPinnedEdgeRight: boolean;
-  readonly left: string | null;
-  readonly right: string | null;
+  readonly left: number | null;
+  readonly right: number | null;
   readonly width: string | null;
   readonly minWidth: string | null;
   readonly maxWidth: string | null;
@@ -53,15 +50,15 @@ export type TableColumnRenderState = {
   readonly cellClassMap: string;
 };
 
-export type ColumnRenderStateContext<TData extends RowData> = {
+export type ColumnRenderStateContext = {
   readonly widths: Record<string, number>;
   readonly state: NatTableUserState;
   readonly userColumnSizing: Record<string, TableColumnSizingState>;
-  readonly primarySortColumnId: string | null;
-  readonly leftVisibleColumns: Column<TData, unknown>[];
-  readonly rightVisibleColumns: Column<TData, unknown>[];
-  readonly leftPinnedIds: ReadonlySet<string>;
-  readonly rightPinnedIds: ReadonlySet<string>;
-  readonly leftOffsets: Record<string, string>;
-  readonly rightOffsets: Record<string, string>;
+  /** The pinned columns, from the outer edge of the table. */
+  readonly left: readonly { readonly id: string }[];
+  readonly right: readonly { readonly id: string }[];
+  readonly leftOffsets: ReadonlyMap<string, number>;
+  readonly rightOffsets: ReadonlyMap<string, number>;
+  /** The offsets in CSS until the region is measured, when the numbers are estimates. */
+  readonly cssOffsets?: ReadonlyMap<string, string>;
 };

@@ -40,6 +40,16 @@ readonly columns = withNatTableSelectionColumn(baseColumns, {
 
 The helper prepends a non-sortable, non-hideable, non-resizable column. It defaults to a 48px width, can be pinned, and uses generated locale labels unless you pass explicit overrides. Pin it with the normal `columnPinning` state when selection should stay visible during horizontal scrolling.
 
+The column gets no pin or move menu from `withNatTableHeaderActions(...)`, because the menu button would hide the select-all checkbox at the default width. Users can still move the column in `<nat-grid>` by dragging or with the keyboard, but only the app can pin it. To add the menu back, replace the column's `meta.headerActions` and pass a larger `size` that fits both controls:
+
+```ts
+readonly columns = withNatTableHeaderActions(
+  withNatTableSelectionColumn(baseColumns, { columnId: 'select', label: 'Select rows', size: 96 }).map((column) =>
+    column.id === 'select' ? { ...column, meta: { ...column.meta, headerActions: {} } } : column
+  )
+);
+```
+
 The select-all checkbox covers every matching row on every page. With 10 rows per page and 240 matching rows, checking it selects all 240, and it only shows as checked once all 240 are selected. Unchecking it clears those matching rows only. Selected rows hidden by the current filters stay selected. With manual pagination the table only holds the rows you passed in, so select-all covers that loaded page. If users need a "select this page" control, build it in the app against the `rowSelection` state.
 
 The generated column also sets `meta.rowActivation: false`, so a click that lands beside the checkbox never fires `rowActivate`. The checkbox is far smaller than the 24 px WCAG 2.5.8 target, and the cell padding around it must not act as a second, larger row target. Pass `rowActivation: true` to restore the old behavior. See [Row activation](/docs/columns#row-activation) for the per-column flag.

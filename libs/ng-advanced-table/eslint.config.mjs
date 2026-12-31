@@ -10,8 +10,8 @@ export default [
   ...boundaries,
   ...angularOverrides,
   {
-    // One table; partials would fragment it. A disable comment in the template would ship in the package.
-    files: ['**/static-table.html'],
+    // One table or list; partials would fragment it. A comment in a template ships in the package.
+    files: ['**/static-table.html', '**/src/table/table.html', '**/src/list/list.html'],
     rules: { 'max-lines': 'off' }
   },
   {

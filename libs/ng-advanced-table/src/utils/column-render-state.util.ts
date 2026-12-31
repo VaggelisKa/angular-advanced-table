@@ -1,137 +1,107 @@
-import type { RowData } from '@tanstack/angular-table';
+import type { RowData, SortingState } from '@tanstack/angular-table';
 
 import type { ColumnRenderStateContext, TableColumnRenderState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { cssOffsets } from '../static-table/static-cell-style.util';
 import { readColumnEntry } from './column-def.util';
-import { matchesRenderMeta, readRenderMeta } from './column-render-meta.util';
+import { readRenderMeta } from './column-render-meta.util';
 import { buildColumnWidths } from './column-render-width.util';
 
-type ColumnSortEntry = { readonly desc: boolean };
-
-type ColumnPinnedEdges = {
-  readonly pinnedLeft: boolean;
-  readonly pinnedRight: boolean;
-  readonly hasPinnedEdgeLeft: boolean;
-  readonly hasPinnedEdgeRight: boolean;
-  readonly left: string | null;
-  readonly right: string | null;
-};
-
-type ColumnRenderFlags = Pick<
+type ColumnPinnedEdges = Pick<
   TableColumnRenderState,
-  'alignEnd' | 'rowHeader' | 'cellMaxLines' | 'constrainedWidth' | 'headerConstrainedWidth'
+  'pinnedLeft' | 'pinnedRight' | 'hasPinnedEdgeLeft' | 'hasPinnedEdgeRight' | 'left' | 'right'
 >;
 
 const buildPinnedEdges = <TData extends RowData>(
-  column: Column<TData, unknown>,
-  context: ColumnRenderStateContext<TData>
-): ColumnPinnedEdges => {
-  const pinnedLeft = context.leftPinnedIds.has(column.id);
-  const pinnedRight = context.rightPinnedIds.has(column.id);
+  { id }: Column<TData, unknown>,
+  { left, right, leftOffsets, rightOffsets }: ColumnRenderStateContext
+): ColumnPinnedEdges => ({
+  pinnedLeft: leftOffsets.has(id),
+  pinnedRight: rightOffsets.has(id),
+  hasPinnedEdgeLeft: left.at(-1)?.id === id,
+  hasPinnedEdgeRight: right.at(-1)?.id === id,
+  left: leftOffsets.get(id) ?? null,
+  right: rightOffsets.get(id) ?? null
+});
 
-  return {
-    pinnedLeft,
-    pinnedRight,
-    hasPinnedEdgeLeft: pinnedLeft && context.leftVisibleColumns.at(-1)?.id === column.id,
-    hasPinnedEdgeRight: pinnedRight && context.rightVisibleColumns.at(0)?.id === column.id,
-    left: pinnedLeft ? (context.leftOffsets[column.id] ?? '0px') : null,
-    right: pinnedRight ? (context.rightOffsets[column.id] ?? '0px') : null
-  };
+const resolveAriaSort = (sorting: SortingState, id: string): TableColumnRenderState['ariaSort'] => {
+  const primary = sorting.at(0);
+
+  if (primary?.id !== id) return null;
+
+  return primary.desc ? 'descending' : 'ascending';
 };
 
-/** `null` when the column is not the primary sort. */
-const findPrimarySortEntry = <TData extends RowData>(
-  context: ColumnRenderStateContext<TData>,
-  columnId: string
-): ColumnSortEntry | null => {
-  if (context.primarySortColumnId !== columnId) {
-    return null;
-  }
-
-  return context.state.sorting.find((entry) => entry.id === columnId) ?? null;
-};
-
-const resolveAriaSort = (primarySortEntry: ColumnSortEntry | null): 'ascending' | 'descending' | null => {
-  if (!primarySortEntry) {
-    return null;
-  }
-
-  return primarySortEntry.desc ? 'descending' : 'ascending';
-};
-
-const buildClassMap = (entries: (string | false)[]): string => entries.filter(Boolean).join(' ');
-
-const buildHeaderClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): string =>
-  buildClassMap([
-    'header-cell',
-    edges.hasPinnedEdgeLeft && 'has-pinned-edge-left',
-    edges.hasPinnedEdgeRight && 'has-pinned-edge-right',
-    flags.alignEnd && 'is-align-end',
-    edges.pinnedLeft && 'is-pinned-left',
-    edges.pinnedRight && 'is-pinned-right',
-    flags.headerConstrainedWidth && 'is-width-constrained'
-  ]);
-
-const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): string =>
-  buildClassMap([
-    'data-cell',
-    flags.rowHeader && 'data-row-header',
-    edges.hasPinnedEdgeLeft && 'has-pinned-edge-left',
-    edges.hasPinnedEdgeRight && 'has-pinned-edge-right',
-    flags.alignEnd && 'is-align-end',
-    flags.cellMaxLines !== null && 'is-cell-clamped',
-    flags.cellMaxLines === 1 && 'is-one-line',
-    edges.pinnedLeft && 'is-pinned-left',
-    edges.pinnedRight && 'is-pinned-right',
-    flags.constrainedWidth && 'is-width-constrained'
-  ]);
-
-const matchesPositionAndSort = (
-  previous: TableColumnRenderState,
+const buildClassMap = (
+  name: string,
   edges: ColumnPinnedEdges,
-  ariaSort: TableColumnRenderState['ariaSort']
-): boolean =>
-  previous.ariaSort === ariaSort &&
-  previous.left === edges.left &&
-  previous.right === edges.right &&
-  previous.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
-  previous.hasPinnedEdgeRight === edges.hasPinnedEdgeRight;
+  flags: Pick<TableColumnRenderState, 'alignEnd' | 'rowHeader' | 'cellMaxLines'>,
+  isConstrained: boolean
+): string => {
+  const classes: Record<string, boolean> = {
+    [name]: true,
+    'data-row-header': flags.rowHeader,
+    'has-pinned-edge-left': edges.hasPinnedEdgeLeft,
+    'has-pinned-edge-right': edges.hasPinnedEdgeRight,
+    'is-align-end': flags.alignEnd,
+    'is-cell-clamped': flags.cellMaxLines !== null,
+    'is-one-line': flags.cellMaxLines === 1,
+    'is-pinned-left': edges.pinnedLeft,
+    'is-pinned-right': edges.pinnedRight,
+    'is-width-constrained': isConstrained
+  };
+
+  return Object.keys(classes)
+    .filter((key) => classes[key])
+    .join(' ');
+};
+
+const hasSameValues = <T extends object>(known: T, values: Partial<T>): boolean => {
+  for (const name in values) {
+    if (known[name] !== values[name]) return false;
+  }
+
+  return true;
+};
 
 export const buildColumnRenderState = <TData extends RowData>(
   column: Column<TData, unknown>,
-  context: ColumnRenderStateContext<TData>,
+  context: ColumnRenderStateContext,
   sameSizeAndDefinition?: TableColumnRenderState
 ): TableColumnRenderState => {
   const { state, userColumnSizing, widths } = context;
-  const resizedWidth = readColumnEntry(state.columnSizing, column.id);
-  const { width, minWidth, maxWidth } =
-    sameSizeAndDefinition ?? buildColumnWidths(column, userColumnSizing[column.id], resizedWidth, widths);
+  const { id } = column;
+  const resizedWidth = readColumnEntry(state.columnSizing, id);
+  const { width, minWidth, maxWidth } = sameSizeAndDefinition ?? buildColumnWidths(column, userColumnSizing[id], resizedWidth, widths);
   const edges = buildPinnedEdges(column, context);
-  const ariaSort = resolveAriaSort(findPrimarySortEntry(context, column.id));
+  const cssOffset = context.cssOffsets?.get(id);
   const meta = readRenderMeta(column, resizedWidth !== undefined ? width : null);
+  const ariaSort = resolveAriaSort(state.sorting, id);
 
   if (
     sameSizeAndDefinition &&
-    matchesPositionAndSort(sameSizeAndDefinition, edges, ariaSort) &&
-    matchesRenderMeta(sameSizeAndDefinition, meta)
+    cssOffsets.get(sameSizeAndDefinition) === cssOffset &&
+    hasSameValues(sameSizeAndDefinition, { ...meta, ...edges, ariaSort })
   ) {
     return sameSizeAndDefinition;
   }
 
-  const flags = {
+  const constrainedWidth = width !== null || maxWidth !== null;
+  const headerConstrainedWidth = meta.headerWidth !== null || meta.headerMaxWidth !== null;
+  const result = {
     ...meta,
-    constrainedWidth: width !== null || maxWidth !== null,
-    headerConstrainedWidth: meta.headerWidth !== null || meta.headerMaxWidth !== null
-  };
-
-  return {
-    ...flags,
+    constrainedWidth,
+    headerConstrainedWidth,
     ...edges,
     width,
     minWidth,
     maxWidth,
     ariaSort,
-    headerClassMap: buildHeaderClassMap(edges, flags),
-    cellClassMap: buildCellClassMap(edges, flags)
+    headerClassMap: buildClassMap('header-cell', edges, { ...meta, rowHeader: false, cellMaxLines: null }, headerConstrainedWidth),
+    cellClassMap: buildClassMap('data-cell', edges, meta, constrainedWidth)
   };
+
+  if (cssOffset) cssOffsets.set(result, cssOffset);
+
+  return result;
 };
