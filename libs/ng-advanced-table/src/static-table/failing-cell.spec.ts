@@ -214,7 +214,7 @@ describe('FEATURE: a body cell that throws', () => {
     );
 
     describe('WHEN: cells already fail in the first render', () => {
-      it('THEN: the other cells render and only the first error is thrown', async () => {
+      it('THEN: the other cells render, the first error is thrown and the second one is handled', async () => {
         setup();
         show([failures[0].column, secondColumn, { accessorKey: 'note', header: 'Note' }]);
         host.rows.set(
@@ -224,7 +224,7 @@ describe('FEATURE: a body cell that throws', () => {
 
         expect(texts('nat-table-cell-status')).toStrictEqual(['', 'new', 'new']);
         expect(texts('nat-table-cell-note')).toStrictEqual(['new', 'new', 'new']);
-        expect(handleError).toHaveBeenCalledOnce();
+        expect(handleError.mock.calls.map(String)).toStrictEqual(['Error: broken record', 'Error: second']);
       });
     });
 
@@ -261,14 +261,14 @@ describe('FEATURE: a body cell that throws', () => {
     });
 
     describe('WHEN: cells fail on the server', () => {
-      it('THEN: the other cells render and the first error still fails the render', async () => {
+      it('THEN: the other cells render, the first error fails the render and the second one is handled', async () => {
         setup({ provide: PLATFORM_ID, useValue: 'server' });
         show([failures[0].column, secondColumn]);
         host.rows.set(publish('new'));
         await expect(fixture.whenStable()).rejects.toThrow('broken record');
 
         expect(texts('nat-table-cell-status')).toStrictEqual(['new', '', 'new']);
-        expect(handleError).toHaveBeenCalledOnce();
+        expect(handleError.mock.calls.map(String)).toStrictEqual(['Error: broken record', 'Error: second']);
       });
     });
   });
