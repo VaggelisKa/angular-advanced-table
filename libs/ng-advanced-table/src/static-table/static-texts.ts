@@ -15,7 +15,7 @@ import type { StaticTextWatch } from './static-text-watch';
 type TextRow = {
   /** `null` while the row needs its general cells. */
   values: unknown[] | null;
-  readonly contents: { sources?: Pick<StaticTextSources, 'find'> };
+  readonly contents: { sources?: StaticTextSources };
   refreshText(): void;
 };
 

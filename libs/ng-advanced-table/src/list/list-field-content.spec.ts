@@ -1,4 +1,4 @@
-import { inject, signal } from '@angular/core';
+import { DestroyRef, inject, signal } from '@angular/core';
 
 import { flexRenderComponent } from '@tanstack/angular-table';
 import { vi } from 'vitest';
@@ -108,6 +108,28 @@ describe('FEATURE: content in the fields of a list', () => {
       await fields.fixture.whenStable();
 
       expect(fields.texts()).toStrictEqual(['injected', 'injected']);
+    });
+
+    it('THEN: it runs the clean-up of the callback when its field goes away', async () => {
+      const cleanUp = vi.fn();
+
+      fields.host.status.set({
+        cell: () => {
+          inject(DestroyRef).onDestroy(cleanUp);
+
+          return 'text';
+        }
+      });
+      await fields.fixture.whenStable();
+      fields.host.order.set(['status', 'id']);
+      await fields.fixture.whenStable();
+
+      expect(cleanUp).not.toHaveBeenCalled();
+
+      fields.host.shown.set(false);
+      await fields.fixture.whenStable();
+
+      expect(cleanUp).toHaveBeenCalledTimes(2);
     });
 
     it('THEN: it renders a template and follows its signals and the data', async () => {

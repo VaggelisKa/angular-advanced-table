@@ -24,18 +24,14 @@
           [ngTemplateOutletInjector]="itemOutlet.injector" />
       </div>
     } @else {
-      <div
-        #item="natListFields"
-        class="list-item-fields"
-        natListPointerSurface
-        (surfaceClick)="onItemSurfaceClick($event, row, withActivator)">
-        @for (column of item.bind(row, visibleColumns()); track column.id) {
-          @let isSrOnly = isSrOnlyLabel(column);
-          @let isBoxed = isSrOnly && isFlowLayout();
+      <div class="list-item-fields" natListPointerSurface (surfaceClick)="onItemSurfaceClick($event, row, withActivator)">
+        @for (column of visibleColumns(); track column.id) {
+          @let isBoxed = isSrOnlyLabel(column) && isFlowLayout();
           @let header = !hasStaticLabel(column) && column.columnDef.header && leafHeaderContexts().get(column.id);
           @let cellTemplate = cellTemplates().get(column.id);
-          @let text = item.readText(row, column, cellTemplate, isBoxed);
+          @let text = field.readText(row, column, cellTemplate, isBoxed);
           <div
+            #field="natListFieldArea"
             [attr.data-column-id]="column.id"
             [attr.data-nat-row-activation]="column.columnDef.meta?.rowActivation === false ? 'false' : null"
             [attr.id]="withActivator && $first ? activatorLabelId(itemIndex) : null"
@@ -43,22 +39,20 @@
             [natListFieldWidth]="fieldWidth(column.id)"
             class="list-field"
             data-testid="nat-list-field">
-            <!-- prettier-ignore -->
-            <span [class.sr-only]="isSrOnly" class="list-field-label" data-testid="nat-list-field-label">{{ header ? '' : ` ${resolveColumnLabel(column)} ` }}@if (header) {
+            <span [class.sr-only]="isSrOnlyLabel(column)" class="list-field-label" data-testid="nat-list-field-label">{{ header ? '' : ` ${resolveColumnLabel(column)} ` }}@if (header) {
                 <ng-container *flexRender="column.columnDef.header; props: header; let renderedLabel">
                   {{ renderedLabel }}
                 </ng-container>
               }</span>
-            <!-- prettier-ignore -->
-            <span [class.list-field-value--fill]="isSrOnly" class="list-field-value" data-testid="nat-list-field-value">{{ text }}@if (text === null && cellTemplate) {
+            <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">{{ text }}@if (text === null && cellTemplate) {
                 <ng-container
                   [ngTemplateOutlet]="cellTemplate"
-                  [ngTemplateOutletContext]="getCellTemplateContext(row.getAllCellsByColumnId()[column.id], itemIndex)"
+                  [ngTemplateOutletContext]="getCellTemplateContext(cellForColumn(row, column.id)!, itemIndex)"
                   ngTemplateOutletInjector="outlet" />
               } @else if (text === null) {
                 <ng-template
                   #content="natStaticContent"
-                  [natStaticContent]="content.bindCallback(row, column, item.contents)"
+                  [natStaticContent]="content.show(field.source!, field.source!.read())"
                   let-rendered>
                   @if (isBoxed) {
                     <span data-testid="nat-list-field-text">{{ rendered }}</span>

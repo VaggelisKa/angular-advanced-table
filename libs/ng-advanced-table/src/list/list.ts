@@ -59,7 +59,6 @@ import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
 import type { NatListItemLayout } from './common/list-layout.type';
 import type { NatListStateTemplateView, NatListStateView } from './common/list-state.type';
 import { NatListFieldArea } from './list-field-area.directive';
-import { NatListFields } from './list-fields.directive';
 import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
 import { resolveListFieldWidth } from './utils/list-flow-layout.util';
 
@@ -83,7 +82,6 @@ import { resolveListFieldWidth } from './utils/list-flow-layout.util';
     GridCell,
     GridRow,
     NatListFieldArea,
-    NatListFields,
     NatListItemOutlet,
     NatListPointerSurface,
     NatMovedFocus,

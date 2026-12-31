@@ -69,10 +69,6 @@ export class StaticTextSources {
     return source;
   }
 
-  public delete(column: Column<RowData>): void {
-    this.sources.delete(column);
-  }
-
   public keep(columns: ReadonlySet<Column<RowData>> | null): void {
     for (const column of this.sources.keys()) {
       if (!columns?.has(column)) this.sources.delete(column);

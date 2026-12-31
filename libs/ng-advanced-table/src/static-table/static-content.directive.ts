@@ -64,7 +64,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     });
   }
 
-  public bindCallback<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
+  private bindCallback<TData extends RowData>(row: Row<TData>, column: Column<TData>, contents: StaticContents): void {
     const { bound } = this;
 
     if (bound && (bound.row as unknown) === row && (bound.column as unknown) === column) return;
@@ -72,14 +72,11 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.bound = { row: row as unknown as Row, column: column as unknown as Column<RowData>, contents };
     this.source = undefined;
 
-    // Like in `flexRender`, a replaced callback starts with new content.
-    const replaced = !!bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell;
-
     // The row's effect may have run already, and an error elsewhere can end this pass, so render
     // now.
     // Removing content writes signals too, such as the app's queries inside a template.
     untracked(() => {
-      if (replaced || this.columnView) this.clear();
+      if (this.columnView) this.clear();
 
       if (bound) contents.refresh();
       else contents.add(this);
@@ -98,10 +95,7 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.source = undefined;
   }
 
-  /**
-   * Reads the callback in the caller's reactive context and renders outside it. A cell that fails
-   * stays blank, so that the other cells still update.
-   */
+  /** Reads the callback in the caller's reactive context. */
   public refresh(): void {
     const { bound } = this;
 
@@ -111,8 +105,6 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
 
     this.source ??= contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
 
-    const { context } = this.source;
-    const { rendered } = this;
     let content: unknown;
 
     try {
@@ -122,16 +114,27 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
       content = failedValue;
     }
 
-    if (content === unavailable) return;
+    this.show(this.source, content);
+  }
 
-    if (rendered?.context === context && Object.is(rendered.content, content)) return;
+  /**
+   * Renders outside the caller's reactive context. A cell that fails stays blank, so that the other
+   * cells still update.
+   */
+  public show({ column, context, row }: StaticContentSource, content: unknown): void {
+    const { rendered } = this;
+
+    if (content === unavailable || (rendered?.context === context && Object.is(rendered.content, content))) return;
+
+    // Like in `flexRender`, a replaced callback starts with new content.
+    const replaced = rendered?.context.column.columnDef.cell !== column.columnDef.cell;
 
     this.rendered = { context, content };
     untracked(() => {
       try {
         const shown = content === failedValue ? null : content;
 
-        if (!this.view?.update(shown, context)) {
+        if (replaced || !this.view?.update(shown, context)) {
           this.clear();
           this.view = createStaticContentView(this, shown, context);
         }
