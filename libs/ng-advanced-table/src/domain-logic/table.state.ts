@@ -37,7 +37,7 @@ import {
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
-  hasSameStringOrder,
+  hasSameOrder,
   moveItemInArrayCopy,
   normalizeColumnOrder,
   normalizeColumnPinning,
@@ -196,7 +196,7 @@ export class NatTableState<TData extends RowData = RowData> {
   // cells on these arrays by reference, so a fresh-but-equal array makes every rendered row rebuild
   // every cell.
   private readonly resolvedColumnOrder = computed(() => retainColumnOrder(this.userState().columnOrder, this.allLeafColumnIds()), {
-    equal: hasSameStringOrder
+    equal: hasSameOrder
   });
 
   private readonly resolvedColumnPinning = computed(() => retainColumnPinning(this.userState().columnPinning), {
@@ -204,7 +204,7 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   private readonly tanstackColumnOrder = computed(() => normalizeColumnOrder(this.resolvedColumnOrder(), this.allLeafColumnIds()), {
-    equal: hasSameStringOrder
+    equal: hasSameOrder
   });
 
   private readonly tanstackColumnPinning = computed(
@@ -747,7 +747,7 @@ export class NatTableState<TData extends RowData = RowData> {
     const currentOrder = zone === 'center' ? columnOrder : columnPinning[pinningKey];
     const nextOrder = replaceIdsInSlots(currentOrder, nextVisibleZoneOrder, new Set(this.getVisibleZoneColumnIds(zone)));
 
-    if (hasSameStringOrder(currentOrder, nextOrder)) return null;
+    if (hasSameOrder(currentOrder, nextOrder)) return null;
 
     this.updateState(
       zone === 'center' ? { columnOrder: nextOrder } : { columnPinning: { ...columnPinning, [pinningKey]: nextOrder } }
@@ -865,22 +865,6 @@ export class NatTableState<TData extends RowData = RowData> {
       // and can loop.
       this.flushTableOptions();
     });
-  }
-
-  public getStateTemplateBaseContext(): {
-    readonly table: Table<TData>;
-    readonly visibleRowsValue: number;
-    readonly totalRowsValue: number;
-    readonly visibleColumnsValue: number;
-    readonly filtered: boolean;
-  } {
-    return {
-      table: this.table,
-      visibleRowsValue: this.renderedVisibleRowCount(),
-      totalRowsValue: this.stateTotalRowCount(),
-      visibleColumnsValue: this.visibleColumnCount(),
-      filtered: this.isFiltered()
-    };
   }
 
   public getSubHeaderTemplateContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {

@@ -9,30 +9,47 @@ import type { NatTableState } from './table.state';
 
 type StateTemplate = Signal<{ readonly templateRef: TemplateRef<unknown> } | undefined>;
 
-/** What a renderer shows instead of rows, as a list of at most one so that a template can track it by status. */
+type StateViews<TData extends RowData> = {
+  readonly [TStatus in NatTableStateStatus]: NatTableStateView<TData, TStatus>;
+} & {
+  /** What a renderer shows instead of rows, as a list of at most one so that a template can track it. */
+  readonly current: Signal<readonly NatTableStateView<TData>[]>;
+};
+
 export const createStateViews = <TData extends RowData>(
   state: NatTableState<TData>,
-  templates: Readonly<Record<NatTableStateStatus, StateTemplate>>
-): Signal<readonly NatTableStateView<TData>[]> =>
-  computed(() => {
-    const status = state.bodyState();
-
-    if (status === NAT_TABLE_BODY_STATE.rows) {
-      return [];
-    }
-
-    const context = state.getStateTemplateBaseContext();
-    const error = state.error();
-
-    return [
-      {
-        status,
-        message: state.resolvedAccessibilityText()[`${status}State`] ?? '',
-        templateRef: templates[status]()?.templateRef,
-        context:
-          status === NAT_TABLE_BODY_STATE.error
-            ? { ...context, $implicit: error, status, error }
-            : { ...context, $implicit: status, status }
-      }
-    ];
+  loading: StateTemplate,
+  empty: StateTemplate,
+  error: StateTemplate
+): StateViews<TData> => {
+  const createView = <TStatus extends NatTableStateStatus>(
+    status: TStatus,
+    template: StateTemplate
+  ): NatTableStateView<TData, TStatus> => ({
+    status,
+    message: computed(() => state.resolvedAccessibilityText()[`${status}State`] ?? ''),
+    templateRef: computed(() => template()?.templateRef ?? null) as NatTableStateView<TData, TStatus>['templateRef'],
+    context: computed<unknown>(() => ({
+      $implicit: status,
+      status,
+      table: state.table,
+      visibleRowsValue: state.renderedVisibleRowCount(),
+      totalRowsValue: state.stateTotalRowCount(),
+      visibleColumnsValue: state.visibleColumnCount(),
+      filtered: state.isFiltered(),
+      ...(status === NAT_TABLE_BODY_STATE.error && { $implicit: state.error(), error: state.error() })
+    })) as NatTableStateView<TData, TStatus>['context']
   });
+  const views: StateViews<TData> = {
+    loading: createView('loading', loading),
+    empty: createView('empty', empty),
+    error: createView('error', error),
+    current: computed(() => {
+      const status = state.bodyState();
+
+      return status === NAT_TABLE_BODY_STATE.rows ? [] : [views[status]];
+    })
+  };
+
+  return views;
+};

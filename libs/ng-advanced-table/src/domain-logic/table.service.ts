@@ -121,7 +121,9 @@ export class NatTableService<TData extends RowData = RowData> {
    *
    * @internal Initiator-only.
    */
-  public readonly takeStateChangeSlices = this.pendingProposals.takeTouchedKeys;
+  public takeStateChangeSlices(): ReadonlySet<keyof NatTableUserState> {
+    return this.pendingProposals.takeTouchedKeys();
+  }
 
   /** @internal Renderer-only. */
   public readonly withPendingProposals = this.pendingProposals.applyTo;

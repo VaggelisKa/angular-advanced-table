@@ -88,16 +88,11 @@ export const replaceIdsInSlots = (
   });
 };
 
-export const hasSameStringOrder = (left: readonly string[], right: readonly string[]): boolean => {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((value, index) => value === right[index]);
-};
+export const hasSameOrder = (left: readonly unknown[], right: readonly unknown[]): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
 
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
-  hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
+  hasSameOrder(left.start ?? [], right.start ?? []) && hasSameOrder(left.end ?? [], right.end ?? []);
 
 /** Each column's offset is the sum of the widths before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData>(
