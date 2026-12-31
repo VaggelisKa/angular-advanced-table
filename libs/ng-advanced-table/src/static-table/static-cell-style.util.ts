@@ -18,6 +18,12 @@ export const needsCellStyle = (
 
 export type CellStyle = Readonly<Record<string, string>>;
 
+/** Pinned offsets in CSS. Apps can read the states, whose offsets are numbers. */
+export const cssOffsets = new WeakMap<TableColumnRenderState, string>();
+
+export const pinnedInset = (state: TableColumnRenderState | undefined, side: 'left' | 'right'): string | null =>
+  state?.[side] == null ? null : (cssOffsets.get(state) ?? `${state[side]}px`);
+
 const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
 
 /**
@@ -29,12 +35,12 @@ export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
 
   if (known) return known;
 
-  const { cellMaxLines, cellHeight, left, right, width, minWidth, maxWidth } = state;
+  const { cellMaxLines, cellHeight, width, minWidth, maxWidth } = state;
   const styles = {
     '--nat-table-cell-max-lines': cellMaxLines === DEFAULT_CELL_MAX_LINES ? null : cellMaxLines?.toString(),
     height: cellHeight,
-    'inset-inline-start': left,
-    'inset-inline-end': right,
+    'inset-inline-start': pinnedInset(state, 'left'),
+    'inset-inline-end': pinnedInset(state, 'right'),
     width,
     'min-width': minWidth,
     'max-width': maxWidth
