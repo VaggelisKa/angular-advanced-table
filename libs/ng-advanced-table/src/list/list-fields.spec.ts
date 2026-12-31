@@ -24,7 +24,8 @@ describe('FEATURE: text in the fields of a list', () => {
       ['undefined', undefined, ''],
       ['a list', [1, 2], ' 1,2 '],
       ['an object with a text of its own', { toString: (): string => 'own' }, ' own '],
-      ['an object without a text', Object.create(null), '']
+      ['an object without a text', Object.create(null), ''],
+      ['an object whose text is an object', { toString: (): object => ({}) }, ' [object Object] ']
     ])('THEN: it shows %s', async (_, status, expected) => {
       fields.setStatus(status);
       await fields.fixture.whenStable();

@@ -52,10 +52,10 @@ export class NatListFieldArea {
         }
 
         content = this.source?.read();
-      }
 
-      // Anything else can still fail when the field renders it.
-      if (!isPlainValue(content ?? '')) return null;
+        // Anything else can still fail when the field renders it.
+        if (!isPlainValue(content ?? '')) return null;
+      }
 
       cellRecovered(row, column.id);
 
