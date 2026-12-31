@@ -1,15 +1,5 @@
 import { NAT_TABLE_CELL_SELECTOR, NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction.const';
 
-const elementDepth = (element: HTMLElement): number => {
-  let value = 0;
-
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    value += 1;
-  }
-
-  return value;
-};
-
 export const getNatTableCellsWithin = (root: HTMLElement): readonly HTMLElement[] => {
   const cells = Array.from(root.querySelectorAll<HTMLElement>(NAT_TABLE_CELL_SELECTOR));
 
@@ -18,22 +8,6 @@ export const getNatTableCellsWithin = (root: HTMLElement): readonly HTMLElement[
   }
 
   return cells;
-};
-
-/** Returns shallowest candidate roots while excluding candidates nested below another selected root. */
-export const getOutermostElementRoots = (roots: ReadonlySet<HTMLElement>): readonly HTMLElement[] => {
-  const candidates = Array.from(roots).sort((left, right) => elementDepth(left) - elementDepth(right));
-  const selectedRoots = new WeakSet<HTMLElement>();
-
-  return candidates.filter((root) => {
-    for (let parent = root.parentElement; parent; parent = parent.parentElement) {
-      if (selectedRoots.has(parent)) return false;
-    }
-
-    selectedRoots.add(root);
-
-    return true;
-  });
 };
 
 /** A method on an object so that unit tests can spy on it: ESM export bindings are not configurable. */
