@@ -1,6 +1,6 @@
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
-import { buildColumnWidths, buildHeaderWidths, normalizeMetaDimension } from './column-render-width.util';
+import { buildColumnWidths, buildHeaderWidths } from './column-render-width.util';
 
 type FixtureRow = Record<string, unknown>;
 
@@ -16,44 +16,6 @@ const createColumn = (
   }) as unknown as Column<FixtureRow, unknown>;
 
 describe('FEATURE: column render-width utilities', () => {
-  describe('GIVEN: normalizeMetaDimension', () => {
-    describe('WHEN: the value is undefined', () => {
-      it('THEN: it returns null', () => {
-        expect(normalizeMetaDimension(undefined)).toBeNull();
-      });
-    });
-
-    describe('WHEN: the value is a positive finite number', () => {
-      it('THEN: it returns a rounded pixel string', () => {
-        expect(normalizeMetaDimension(42.6)).toBe('43px');
-      });
-    });
-
-    describe('WHEN: the value is a negative number', () => {
-      it('THEN: it returns null', () => {
-        expect(normalizeMetaDimension(-5)).toBeNull();
-      });
-    });
-
-    describe('WHEN: the value is NaN', () => {
-      it('THEN: it returns null', () => {
-        expect(normalizeMetaDimension(NaN)).toBeNull();
-      });
-    });
-
-    describe('WHEN: the value is a non-empty string', () => {
-      it('THEN: it returns the trimmed string as-is', () => {
-        expect(normalizeMetaDimension(' 10rem ')).toBe('10rem');
-      });
-    });
-
-    describe('WHEN: the value is a whitespace-only string', () => {
-      it('THEN: it returns null', () => {
-        expect(normalizeMetaDimension('   ')).toBeNull();
-      });
-    });
-  });
-
   describe('GIVEN: buildColumnWidths', () => {
     describe('WHEN: there is no sizing and no resized width', () => {
       it('THEN: width, minWidth, and maxWidth are all null', () => {

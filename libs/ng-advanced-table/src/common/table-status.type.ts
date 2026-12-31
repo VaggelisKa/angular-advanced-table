@@ -1,4 +1,4 @@
-import type { TemplateRef } from '@angular/core';
+import type { Signal, TemplateRef } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -38,9 +38,15 @@ export type NatTableErrorTemplateContext<TData extends RowData = RowData> = NatT
   readonly error: unknown;
 };
 
-export type NatTableStateView<TData extends RowData = RowData> = {
-  readonly status: NatTableStateStatus;
-  readonly message: string;
-  readonly templateRef: TemplateRef<unknown> | undefined;
-  readonly context: NatTableStateTemplateContext<TData> & { readonly $implicit: unknown; readonly status: NatTableStateStatus };
+type NatTableStateContexts<TData extends RowData> = {
+  readonly loading: NatTableLoadingTemplateContext<TData>;
+  readonly empty: NatTableEmptyTemplateContext<TData>;
+  readonly error: NatTableErrorTemplateContext<TData>;
+};
+
+export type NatTableStateView<TData extends RowData = RowData, TStatus extends NatTableStateStatus = NatTableStateStatus> = {
+  readonly status: TStatus;
+  readonly message: Signal<string>;
+  readonly templateRef: Signal<TemplateRef<NatTableStateContexts<TData>[TStatus]> | null>;
+  readonly context: Signal<NatTableStateContexts<TData>[TStatus]>;
 };
