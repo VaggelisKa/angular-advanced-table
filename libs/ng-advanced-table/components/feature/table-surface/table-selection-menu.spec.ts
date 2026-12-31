@@ -17,6 +17,7 @@ const withMenus = (columns: ColumnDef<Row, unknown>[]): ColumnDef<Row, unknown>[
   withNatTableHeaderActions(columns, { enableColumnPinActions: true, enableColumnReorderActions: true });
 
 @Component({
+  selector: 'nat-selection-menu-host',
   imports: [NatGrid, NatTableSurface],
   template: `
     <nat-table-surface [enablePinning]="true" [enableReordering]="true">
