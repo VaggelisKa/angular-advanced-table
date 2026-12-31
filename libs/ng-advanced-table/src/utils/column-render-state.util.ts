@@ -1,7 +1,8 @@
 import type { RowData } from '@tanstack/angular-table';
 
-import type { ColumnRenderStateContext, LaidOutColumnState, TableColumnRenderState } from '../common/column-render.type';
+import type { ColumnRenderStateContext, TableColumnRenderState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
+import { cssOffsets } from '../static-table/static-cell-style.util';
 import { readColumnEntry } from './column-def.util';
 import { matchesRenderMeta, readRenderMeta } from './column-render-meta.util';
 import { buildColumnWidths } from './column-render-width.util';
@@ -15,7 +16,6 @@ type ColumnPinnedEdges = {
   readonly hasPinnedEdgeRight: boolean;
   readonly left: number | null;
   readonly right: number | null;
-  readonly cssOffset?: string;
 };
 
 type ColumnRenderFlags = Pick<
@@ -36,8 +36,7 @@ const buildPinnedEdges = <TData extends RowData>(
     hasPinnedEdgeLeft: pinnedLeft && context.leftVisibleColumns.at(-1)?.id === column.id,
     hasPinnedEdgeRight: pinnedRight && context.rightVisibleColumns.at(0)?.id === column.id,
     left: pinnedLeft ? (context.leftOffsets[column.id] ?? 0) : null,
-    right: pinnedRight ? (context.rightOffsets[column.id] ?? 0) : null,
-    cssOffset: context.cssOffsets?.[column.id]
+    right: pinnedRight ? (context.rightOffsets[column.id] ?? 0) : null
   };
 };
 
@@ -89,33 +88,35 @@ const buildCellClassMap = (edges: ColumnPinnedEdges, flags: ColumnRenderFlags): 
   ]);
 
 const matchesPositionAndSort = (
-  previous: LaidOutColumnState,
+  previous: TableColumnRenderState,
   edges: ColumnPinnedEdges,
+  cssOffset: string | undefined,
   ariaSort: TableColumnRenderState['ariaSort']
 ): boolean =>
   previous.ariaSort === ariaSort &&
   previous.left === edges.left &&
   previous.right === edges.right &&
-  previous.cssOffset === edges.cssOffset &&
+  cssOffsets.get(previous) === cssOffset &&
   previous.hasPinnedEdgeLeft === edges.hasPinnedEdgeLeft &&
   previous.hasPinnedEdgeRight === edges.hasPinnedEdgeRight;
 
 export const buildColumnRenderState = <TData extends RowData>(
   column: Column<TData, unknown>,
   context: ColumnRenderStateContext<TData>,
-  sameSizeAndDefinition?: LaidOutColumnState
-): LaidOutColumnState => {
+  sameSizeAndDefinition?: TableColumnRenderState
+): TableColumnRenderState => {
   const { state, userColumnSizing, widths } = context;
   const resizedWidth = readColumnEntry(state.columnSizing, column.id);
   const { width, minWidth, maxWidth } =
     sameSizeAndDefinition ?? buildColumnWidths(column, userColumnSizing[column.id], resizedWidth, widths);
   const edges = buildPinnedEdges(column, context);
+  const cssOffset = context.cssOffsets?.[column.id];
   const ariaSort = resolveAriaSort(findPrimarySortEntry(context, column.id));
   const meta = readRenderMeta(column, resizedWidth !== undefined ? width : null);
 
   if (
     sameSizeAndDefinition &&
-    matchesPositionAndSort(sameSizeAndDefinition, edges, ariaSort) &&
+    matchesPositionAndSort(sameSizeAndDefinition, edges, cssOffset, ariaSort) &&
     matchesRenderMeta(sameSizeAndDefinition, meta)
   ) {
     return sameSizeAndDefinition;
@@ -127,7 +128,7 @@ export const buildColumnRenderState = <TData extends RowData>(
     headerConstrainedWidth: meta.headerWidth !== null || meta.headerMaxWidth !== null
   };
 
-  return {
+  const result = {
     ...flags,
     ...edges,
     width,
@@ -137,4 +138,8 @@ export const buildColumnRenderState = <TData extends RowData>(
     headerClassMap: buildHeaderClassMap(edges, flags),
     cellClassMap: buildCellClassMap(edges, flags)
   };
+
+  if (cssOffset) cssOffsets.set(result, cssOffset);
+
+  return result;
 };

@@ -1,5 +1,5 @@
 import { DEFAULT_CELL_MAX_LINES } from '../common/column-meta.const';
-import type { LaidOutColumnState, TableColumnRenderState } from '../common/column-render.type';
+import type { TableColumnRenderState } from '../common/column-render.type';
 
 // A fixed colgroup already sets the column width, so only independent bounds, sticky insets,
 // heights and line clamps need cell styles.
@@ -18,8 +18,11 @@ export const needsCellStyle = (
 
 export type CellStyle = Readonly<Record<string, string>>;
 
-export const pinnedInset = (state: LaidOutColumnState | undefined, side: 'left' | 'right'): string | null =>
-  state?.[side] == null ? null : (state.cssOffset ?? `${state[side]}px`);
+/** Pinned offsets in CSS. Apps can read the states, whose offsets are numbers. */
+export const cssOffsets = new WeakMap<TableColumnRenderState, string>();
+
+export const pinnedInset = (state: TableColumnRenderState | undefined, side: 'left' | 'right'): string | null =>
+  state?.[side] == null ? null : (cssOffsets.get(state) ?? `${state[side]}px`);
 
 const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
 
@@ -27,7 +30,7 @@ const cellStyles = new WeakMap<TableColumnRenderState, CellStyle>();
  * Every cell of a column shares one object, which keeps its identity until the state of the column
  * changes.
  */
-export const cellStyle = (state: LaidOutColumnState): CellStyle | null => {
+export const cellStyle = (state: TableColumnRenderState): CellStyle | null => {
   const known = cellStyles.get(state);
 
   if (known) return known;
