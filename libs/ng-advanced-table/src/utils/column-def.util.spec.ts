@@ -181,6 +181,7 @@ describe('FEATURE: Column definition utilities', () => {
 
     it('THEN: it returns null for a non-finite number', () => {
       expect(normalizeColumnDimension(Infinity)).toBeNull();
+      expect(normalizeColumnDimension(NaN)).toBeNull();
     });
 
     it('THEN: it returns a non-numeric CSS value trimmed but otherwise unchanged', () => {
