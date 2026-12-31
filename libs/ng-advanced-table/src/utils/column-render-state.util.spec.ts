@@ -5,6 +5,7 @@ import type { NatTableColumnMeta } from '../common/column-meta.type';
 import type { ColumnRenderStateContext, TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
+import { pinnedInset } from '../static-table/static-cell-style.util';
 import { buildColumnRenderState } from './column-render-state.util';
 
 type Row = { readonly id: string };
@@ -193,14 +194,14 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           leftPinnedIds: new Set(['id', 'name']),
           leftVisibleColumns: [columnRef('id'), columnRef('name')],
-          leftOffsets: { name: '120px' }
+          leftOffsets: { name: 120 }
         });
 
         const result = buildColumnRenderState(column, context);
 
         expect(result.pinnedLeft).toBe(true);
         expect(result.hasPinnedEdgeLeft).toBe(true);
-        expect(result.left).toBe('120px');
+        expect(result.left).toBe(120);
       });
     });
 
@@ -216,7 +217,7 @@ describe('FEATURE: column render state', () => {
         const result = buildColumnRenderState(column, context);
 
         expect(result.hasPinnedEdgeLeft).toBe(false);
-        expect(result.left).toBe('0px');
+        expect(result.left).toBe(0);
       });
     });
 
@@ -226,14 +227,29 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           rightPinnedIds: new Set(['actions', 'more']),
           rightVisibleColumns: [columnRef('actions'), columnRef('more')],
-          rightOffsets: { actions: '64px' }
+          rightOffsets: { actions: 64 }
         });
 
         const result = buildColumnRenderState(column, context);
 
         expect(result.pinnedRight).toBe(true);
         expect(result.hasPinnedEdgeRight).toBe(true);
-        expect(result.right).toBe('64px');
+        expect(result.right).toBe(64);
+      });
+    });
+
+    describe('WHEN: the offset in CSS makes way for an equal one in pixels', () => {
+      it('THEN: it builds a new state, so that cells drop the CSS', () => {
+        const column = createColumn({ id: 'name', size: 100 });
+        const context = createContext({ leftPinnedIds: new Set(['name']), leftOffsets: { name: 120 } });
+        const unmeasured = buildColumnRenderState(column, { ...context, cssOffsets: { name: 'calc(0px + 10cqi)' } });
+        const measured = buildColumnRenderState(column, context, unmeasured);
+
+        expect(unmeasured).toMatchObject({ left: 120, right: null });
+        expect(pinnedInset(unmeasured, 'left')).toBe('calc(0px + 10cqi)');
+        expect(pinnedInset(unmeasured, 'right')).toBeNull();
+        expect(pinnedInset(measured, 'left')).toBe('120px');
+        expect(buildColumnRenderState(column, context, measured)).toBe(measured);
       });
     });
 
@@ -249,7 +265,7 @@ describe('FEATURE: column render state', () => {
         const result = buildColumnRenderState(column, context);
 
         expect(result.hasPinnedEdgeRight).toBe(false);
-        expect(result.right).toBe('0px');
+        expect(result.right).toBe(0);
       });
     });
   });
@@ -510,7 +526,7 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           leftPinnedIds: new Set(['amount']),
           leftVisibleColumns: [columnRef('amount')],
-          leftOffsets: { amount: '0px' },
+          leftOffsets: { amount: 0 },
           userColumnSizing: { amount: { hasSize: true, hasMinSize: false, hasMaxSize: false } }
         });
 
@@ -529,7 +545,7 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           rightPinnedIds: new Set(['actions']),
           rightVisibleColumns: [columnRef('actions')],
-          rightOffsets: { actions: '0px' }
+          rightOffsets: { actions: 0 }
         });
 
         const result = buildColumnRenderState(column, context);

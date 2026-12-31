@@ -1,18 +1,23 @@
 import { flexRenderComponent } from '@tanstack/angular-table';
 import type { RowData } from '@tanstack/angular-table';
 
-import type { ColumnDef, HeaderContext } from 'ng-advanced-table';
+import type { Column, ColumnDef, HeaderContext } from 'ng-advanced-table';
 import type { NatTableAccessibilityHeaderActionLabels } from 'ng-advanced-table/locale';
 
 import type { NatTableHeaderActionsOptions, NatTableHeaderRenderContent } from '../../common/header-actions.type';
 import { resolveNatTableColumnLabel } from '../../utils/column-label.util';
 import { NatTableHeaderActions } from './table-header-actions';
 
-const NAT_TABLE_HEADER_ACTIONS_CONTENT = Symbol('NatTableHeaderActionsContent');
+/** Not a symbol, because apps that clone columns by their string keys would lose it. */
+const NAT_TABLE_HEADER_ACTIONS = 'ɵnatTableHeaderActions';
 
-type NatTableHeaderActionsRenderer<TData extends RowData> = ((context: HeaderContext<TData, unknown>) => unknown) & {
-  [NAT_TABLE_HEADER_ACTIONS_CONTENT]?: NatTableHeaderRenderContent;
+type NatTableHeaderActionsSource = {
+  readonly content: NatTableHeaderRenderContent;
+  readonly fallbackId: string;
+  readonly options: NatTableHeaderActionsOptions;
 };
+
+type NatTableWrappedColumn = { readonly [NAT_TABLE_HEADER_ACTIONS]?: NatTableHeaderActionsSource };
 
 const resolveColumnId = <TData extends RowData>(column: ColumnDef<TData, unknown>): string => {
   if (column.id) {
@@ -22,21 +27,6 @@ const resolveColumnId = <TData extends RowData>(column: ColumnDef<TData, unknown
   const accessorKey = (column as { readonly accessorKey?: unknown }).accessorKey;
 
   return typeof accessorKey === 'string' ? accessorKey : 'column';
-};
-
-const isNatTableHeaderActionsRenderer = <TData extends RowData>(
-  header: ColumnDef<TData, unknown>['header']
-): header is NatTableHeaderActionsRenderer<TData> =>
-  typeof header === 'function' && NAT_TABLE_HEADER_ACTIONS_CONTENT in (header as NatTableHeaderActionsRenderer<TData>);
-
-const resolveOriginalHeader = <TData extends RowData>(column: ColumnDef<TData, unknown>): NatTableHeaderRenderContent => {
-  const header = column.header;
-
-  if (isNatTableHeaderActionsRenderer(header)) {
-    return header[NAT_TABLE_HEADER_ACTIONS_CONTENT];
-  }
-
-  return header as NatTableHeaderRenderContent;
 };
 
 const mergeAccessibilityLabels = (
@@ -121,6 +111,41 @@ const flexRenderOriginalHeader = <TData extends RowData>(
   return content(context as HeaderContext<RowData, unknown>);
 };
 
+const resolveSource = <TData extends RowData>({ columnDef, id }: Column<TData, unknown>): NatTableHeaderActionsSource =>
+  (columnDef as NatTableWrappedColumn)[NAT_TABLE_HEADER_ACTIONS] ?? {
+    content: resolveNatTableColumnLabel(columnDef, id),
+    fallbackId: id,
+    options: {}
+  };
+
+/**
+ * Shared by every wrapped column, because a table recreates a header, and so loses its focus, when
+ * its `header` is another function.
+ */
+const renderHeaderActions = <TData extends RowData>(context: HeaderContext<TData, unknown>): unknown => {
+  const { columnDef } = context.column;
+  const { content, fallbackId, options } = resolveSource(context.column);
+  const actionOptions = resolveHeaderActionsOptions(columnDef, options);
+
+  if (actionOptions === false) return flexRenderOriginalHeader(content, context);
+
+  return flexRenderComponent(NatTableHeaderActions, {
+    inputs: {
+      context: context as HeaderContext<RowData, unknown>,
+      content,
+      label: resolveHeaderActionLabel(context, content, fallbackId),
+      hideLabel: !!columnDef.meta?.hiddenHeaderLabel?.trim(),
+      locale: actionOptions.locale ?? resolveTableLocale(context),
+      accessibilityLabels: actionOptions.accessibilityLabels,
+      sortIndicator: actionOptions.sortIndicator,
+      enableSortActions: actionOptions.enableSortActions,
+      enableColumnPinActions: actionOptions.enableColumnPinActions,
+      enableColumnReorderActions: actionOptions.enableColumnReorderActions,
+      sortButtonFill: actionOptions.sortButtonFill
+    }
+  });
+};
+
 const wrapColumnHeader = <TData extends RowData>(
   column: ColumnDef<TData, unknown>,
   options: NatTableHeaderActionsOptions
@@ -136,47 +161,25 @@ const wrapColumnHeader = <TData extends RowData>(
   }
 
   const fallbackId = resolveColumnId(nextColumn);
-  const originalHeader = resolveOriginalHeader(nextColumn);
-  const fallbackContent = originalHeader ?? resolveNatTableColumnLabel(nextColumn, fallbackId);
+  const originalHeader =
+    nextColumn.header === renderHeaderActions
+      ? (nextColumn as NatTableWrappedColumn)[NAT_TABLE_HEADER_ACTIONS]?.content
+      : (nextColumn.header as NatTableHeaderRenderContent);
+  const content = originalHeader ?? resolveNatTableColumnLabel(nextColumn, fallbackId);
 
   if (nextColumn.meta?.headerActions === false) {
     const optedOutColumn = {
       ...nextColumn,
-      header: fallbackContent
+      header: content
     };
 
     return optedOutColumn as ColumnDef<TData, unknown>;
   }
 
-  const header = ((context: HeaderContext<TData, unknown>) => {
-    const actionOptions = resolveHeaderActionsOptions(context.column.columnDef, options);
-
-    if (actionOptions === false) {
-      return flexRenderOriginalHeader(fallbackContent, context);
-    }
-
-    return flexRenderComponent(NatTableHeaderActions, {
-      inputs: {
-        context: context as HeaderContext<RowData, unknown>,
-        content: fallbackContent as NatTableHeaderRenderContent,
-        label: resolveHeaderActionLabel(context, fallbackContent, fallbackId),
-        hideLabel: !!context.column.columnDef.meta?.hiddenHeaderLabel?.trim(),
-        locale: actionOptions.locale ?? resolveTableLocale(context),
-        accessibilityLabels: actionOptions.accessibilityLabels,
-        sortIndicator: actionOptions.sortIndicator,
-        enableSortActions: actionOptions.enableSortActions,
-        enableColumnPinActions: actionOptions.enableColumnPinActions,
-        enableColumnReorderActions: actionOptions.enableColumnReorderActions,
-        sortButtonFill: actionOptions.sortButtonFill
-      }
-    });
-  }) as NatTableHeaderActionsRenderer<TData>;
-
-  header[NAT_TABLE_HEADER_ACTIONS_CONTENT] = fallbackContent;
-
   const wrappedColumn = {
     ...nextColumn,
-    header
+    header: renderHeaderActions,
+    [NAT_TABLE_HEADER_ACTIONS]: { content, fallbackId, options }
   };
 
   return wrappedColumn as ColumnDef<TData, unknown>;
@@ -190,7 +193,8 @@ const wrapColumnHeader = <TData extends RowData>(
  * options for that column.
  *
  * To toggle an option reactively (e.g. per breakpoint), rebuild the columns inside a `computed()`
- * rather than mutating the wrapped columns in place.
+ * rather than mutating the wrapped columns in place. Define your own `cell` and `header` functions
+ * outside it: a new function starts with new content, which loses the focus and state of the old.
  */
 export const withNatTableHeaderActions = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],
