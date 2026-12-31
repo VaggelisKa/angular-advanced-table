@@ -301,7 +301,8 @@ describe('FEATURE: custom NatGrid row-render strategies', () => {
         expect(placeholderRows.every((row) => row.querySelectorAll('td[ngGridCell][data-column-id]').length === 2)).toBe(true);
         // No position by design, because aria-rowindex already announces it.
         expect(placeholderRows[0].querySelector('.sr-only')?.textContent).toBe('Loading.');
-        expect(placeholderRows[0].textContent.trim()).toBe('Loading.');
+        // Nothing else, so that a placeholder does not pass for data.
+        expect(placeholderRows.map((row) => row.textContent.trim())).toStrictEqual(['Loading.', 'Loading.']);
 
         fixture.destroy();
       });
