@@ -164,6 +164,16 @@ test.describe('FEATURE: Row selection', () => {
         // Scrolling a checkbox into view would also scroll the cell and hide the cut.
         for (const checkbox of await checkboxes.all()) await expect(checkbox).toBeInViewport({ ratio: 1 });
       });
+
+      test('THEN: the select-all checkbox and the column menu both show whole', async ({ page }) => {
+        const header = page.locator('th', { has: page.getByTestId('nat-table-selection-checkbox') });
+
+        await page.goto('/examples/builder');
+        await page.getByTestId('table-builder-preset-everything').click();
+
+        await expect(header.getByTestId('nat-table-selection-checkbox')).toBeInViewport({ ratio: 1 });
+        await expect(header.getByTestId(/^nat-table-header-actions-menu-/)).toBeInViewport({ ratio: 1 });
+      });
     });
   });
 });
