@@ -88,33 +88,39 @@ export const replaceIdsInSlots = (
   });
 };
 
-export const hasSameStringOrder = (left: readonly string[], right: readonly string[]): boolean => {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((value, index) => value === right[index]);
-};
+export const hasSameOrder = (left: readonly unknown[], right: readonly unknown[]): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
 
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
-  hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
+  hasSameOrder(left.start ?? [], right.start ?? []) && hasSameOrder(left.end ?? [], right.end ?? []);
 
-/** Each column's offset is the sum of the widths before it, in iteration order. */
+/** Each column's offset is the running width sum before it, in iteration order. */
 export const accumulatePinnedOffsets = <TData extends RowData>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number | string>
-): Record<string, string> => {
-  const offsets: Record<string, string> = {};
-  let pixels = 0;
-  let css = '';
+  widths: Record<string, number>
+): Record<string, number> => {
+  const offsets: Record<string, number> = {};
+  let offset = 0;
 
   for (const { id } of columns) {
-    const width = widths[id] ?? 0;
+    offsets[id] = offset;
+    offset += widths[id] ?? 0;
+  }
 
-    offsets[id] = css ? `calc(${pixels}px${css})` : `${pixels}px`;
+  return offsets;
+};
 
-    if (typeof width === 'string') css += ` + ${width}`;
-    else pixels += width;
+/** `accumulatePinnedOffsets` for widths in CSS. */
+export const describePinnedOffsets = <TData extends RowData>(
+  columns: readonly Column<TData, unknown>[],
+  widths: Record<string, string>
+): Record<string, string> => {
+  const offsets: Record<string, string> = {};
+  let sum = '0px';
+
+  for (const { id } of columns) {
+    offsets[id] = `calc(${sum})`;
+    sum += ` + ${widths[id]}`;
   }
 
   return offsets;

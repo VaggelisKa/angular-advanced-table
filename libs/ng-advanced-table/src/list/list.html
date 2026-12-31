@@ -1,4 +1,3 @@
-<!-- eslint-disable max-lines -- partials would split up one list. -->
 <div #listRegion class="list-region" data-testid="nat-list-region">
   @if (listSummary().trim()) {
     <p [id]="listSummaryId()" class="sr-only">{{ listSummary() }}</p>
@@ -10,7 +9,6 @@
     <p [id]="tableKeyboardInstructionsId()" class="sr-only">{{ resolvedListKeyboardInstructions() }}</p>
   }
 
-  <!-- The activator label id only exists while the plain branch renders the activator button. -->
   <ng-template
     #itemFields
     let-headerContexts="headerContexts"
@@ -19,8 +17,6 @@
     let-row="row"
     let-withActivator="withActivator">
     @if (itemTemplateRef(); as itemTemplate) {
-      <!-- The outlet hands the template its element injector, so that a `natListItemLabel`
-           inside it can name the activator. -->
       <div
         #itemOutlet="natListItemOutlet"
         [itemIndex]="itemIndex"
@@ -67,7 +63,6 @@
                 } @else {
                   <ng-container *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered">
                     @if (isFlowLayout() && isSrOnlyLabel(column)) {
-                      <!-- A real flex item lets oversized plain text shrink too. -->
                       <span data-testid="nat-list-field-text">{{ rendered }}</span>
                     } @else {
                       {{ rendered }}
@@ -94,8 +89,8 @@
   </ng-template>
 
   <ng-template #stateItemContent let-state="state">
-    @if (state.templateRef) {
-      <ng-container [ngTemplateOutlet]="state.templateRef" [ngTemplateOutletContext]="state.context" />
+    @if (stateTemplateView(); as stateTemplate) {
+      <ng-container [ngTemplateOutlet]="stateTemplate.templateRef" [ngTemplateOutletContext]="stateTemplate.context" />
     } @else {
       <span aria-hidden="true" class="list-state-indicator"></span>
       <span class="list-state-message">{{ state.message }}</span>
@@ -152,13 +147,9 @@
           }
         }
         @default {
-          @if (stateViews()[0]; as state) {
+          @if (stateView(); as state) {
             <li class="list-row" ngGridRow>
-              <div
-                [attr.data-state]="state.status"
-                [attr.data-testid]="`nat-list-${state.status}-state`"
-                [class]="`list-state list-state-${state.status}`"
-                ngGridCell>
+              <div [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className" ngGridCell>
                 <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
               </div>
             </li>
@@ -219,11 +210,8 @@
           }
         }
         @default {
-          @if (stateViews()[0]; as state) {
-            <li
-              [attr.data-state]="state.status"
-              [attr.data-testid]="`nat-list-${state.status}-state`"
-              [class]="`list-state list-state-${state.status}`">
+          @if (stateView(); as state) {
+            <li [attr.data-state]="state.state" [attr.data-testid]="state.testId" [class]="state.className">
               <ng-container [ngTemplateOutlet]="stateItemContent" [ngTemplateOutletContext]="{ state }" />
             </li>
           }

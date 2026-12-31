@@ -1,5 +1,5 @@
 import type { Column } from '../common/table-features.type';
-import { computeFillFlexWidths } from './fill-width.util';
+import { fillRegion } from './fill-width.util';
 
 type FixtureRow = Record<string, unknown>;
 
@@ -10,13 +10,13 @@ const createColumn = (id: string, size: number): Column<FixtureRow, unknown> =>
   }) as unknown as Column<FixtureRow, unknown>;
 
 describe('FEATURE: fill widths with maximum column widths', () => {
-  describe('GIVEN: computeFillFlexWidths', () => {
+  describe('GIVEN: fillRegion', () => {
     describe('WHEN: a flex column declares an explicit maximum', () => {
       it('THEN: the width it cannot take goes to the columns that can still grow', () => {
         const columns = [createColumn('a', 100), createColumn('b', 100), createColumn('c', 300)];
         const maximums: Record<string, number> = { a: 60, b: 150 };
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -33,7 +33,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
         const columns = [createColumn('a', 100), createColumn('b', 100), createColumn('c', 100)];
         const maximums: Record<string, number> = { a: 60, b: 220 };
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -51,7 +51,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
       it('THEN: the resized column keeps its width and the rest goes to the column that can still grow', () => {
         const columns = [createColumn('a', 100), createColumn('b', 100), createColumn('c', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           { a: 100 },
           {
@@ -67,7 +67,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
 
     describe('WHEN: a column declares a maximum below its minimum', () => {
       it('THEN: it keeps its minimum, as it does when the user resizes it', () => {
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           [createColumn('a', 100), createColumn('b', 100)],
           {},
           {
@@ -85,7 +85,7 @@ describe('FEATURE: fill widths with maximum column widths', () => {
       it('THEN: the rest of the container stays empty', () => {
         const columns = [createColumn('a', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {

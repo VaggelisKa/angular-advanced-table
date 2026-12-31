@@ -1,9 +1,8 @@
 /* eslint-disable max-lines -- static renderer component shell, mirroring table.ts: inputs/outputs, the NatTableUiController surface, state-signal aliases, and input bridging. Pure logic lives in the shared engine and utils. */
 import { NgTemplateOutlet } from '@angular/common';
-import type { ElementRef, TemplateRef } from '@angular/core';
+import type { ElementRef } from '@angular/core';
 import {
   Component,
-  DestroyRef,
   booleanAttribute,
   computed,
   contentChild,
@@ -33,20 +32,21 @@ import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { observePinnedWidths } from '../domain-logic/table-pinned-widths';
+import { connectController, injectNatTableService } from '../domain-logic/table-service.inject';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
-import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTableWidth } from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTableSize } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { describedBy } from '../utils/described-by.util';
 import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
-import { requireNatTableService } from '../utils/table-service.util';
+import { readTemplateRef } from '../utils/template-ref.util';
 import { createBodyColumns, createRowPlan, isSameRowPlan } from './row-plan.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
 import type { PlainValue } from './static-cell.type';
@@ -84,8 +84,7 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
     NatMovedFocus,
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
-    NatTablePxHeight,
-    NatTableWidth,
+    NatTableSize,
     NgTemplateOutlet
   ],
   providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
@@ -143,15 +142,11 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   /** Emits on row click unless the event started on an interactive descendant. */
   public readonly rowActivate = output<NatTableRowActivateEvent<TData>>();
 
-  private readonly natTableService = requireNatTableService(
-    inject<NatTableService<TData>>(NatTableService, { optional: true }),
-    'nat-table'
-  );
+  private readonly natTableService = injectNatTableService<TData>('nat-table');
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
   protected readonly cellErrors = inject(NatTableCellErrors);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly rowSteps = inject<NatTableRowSteps<TData>>(NAT_TABLE_ROW_STEPS, { optional: true, self: true });
 
   public readonly enablePagination = this.state.enablePagination;
@@ -187,37 +182,29 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly tableAriaLabelledBy = this.state.tableAriaLabelledBy;
 
   /** No keyboard-instructions id: a static table has no grid keyboard model to describe. */
-  protected readonly ariaDescribedBy = computed(() => {
-    const ids: string[] = [];
-
-    if (this.tableSummary().trim()) {
-      ids.push(this.tableSummaryId());
-    }
-
-    if (this.resolvedDescription().trim()) {
-      ids.push(this.tableDescriptionId());
-    }
-
-    return ids.length ? ids.join(' ') : null;
-  });
+  protected readonly ariaDescribedBy = computed(() =>
+    describedBy([this.tableSummary(), this.tableSummaryId], [this.resolvedDescription(), this.tableDescriptionId])
+  );
 
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
-  protected readonly stateViews = createStateViews(this.state, {
-    loading: this.loadingTemplate,
-    empty: this.emptyTemplate,
-    error: this.errorTemplate
-  });
+  protected readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+  protected readonly loadingTemplateRef = this.stateViews.loading.templateRef;
+  protected readonly emptyTemplateRef = this.stateViews.empty.templateRef;
+  protected readonly errorTemplateRef = this.stateViews.error.templateRef;
+  protected readonly loadingTemplateContext = this.stateViews.loading.context;
+  protected readonly emptyTemplateContext = this.stateViews.empty.context;
+  protected readonly errorTemplateContext = this.stateViews.error.context;
 
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
 
-  protected readonly subHeaderTemplateRef = computed<TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null>(() => {
-    const templateRef = this.subHeaderTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableSubHeaderTemplateContext<TData>>) : null;
-  });
+  protected readonly subHeaderTemplateRef = readTemplateRef<NatTableSubHeaderTemplateContext<TData>>(this.subHeaderTemplate);
 
   protected readonly subHeaderGroups = this.state.subHeaderGroups;
 
@@ -335,13 +322,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     return this.state.getCellTemplateContext(cell, rowIndex, 'table');
   }
 
-  /** Reads the column definitions so that the check re-runs when they change. */
-  private readonly knownCellTemplateIds = computed(() => {
-    this.columns();
-
-    return [...this.cellTemplates().keys()];
-  });
-
   protected getSubHeaderContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {
     return this.state.getSubHeaderTemplateContext(group);
   }
@@ -358,7 +338,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly shouldHidePrimitiveHeaderLabel = shouldHidePrimitiveHeaderLabel<TData>;
 
   public constructor() {
-    this.natTableService.setController(this);
+    connectController(this.natTableService, this);
 
     this.rowSteps?.connect(this.state);
 
@@ -379,13 +359,9 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     // These come before any effect that reads the table.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.knownCellTemplateIds);
+    registerStateWarnings(this.state, () => this.cellTemplates());
 
     observePinnedWidths(this.state, this.tableScrollContainer);
-
-    this.destroyRef.onDestroy(() => {
-      this.natTableService.clearController(this);
-    });
   }
 
   public patchState(

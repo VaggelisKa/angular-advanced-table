@@ -5,7 +5,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { ElementRef, TemplateRef } from '@angular/core';
 import {
   Component,
-  DestroyRef,
   booleanAttribute,
   computed,
   contentChild,
@@ -42,9 +41,9 @@ import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableHeaderMeasurementService } from '../domain-logic/table-header-measurement.service';
 import { NatTableRowRenderStrategyRegistry } from '../domain-logic/table-row-render-strategy.service';
+import { connectController, injectNatTableService } from '../domain-logic/table-service.inject';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
-import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
@@ -58,25 +57,21 @@ import { injectRowKind } from '../static-table/static-row-kind.util';
 import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import {
-  NatTableBodyCellLayout,
-  NatTableHeaderCellLayout,
-  NatTablePxHeight,
-  NatTableResizeGuide,
-  NatTableWidth
-} from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTableResizeGuide, NatTableSize } from '../ui/table-layout.directive';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { hasSameOrder } from '../utils/column-order.util';
+import { describedBy } from '../utils/described-by.util';
 import {
   canResizeColumn,
   isResizeKey,
   originatesFromInteractiveDescendant,
   scrollCellIntoUnobscuredView
 } from '../utils/interaction.util';
-import { requireNatTableService } from '../utils/table-service.util';
+import { readTemplateRef } from '../utils/template-ref.util';
 import { NatGridCellContent } from './grid-cell-content.directive';
 import { NatGridFocus } from './grid-focus.directive';
 import { createRowWindowHost } from './grid-row-window-host';
@@ -118,9 +113,8 @@ type NatGridField<TData extends RowData> = {
     NatMovedFocus,
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
-    NatTablePxHeight,
     NatTableResizeGuide,
-    NatTableWidth
+    NatTableSize
   ],
   providers: [
     NatTableRowRenderStrategyRegistry,
@@ -189,17 +183,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   /** Emits on row click or Enter/Space unless the event started on an interactive descendant. */
   public readonly rowActivate = output<NatTableRowActivateEvent<TData>>();
 
-  private readonly natTableService = requireNatTableService(
-    inject<NatTableService<TData>>(NatTableService, { optional: true }),
-    'nat-grid'
-  );
+  private readonly natTableService = injectNatTableService<TData>('nat-grid');
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
   protected readonly cellErrors = inject(NatTableCellErrors);
   private readonly resizeService = inject<NatTableResizeService<TData>>(NatTableResizeService);
   private readonly reorderService = inject<NatTableReorderService<TData>>(NatTableReorderService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly mousePress = inject(NatTableMousePress);
 
   /** Public: NatTableUiController consumers (surface `[for]="grid"`) need these. */
@@ -231,6 +221,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
   protected readonly isVirtualized = this.state.hasRowRenderStrategy;
+  /** @internal Renderer-only. */
   protected readonly unmeasuredFill = this.state.unmeasuredFill;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
@@ -252,59 +243,49 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly resolvedKeyboardInstructions = computed(() => {
     const text = this.state.resolvedAccessibilityText();
-    const instructions = (text.keyboardInstructions ?? '').trim();
-    const reorderInstructions = text.reorderKeyboardInstructions?.trim() ?? '';
-    const resizeInstructions = text.resizeKeyboardInstructions?.trim() ?? '';
-    const parts = [instructions];
+    const parts = [text.keyboardInstructions];
 
-    if (this.reorderService.hasReorderableColumns()) {
-      parts.push(reorderInstructions);
-    }
+    if (this.reorderService.hasReorderableColumns()) parts.push(text.reorderKeyboardInstructions);
 
-    if (this.state.hasResizableColumns()) {
-      parts.push(resizeInstructions);
-    }
+    if (this.state.hasResizableColumns()) parts.push(text.resizeKeyboardInstructions);
 
-    return parts.filter((value) => !!value).join(' ');
+    return parts
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(' ');
   });
 
-  protected readonly ariaDescribedBy = computed(() => {
-    const ids: string[] = [];
-
-    if (this.tableSummary().trim()) {
-      ids.push(this.tableSummaryId());
-    }
-
-    if (this.resolvedDescription().trim()) {
-      ids.push(this.tableDescriptionId());
-    }
-
-    if (this.resolvedKeyboardInstructions().trim()) {
-      ids.push(this.tableKeyboardInstructionsId());
-    }
-
-    return ids.length ? ids.join(' ') : null;
-  });
+  protected readonly ariaDescribedBy = computed(() =>
+    describedBy(
+      [this.tableSummary(), this.tableSummaryId],
+      [this.resolvedDescription(), this.tableDescriptionId],
+      [this.resolvedKeyboardInstructions(), this.tableKeyboardInstructionsId]
+    )
+  );
 
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
-  protected readonly stateViews = createStateViews(this.state, {
-    loading: this.loadingTemplate,
-    empty: this.emptyTemplate,
-    error: this.errorTemplate
-  });
+  protected readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+  protected readonly loadingTemplateRef = this.stateViews.loading.templateRef;
+  protected readonly emptyTemplateRef = this.stateViews.empty.templateRef;
+  protected readonly errorTemplateRef = this.stateViews.error.templateRef;
+  protected readonly loadingTemplateContext = this.stateViews.loading.context;
+  protected readonly emptyTemplateContext = this.stateViews.empty.context;
+  protected readonly errorTemplateContext = this.stateViews.error.context;
 
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly rowPlaceholderTemplate = contentChild(NatTableRowPlaceholderTemplate);
 
-  protected readonly subHeaderTemplateRef = computed(
-    () => (this.subHeaderTemplate()?.templateRef ?? null) as TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null
-  );
+  protected readonly subHeaderTemplateRef = readTemplateRef<NatTableSubHeaderTemplateContext<TData>>(this.subHeaderTemplate);
 
-  protected readonly rowPlaceholderTemplateRef = computed(
-    () => (this.rowPlaceholderTemplate()?.templateRef ?? null) as TemplateRef<NatTableRowPlaceholderTemplateContext<TData>> | null
+  protected readonly rowPlaceholderTemplateRef = readTemplateRef<NatTableRowPlaceholderTemplateContext<TData>>(
+    this.rowPlaceholderTemplate
   );
 
   /** Unused here. A class that extends the grid can read it. */
@@ -365,17 +346,10 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   );
 
   /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
-  protected readonly cellContent = computed(
+  protected readonly cellContent = computed<readonly unknown[]>(
     () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
-    { equal: (a: readonly unknown[], b) => a.length === b.length && a.every((value, index) => value === b[index]) }
+    { equal: hasSameOrder }
   );
-
-  /** Reads the column definitions so that the check re-runs when they change. */
-  private readonly knownCellTemplateIds = computed(() => {
-    this.columns();
-
-    return [...this.cellTemplates().keys()];
-  });
 
   protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
     return this.state.getCellTemplateContext(cell, rowIndex, 'table');
@@ -477,7 +451,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // Listens from the moment it is created.
     inject(NatTableClosedPopupExit);
 
-    this.natTableService.setController(this);
+    connectController(this.natTableService, this);
 
     this.a11yService.registerGridEffects();
 
@@ -489,16 +463,12 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // These come right after the input bridges and before any effect that reads the table, so that
     // those reads see the current options.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.knownCellTemplateIds);
+    registerStateWarnings(this.state, () => this.cellTemplates());
     this.renderCycle.register(this.emitRowRenderEvents, this.bodyRows, this.bodyRenderPlan);
     this.renderCycle.report(
       computed(() => (this.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.bodyItems() : [])),
       (event) => this.onRowRendered(event)
     );
-
-    this.destroyRef.onDestroy(() => {
-      this.natTableService.clearController(this);
-    });
   }
 
   public patchState(
@@ -513,7 +483,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.reorderService.onHeaderDrop(event, headerGroup);
   }
 
-  protected onHeaderKeydown(event: KeyboardEvent, header: Header<TData, unknown>): void {
+  protected onHeaderKeydown(event: KeyboardEvent, column: Column<TData, unknown>, header?: Header<TData, unknown>): void {
     const keyboard = this.natTableService.keyboard();
 
     // `defaultPrevented` also covers a key that the cell interaction consumed, so that it never
@@ -523,7 +493,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     if (handleCellInteractionKeydown(event, keyboard.cellInteraction)) return;
 
     if (event.altKey && !event.shiftKey && isResizeKey(event)) {
-      this.resizeService.resizeFromKey(event, header.column, getHeaderColumns(header));
+      this.resizeService.resizeFromKey(event, column, header && getHeaderColumns(header));
 
       return;
     }
@@ -532,7 +502,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     if (directionDelta === null) return;
 
-    this.reorderService.handleKeyboardReorder(event, header.column, directionDelta);
+    this.reorderService.handleKeyboardReorder(event, column, directionDelta);
   }
 
   protected onResizeStart(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {

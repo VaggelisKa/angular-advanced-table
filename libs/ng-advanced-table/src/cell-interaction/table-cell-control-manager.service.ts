@@ -2,12 +2,20 @@ import { DestroyRef, ElementRef, Injectable, afterEveryRender, afterNextRender, 
 
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR } from '../common/interaction.const';
 import { NAT_TABLE_CELL_CONTROL_ATTRIBUTE_FILTER, NAT_TABLE_CELL_SELECTOR, NAT_TABLE_HOST_SELECTOR } from './cell-interaction.const';
-import { getNatTableCellsWithin, getOutermostElementRoots, prepareNatTableCellControl } from './utils/cell-control-preparation.util';
+import { getNatTableCellsWithin, prepareNatTableCellControl } from './utils/cell-control-preparation.util';
 import { forgetDetachedNatTableCells } from './utils/cell-control-tracking.util';
 
 type NatTableCellControlSnapshot = {
   readonly cells: readonly HTMLElement[];
   readonly controls: readonly HTMLElement[];
+};
+
+const isWithin = (node: Element, roots: ReadonlySet<Element>): boolean => {
+  for (let element: Element | null = node; element; element = element.parentElement) {
+    if (roots.has(element)) return true;
+  }
+
+  return false;
 };
 
 /**
@@ -93,106 +101,56 @@ export class NatTableCellControlManager {
   }
 
   private prepareMutations(mutations: readonly MutationRecord[]): void {
-    const newCells = new Set<HTMLElement>();
-    const newCellRoots = new Set<HTMLElement>();
-    const addedSubtrees = new Set<HTMLElement>();
+    const readyRoots = new Set<Element>();
 
-    for (const mutation of mutations) {
-      this.collectMutationWork(mutation, newCells, newCellRoots, addedSubtrees);
+    for (const { type, target, removedNodes, addedNodes } of mutations) {
+      if (type === 'attributes') {
+        if (target instanceof HTMLElement) this.prepareControl(target);
+
+        continue;
+      }
+
+      forgetDetachedNatTableCells(removedNodes, this.knownCells, this.host);
+
+      for (const node of addedNodes) {
+        if (node instanceof HTMLElement && !this.knownCells.has(node) && !isWithin(node, readyRoots)) {
+          this.prepareAddedSubtree(node, readyRoots);
+        }
+      }
+    }
+  }
+
+  private prepareAddedSubtree(root: HTMLElement, readyRoots: Set<Element>): void {
+    const newCells = getNatTableCellsWithin(root).filter((cell) => !this.knownCells.has(cell) && this.isOwnedCell(cell));
+
+    if (!newCells.length) {
+      const owner = root.closest<HTMLElement>(NAT_TABLE_CELL_SELECTOR);
+
+      if (!owner || !this.knownCells.has(owner) || !this.isOwnedCell(owner)) return;
     }
 
-    for (const root of getOutermostElementRoots(newCellRoots)) {
-      this.prepareSubtree(root);
+    for (const element of [root, ...root.querySelectorAll<HTMLElement>(ROW_ACTIVATE_INTERACTIVE_SELECTOR)]) {
+      this.prepareControl(element);
     }
 
     for (const cell of newCells) {
       this.knownCells.add(cell);
     }
 
-    for (const subtree of getOutermostElementRoots(addedSubtrees)) {
-      const owner = subtree.closest<HTMLElement>(NAT_TABLE_CELL_SELECTOR);
-
-      if (owner && !newCells.has(owner) && this.knownCells.has(owner)) {
-        this.prepareSubtree(subtree, owner);
-      }
-    }
+    readyRoots.add(root);
   }
 
-  private collectMutationWork(
-    mutation: MutationRecord,
-    newCells: Set<HTMLElement>,
-    newCellRoots: Set<HTMLElement>,
-    addedSubtrees: Set<HTMLElement>
-  ): void {
-    if (mutation.type === 'attributes') {
-      const target = mutation.target;
-
-      if (target instanceof HTMLElement && target.matches(ROW_ACTIVATE_INTERACTIVE_SELECTOR) && this.isOwnedControl(target)) {
-        prepareNatTableCellControl(target);
-      }
-
-      return;
-    }
-
-    forgetDetachedNatTableCells(mutation.removedNodes, this.knownCells, this.host);
-
-    for (const addedNode of mutation.addedNodes) {
-      if (addedNode instanceof HTMLElement) {
-        this.collectAddedSubtree(addedNode, newCells, newCellRoots, addedSubtrees);
-      }
-    }
-  }
-
-  private collectAddedSubtree(
-    addedNode: HTMLElement,
-    newCells: Set<HTMLElement>,
-    newCellRoots: Set<HTMLElement>,
-    addedSubtrees: Set<HTMLElement>
-  ): void {
-    const containedCells = getNatTableCellsWithin(addedNode).filter((cell) => this.isOwnedCell(cell));
-    let containsNewCell = false;
-
-    for (const cell of containedCells) {
-      if (!this.knownCells.has(cell)) {
-        newCells.add(cell);
-        containsNewCell = true;
-      }
-    }
-
-    if (containsNewCell) {
-      newCellRoots.add(addedNode);
-
-      return;
-    }
-
-    if (addedNode.matches(NAT_TABLE_CELL_SELECTOR)) return;
-
-    const owner = addedNode.closest<HTMLElement>(NAT_TABLE_CELL_SELECTOR);
-
-    if (owner && this.isOwnedCell(owner)) {
-      addedSubtrees.add(addedNode);
-    }
-  }
-
-  private prepareSubtree(root: HTMLElement, ownerCell?: HTMLElement): void {
-    if (root.matches(ROW_ACTIVATE_INTERACTIVE_SELECTOR) && this.isOwnedControl(root, ownerCell)) {
-      prepareNatTableCellControl(root);
-    }
-
-    for (const control of root.querySelectorAll<HTMLElement>(ROW_ACTIVATE_INTERACTIVE_SELECTOR)) {
-      if (this.isOwnedControl(control, ownerCell)) {
-        prepareNatTableCellControl(control);
-      }
-    }
+  private prepareControl(element: HTMLElement): void {
+    if (element.matches(ROW_ACTIVATE_INTERACTIVE_SELECTOR) && this.isOwnedControl(element)) prepareNatTableCellControl(element);
   }
 
   private isOwnedCell(cell: HTMLElement): boolean {
     return cell.closest(NAT_TABLE_HOST_SELECTOR) === this.host;
   }
 
-  private isOwnedControl(control: HTMLElement, ownerCell?: HTMLElement): boolean {
+  private isOwnedControl(control: HTMLElement): boolean {
     const cell = control.closest<HTMLElement>(NAT_TABLE_CELL_SELECTOR);
 
-    return cell !== null && (ownerCell ? cell === ownerCell : this.isOwnedCell(cell));
+    return cell !== null && this.isOwnedCell(cell);
   }
 }
