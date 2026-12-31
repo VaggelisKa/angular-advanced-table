@@ -24,7 +24,7 @@ readonly layout = signal<Partial<NatTableViewState>>({
 
 Pinning keeps important columns at a scroll boundary. Visibility lets users remove columns that are not useful for the current task.
 
-Pin controls are disabled by default. Set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`.
+Pin controls are disabled by default. Set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`. The generated [selection column](/docs/row-selection#selection-column) has no menu by default.
 
 Pinned boundaries use a one-pixel divider by default. A divider shadow is opt-in. Set one shared shadow-color token on a wrapper when the table needs stronger separation during horizontal scrolling. The library renders it as a single soft shadow that fades off the pinned edge, mirrors the direction per zone, and applies it only to the outermost visible cell in each pinned zone.
 
