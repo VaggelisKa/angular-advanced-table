@@ -18,6 +18,9 @@ const MENU_CODE = {
 
 const GRID_CODE = ['@angular/aria/fesm2022/grid.mjs', '@angular/cdk/fesm2022/drag-drop.mjs'];
 
+/** Only in the code that shares the width of a grid between its columns. */
+const GRID_WIDTH_CODE = 'var(--sys-nat-table-share)';
+
 const EMPTY_APP = `
   import { Component } from '@angular/core';
 
@@ -77,7 +80,8 @@ function build(app, component) {
   return {
     gzipBytes: [...initial].reduce((sum, file) => sum + gzipSync(readFileSync(join(app, 'dist/browser', file))).byteLength, 0),
     initialInputs: inputsOf([...initial]),
-    lazyInputs: inputsOf(scripts.filter((file) => !initial.has(file)))
+    lazyInputs: inputsOf(scripts.filter((file) => !initial.has(file))),
+    code: scripts.map((file) => readFileSync(join(app, 'dist/browser', file), 'utf8')).join('\n')
   };
 }
 
@@ -105,6 +109,12 @@ describe('FEATURE: What a table adds to the first download of an app', () => {
             `An app that only uses NatTable must not contain ${file}`
           );
         }
+
+        assert.ok(
+          readFileSync('dist/libs/ng-advanced-table/fesm2022/ng-advanced-table.mjs', 'utf8').includes(GRID_WIDTH_CODE),
+          `Expected ${GRID_WIDTH_CODE} in the library, or the check below passes by accident`
+        );
+        assert.ok(!table.code.includes(GRID_WIDTH_CODE), 'An app that only uses NatTable must not contain the width code of NatGrid');
 
         const tableBytes = table.gzipBytes - empty.gzipBytes;
 

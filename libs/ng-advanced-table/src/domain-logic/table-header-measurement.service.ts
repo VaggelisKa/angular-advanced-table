@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, afterNextRender, afterRenderEffect, computed, i
 
 import type { RowData } from '@tanstack/angular-table';
 
+import { fillRegion } from '../utils/fill-width.util';
 import { hasSameWidths } from '../utils/row-state.util';
 import { NatTableState } from './table.state';
 
@@ -26,7 +27,7 @@ export class NatTableHeaderMeasurementService<TData extends RowData = RowData> {
   private headerResizeObserver: ResizeObserver | null = null;
 
   public constructor() {
-    this.state.regionViewportWidth.set(0);
+    this.state.fillRegion.set(fillRegion);
     this.destroyRef.onDestroy(() => this.headerResizeObserver?.disconnect());
 
     afterNextRender(() => this.initializeHeaderObservation());

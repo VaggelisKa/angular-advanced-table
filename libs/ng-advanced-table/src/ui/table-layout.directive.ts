@@ -45,30 +45,20 @@ export class NatTableBodyCellLayout {
 }
 
 @Directive({
-  selector: '[natTableWidth]',
+  selector: '[natTableSize]',
   host: {
-    '[style]': 'natTableWidth()'
+    '[style]': 'natTableSize()'
   }
 })
-export class NatTableWidth {
-  /** Pixels, a CSS width, or a style map when the width needs more than one property. */
-  public readonly natTableWidth = input.required({
-    transform: (width: number | string | Readonly<Record<string, string>> | null | undefined) => {
-      if (typeof width === 'number') return { width: `${width}px` };
+export class NatTableSize {
+  /** The width in pixels or CSS, or a style map for anything else. */
+  public readonly natTableSize = input.required({
+    transform: (size: number | string | Readonly<Record<string, string>> | null | undefined) => {
+      if (typeof size === 'number') return { width: `${size}px` };
 
-      return typeof width === 'string' ? { width } : width;
+      return typeof size === 'string' ? { width: size } : size;
     }
   });
-}
-
-@Directive({
-  selector: '[natTablePxHeight]',
-  host: {
-    '[style.height.px]': 'natTablePxHeight()'
-  }
-})
-export class NatTablePxHeight {
-  public readonly natTablePxHeight = input.required<number | null | undefined>();
 }
 
 /**
