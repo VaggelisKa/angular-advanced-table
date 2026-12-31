@@ -372,7 +372,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   );
 
   /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
-  protected readonly cellContent = computed(
+  protected readonly cellContent = computed<readonly unknown[]>(
     () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
     { equal: hasSameOrder }
   );
