@@ -1,7 +1,7 @@
 import type { ComponentRef, EmbeddedViewRef, Injector, Type, ViewContainerRef } from '@angular/core';
 import { ChangeDetectorRef, OutputEmitterRef, TemplateRef } from '@angular/core';
 
-import { FlexRenderComponentInstance } from '@tanstack/angular-table';
+import { FlexRenderComponentInstance, flexRenderComponent } from '@tanstack/angular-table';
 
 import type { StaticCellContext } from './static-cell-injector';
 import { StaticCellInjector } from './static-cell-injector';
@@ -13,11 +13,16 @@ export type StaticContentView = {
 
 type Listener = (value: unknown) => void;
 
+/** An input can't be unset, so a bare component never shares a view with `flexRenderComponent`. */
+const bare = {};
+
 const asComponent = (content: unknown, context: StaticCellContext): FlexRenderComponentInstance | null => {
   if (content instanceof FlexRenderComponentInstance) return content as FlexRenderComponentInstance;
 
   // A bare component receives the context as its inputs.
-  return typeof content === 'function' ? new FlexRenderComponentInstance(content as Type<unknown>, context as never) : null;
+  return typeof content === 'function'
+    ? flexRenderComponent(content as Type<unknown>, { inputs: context as never, key: bare as never })
+    : null;
 };
 
 class TextView implements StaticContentView {

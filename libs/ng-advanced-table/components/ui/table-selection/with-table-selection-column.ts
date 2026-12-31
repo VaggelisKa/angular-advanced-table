@@ -37,6 +37,9 @@ const localeLabelCell = <TData extends RowData>(
  * Prepends a leading selection column with a select-all header checkbox and a per-row checkbox.
  * Pair with `<nat-grid [enableRowSelection]="true">`. Pass explicit label options only to override
  * the active locale.
+ *
+ * `withNatTableHeaderActions` adds no pin or move menu to this column, unless its
+ * `meta.headerActions` is replaced.
  */
 export const withNatTableSelectionColumn = <TData extends RowData>(
   columns: readonly ColumnDef<TData, unknown>[],
@@ -59,7 +62,8 @@ export const withNatTableSelectionColumn = <TData extends RowData>(
     enablePinning: options.enablePinning ?? true,
     meta: {
       ...(options.label !== undefined ? { label: options.label } : {}),
-      rowActivation: options.rowActivation ?? false
+      rowActivation: options.rowActivation ?? false,
+      headerActions: { enableColumnPinActions: false, enableColumnReorderActions: false }
     },
     header: options.selectAllAriaLabel || options.label ? ownLabelHeader : localeLabelHeader,
     cell: options.selectRowAriaLabel ? ownLabelCell : localeLabelCell
