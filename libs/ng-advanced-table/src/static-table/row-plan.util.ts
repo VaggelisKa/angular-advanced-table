@@ -4,8 +4,8 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableValueComponent } from '../common/column-meta.type';
+import type { TableColumnRenderState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
-import type { NatTableState } from '../domain-logic/table.state';
 import { cellStyle, needsCellStyle, renderedCellClasses } from './static-cell-style.util';
 import type { RowPlan, StaticField } from './static-cell.type';
 import type { planFixedText } from './static-cell.util';
@@ -13,24 +13,35 @@ import { isCallbackField, isPlainField } from './static-cell.util';
 
 export type BodyColumn<TData extends RowData> = StaticField<TData> & { readonly direct: boolean; readonly colgroupOnly: boolean };
 
-/** `texts` are the columns whose callback returns text. */
-export const createBodyColumns = <TData extends RowData>(
-  state: NatTableState<TData>,
-  templates: ReadonlyMap<string, TemplateRef<NatTableCellTemplateContext<TData>>>,
-  texts: ReadonlySet<Column<TData>>,
-  valueComponent?: (column: Column<TData>) => NatTableValueComponent | undefined
-): BodyColumn<TData>[] =>
-  state.visibleColumns().map((column, index) => {
+type BodyColumnSource<TData extends RowData> = {
+  readonly columns: readonly Column<TData>[];
+  readonly templates: ReadonlyMap<string, TemplateRef<NatTableCellTemplateContext<TData>>>;
+  readonly states: Readonly<Record<string, TableColumnRenderState>>;
+  readonly hasColgroup: boolean;
+  /** Columns whose callback returns text. */
+  readonly texts: ReadonlySet<Column<TData>>;
+  readonly valueComponent?: (column: Column<TData>) => NatTableValueComponent | undefined;
+};
+
+export const createBodyColumns = <TData extends RowData>({
+  columns,
+  templates,
+  states,
+  hasColgroup,
+  texts,
+  valueComponent
+}: BodyColumnSource<TData>): BodyColumn<TData>[] =>
+  columns.map((column, index) => {
     const { id } = column;
     const template = templates.get(id);
-    const renderState = state.columnRenderStates()[id];
+    const state = states[id];
 
-    const styled = needsCellStyle(renderState, state.usesAuthoritativeLayout(), column.columnDef.meta);
+    const styled = needsCellStyle(state, hasColgroup, column.columnDef.meta);
     const component = template ? undefined : valueComponent?.(column);
     const direct = !template && isPlainField(column);
     const custom = !template && !component && !direct && isCallbackField(column);
     const text = texts.has(column);
-    const renderedClasses = renderedCellClasses(renderState, custom && !styled && renderState.cellMaxLines !== null);
+    const renderedClasses = renderedCellClasses(state, custom && !styled && state.cellMaxLines !== null);
 
     return {
       id,
@@ -43,13 +54,13 @@ export const createBodyColumns = <TData extends RowData>(
       custom,
       text,
       plain: direct && !component,
-      state: renderState,
-      classes: `${text ? renderedClasses : renderState.cellClassMap} is-plain`,
+      state,
+      classes: `${text ? renderedClasses : state.cellClassMap} is-plain`,
       renderedClasses,
       styled,
       // Unused here. A class that extends the table can read it.
       colgroupOnly: !styled,
-      style: styled ? cellStyle(renderState) : null,
+      style: styled ? cellStyle(state) : null,
       tone: column.columnDef.meta?.cellTone
     };
   });

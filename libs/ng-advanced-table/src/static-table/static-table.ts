@@ -251,17 +251,26 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  private readonly rowKind = injectRowKind(
-    this.state,
-    this.cellTemplates,
-    () => this.bodyState() === NAT_TABLE_BODY_STATE.rows,
+  private readonly rowKind = injectRowKind<TData>(
+    () => ({
+      columns: this.state.allLeafColumns(),
+      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
+      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows
+    }),
     this.bodyRows
   );
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
   protected readonly bodyColumns = computed(() =>
-    createBodyColumns(this.state, this.cellTemplates(), this.rowKind().texts, staticValueComponent)
+    createBodyColumns({
+      columns: this.visibleColumns(),
+      templates: this.cellTemplates(),
+      states: this.columnRenderStates(),
+      hasColgroup: this.usesAuthoritativeLayout(),
+      texts: this.rowKind().texts,
+      valueComponent: staticValueComponent
+    })
   );
 
   protected readonly rowPlan = computed(

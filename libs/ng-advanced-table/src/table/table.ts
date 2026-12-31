@@ -70,6 +70,7 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { hasSameOrder } from '../utils/column-order.util';
 import {
   canResizeColumn,
   isResizeKey,
@@ -322,11 +323,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  private readonly rowKind = injectRowKind(
-    this.state,
-    this.cellTemplates,
-    // The body can have nothing but placeholders.
-    () => this.bodyState() === NAT_TABLE_BODY_STATE.rows && this.bodyRows().length > 0,
+  private readonly rowKind = injectRowKind<TData>(
+    () => ({
+      columns: this.state.allLeafColumns(),
+      called: this.visibleColumns().filter(({ id }) => !this.cellTemplates().has(id)),
+      // The body can have nothing but placeholders.
+      shown: this.bodyState() === NAT_TABLE_BODY_STATE.rows && this.bodyRows().length > 0
+    }),
     // Rows on the page come first: what their callbacks return is kept until the row draws it.
     () => {
       const shown = this.gridRows().flatMap(({ row }) => row ?? []);
@@ -337,7 +340,15 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly hasComponentRows = computed(() => this.rowKind().components);
 
-  protected readonly bodyColumns = computed(() => createBodyColumns(this.state, this.cellTemplates(), this.rowKind().texts));
+  protected readonly bodyColumns = computed(() =>
+    createBodyColumns({
+      columns: this.visibleColumns(),
+      templates: this.cellTemplates(),
+      states: this.columnRenderStates(),
+      hasColgroup: this.usesAuthoritativeLayout(),
+      texts: this.rowKind().texts
+    })
+  );
 
   private readonly columnWindow = (inject(NAT_TABLE_ROW_WINDOW_HOST) as NatTableColumnWindowHost & NatTableRowWindowHost).columnWindow;
   protected readonly drawnColumns = computed(() => this.columnWindow()(this.bodyColumns()));
@@ -363,7 +374,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
   protected readonly cellContent = computed(
     () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
-    { equal: (a: readonly unknown[], b) => a.length === b.length && a.every((value, index) => value === b[index]) }
+    { equal: hasSameOrder }
   );
 
   /** Reads the column definitions so that the check re-runs when they change. */

@@ -252,13 +252,14 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly stateView = computed((): NatListStateView | null => {
     const view = this.stateViews.current().at(0);
+    const messages = { loading: this.resolvedLoadingState, empty: this.resolvedEmptyState, error: this.resolvedErrorState };
 
     return view
       ? {
           className: `list-state list-state-${view.status}`,
           testId: `nat-list-${view.status}-state`,
           state: view.status,
-          message: view.message()
+          message: messages[view.status]()
         }
       : null;
   });
