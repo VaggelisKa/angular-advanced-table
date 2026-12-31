@@ -1,3 +1,17 @@
+/* Not measured yet: `fillRegion` sets these on the table. Unregistered, the browser would
+   compute them again for each pinned cell. */
+@property --sys-nat-table-share {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --sys-nat-table-space {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 /* An image layer over the cell's own background colour, so it composes with the plain, sticky and
    pinned header backgrounds. The `.data-table` prefix outranks the pinned-header rules, whose
    `background` shorthand would reset the layer. */
@@ -125,6 +139,11 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 .table-region.is-virtualized {
   display: flex;
   flex-direction: column;
+}
+
+/* Not measured yet. Chromium takes the widths from the region without its scrollbar otherwise. */
+.table-region.is-virtualized:has(> [style*='cqi']) {
+  scrollbar-gutter: stable;
 }
 
 /* The region is a size container, so WebKit lays it out once with the old rows gone and the new

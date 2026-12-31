@@ -1,3 +1,5 @@
+import type { Signal, TemplateRef } from '@angular/core';
+
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Table } from './table-features.type';
@@ -5,6 +7,8 @@ import type { Table } from './table-features.type';
 export type NatTableDataStatus = 'loading' | 'error' | 'success';
 
 export type NatTableBodyState = 'rows' | 'loading' | 'empty' | 'error';
+
+export type NatTableStateStatus = Exclude<NatTableBodyState, 'rows'>;
 
 type NatTableStateTemplateContext<TData extends RowData = RowData> = {
   readonly table: Table<TData>;
@@ -32,4 +36,17 @@ export type NatTableErrorTemplateContext<TData extends RowData = RowData> = NatT
   readonly $implicit: unknown;
   readonly status: 'error';
   readonly error: unknown;
+};
+
+type NatTableStateContexts<TData extends RowData> = {
+  readonly loading: NatTableLoadingTemplateContext<TData>;
+  readonly empty: NatTableEmptyTemplateContext<TData>;
+  readonly error: NatTableErrorTemplateContext<TData>;
+};
+
+export type NatTableStateView<TData extends RowData = RowData, TStatus extends NatTableStateStatus = NatTableStateStatus> = {
+  readonly status: TStatus;
+  readonly message: Signal<string>;
+  readonly templateRef: Signal<TemplateRef<NatTableStateContexts<TData>[TStatus]> | null>;
+  readonly context: Signal<NatTableStateContexts<TData>[TStatus]>;
 };

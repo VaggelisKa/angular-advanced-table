@@ -6,7 +6,7 @@ import {
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
-  hasSameStringOrder,
+  hasSameOrder,
   moveItemInArrayCopy,
   normalizeColumnOrder,
   normalizeColumnPinning,
@@ -211,21 +211,21 @@ describe('FEATURE: Column order utilities', () => {
     });
   });
 
-  describe('GIVEN: hasSameStringOrder', () => {
+  describe('GIVEN: hasSameOrder', () => {
     it('THEN: it returns true when both arrays contain the same values in the same order', () => {
-      expect(hasSameStringOrder(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(true);
+      expect(hasSameOrder(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(true);
     });
 
     it('THEN: it returns false when the arrays contain the same values in a different order', () => {
-      expect(hasSameStringOrder(['a', 'b', 'c'], ['a', 'c', 'b'])).toBe(false);
+      expect(hasSameOrder(['a', 'b', 'c'], ['a', 'c', 'b'])).toBe(false);
     });
 
     it('THEN: it returns false when the arrays differ in length', () => {
-      expect(hasSameStringOrder(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
+      expect(hasSameOrder(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
     });
 
     it('THEN: it returns true when both arrays are empty', () => {
-      expect(hasSameStringOrder([], [])).toBe(true);
+      expect(hasSameOrder([], [])).toBe(true);
     });
   });
 
@@ -253,13 +253,13 @@ describe('FEATURE: Column order utilities', () => {
     it('THEN: it accumulates the running width sum in iteration order', () => {
       const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: 0, b: 100, c: 150 });
+      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: '0px', b: '100px', c: '150px' });
     });
 
     it('THEN: it treats a column missing from the widths record as zero width', () => {
       const columns = [createColumn('a'), createColumn('b')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: 0, b: 100 });
+      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: '0px', b: '100px' });
     });
 
     it('THEN: it returns an empty offsets record when there are no columns', () => {

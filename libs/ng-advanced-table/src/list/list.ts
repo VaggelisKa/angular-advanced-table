@@ -1,10 +1,9 @@
 /* eslint-disable max-lines -- list component shell, mirroring table.ts: inputs/outputs, the NatTableUiController surface, state-signal aliases, and input bridging. All pure logic (state views, template contexts, column label resolution) lives in ./utils and ./common. */
 import { Grid, GridCell, GridRow } from '@angular/aria/grid';
 import { NgTemplateOutlet } from '@angular/common';
-import type { ElementRef, TemplateRef } from '@angular/core';
+import type { ElementRef } from '@angular/core';
 import {
   Component,
-  DestroyRef,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -32,13 +31,14 @@ import type { NatTableRowActivateEvent, NatTableRowIdGetter } from '../common/ro
 import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '../common/sub-header.type';
 import type { Cell, ColumnDef, FilterFn, HeaderContext, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
-import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
+import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
+import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { connectController, injectNatTableService } from '../domain-logic/table-service.inject';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
-import { NatTableService } from '../domain-logic/table.service';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatListItemOutlet } from '../ui/list-item-outlet.directive';
@@ -50,15 +50,15 @@ import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate }
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { resolveColumnLabel } from '../utils/column-label.util';
+import { describedBy } from '../utils/described-by.util';
 import { originatesFromInteractiveDescendant, originatesFromRaisedControl } from '../utils/interaction.util';
-import { requireNatTableService } from '../utils/table-service.util';
+import { readTemplateRef } from '../utils/template-ref.util';
 import { NAT_LIST_ITEM_LAYOUT } from './common/list-layout.const';
 import type { NatListItemLayout } from './common/list-layout.type';
-import type { NatListStateKey } from './common/list-state.type';
+import type { NatListStateTemplateView, NatListStateView } from './common/list-state.type';
 import { NatListFieldArea } from './list-field-area.directive';
 import { findRowCell, hasStaticLabel, isSrOnlyLabel } from './utils/list-column.util';
 import { resolveListFieldWidth } from './utils/list-flow-layout.util';
-import { buildListStateTemplateContext, resolveListStateView } from './utils/list-state.util';
 
 /**
  * SPIKE: list renderer on the shared table engine. Renders each row as a stacked list item whose
@@ -155,14 +155,10 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   /** Emits when an item's activator button is clicked or keyboard-activated. */
   public readonly rowActivate = output<NatTableRowActivateEvent<TData>>();
 
-  private readonly natTableService = requireNatTableService(
-    inject<NatTableService<TData>>(NatTableService, { optional: true }),
-    'nat-list'
-  );
+  private readonly natTableService = injectNatTableService<TData>('nat-list');
 
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
-  private readonly destroyRef = inject(DestroyRef);
 
   public readonly enablePagination = this.state.enablePagination;
   public readonly enableGlobalFilter = this.state.enableGlobalFilter;
@@ -178,6 +174,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   public readonly localeId = this.state.localeId;
 
   protected readonly bodyRows = this.state.bodyRows;
+  // The template reads the fields from this and not from `row.getVisibleCells()`, so that a new column order
+  // or visibility renders them again.
   protected readonly visibleColumns = this.state.visibleColumns;
   protected readonly bodyState = this.state.bodyState;
 
@@ -223,9 +221,6 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly tableAriaBusy = this.state.tableAriaBusy;
   protected readonly resolvedDirection = this.state.resolvedDirection;
   protected readonly resolvedDescription = this.state.resolvedDescription;
-  protected readonly resolvedEmptyState = this.state.resolvedEmptyState;
-  protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
-  protected readonly resolvedErrorState = this.state.resolvedErrorState;
   protected readonly listSummaryId = this.state.tableSummaryId;
   protected readonly tableDescriptionId = this.state.tableDescriptionId;
   protected readonly tableKeyboardInstructionsId = this.state.tableKeyboardInstructionsId;
@@ -242,17 +237,36 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   protected readonly listAriaLabel = this.state.tableAriaLabel;
 
-  protected readonly stateView = computed(() =>
-    resolveListStateView(this.bodyState(), {
-      [NAT_TABLE_BODY_STATE.loading]: this.resolvedLoadingState(),
-      [NAT_TABLE_BODY_STATE.empty]: this.resolvedEmptyState(),
-      [NAT_TABLE_BODY_STATE.error]: this.resolvedErrorState()
-    })
-  );
-
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
+  private readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+
+  protected readonly stateView = computed((): NatListStateView | null => {
+    const view = this.stateViews.current().at(0);
+    const messages = { loading: this.resolvedLoadingState, empty: this.resolvedEmptyState, error: this.resolvedErrorState };
+
+    return view
+      ? {
+          className: `list-state list-state-${view.status}`,
+          testId: `nat-list-${view.status}-state`,
+          state: view.status,
+          message: messages[view.status]()
+        }
+      : null;
+  });
+
+  protected readonly stateTemplateView = computed((): NatListStateTemplateView<TData> | null => {
+    const view = this.stateViews.current().at(0);
+    const templateRef = view?.templateRef();
+
+    return view && templateRef ? { templateRef, context: view.context() } : null;
+  });
+
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly itemTemplate = contentChild(NatListItemTemplate);
@@ -270,33 +284,18 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     })
   );
 
-  protected readonly subHeaderTemplateRef = computed<TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null>(() => {
-    const templateRef = this.subHeaderTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableSubHeaderTemplateContext<TData>>) : null;
-  });
+  protected readonly subHeaderTemplateRef = readTemplateRef<NatTableSubHeaderTemplateContext<TData>>(this.subHeaderTemplate);
 
   /** A column without a template renders its column definition. */
   protected readonly cellTemplates = computed(() =>
     indexCellTemplates<NatTableCellTemplateContext<TData>>(this.cellTemplateDirectives())
   );
 
-  /** Reads the column definitions so that the check re-runs when they change. */
-  private readonly knownCellTemplateIds = computed(() => {
-    this.columns();
-
-    return [...this.cellTemplates().keys()];
-  });
-
   protected getCellTemplateContext(cell: Cell<TData, unknown>, rowIndex: number): NatTableCellTemplateContext<TData> {
     return this.state.getCellTemplateContext(cell, rowIndex, 'list');
   }
 
-  protected readonly itemTemplateRef = computed<TemplateRef<NatListItemTemplateContext<TData>> | null>(() => {
-    const templateRef = this.itemTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatListItemTemplateContext<TData>>) : null;
-  });
+  protected readonly itemTemplateRef = readTemplateRef<NatListItemTemplateContext<TData>>(this.itemTemplate);
 
   /** One stable array per column change, so that item contexts stay cached. */
   private readonly visibleColumnIds = computed<readonly string[]>(() => this.visibleColumns().map((column) => column.id));
@@ -369,46 +368,17 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     return this.state.getSubHeaderAnnouncement(group, 'list');
   }
 
-  protected readonly stateTemplateView = computed(() => {
-    const bodyState = this.bodyState();
-
-    if (bodyState === NAT_TABLE_BODY_STATE.rows) {
-      return null;
-    }
-
-    const templateRefs: Record<NatListStateKey, TemplateRef<unknown> | undefined> = {
-      [NAT_TABLE_BODY_STATE.loading]: this.loadingTemplate()?.templateRef,
-      [NAT_TABLE_BODY_STATE.empty]: this.emptyTemplate()?.templateRef,
-      [NAT_TABLE_BODY_STATE.error]: this.errorTemplate()?.templateRef
-    };
-    const templateRef = templateRefs[bodyState];
-
-    return templateRef
-      ? { templateRef, context: buildListStateTemplateContext(this.state.getStateTemplateBaseContext(), bodyState, this.error()) }
-      : null;
-  });
-
   protected readonly listSummary = this.a11yService.listSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;
 
-  protected readonly ariaDescribedBy = computed(() => {
-    const ids: string[] = [];
-
-    if (this.listSummary().trim()) {
-      ids.push(this.listSummaryId());
-    }
-
-    if (this.resolvedDescription().trim()) {
-      ids.push(this.tableDescriptionId());
-    }
-
-    // Only composite mode has a grid keyboard model to describe.
-    if (this.enableItemNavigation() && this.resolvedListKeyboardInstructions().trim()) {
-      ids.push(this.tableKeyboardInstructionsId());
-    }
-
-    return ids.length ? ids.join(' ') : null;
-  });
+  protected readonly ariaDescribedBy = computed(() =>
+    describedBy(
+      [this.listSummary(), this.listSummaryId],
+      [this.resolvedDescription(), this.tableDescriptionId],
+      // Only composite mode has a grid keyboard model to describe.
+      [this.enableItemNavigation() ? this.resolvedListKeyboardInstructions() : '', this.tableKeyboardInstructionsId]
+    )
+  );
 
   private readonly listRegionRef = viewChild<ElementRef<HTMLElement>>('listRegion');
 
@@ -450,7 +420,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     // Listens from the moment it is created.
     inject(NatTableClosedPopupExit);
 
-    this.natTableService.setController(this);
+    connectController(this.natTableService, this);
 
     this.a11yService.setRenderer('list');
     this.a11yService.registerListEffects();
@@ -479,11 +449,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
     // These come before any effect that reads the table.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.knownCellTemplateIds);
-
-    this.destroyRef.onDestroy(() => {
-      this.natTableService.clearController(this);
-    });
+    registerStateWarnings(this.state, () => this.cellTemplates());
   }
 
   /**
@@ -541,6 +507,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
     }
   }
 
+  // Listens on the row, not on its cell: the cell interaction handles Enter, Tab and Escape there first, and
+  // stops the event when it does.
   protected onItemKeydown(event: KeyboardEvent, row: Row<TData>): void {
     if (event.defaultPrevented || !this.hasActivatableField()) {
       return;
