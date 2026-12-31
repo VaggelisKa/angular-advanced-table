@@ -57,13 +57,7 @@ import type { TakenRows } from '../static-table/static-row-takeover';
 import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import {
-  NatTableBodyCellLayout,
-  NatTableHeaderCellLayout,
-  NatTablePxHeight,
-  NatTableResizeGuide,
-  NatTableWidth
-} from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTableResizeGuide, NatTableSize } from '../ui/table-layout.directive';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
@@ -114,9 +108,8 @@ type NatGridField<TData extends RowData> = {
     NatMovedFocus,
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
-    NatTablePxHeight,
     NatTableResizeGuide,
-    NatTableWidth
+    NatTableSize
   ],
   providers: [
     NatTableRowRenderStrategyRegistry,
