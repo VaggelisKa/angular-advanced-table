@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
 import type { StaticField } from './static-cell.type';
-import { bindCells } from './static-cells';
+import { arrangeCells, renderCell, showCell, showContent } from './static-cells';
 import type { StaticCell, StaticCellSource } from './static-row-cell';
 
 @Directive({ selector: 'ng-template[natStaticCell]' })
@@ -35,12 +35,42 @@ export class NatStaticRowCells {
     if (!this.container.length) untracked(() => this.container.createEmbeddedView(template, context));
   }
 
+  /** Shows a record in cells that Angular draws, and in those that the row copied before. */
   public bind<TData extends RowData>(
-    row: Row<TData>,
+    record: Row<TData>,
     rowIndex: number,
-    fields: readonly StaticField<TData>[],
+    columns: readonly StaticField<TData>[],
     source: StaticCellSource
   ): void {
-    bindCells(this.container, row as unknown as Row, rowIndex, fields as unknown as readonly StaticField[], source);
+    const { container } = this;
+    const { body, table, templates } = source;
+    const row = record as unknown as Row;
+    const fields = columns as unknown as readonly StaticField[];
+    let planned = 0;
+
+    arrangeCells(container, fields, body, table.isServer);
+
+    for (let index = 0; index < fields.length; index++) {
+      const cell = body.cells[index];
+      const field = fields[index];
+      const known = field.custom && !field.text ? undefined : body.values?.[planned++];
+
+      cell.field = field;
+
+      const isText = cell.update(row, rowIndex, source, known);
+      const isSwitched = cell.isText !== isText && templates.text !== templates.rendered;
+
+      cell.isText = isText;
+
+      if (!cell.element || isSwitched) {
+        untracked(() => {
+          renderCell(container, index, source);
+        });
+      }
+
+      showCell(cell, table);
+
+      if (cell.text && templates.content) showContent(container, cell, templates.content);
+    }
   }
 }

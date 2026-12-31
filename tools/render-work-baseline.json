@@ -43,11 +43,11 @@
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 35251,
+      "calls": 34062,
       "browserCalls": 5
     },
     "pin a column": {
-      "calls": 36347,
+      "calls": 35139,
       "browserCalls": 0
     },
     "hide a column": {
@@ -123,11 +123,11 @@
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 34640,
+      "calls": 33444,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 35692,
+      "calls": 34495,
       "browserCalls": 0
     },
     "hide a column": {
@@ -173,11 +173,11 @@
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 49478,
+      "calls": 48276,
       "browserCalls": 0
     },
     "pin a column": {
-      "calls": 51231,
+      "calls": 50028,
       "browserCalls": 0
     },
     "hide a column": {
@@ -347,7 +347,7 @@
       "browserCalls": 39
     },
     "pin a column": {
-      "calls": 45935,
+      "calls": 44739,
       "browserCalls": 0
     },
     "hide a column": {
@@ -393,7 +393,7 @@
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 110962,
+      "calls": 108510,
       "browserCalls": 39
     },
     "pin a column": {
