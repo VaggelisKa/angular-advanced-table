@@ -103,6 +103,29 @@ describe('FEATURE: content in the fields of a list', () => {
       expect(fields.texts()).toStrictEqual(['a', 'b']);
     });
 
+    it('THEN: it starts with a new component when the callback changes between inputs and the bare component', async () => {
+      const labelled = signal(true);
+
+      fields.host.status.set({ cell: () => (labelled() ? flexRenderComponent(Badge, { inputs: { value: 'new' } }) : Badge) });
+      await fields.fixture.whenStable();
+      labelled.set(false);
+      await fields.fixture.whenStable();
+
+      expect(fields.all('badge').map(({ textContent }) => textContent)).toStrictEqual(['', '']);
+      expect(Badge.destroyed).toBe(2);
+
+      fields.setStatus('three', 'four');
+      await fields.fixture.whenStable();
+
+      expect(Badge.destroyed).toBe(2);
+
+      labelled.set(true);
+      await fields.fixture.whenStable();
+
+      expect(fields.texts()).toStrictEqual(['new', 'new']);
+      expect(Badge.destroyed).toBe(4);
+    });
+
     it('THEN: it runs the callback in an injection context', async () => {
       fields.host.status.set({ cell: () => (inject(NatList) instanceof NatList ? 'injected' : '') });
       await fields.fixture.whenStable();
