@@ -1,11 +1,20 @@
 import { flexRenderComponent } from '@tanstack/angular-table';
 import type { FlexRenderComponent, RowData } from '@tanstack/angular-table';
 
-import type { CellContext, ColumnDef, Row, Table } from 'ng-advanced-table';
+import type { CellContext, ColumnDef, HeaderContext, Row, Table } from 'ng-advanced-table';
 
 import { SELECTION_COLUMN_ID } from '../../common/selection.const';
 import type { NatTableSelectionColumnOptions } from '../../common/selection.type';
 import { NatTableSelectionCheckbox } from './table-selection';
+
+const selectAllCheckbox = <TData extends RowData>(
+  { table }: HeaderContext<TData, unknown>,
+  ariaLabel: string,
+  label: string
+): FlexRenderComponent<NatTableSelectionCheckbox> =>
+  flexRenderComponent(NatTableSelectionCheckbox, {
+    inputs: { mode: 'all', table: table as Table<RowData>, ariaLabel, label }
+  });
 
 const rowCheckbox = <TData extends RowData>(
   { row, table }: CellContext<TData, unknown>,
@@ -15,7 +24,11 @@ const rowCheckbox = <TData extends RowData>(
     inputs: { mode: 'row', table: table as Table<RowData>, row: row as Row<RowData>, ariaLabel }
   });
 
-/** Shared by every column list, because a table recreates the cells of a column whose `cell` is another function. */
+/** Both are shared by every column list, because a table recreates what another `header` or `cell` function rendered. */
+const localeLabelHeader = <TData extends RowData>(
+  context: HeaderContext<TData, unknown>
+): FlexRenderComponent<NatTableSelectionCheckbox> => selectAllCheckbox(context, '', '');
+
 const localeLabelCell = <TData extends RowData>(
   context: CellContext<TData, unknown>
 ): FlexRenderComponent<NatTableSelectionCheckbox> => rowCheckbox(context, '');
@@ -30,6 +43,8 @@ export const withNatTableSelectionColumn = <TData extends RowData>(
   options: NatTableSelectionColumnOptions<TData> = {}
 ): ColumnDef<TData, unknown>[] => {
   const columnId = options.columnId ?? SELECTION_COLUMN_ID;
+  const ownLabelHeader = (context: HeaderContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
+    selectAllCheckbox(context, options.selectAllAriaLabel ?? '', options.label ?? '');
   const ownLabelCell = (context: CellContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
     rowCheckbox(context, options.selectRowAriaLabel?.(context.row) ?? '');
 
@@ -46,15 +61,7 @@ export const withNatTableSelectionColumn = <TData extends RowData>(
       ...(options.label !== undefined ? { label: options.label } : {}),
       rowActivation: options.rowActivation ?? false
     },
-    header: (context) =>
-      flexRenderComponent(NatTableSelectionCheckbox, {
-        inputs: {
-          mode: 'all',
-          table: context.table as Table<RowData>,
-          ariaLabel: options.selectAllAriaLabel ?? '',
-          label: options.label ?? ''
-        }
-      }),
+    header: options.selectAllAriaLabel || options.label ? ownLabelHeader : localeLabelHeader,
     cell: options.selectRowAriaLabel ? ownLabelCell : localeLabelCell
   };
 

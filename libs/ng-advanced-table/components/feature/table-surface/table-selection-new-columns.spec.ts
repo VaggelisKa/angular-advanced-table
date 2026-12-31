@@ -7,16 +7,19 @@ import { NatGrid, NatList, NatTable } from 'ng-advanced-table';
 import { NAT_DA_CONTROLS_LOCALE_LABELS, provideNatTableControlsLocales } from 'ng-advanced-table/locale';
 
 import type { NatTableSelectionColumnOptions } from '../../common/selection.type';
+import { withNatTableHeaderActions } from '../../ui/table-header-actions/with-table-header-actions';
 import { withNatTableSelectionColumn } from '../../ui/table-selection/with-table-selection-column';
 import { NatTableSurface } from './table-surface';
 
 type Task = { readonly id: string; readonly name: string };
 
 const renderers = ['table', 'grid', 'list'] as const;
-const selectAllLabels = ['Select all rows', 'Vælg alle rækker'];
+const isSelectAll = (checkbox: HTMLInputElement): boolean => /all/i.test(checkbox.getAttribute('aria-label') ?? '');
 
 const createColumns = (options?: NatTableSelectionColumnOptions<Task>): ColumnDef<Task, unknown>[] =>
   withNatTableSelectionColumn<Task>([{ accessorKey: 'name', header: 'Name', meta: { label: 'Name', rowHeader: true } }], options);
+
+const createColumnsWithActions = (): ColumnDef<Task, unknown>[] => withNatTableHeaderActions(createColumns());
 
 @Component({
   selector: 'nat-new-columns-host',
@@ -53,10 +56,13 @@ describe.each(renderers)('FEATURE: selection checkboxes and new columns, rendere
   let fixture: ComponentFixture<NewColumnsHost>;
   let host: NewColumnsHost;
 
-  const rowCheckboxes = (): HTMLInputElement[] =>
+  const checkboxes = (): HTMLInputElement[] =>
     Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('[data-testid="nat-table-selection-checkbox"]')
-    ).filter((checkbox) => !selectAllLabels.includes(checkbox.getAttribute('aria-label') ?? ''));
+    );
+  const rowCheckboxes = (): HTMLInputElement[] => checkboxes().filter((checkbox) => !isSelectAll(checkbox));
+  // NatList draws the header in every item.
+  const selectAll = (): HTMLInputElement => checkboxes().find(isSelectAll) as HTMLInputElement;
 
   const labels = (): (string | null)[] => rowCheckboxes().map((checkbox) => checkbox.getAttribute('aria-label'));
 
@@ -105,6 +111,59 @@ describe.each(renderers)('FEATURE: selection checkboxes and new columns, rendere
         await fixture.whenStable();
 
         expect(labels()).toStrictEqual(['Vælg række c', 'Vælg række a']);
+      });
+    });
+
+    describe.each([
+      ['alone', createColumns],
+      ['in header actions', createColumnsWithActions]
+    ])('WHEN: the app passes a new column list while select-all has focus, %s', (_, create) => {
+      it('THEN: select-all keeps the focus and follows the selection and a new language', async () => {
+        host.columns.set(create());
+        await fixture.whenStable();
+
+        const before = selectAll();
+
+        before.focus();
+        host.columns.set(create());
+        await fixture.whenStable();
+
+        expect(document.activeElement).toBe(before);
+        expect(before.isConnected).toBe(true);
+
+        rowCheckboxes()[0].click();
+        await fixture.whenStable();
+
+        expect(before.indeterminate).toBe(true);
+
+        before.click();
+        await fixture.whenStable();
+
+        expect(rowCheckboxes().map((checkbox) => checkbox.checked)).toStrictEqual([true, true]);
+
+        host.locale.set('da');
+        await fixture.whenStable();
+
+        expect(before.getAttribute('aria-label')).toBe('Vælg alle rækker');
+      });
+    });
+
+    describe('WHEN: the new column list has its own select-all label', () => {
+      it('THEN: select-all switches to that label and back', async () => {
+        host.columns.set(createColumns({ selectAllAriaLabel: 'Pick all tasks' }));
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Pick all tasks');
+
+        host.columns.set(createColumns({ selectAllAriaLabel: 'Choose all tasks' }));
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Choose all tasks');
+
+        host.columns.set(createColumns());
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Select all rows');
       });
     });
 
