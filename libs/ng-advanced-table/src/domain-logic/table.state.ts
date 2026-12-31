@@ -34,7 +34,6 @@ import { clampColumnSizingWidths, clampWidth, getColumnResizeBounds, splitResize
 import { getColumnDefLeafIds, getUserColumnSizing, patchLeafColumnDefSorting, readColumnEntry } from '../utils/column-def.util';
 import {
   accumulatePinnedOffsets,
-  describePinnedOffsets,
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
@@ -68,7 +67,7 @@ import { NAT_TABLE_FEATURES } from './table-features.const';
 import { NatTableRowRenderStrategyRegistry } from './table-row-render-strategy.service';
 import { NatTableService } from './table.service';
 
-type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext<TData>, 'widths' | 'userColumnSizing' | 'state'> & {
+type ColumnRenderInputs<TData extends RowData> = Pick<ColumnRenderStateContext, 'widths' | 'userColumnSizing' | 'state'> & {
   readonly columns: readonly Column<TData, unknown>[];
 };
 
@@ -545,24 +544,24 @@ export class NatTableState<TData extends RowData = RowData> {
       const visibleColumns = this.visibleColumns();
       const cssWidths = this.unmeasuredFill()?.widths;
       const visibleColumnsById = new Map(visibleColumns.map((column) => [column.id, column] as const));
-      const leftVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
-      const rightVisibleColumns = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById);
-      const fromRight = [...rightVisibleColumns].reverse();
-      const context: ColumnRenderStateContext<TData> = {
+      const left = resolvePinnedZoneColumns(state.columnPinning.start, visibleColumnsById);
+      const right = resolvePinnedZoneColumns(state.columnPinning.end, visibleColumnsById).reverse();
+      const add = (sum: number, width: number): number => sum + width;
+      const addCss = (sum: string, width: string): string => `${sum} + ${width}`;
+      const context: ColumnRenderStateContext = {
         widths,
         state,
         userColumnSizing,
-        primarySortColumnId: state.sorting.at(0)?.id ?? null,
-        leftVisibleColumns,
-        rightVisibleColumns,
-        leftPinnedIds: new Set(leftVisibleColumns.map((column) => column.id)),
-        rightPinnedIds: new Set(rightVisibleColumns.map((column) => column.id)),
-        leftOffsets: accumulatePinnedOffsets(leftVisibleColumns, widths),
-        rightOffsets: accumulatePinnedOffsets(fromRight, widths),
-        cssOffsets: cssWidths && {
-          ...describePinnedOffsets(leftVisibleColumns, cssWidths),
-          ...describePinnedOffsets(fromRight, cssWidths)
-        }
+        left,
+        right,
+        leftOffsets: accumulatePinnedOffsets(left, widths, 0, add),
+        rightOffsets: accumulatePinnedOffsets(right, widths, 0, add),
+        cssOffsets:
+          cssWidths &&
+          new Map([
+            ...accumulatePinnedOffsets(left, cssWidths, '0px', addCss),
+            ...accumulatePinnedOffsets(right, cssWidths, '0px', addCss)
+          ])
       };
       const result: Record<string, TableColumnRenderState> = {};
 
