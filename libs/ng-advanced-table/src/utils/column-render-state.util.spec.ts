@@ -193,14 +193,14 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           leftPinnedIds: new Set(['id', 'name']),
           leftVisibleColumns: [columnRef('id'), columnRef('name')],
-          leftOffsets: { name: 120 }
+          leftOffsets: { name: '120px' }
         });
 
         const result = buildColumnRenderState(column, context);
 
         expect(result.pinnedLeft).toBe(true);
         expect(result.hasPinnedEdgeLeft).toBe(true);
-        expect(result.left).toBe(120);
+        expect(result.left).toBe('120px');
       });
     });
 
@@ -216,7 +216,7 @@ describe('FEATURE: column render state', () => {
         const result = buildColumnRenderState(column, context);
 
         expect(result.hasPinnedEdgeLeft).toBe(false);
-        expect(result.left).toBe(0);
+        expect(result.left).toBe('0px');
       });
     });
 
@@ -226,14 +226,14 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           rightPinnedIds: new Set(['actions', 'more']),
           rightVisibleColumns: [columnRef('actions'), columnRef('more')],
-          rightOffsets: { actions: 64 }
+          rightOffsets: { actions: '64px' }
         });
 
         const result = buildColumnRenderState(column, context);
 
         expect(result.pinnedRight).toBe(true);
         expect(result.hasPinnedEdgeRight).toBe(true);
-        expect(result.right).toBe(64);
+        expect(result.right).toBe('64px');
       });
     });
 
@@ -249,7 +249,7 @@ describe('FEATURE: column render state', () => {
         const result = buildColumnRenderState(column, context);
 
         expect(result.hasPinnedEdgeRight).toBe(false);
-        expect(result.right).toBe(0);
+        expect(result.right).toBe('0px');
       });
     });
   });
@@ -510,7 +510,7 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           leftPinnedIds: new Set(['amount']),
           leftVisibleColumns: [columnRef('amount')],
-          leftOffsets: { amount: 0 },
+          leftOffsets: { amount: '0px' },
           userColumnSizing: { amount: { hasSize: true, hasMinSize: false, hasMaxSize: false } }
         });
 
@@ -529,7 +529,7 @@ describe('FEATURE: column render state', () => {
         const context = createContext({
           rightPinnedIds: new Set(['actions']),
           rightVisibleColumns: [columnRef('actions')],
-          rightOffsets: { actions: 0 }
+          rightOffsets: { actions: '0px' }
         });
 
         const result = buildColumnRenderState(column, context);

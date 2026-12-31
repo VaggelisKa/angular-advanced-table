@@ -27,13 +27,9 @@ import type { NatTableSubHeaderGroup, NatTableSubHeaderItem, NatTableSubHeaderTe
 import type { Cell, CellContext, ColumnDef, FilterFn, Row as TanstackRow } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import type {
-  NatTableDataStatus,
-  NatTableEmptyTemplateContext,
-  NatTableErrorTemplateContext,
-  NatTableLoadingTemplateContext
-} from '../common/table-status.type';
+import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
+import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { observePinnedWidths } from '../domain-logic/table-pinned-widths';
@@ -44,7 +40,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { observeTableOverflow } from '../ui/static-table-overflow';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
-import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTablePxWidth } from '../ui/table-layout.directive';
+import { NatTableBodyCellLayout, NatTableHeaderCellLayout, NatTablePxHeight, NatTableWidth } from '../ui/table-layout.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
@@ -90,7 +86,7 @@ type BodyItem<TData extends RowData> = NatTableSubHeaderItem<TData> | TanstackRo
     NatTableBodyCellLayout,
     NatTableHeaderCellLayout,
     NatTablePxHeight,
-    NatTablePxWidth,
+    NatTableWidth,
     NgTemplateOutlet
   ],
   providers: [NatTableState, NatTableA11yService, NatTableCellErrors],
@@ -185,9 +181,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   protected readonly emptyStateColSpan = this.state.emptyStateColSpan;
   protected readonly tableAriaBusy = this.state.tableAriaBusy;
   protected readonly resolvedDescription = this.state.resolvedDescription;
-  protected readonly resolvedEmptyState = this.state.resolvedEmptyState;
-  protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
-  protected readonly resolvedErrorState = this.state.resolvedErrorState;
   protected readonly tableCaptionId = this.state.tableCaptionId;
   protected readonly tableSummaryId = this.state.tableSummaryId;
   protected readonly tableDescriptionId = this.state.tableDescriptionId;
@@ -212,54 +205,25 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
+  protected readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+  protected readonly loadingTemplateRef = this.stateViews.loading.templateRef;
+  protected readonly emptyTemplateRef = this.stateViews.empty.templateRef;
+  protected readonly errorTemplateRef = this.stateViews.error.templateRef;
+  protected readonly loadingTemplateContext = this.stateViews.loading.context;
+  protected readonly emptyTemplateContext = this.stateViews.empty.context;
+  protected readonly errorTemplateContext = this.stateViews.error.context;
+
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
-
-  protected readonly loadingTemplateRef = computed<TemplateRef<NatTableLoadingTemplateContext<TData>> | null>(() => {
-    const templateRef = this.loadingTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableLoadingTemplateContext<TData>>) : null;
-  });
-
-  protected readonly emptyTemplateRef = computed<TemplateRef<NatTableEmptyTemplateContext<TData>> | null>(() => {
-    const templateRef = this.emptyTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableEmptyTemplateContext<TData>>) : null;
-  });
-
-  protected readonly errorTemplateRef = computed<TemplateRef<NatTableErrorTemplateContext<TData>> | null>(() => {
-    const templateRef = this.errorTemplate()?.templateRef;
-
-    return templateRef ? (templateRef as TemplateRef<NatTableErrorTemplateContext<TData>>) : null;
-  });
 
   protected readonly subHeaderTemplateRef = computed<TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null>(() => {
     const templateRef = this.subHeaderTemplate()?.templateRef;
 
     return templateRef ? (templateRef as TemplateRef<NatTableSubHeaderTemplateContext<TData>>) : null;
-  });
-
-  protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.loading,
-    status: NAT_TABLE_BODY_STATE.loading
-  }));
-
-  protected readonly emptyTemplateContext = computed<NatTableEmptyTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.empty,
-    status: NAT_TABLE_BODY_STATE.empty
-  }));
-
-  protected readonly errorTemplateContext = computed<NatTableErrorTemplateContext<TData>>(() => {
-    const error = this.error();
-
-    return {
-      ...this.state.getStateTemplateBaseContext(),
-      $implicit: error,
-      status: NAT_TABLE_BODY_STATE.error,
-      error
-    };
   });
 
   protected readonly subHeaderGroups = this.state.subHeaderGroups;

@@ -35,13 +35,9 @@ import type { NatTableSubHeaderGroup, NatTableSubHeaderTemplateContext } from '.
 import type { Cell, Column, ColumnDef, FilterFn, Header, HeaderGroup, Row } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
 import { NAT_TABLE_BODY_STATE, NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import type {
-  NatTableDataStatus,
-  NatTableEmptyTemplateContext,
-  NatTableErrorTemplateContext,
-  NatTableLoadingTemplateContext
-} from '../common/table-status.type';
+import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
+import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
 import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableHeaderMeasurementService } from '../domain-logic/table-header-measurement.service';
@@ -66,14 +62,15 @@ import {
   NatTableBodyCellLayout,
   NatTableHeaderCellLayout,
   NatTablePxHeight,
-  NatTablePxWidth,
-  NatTableResizeGuide
+  NatTableResizeGuide,
+  NatTableWidth
 } from '../ui/table-layout.directive';
 import { NatTableRowPlaceholderTemplate } from '../ui/table-row-placeholder-template.directive';
 import { NatTableEmptyTemplate, NatTableErrorTemplate, NatTableLoadingTemplate } from '../ui/table-status-templates.directive';
 import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
+import { hasSameOrder } from '../utils/column-order.util';
 import { activateRow, canResizeColumn, isResizeKey, scrollCellIntoUnobscuredView } from '../utils/interaction.util';
 import { requireNatTableService } from '../utils/table-service.util';
 import { NatGridCellContent } from './grid-cell-content.directive';
@@ -118,8 +115,8 @@ type NatGridField<TData extends RowData> = {
     NatTableHeaderCellLayout,
     NatTableBodyCellLayout,
     NatTablePxHeight,
-    NatTablePxWidth,
-    NatTableResizeGuide
+    NatTableResizeGuide,
+    NatTableWidth
   ],
   providers: [
     NatTableRowRenderStrategyRegistry,
@@ -230,6 +227,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
   protected readonly isVirtualized = this.state.hasRowRenderStrategy;
+  protected readonly unmeasuredFill = this.state.unmeasuredFill;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
   protected readonly columnRenderStates = this.state.columnRenderStates;
@@ -240,9 +238,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly renderCycleToken = this.renderCycle.token;
   protected readonly renderCycleStartedAt = this.renderCycle.startedAt;
   protected readonly resolvedDescription = this.state.resolvedDescription;
-  protected readonly resolvedEmptyState = this.state.resolvedEmptyState;
-  protected readonly resolvedLoadingState = this.state.resolvedLoadingState;
-  protected readonly resolvedErrorState = this.state.resolvedErrorState;
 
   protected readonly tableCaptionId = this.state.tableCaptionId;
   protected readonly tableSummaryId = this.state.tableSummaryId;
@@ -290,21 +285,21 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly loadingTemplate = contentChild(NatTableLoadingTemplate);
   private readonly emptyTemplate = contentChild(NatTableEmptyTemplate);
   private readonly errorTemplate = contentChild(NatTableErrorTemplate);
+  protected readonly stateViews = createStateViews(this.state, this.loadingTemplate, this.emptyTemplate, this.errorTemplate);
+
+  protected readonly resolvedLoadingState = this.stateViews.loading.message;
+  protected readonly resolvedEmptyState = this.stateViews.empty.message;
+  protected readonly resolvedErrorState = this.stateViews.error.message;
+  protected readonly loadingTemplateRef = this.stateViews.loading.templateRef;
+  protected readonly emptyTemplateRef = this.stateViews.empty.templateRef;
+  protected readonly errorTemplateRef = this.stateViews.error.templateRef;
+  protected readonly loadingTemplateContext = this.stateViews.loading.context;
+  protected readonly emptyTemplateContext = this.stateViews.empty.context;
+  protected readonly errorTemplateContext = this.stateViews.error.context;
+
   private readonly subHeaderTemplate = contentChild(NatTableSubHeaderTemplate);
   private readonly cellTemplateDirectives = contentChildren(NatTableCellTemplate);
   private readonly rowPlaceholderTemplate = contentChild(NatTableRowPlaceholderTemplate);
-
-  protected readonly loadingTemplateRef = computed(
-    () => (this.loadingTemplate()?.templateRef ?? null) as TemplateRef<NatTableLoadingTemplateContext<TData>> | null
-  );
-
-  protected readonly emptyTemplateRef = computed(
-    () => (this.emptyTemplate()?.templateRef ?? null) as TemplateRef<NatTableEmptyTemplateContext<TData>> | null
-  );
-
-  protected readonly errorTemplateRef = computed(
-    () => (this.errorTemplate()?.templateRef ?? null) as TemplateRef<NatTableErrorTemplateContext<TData>> | null
-  );
 
   protected readonly subHeaderTemplateRef = computed(
     () => (this.subHeaderTemplate()?.templateRef ?? null) as TemplateRef<NatTableSubHeaderTemplateContext<TData>> | null
@@ -374,9 +369,9 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   );
 
   /** Unlike a new width or sort indicator, a change here can replace the content of every row. */
-  protected readonly cellContent = computed(
+  protected readonly cellContent = computed<readonly unknown[]>(
     () => this.bodyFields().flatMap(({ id, state, template, plain, cell }) => [id, state.rowHeader, template, plain, cell]),
-    { equal: (a: readonly unknown[], b) => a.length === b.length && a.every((value, index) => value === b[index]) }
+    { equal: hasSameOrder }
   );
 
   /** Reads the column definitions so that the check re-runs when they change. */
@@ -432,29 +427,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   }
 
   protected readonly bodyRowTrackId = getGridItemId<TData>;
-
-  protected readonly loadingTemplateContext = computed<NatTableLoadingTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.loading,
-    status: NAT_TABLE_BODY_STATE.loading
-  }));
-
-  protected readonly emptyTemplateContext = computed<NatTableEmptyTemplateContext<TData>>(() => ({
-    ...this.state.getStateTemplateBaseContext(),
-    $implicit: NAT_TABLE_BODY_STATE.empty,
-    status: NAT_TABLE_BODY_STATE.empty
-  }));
-
-  protected readonly errorTemplateContext = computed<NatTableErrorTemplateContext<TData>>(() => {
-    const error = this.error();
-
-    return {
-      ...this.state.getStateTemplateBaseContext(),
-      $implicit: error,
-      status: NAT_TABLE_BODY_STATE.error,
-      error
-    };
-  });
 
   protected readonly tableSummary = this.a11yService.tableSummary;
   protected readonly liveMessage = this.a11yService.liveMessage;
@@ -545,7 +517,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     this.reorderService.onHeaderDrop(event, headerGroup);
   }
 
-  protected onHeaderKeydown(event: KeyboardEvent, header: Header<TData, unknown>): void {
+  protected onHeaderKeydown(event: KeyboardEvent, column: Column<TData, unknown>, header?: Header<TData, unknown>): void {
     const keyboard = this.natTableService.keyboard();
 
     // `defaultPrevented` also covers a key that the cell interaction consumed, so that it never
@@ -555,7 +527,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     if (handleCellInteractionKeydown(event, keyboard.cellInteraction)) return;
 
     if (event.altKey && !event.shiftKey && isResizeKey(event)) {
-      this.resizeService.resizeFromKey(event, header.column, getHeaderColumns(header));
+      this.resizeService.resizeFromKey(event, column, header && getHeaderColumns(header));
 
       return;
     }
@@ -564,7 +536,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
 
     if (directionDelta === null) return;
 
-    this.reorderService.handleKeyboardReorder(event, header.column, directionDelta);
+    this.reorderService.handleKeyboardReorder(event, column, directionDelta);
   }
 
   protected onResizeStart(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {
