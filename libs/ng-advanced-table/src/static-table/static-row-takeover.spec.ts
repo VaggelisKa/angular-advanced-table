@@ -182,6 +182,17 @@ describe.each([
         ]);
         expect(removed).toStrictEqual([]);
       });
+
+      it('THEN: a new record behind one that moved up takes the row that followed it before', async () => {
+        const before = rows();
+        const next = [order(2), order(10), order(0), order(11), order(12)];
+
+        await show(next);
+
+        expect(rows().map((element) => before.indexOf(element))).toStrictEqual([2, 3, 0, 1, -1]);
+        expect(texts()).toStrictEqual(textsOf(next));
+        expect(reported()).toStrictEqual({ click: next, enter: isGrid ? next : [] });
+      });
     });
 
     describe('WHEN: a record comes back next to the one that took over its element', () => {
@@ -272,7 +283,7 @@ describe('FEATURE: The active cell of a NatGrid after a page change', () => {
   it.each([
     { state: 'has the focus', leave: false },
     { state: 'had the focus', leave: true }
-  ])('WHEN: its record leaves and it $state, THEN: the next record gets a new row', async ({ leave }) => {
+  ])('WHEN: its record leaves and it $state, THEN: each row that had the active cell is replaced', async ({ leave }) => {
     TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
 
     const fixture = TestBed.createComponent(Orders);
@@ -281,7 +292,7 @@ describe('FEATURE: The active cell of a NatGrid after a page change', () => {
     fixture.componentInstance.isGrid.set(true);
     await fixture.whenStable();
 
-    const [active, other] = [row('order-2'), row('order-3')];
+    const [active, passed, other] = [row('order-2'), row('order-3'), row('order-4')];
 
     queryRequired(fixture, '[data-row-id="order-3"] [data-testid="nat-table-cell-team"]').focus();
     const cell = queryRequired(fixture, '[data-row-id="order-2"] [data-testid="nat-table-cell-team"]');
@@ -295,7 +306,8 @@ describe('FEATURE: The active cell of a NatGrid after a page change', () => {
     await fixture.whenStable();
 
     expect(active.isConnected).toBe(false);
-    expect(row('order-9')).toBe(other);
+    expect(passed.isConnected).toBe(false);
+    expect(row('order-10')).toBe(other);
     expect(queryAll(fixture, '[data-testid^="nat-table-cell-"][tabindex="0"]')).toHaveLength(1);
     expect(row('order-8').contains(document.activeElement)).toBe(!leave);
   });

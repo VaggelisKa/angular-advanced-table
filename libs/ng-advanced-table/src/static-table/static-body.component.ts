@@ -106,7 +106,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   /**
    * Called where the rows render, so that `items` is what the page shows, also after an error.
    * Without `takenRows` no row takes over an element: components would keep the state of another
-   * record, and a virtual grid reuses its rows itself.
+   * record. A virtual grid reuses its rows itself.
    */
   public order<TItem extends Item>(items: readonly TItem[], takenRows?: TakenRows): readonly TItem[] {
     const shown = this.items;
@@ -114,7 +114,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
     this.items = this.first ?? items;
 
     // A second check in development runs no hook that would end the takeover.
-    if (takenRows && this.checking) this.takeover.start(shown, this.items, takenRows, this.interrupted);
+    if (takenRows && this.checking && !this.state.hasRowRenderStrategy())
+      this.takeover.start(shown, this.items, takenRows, this.interrupted);
 
     return this.items as readonly TItem[];
   }

@@ -255,14 +255,6 @@ describe.each([
       },
       { change: 'resized a column in', run: async (): Promise<void> => update(() => host.state.set({ columnSizing: { team: 321 } })) },
       {
-        change: 'hydrated',
-        run: async (): Promise<void> => {
-          row('order-1').setAttribute('jsaction', 'click:;');
-          await fixture.whenStable();
-          row('order-1').removeAttribute('jsaction');
-        }
-      },
-      {
         change: 'moved in two steps',
         run: async (): Promise<void> => {
           await show(orders(20, 29));

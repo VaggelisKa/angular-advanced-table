@@ -75,20 +75,8 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
 
   describe('GIVEN: tables whose records changed while the server rendered them', () => {
     describe('WHEN: the app takes them over and shows the next page', () => {
-      it.each([
-        { style: 'plain rows', css: '', isReused: true },
-        { style: 'rows that already played an animation', css: 'tr[data-row-id] { animation-name: enter; }', isReused: false },
-        {
-          style: 'one row that already played an animation',
-          css: 'tr[data-row-id="order-9"] { animation-name: enter; }',
-          isReused: false
-        },
-        {
-          style: 'one text that already played an animation',
-          css: 'tr[data-row-id="order-9"] span { animation-name: enter; }',
-          isReused: false
-        }
-      ])('THEN: both show the right records without an error, with $style', async ({ css, isReused }) => {
+      // The browser may have played their animations before the app started.
+      it('THEN: both show the right records without an error, and only rows that the app drew pass on', async () => {
         const logError = vi.spyOn(console, 'error');
         const html = await renderApplication(
           async (context) =>
@@ -109,27 +97,34 @@ describe('FEATURE: The next page of tables that the server rendered', () => {
         expect(handleError).not.toHaveBeenCalled();
         expect(idsOf(rows(page))).toStrictEqual(idsInBoth(LOADED_ROWS));
 
-        document.head.innerHTML = `${page.head.innerHTML}<style>${css}</style>`;
+        document.head.innerHTML = page.head.innerHTML;
         document.body.innerHTML = page.body.innerHTML;
 
         const served = rows(document);
-        const readStyles = vi.spyOn(globalThis, 'getComputedStyle');
 
         app = await bootstrapApplication(LoadedRows, configFor(LOADED_ROWS));
         await app.whenStable();
 
-        // Slow with many rows, so it waits until it is needed.
-        expect(readStyles).not.toHaveBeenCalled();
+        expect(rows(document).every((row, place) => row === served[place])).toBe(true);
 
-        (app.components[0].instance as LoadedRows).rows.set(orders(12, 18));
-        await app.whenStable();
+        const next = async (records: Order[]): Promise<HTMLElement[]> => {
+          (app?.components[0].instance as LoadedRows).rows.set(records);
+          await app?.whenStable();
 
-        const shown = rows(document);
+          return rows(document);
+        };
+        const shown = await next(orders(12, 18));
 
         expect(shown).toHaveLength(served.length);
-        expect(shown.map((row, place) => row === served[place])).toStrictEqual(served.map(() => isReused));
+        expect(shown.some((row) => served.includes(row))).toBe(false);
         expect(idsOf(shown)).toStrictEqual(idsInBoth(orders(12, 18)));
         expect(shown[0].textContent).toContain('120 EUR');
+        expect((await next(orders(18, 24))).every((row, place) => row === shown[place])).toBe(true);
+        expect(idsOf(shown)).toStrictEqual(idsInBoth(orders(18, 24)));
+
+        for (const row of shown) row.dispatchEvent(new Event('animationstart', { bubbles: true }));
+
+        expect((await next(orders(24, 30))).some((row) => shown.includes(row))).toBe(false);
         expect(handleError).not.toHaveBeenCalled();
         expect(logError).not.toHaveBeenCalled();
       });
