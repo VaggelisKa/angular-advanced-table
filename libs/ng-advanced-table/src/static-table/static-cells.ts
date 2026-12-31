@@ -1,34 +1,16 @@
 import type { TemplateRef, ViewContainerRef } from '@angular/core';
 import { untracked } from '@angular/core';
 
-import { matchCells, placeCell, placeCells } from '../utils/cell-views.util';
+import type { Row } from '../common/table-features.type';
+import { placeCell, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
-import type { RowPlan, StaticField } from './static-cell.type';
+import type { StaticField } from './static-cell.type';
+import { failedValue } from './static-cell.util';
 import type { StaticCellSource, StaticCellTable, StaticRow } from './static-row-cell';
 import { StaticCell } from './static-row-cell';
 
-/** The cells that Angular drew for the rows of a plan to copy. */
-const drawnCells = new WeakMap<RowPlan, readonly Element[]>();
-
-const drawCells = (
-  template: TemplateRef<unknown>,
-  context: { readonly $implicit: object; readonly rowIndex: number; readonly body: Pick<StaticRow, 'cells' | 'values'> }
-): readonly Element[] => {
-  const view = template.createEmbeddedView(context);
-
-  view.detectChanges();
-  view.destroy();
-
-  return context.body.cells.map(({ element }) => element as Element);
-};
-
 /** Keeps the cells of columns that move, and leaves new ones without an element. */
-export const arrangeCells = (
-  container: ViewContainerRef,
-  fields: readonly StaticField[],
-  body: StaticRow,
-  isServer: boolean
-): void => {
+const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[], body: StaticRow, isServer: boolean): void => {
   const { cells } = body;
 
   let isArranged = fields.length === cells.length;
@@ -41,21 +23,32 @@ export const arrangeCells = (
     isArranged &&= cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader;
   }
 
-  if (!cells.length) body.cells = fields.map((field) => new StaticCell(field));
-  else if (!isArranged) {
-    untracked(() => {
-      const matched = matchCells(fields, cells, (field) => new StaticCell(field));
+  if (isArranged) return;
 
-      for (const cell of matched.unused) cell.clear();
+  untracked(() => {
+    const unused = new Set(cells);
+    const arranged = fields.map((field) => {
+      for (const cell of unused) {
+        // A row header is another element.
+        if (cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader) {
+          unused.delete(cell);
 
-      placeCells(container, cells, matched.cells, isServer);
-      body.cells = matched.cells;
+          return cell;
+        }
+      }
+
+      return new StaticCell(field);
     });
-  }
+
+    for (const cell of unused) cell.clear();
+
+    placeCells(container, cells, arranged, isServer);
+    body.cells = arranged;
+  });
 };
 
 /** Does for a copied cell what its template does for the others, and gives every cell the styles of its column. */
-export const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
+const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
   const { field, isText, styled, text } = cell;
   const element = cell.element as HTMLElement;
 
@@ -86,64 +79,8 @@ export const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void =>
   cell.styled = field;
 };
 
-/** Shows the values of a row of text. Copying cells is faster than letting Angular draw every one. */
-export const copyCells = (
-  container: ViewContainerRef,
-  row: object,
-  rowIndex: number,
-  plan: RowPlan,
-  body: StaticRow,
-  table: StaticCellTable & { readonly cells: TemplateRef<unknown> }
-): void => {
-  const fields = plan.fields as readonly StaticField[];
-  let drawn = drawnCells.get(plan);
-
-  if (!drawn) {
-    drawn = untracked(() => drawCells(table.cells, { $implicit: row, rowIndex, body: { values: body.values, cells: [] } }));
-    drawnCells.set(plan, drawn);
-  }
-
-  arrangeCells(container, fields, body, table.isServer);
-
-  for (let index = 0; index < fields.length; index++) {
-    const cell = body.cells[index];
-    const field = fields[index];
-
-    cell.field = field;
-    cell.value = body.values?.[index];
-    cell.isText = true;
-
-    if (!cell.element) {
-      cell.element = drawn[index].cloneNode(true) as HTMLElement;
-      cell.text = cell.element.firstElementChild?.firstChild as Text;
-      cell.shownClasses = field.classes;
-      cell.styled = field;
-      placeCell(container, body.cells, index);
-    }
-
-    showCell(cell, table);
-  }
-};
-
-export const renderCell = (
-  container: ViewContainerRef,
-  index: number,
-  { body: { cells }, table: { isServer, scroll }, templates }: StaticCellSource
-): void => {
-  const cell = cells[index];
-  const kind = `${cell.isText ? 'text' : 'rendered'}${cell.field.state.rowHeader ? 'Header' : ''}` as const;
-  const template = (cell.field.span ? templates.gap : undefined) ?? templates[kind];
-
-  if (cell.element) scroll?.replaceCells();
-
-  cell.clear();
-  cell.view = container.createEmbeddedView(template, cell, isServer ? index : undefined);
-  cell.element = cell.view.rootNodes[0] as HTMLElement;
-  placeCell(container, cells, index);
-};
-
 /** Shows content in a copied cell or takes it out again. */
-export const showContent = (container: ViewContainerRef, cell: StaticCell, content: TemplateRef<unknown>): void => {
+const showContent = (container: ViewContainerRef, cell: StaticCell, content: TemplateRef<unknown>): void => {
   const { isText, tone, view } = cell;
   const element = cell.element as HTMLElement;
 
@@ -161,4 +98,63 @@ export const showContent = (container: ViewContainerRef, cell: StaticCell, conte
       element.firstElementChild?.append(...(cell.view.rootNodes as Node[]));
     }
   });
+};
+
+export const bindCells = (
+  container: ViewContainerRef,
+  row: Row,
+  rowIndex: number,
+  fields: readonly StaticField[],
+  source: StaticCellSource
+): void => {
+  const { body, content, drawn, gap, table, templates } = source;
+  const { isServer, scroll } = table;
+  let planned = 0;
+
+  arrangeCells(container, fields, body, isServer);
+
+  for (let index = 0; index < fields.length; index++) {
+    const cell = body.cells[index];
+    const field = fields[index];
+    const known = field.custom && !field.text ? undefined : body.values?.[planned++];
+
+    cell.field = field;
+    cell.row = row;
+    cell.body = body;
+    cell.tone = null;
+    cell.failed = known === failedValue;
+
+    // Not in `update`, because that would be one more call for every cell of text.
+    if (known !== undefined) cell.value = known;
+
+    const isText = known === undefined ? cell.update(rowIndex, source) : !field.component;
+    const isSwitched = cell.isText !== isText && !content;
+
+    cell.isText = isText;
+
+    if (!cell.element || isSwitched) {
+      if (drawn) {
+        cell.element = drawn[index].cloneNode(true) as HTMLElement;
+        cell.text = cell.element.firstElementChild?.firstChild as Text;
+        cell.shownClasses = field.classes;
+        cell.styled = field;
+      } else {
+        const template = field.span ? gap : templates?.[(isText ? 0 : 2) + (field.state.rowHeader ? 1 : 0)];
+
+        untracked(() => {
+          if (cell.element) scroll?.replaceCells();
+
+          cell.clear();
+          cell.view = container.createEmbeddedView(template as TemplateRef<unknown>, cell, isServer ? index : undefined);
+          cell.element = cell.view.rootNodes[0] as HTMLElement;
+        });
+      }
+
+      placeCell(container, body.cells, index);
+    }
+
+    showCell(cell, table);
+
+    if (cell.text && content) showContent(container, cell, content);
+  }
 };

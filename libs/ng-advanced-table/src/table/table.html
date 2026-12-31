@@ -215,9 +215,10 @@
                 [natStaticRowCells]="
                   cells.bind(row, rowIndex, fields, {
                     body,
-                    cellErrors,
                     table: factory,
-                    templates: { text: data, textHeader: header, rendered: data, renderedHeader: header, gap, content: cellContent },
+                    templates: [data, header, data, header],
+                    gap,
+                    content: cellContent,
                     untrackedFields: useComponents && !!plan
                   })
                 " />

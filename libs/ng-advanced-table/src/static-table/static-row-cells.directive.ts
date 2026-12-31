@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
 import type { StaticField } from './static-cell.type';
-import { arrangeCells, renderCell, showCell, showContent } from './static-cells';
+import { bindCells } from './static-cells';
 import type { StaticCell, StaticCellSource } from './static-row-cell';
 
 @Directive({ selector: 'ng-template[natStaticCell]' })
@@ -42,35 +42,6 @@ export class NatStaticRowCells {
     columns: readonly StaticField<TData>[],
     source: StaticCellSource
   ): void {
-    const { container } = this;
-    const { body, table, templates } = source;
-    const row = record as unknown as Row;
-    const fields = columns as unknown as readonly StaticField[];
-    let planned = 0;
-
-    arrangeCells(container, fields, body, table.isServer);
-
-    for (let index = 0; index < fields.length; index++) {
-      const cell = body.cells[index];
-      const field = fields[index];
-      const known = field.custom && !field.text ? undefined : body.values?.[planned++];
-
-      cell.field = field;
-
-      const isText = cell.update(row, rowIndex, source, known);
-      const isSwitched = cell.isText !== isText && templates.text !== templates.rendered;
-
-      cell.isText = isText;
-
-      if (!cell.element || isSwitched) {
-        untracked(() => {
-          renderCell(container, index, source);
-        });
-      }
-
-      showCell(cell, table);
-
-      if (cell.text && templates.content) showContent(container, cell, templates.content);
-    }
+    bindCells(this.container, record as unknown as Row, rowIndex, columns as unknown as readonly StaticField[], source);
   }
 }

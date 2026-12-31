@@ -5,6 +5,7 @@ import { Component, Directive, Injector, PLATFORM_ID, TemplateRef, ViewContainer
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
@@ -30,6 +31,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   /** `host` leaves out the table around a grid that is in one of its cells. */
   public readonly scroll = inject(NatStaticScroll, { host: true, optional: true });
   public readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+  public readonly cellErrors = inject(NatTableCellErrors);
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);

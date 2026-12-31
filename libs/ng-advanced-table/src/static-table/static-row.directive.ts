@@ -4,11 +4,11 @@ import { DestroyRef, Directive, Injector, ViewContainerRef, inject, untracked } 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { RowPlan } from './static-cell.type';
+import type { RowPlan, StaticField } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
-import { copyCells } from './static-cells';
+import { bindCells } from './static-cells';
 import { StaticContents } from './static-contents';
-import type { StaticCell, StaticCellTable } from './static-row-cell';
+import type { StaticCell, StaticCellTable, StaticRow } from './static-row-cell';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
@@ -55,11 +55,11 @@ export class NatStaticRow {
     const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && this.values !== null;
     const skip = unchanged || this.compareValues(row, plan, templates);
 
-    this.show(row, index, plan, templates, skip);
+    this.show(row as Row, index, plan, templates, skip);
 
     if (plan?.texts) {
       this.showCells = (): void => {
-        this.show(row, index, plan, templates, false);
+        this.show(row as Row, index, plan, templates, false);
         this.view?.detectChanges();
       };
     }
@@ -78,7 +78,7 @@ export class NatStaticRow {
     return null;
   }
 
-  private show(row: object, index: number, plan: RowPlan | null, templates: RowTemplates, skip: boolean): void {
+  private show(row: Row, index: number, plan: RowPlan | null, templates: RowTemplates, skip: boolean): void {
     const { cells, container, values } = this;
 
     if (
@@ -87,9 +87,21 @@ export class NatStaticRow {
       plan &&
       plan.values.length === plan.fields.length &&
       // Angular claims the cells that came from a server.
-      (cells.length || !(templates.isServer || (container.element.nativeElement as Node).parentElement?.childElementCount))
+      (cells.length || !(templates.isServer || (container.element.nativeElement as Comment).previousElementSibling))
     ) {
-      if (!skip) copyCells(container, row, index, plan, this, templates);
+      if (skip) return;
+
+      // Copying cells is faster than letting Angular draw every one.
+      plan.drawn ??= untracked(() => {
+        const body: Pick<StaticRow, 'cells' | 'values'> = { values, cells: [] };
+        const view = templates.cells.createEmbeddedView({ $implicit: row, rowIndex: index, body });
+
+        view.detectChanges();
+        view.destroy();
+
+        return body.cells.map(({ element }) => element as Element);
+      });
+      bindCells(container, row, index, plan.fields as readonly StaticField[], { body: this, table: templates, drawn: plan.drawn });
 
       return;
     }

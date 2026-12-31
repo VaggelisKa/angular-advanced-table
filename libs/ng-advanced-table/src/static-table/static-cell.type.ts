@@ -22,6 +22,8 @@ export type RowPlan = {
   readonly values: readonly PlannedValue[];
   readonly texts: ReadonlySet<Column<RowData>> | null;
   readonly immutable: boolean;
+  /** The cells that Angular drew for the rows to copy. */
+  drawn?: readonly Element[];
 };
 
 export type StaticField<TData extends RowData = RowData> = {

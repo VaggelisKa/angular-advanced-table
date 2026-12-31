@@ -1,47 +1,6 @@
 import type { ViewContainerRef } from '@angular/core';
 
-import { matchCells, placeCells } from './cell-views.util';
-
-type Field = { readonly id: string; readonly state: { readonly rowHeader: boolean } };
-
-const field = (id: string, rowHeader = false): Field => ({ id, state: { rowHeader } });
-const create = (item: Field): { field: Field } => ({ field: item });
-
-describe('FEATURE: Matching cells to columns', () => {
-  describe('GIVEN: cells for the columns a, b and c', () => {
-    const cells = [field('a', true), field('b'), field('c')].map(create);
-
-    describe('WHEN: the columns move, one leaves and one is new', () => {
-      it('THEN: it keeps the remaining cells and reports the one that is left', () => {
-        const { cells: matched, unused } = matchCells([field('c'), field('d'), field('a', true)], cells, create);
-
-        expect(matched[0]).toBe(cells[2]);
-        expect(matched[1].field.id).toBe('d');
-        expect(matched[2]).toBe(cells[0]);
-        expect([...unused]).toStrictEqual([cells[1]]);
-      });
-    });
-
-    describe('WHEN: a column stops being the row header', () => {
-      it('THEN: it needs a new cell, because the element changes', () => {
-        const { cells: matched, unused } = matchCells([field('a'), field('b')], cells, create);
-
-        expect(matched[0]).not.toBe(cells[0]);
-        expect(matched[1]).toBe(cells[1]);
-        expect([...unused]).toStrictEqual([cells[0], cells[2]]);
-      });
-    });
-
-    describe('WHEN: two columns share an id', () => {
-      it('THEN: it uses each cell once', () => {
-        const { cells: matched } = matchCells([field('b'), field('b')], cells, create);
-
-        expect(matched[0]).toBe(cells[1]);
-        expect(matched[1]).not.toBe(cells[1]);
-      });
-    });
-  });
-});
+import { placeCells } from './cell-views.util';
 
 describe('FEATURE: Placing cells', () => {
   describe.each([

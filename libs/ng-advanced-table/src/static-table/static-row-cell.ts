@@ -45,18 +45,8 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
   }
 }
 
-export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
-
-/** A cell keeps its element when it changes between text and other content if both use one template. */
-export type StaticCellTemplates = Readonly<
-  Record<StaticCellKind, TemplateRef<unknown>> & {
-    gap?: TemplateRef<unknown>;
-    /** What a copied cell shows instead of text. Without it, such a cell gets a new element. */
-    content?: TemplateRef<unknown>;
-  }
->;
-
 export type StaticCellTable = {
+  readonly cellErrors: NatTableCellErrors;
   readonly isServer: boolean;
   /** Only a `NatTable` has it, because the rows of a grid keep their cells. */
   readonly scroll: NatStaticScroll | null;
@@ -65,10 +55,19 @@ export type StaticCellTable = {
 export type StaticCellSource = {
   readonly body: StaticRow;
   readonly table: StaticCellTable;
-  readonly templates: StaticCellTemplates;
-  readonly cellErrors: NatTableCellErrors;
+  /** The cells to copy, for a row that has no templates. */
+  readonly drawn?: readonly Element[];
+  readonly templates?: readonly [
+    text: TemplateRef<unknown>,
+    textHeader: TemplateRef<unknown>,
+    rendered: TemplateRef<unknown>,
+    renderedHeader: TemplateRef<unknown>
+  ];
+  readonly gap?: TemplateRef<unknown>;
+  /** What a cell shows instead of text if it keeps its element. Without it, such a cell gets a new one. */
+  readonly content?: TemplateRef<unknown>;
   /** Reads fields without subscribing to the row model. */
-  readonly untrackedFields: boolean;
+  readonly untrackedFields?: boolean;
 };
 
 export class StaticCell<TData extends RowData = RowData> {
@@ -108,24 +107,14 @@ export class StaticCell<TData extends RowData = RowData> {
     view?.destroy();
   }
 
-  /**
-   * Reads the row in the caller's reactive context, unless the row has read this value already.
-   * Returns whether the cell now renders text.
-   */
-  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource, known?: unknown): boolean {
-    const { body, cellErrors, untrackedFields } = source;
-    const { field } = this;
-
-    this.row = row;
-    this.body = body;
-    this.tone = null;
-    this.failed = known === failedValue;
-
-    if (known !== undefined) {
-      this.value = known;
-
-      return !field.component;
-    }
+  /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
+  public update(rowIndex: number, source: StaticCellSource): boolean {
+    const {
+      body,
+      table: { cellErrors },
+      untrackedFields = false
+    } = source;
+    const { field, row } = this;
 
     // The row hands these cells their record, so they need nothing from this pass.
     if (field.custom) return false;
@@ -150,7 +139,7 @@ export class StaticCell<TData extends RowData = RowData> {
     return false;
   }
 
-  private readContent(rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
+  private readContent(rowIndex: number, { table: { cellErrors }, untrackedFields = false }: StaticCellSource): void {
     const { field, row } = this;
     const { column, component, id, template } = field;
 

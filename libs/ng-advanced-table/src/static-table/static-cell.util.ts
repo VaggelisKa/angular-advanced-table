@@ -168,19 +168,15 @@ type FixedTextField = { readonly id: string; readonly state: TableColumnRenderSt
 export const planFixedText = <Field extends FixedTextField>(
   fields: readonly Field[]
 ): { leading: Field[]; headers: Field[]; data: Field[]; fields: Map<string, Field>; styled: boolean } | null => {
-  const start = Math.max(
-    fields.findIndex(({ state }) => state.rowHeader),
-    0
-  );
-  const size = fields.slice(start).findIndex(({ state }) => !state.rowHeader);
-  const end = size < 0 ? fields.length : start + size;
+  const headers = fields.filter(({ state }) => state.rowHeader);
+  const start = Math.max(fields.indexOf(headers[0]), 0);
 
-  if (fields.slice(end).some(({ state }) => state.rowHeader)) return null;
+  if (headers.some((field, index) => field !== fields[start + index])) return null;
 
   return {
     leading: fields.slice(0, start),
-    headers: fields.slice(start, end),
-    data: fields.slice(end),
+    headers,
+    data: fields.slice(start + headers.length),
     fields: new Map(fields.map((field) => [field.id, field])),
     styled: fields.some(({ style, state }) => style ?? state.rowActivationAttribute)
   };

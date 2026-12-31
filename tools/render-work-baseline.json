@@ -51,7 +51,7 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 80534,
+      "calls": 77570,
       "browserCalls": 5
     },
     "sort the rows": {
@@ -131,7 +131,7 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 78034,
+      "calls": 75090,
       "browserCalls": 0
     },
     "sort the rows": {
@@ -181,7 +181,7 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 81773,
+      "calls": 78823,
       "browserCalls": 0
     },
     "sort the rows": {
@@ -335,7 +335,7 @@
       "browserCalls": 0
     },
     "reverse the rows": {
-      "calls": 60807,
+      "calls": 59545,
       "browserCalls": 0
     },
     "select a row": {
@@ -343,7 +343,7 @@
       "browserCalls": 0
     },
     "resize a column": {
-      "calls": 70238,
+      "calls": 69107,
       "browserCalls": 39
     },
     "pin a column": {
@@ -351,11 +351,11 @@
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 102248,
+      "calls": 99225,
       "browserCalls": 36
     },
     "sort the rows": {
-      "calls": 107853,
+      "calls": 105630,
       "browserCalls": 0
     },
     "close": {
@@ -397,15 +397,15 @@
       "browserCalls": 39
     },
     "pin a column": {
-      "calls": 60403,
+      "calls": 59235,
       "browserCalls": 0
     },
     "hide a column": {
-      "calls": 134330,
+      "calls": 130151,
       "browserCalls": 36
     },
     "sort the rows": {
-      "calls": 109027,
+      "calls": 106789,
       "browserCalls": 0
     },
     "close": {
@@ -461,7 +461,7 @@
       "browserCalls": 12
     },
     "scroll by a page": {
-      "calls": 20030,
+      "calls": 19577,
       "browserCalls": 1
     },
     "jump to the middle": {
