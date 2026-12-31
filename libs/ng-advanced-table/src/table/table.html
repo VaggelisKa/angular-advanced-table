@@ -178,7 +178,6 @@
                   ngGridCell
                   role="gridcell"
                   tabindex="-1">
-                  <!-- No space before the @if: it would show in front of a renderer's content. -->
                   <!-- prettier-ignore -->
                   <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
                       <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
@@ -200,7 +199,6 @@
                   role="rowheader"
                   scope="row"
                   tabindex="-1">
-                  <!-- No space before the @if: it would show in front of a renderer's content. -->
                   <!-- prettier-ignore -->
                   <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
                       <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
@@ -242,7 +240,6 @@
                   class="virtual-spacer-cell"></td>
               }
               @case ('placeholder') {
-                <!-- No fake content: it must not pass for data. -->
                 @for (field of fields; track field.id) {
                   @if (field.span) {
                     <td [colSpan]="field.span" aria-hidden="true" class="data-cell" data-testid="nat-table-column-gap"></td>
