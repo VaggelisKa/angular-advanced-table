@@ -462,7 +462,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
     // These come right after the input bridges and before any effect that reads the table, so that
     // those reads see the current options.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.cellTemplates);
+    registerStateWarnings(this.state, () => this.cellTemplates());
     this.renderCycle.register(this.emitRowRenderEvents, this.bodyRows, this.bodyRenderPlan);
     this.renderCycle.report(
       computed(() => (this.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.bodyItems() : [])),

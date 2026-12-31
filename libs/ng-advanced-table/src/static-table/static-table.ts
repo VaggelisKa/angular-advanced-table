@@ -354,7 +354,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
 
     // These come before any effect that reads the table.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.cellTemplates);
+    registerStateWarnings(this.state, () => this.cellTemplates());
 
     observePinnedWidths(this.state, this.tableScrollContainer);
   }

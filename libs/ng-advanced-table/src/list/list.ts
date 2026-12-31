@@ -427,7 +427,7 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
     // These come before any effect that reads the table.
     this.state.registerLifecycleEffects();
-    registerStateWarnings(this.state, this.cellTemplates);
+    registerStateWarnings(this.state, () => this.cellTemplates());
   }
 
   /**
