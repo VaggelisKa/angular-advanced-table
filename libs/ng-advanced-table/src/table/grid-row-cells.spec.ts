@@ -153,12 +153,17 @@ describe('FEATURE: grid row cells', () => {
         expect(texts('price')).toStrictEqual(['0', '1', '2', '8']);
       });
 
-      it('THEN: it adds no text around the renderer', async () => {
+      it.each([false, true])('THEN: it adds no text around the renderer (row header: %o)', async (rowHeader) => {
         await changedBy(() =>
-          replaceColumn('field0', { cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } }) })
+          replaceColumn('field0', {
+            meta: { rowHeader },
+            cell: (info) => flexRenderComponent(Badge, { inputs: { value: info.getValue<number>() } })
+          })
         );
 
-        expect(cells('field0').map((cell) => cell.textContent)).toStrictEqual(['0', '1', '2', '3']);
+        expect(cells('field0').map((cell) => [cell.localName, cell.textContent])).toStrictEqual(
+          ['0', '1', '2', '3'].map((text) => [rowHeader ? 'th' : 'td', text])
+        );
       });
     });
 
