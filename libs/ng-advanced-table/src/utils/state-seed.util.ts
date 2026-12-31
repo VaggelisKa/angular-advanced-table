@@ -33,24 +33,23 @@ export const readRequiredInput = <T>(reader: () => T, fallback: T): T => {
   }
 };
 
-const orDefault = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
-
-export const resolveSeedState = (initialState: Partial<NatTableUserState>, defaults: NatTableUserState): NatTableUserState => ({
-  sorting: orDefault(initialState.sorting, defaults.sorting),
-  globalFilter: orDefault(initialState.globalFilter, defaults.globalFilter),
-  columnFilters: orDefault(initialState.columnFilters, defaults.columnFilters),
-  columnVisibility: orDefault(initialState.columnVisibility, defaults.columnVisibility),
-  columnOrder: orDefault(initialState.columnOrder, defaults.columnOrder),
-  columnPinning: orDefault(initialState.columnPinning, defaults.columnPinning),
-  columnSizing: orDefault(initialState.columnSizing, defaults.columnSizing),
-  rowSelection: orDefault(initialState.rowSelection, defaults.rowSelection),
-  pagination: {
-    pageIndex: orDefault(initialState.pagination?.pageIndex, defaults.pagination.pageIndex),
-    pageSize: orDefault(initialState.pagination?.pageSize, defaults.pagination.pageSize)
-  }
-});
-
 const USER_STATE_KEYS = Object.keys(DEFAULT_TABLE_STATE) as readonly (keyof NatTableUserState)[];
+
+export const resolveSeedState = (initialState: Partial<NatTableUserState>, defaults: NatTableUserState): NatTableUserState => {
+  const seed: Record<string, unknown> = {};
+
+  for (const key of USER_STATE_KEYS) {
+    seed[key] = initialState[key] ?? defaults[key];
+  }
+
+  return {
+    ...(seed as NatTableUserState),
+    pagination: {
+      pageIndex: initialState.pagination?.pageIndex ?? defaults.pagination.pageIndex,
+      pageSize: initialState.pagination?.pageSize ?? defaults.pagination.pageSize
+    }
+  };
+};
 
 export const resolveControlledState = (controlled: Partial<NatTableUserState>, owned: NatTableUserState): NatTableUserState => {
   let resolved: Record<string, unknown> | null = null;

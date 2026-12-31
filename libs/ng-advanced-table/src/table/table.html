@@ -118,7 +118,7 @@
                 role="columnheader"
                 scope="col"
                 tabindex="-1"
-                (keydown)="onHeaderKeydown($event, header)">
+                (keydown)="onHeaderKeydown($event, header.column, header)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
                   [ngTemplateOutletContext]="{ header, columnState }"
@@ -144,7 +144,7 @@
                 ngGridCell
                 role="columnheader"
                 tabindex="-1"
-                (keydown)="onHeaderKeydown($event, header)">
+                (keydown)="onHeaderKeydown($event, header.column, header)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
                   [ngTemplateOutletContext]="{ header, columnState }"
@@ -360,7 +360,7 @@
           }
         }
         @default {
-          @for (view of stateViews(); track view.status) {
+          @for (view of stateViews.current(); track view) {
             <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
               <td
                 [class]="`table-state ${view.status}-state`"
@@ -371,10 +371,10 @@
                 role="gridcell"
                 tabindex="-1">
                 <div class="table-state-content">
-                  @if (view.templateRef; as templateRef) {
-                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context" />
+                  @if (view.templateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context()" />
                   } @else {
-                    {{ view.message }}
+                    {{ view.message() }}
                   }
                 </div>
               </td>
