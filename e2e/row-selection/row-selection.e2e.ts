@@ -169,7 +169,7 @@ test.describe('FEATURE: Row selection', () => {
         await page.goto('/examples/builder');
         await page.getByTestId('table-builder-preset-everything').click();
 
-        await expect(page.locator('thead').getByTestId('nat-table-selection-checkbox')).toBeInViewport({ ratio: 1 });
+        await expect(page.getByTestId('nat-table-header-__natSelect').getByTestId('nat-table-selection-checkbox')).toBeInViewport({ ratio: 1 });
       });
     });
   });

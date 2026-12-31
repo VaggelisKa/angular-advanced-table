@@ -40,11 +40,11 @@ readonly columns = withNatTableSelectionColumn(baseColumns, {
 
 The helper prepends a non-sortable, non-hideable, non-resizable column. It defaults to a 48px width, can be pinned, and uses generated locale labels unless you pass explicit overrides. Pin it with the normal `columnPinning` state when selection should stay visible during horizontal scrolling.
 
-The column gets no pin or move menu from `withNatTableHeaderActions(...)`, because the menu button would hide the select-all checkbox at the default width. Dragging and the keyboard still move the column. To add the menu back, replace the column's `meta.headerActions` and pass a larger `size` that fits both controls:
+The column gets no pin or move menu from `withNatTableHeaderActions(...)`, because the menu button would hide the select-all checkbox at the default width. Users can still move the column in `<nat-grid>` by dragging or with the keyboard, but only the app can pin it. To add the menu back, replace the column's `meta.headerActions` and pass a larger `size` that fits both controls:
 
 ```ts
 readonly columns = withNatTableHeaderActions(
-  withNatTableSelectionColumn(baseColumns, { columnId: 'select', size: 96 }).map((column) =>
+  withNatTableSelectionColumn(baseColumns, { columnId: 'select', label: 'Select rows', size: 96 }).map((column) =>
     column.id === 'select' ? { ...column, meta: { ...column.meta, headerActions: {} } } : column
   )
 );
