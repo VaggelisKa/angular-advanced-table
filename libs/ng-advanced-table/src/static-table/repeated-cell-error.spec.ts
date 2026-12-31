@@ -1,4 +1,12 @@
-import { Component, ErrorHandler, input, provideZonelessChangeDetection, signal } from '@angular/core';
+import {
+  Component,
+  ErrorHandler,
+  NgZone,
+  input,
+  provideZoneChangeDetection,
+  provideZonelessChangeDetection,
+  signal
+} from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
@@ -14,8 +22,8 @@ import { NatTable } from './static-table';
 type Order = { readonly id: string; readonly status: string };
 type Column = Partial<ColumnDef<Order>>;
 
-/** The table looks at the first five to decide how to draw a column, so the last one fails. */
-const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing'].map((id) => ({ id, status: id }));
+/** The table looks at the first five to decide how to draw a column, so only later ones fail. */
+const rows: Order[] = ['a', 'b', 'c', 'd', 'e', 'failing', 'last'].map((id) => ({ id, status: id }));
 
 @Component({ selector: 'test-badge', template: 'badge' })
 class Badge {}
@@ -38,13 +46,13 @@ class Broken {
   template: `
     <nat-table-surface [columnSizingMode]="sizing()" [state]="{ columnVisibility: { badge: showsBadge() } }">
       @if (grid()) {
-        <nat-grid [columns]="columns()" [data]="rows" [dataStatus]="status()" accessibleName="Orders">
+        <nat-grid [columns]="columns()" [data]="rows()" [dataStatus]="status()" accessibleName="Orders">
           @if (projected()) {
             <ng-template let-value natTableCell="status">{{ value }}</ng-template>
           }
         </nat-grid>
       } @else {
-        <nat-table [columns]="columns()" [data]="rows" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders">
+        <nat-table [columns]="columns()" [data]="rows()" [dataStatus]="status()" [immutableRows]="immutable()" accessibleName="Orders">
           @if (projected()) {
             <ng-template let-value natTableCell="status">{{ value }}</ng-template>
           }
@@ -61,8 +69,7 @@ class RepeatedErrorHost {
   public readonly showsBadge = signal(false);
   public readonly status = signal<'error' | 'success'>('success');
   public readonly columns = signal<ColumnDef<Order>[]>([]);
-
-  protected readonly rows = rows;
+  public readonly rows = signal(rows);
 }
 
 const orBroken = (read: () => unknown): unknown => {
@@ -107,7 +114,7 @@ const failures: { kind: string; column: (read: (id: string) => string) => Column
   }
 ];
 
-const failLast = (id: string): string => {
+const failOne = (id: string): string => {
   if (id === 'failing') throw new Error('broken record');
 
   return 'ok';
@@ -128,16 +135,20 @@ describe('FEATURE: a cell that fails more than once', () => {
 
     const texts = (): string[] => queryAll(fixture, '[data-testid="nat-table-cell-status"]').map((cell) => cell.textContent.trim());
 
-    beforeEach(() => {
+    const setup = (changeDetection = provideZonelessChangeDetection()): void => {
       handleError = vi.fn<(error: unknown) => void>();
-      TestBed.configureTestingModule({
-        providers: [provideZonelessChangeDetection(), { provide: ErrorHandler, useValue: { handleError } }]
+      TestBed.resetTestingModule().configureTestingModule({
+        providers: [changeDetection, { provide: ErrorHandler, useValue: { handleError } }]
       });
       fixture = TestBed.createComponent(RepeatedErrorHost);
       host = fixture.componentInstance;
       host.grid.set(grid);
       host.sizing.set(sizing);
       host.immutable.set(immutable);
+    };
+
+    beforeEach(() => {
+      setup();
     });
 
     describe.each(failures)('WHEN: $kind keeps failing, works again and fails with the same message', ({ column, working }) => {
@@ -148,7 +159,7 @@ describe('FEATURE: a cell that fails more than once', () => {
         const status = column((id) => {
           pass();
 
-          return fails() ? failLast(id) : 'ok';
+          return fails() ? failOne(id) : 'ok';
         });
         const columns = [
           { id: 'status', header: 'Status', ...status },
@@ -195,7 +206,7 @@ describe('FEATURE: a cell that fails more than once', () => {
       { kind: 'another callback', between: { cell: ({ row }): string => row.id } }
     ])('WHEN: $kind fills the cell in between', ({ between, projected = false }) => {
       it('THEN: the callback reports its error again when it comes back', async () => {
-        const failing: ColumnDef<Order> = { id: 'status', header: 'Status', cell: ({ row }): string => failLast(row.id) };
+        const failing: ColumnDef<Order> = { id: 'status', header: 'Status', cell: ({ row }): string => failOne(row.id) };
 
         for (const reports of [1, 2]) {
           host.projected.set(false);
@@ -207,6 +218,112 @@ describe('FEATURE: a cell that fails more than once', () => {
           host.columns.set([{ id: 'status', header: 'Status', ...between } as ColumnDef<Order>, note]);
           await fixture.whenStable();
           expect(texts()).toStrictEqual(rows.map(({ id }) => id));
+        }
+      });
+    });
+
+    describe('WHEN: several cells keep failing at the same time', () => {
+      const fail = (id: string, message: string): string => {
+        if (id === 'failing') throw new Error(message);
+
+        return 'ok';
+      };
+      const messages = (): string[] => handleError.mock.calls.map(([error]) => (error as Error).message);
+
+      describe.each<{ kind: string; message?: string; second: Column }>([
+        { kind: 'a callback', second: { cell: ({ row }): string => fail(row.id, 'second') } },
+        { kind: 'a callback with the same message', message: 'first', second: { cell: ({ row }): string => fail(row.id, 'first') } },
+        {
+          kind: 'the constructor of a component',
+          message: 'broken record',
+          second: { cell: ({ row }): unknown => orBroken(() => fail(row.id, '')) }
+        },
+        {
+          kind: 'a tone',
+          second: {
+            cell: (): string => 'text',
+            meta: { cellTone: ({ row }): 'positive' | null => (fail(row.id, 'second') ? 'positive' : null) }
+          }
+        }
+      ])('AND: the second column fails in $kind', ({ message = 'second', second }) => {
+        it('THEN: both errors are reported at once, and again only for new records', async () => {
+          const pass = signal(0);
+
+          host.columns.set([
+            {
+              id: 'status',
+              header: 'Status',
+              cell: ({ row }): string => {
+                pass();
+
+                return fail(row.id, 'first');
+              }
+            },
+            { id: 'second', header: 'Second', ...second } as ColumnDef<Order>
+          ]);
+
+          for (const updates of [1, 2]) {
+            host.rows.set(rows.map((row) => ({ ...row })));
+            await expect(fixture.whenStable()).rejects.toThrow();
+            pass.set(updates);
+            await fixture.whenStable();
+            // Tones are read before the texts.
+            expect(messages().toSorted()).toStrictEqual(
+              Array.from({ length: updates }, () => ['first', message])
+                .flat()
+                .toSorted()
+            );
+          }
+        });
+      });
+
+      it('THEN: an error handler that throws still gets the error of every column, outside the zone', async () => {
+        const inZone: boolean[] = [];
+        const log = vi.spyOn(console, 'error').mockImplementation(() => null);
+
+        setup(provideZoneChangeDetection());
+        fixture.autoDetectChanges();
+        handleError.mockImplementation((error) => {
+          inZone.push(NgZone.isInAngularZone());
+
+          // Nothing catches what the handler throws for the first one, which Angular hands over itself.
+          if (messages().length > 1) throw error;
+        });
+        host.columns.set(['status', 'second', 'third'].map((id) => ({ id, header: id, cell: ({ row }): string => fail(row.id, id) })));
+        await expect(fixture.whenStable()).rejects.toThrow('status');
+
+        expect(messages()).toStrictEqual(['status', 'second', 'third']);
+        expect(inZone).toStrictEqual([false, false, false]);
+        expect(log.mock.calls.flat().map(String)).toStrictEqual(['Error: second', 'Error: third']);
+        log.mockRestore();
+      });
+
+      it.each([
+        { kind: 'the same error', last: 'first', expected: ['first'] },
+        { kind: 'its own error', last: 'second', expected: ['first', 'second'] }
+      ])('THEN: a column where each row has $kind reports one for each update', async ({ last, expected }) => {
+        const pass = signal(0);
+
+        host.columns.set([
+          {
+            id: 'status',
+            header: 'Status',
+            cell: ({ row }): string => {
+              pass();
+
+              if (row.id === 'last') throw new Error(last);
+
+              return fail(row.id, 'first');
+            }
+          }
+        ]);
+        await expect(fixture.whenStable()).rejects.toThrow('first');
+        expect(messages()).toStrictEqual(['first']);
+
+        for (const count of [1, 2, 3]) {
+          pass.set(count);
+          await fixture.whenStable().catch(() => null);
+          expect(messages()).toStrictEqual(expected);
         }
       });
     });

@@ -37,7 +37,7 @@ import {
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
-  hasSameStringOrder,
+  hasSameOrder,
   moveItemInArrayCopy,
   normalizeColumnOrder,
   normalizeColumnPinning,
@@ -48,7 +48,7 @@ import {
 } from '../utils/column-order.util';
 import { buildColumnRenderState } from '../utils/column-render-state.util';
 import { computeIntrinsicWidths } from '../utils/column-width.util';
-import { computeFillFlexWidths, describeFillFlexWidths } from '../utils/fill-width.util';
+import type { FillRegion } from '../utils/fill-width.util';
 import { genericGlobalFilter } from '../utils/global-filter.util';
 import { isColumnReorderable, isColumnResizable } from '../utils/interaction.util';
 import { normalizeDataStatus, normalizeRowSelection, resolveDefaultRowId } from '../utils/row-state.util';
@@ -196,7 +196,7 @@ export class NatTableState<TData extends RowData = RowData> {
   // cells on these arrays by reference, so a fresh-but-equal array makes every rendered row rebuild
   // every cell.
   private readonly resolvedColumnOrder = computed(() => retainColumnOrder(this.userState().columnOrder, this.allLeafColumnIds()), {
-    equal: hasSameStringOrder
+    equal: hasSameOrder
   });
 
   private readonly resolvedColumnPinning = computed(() => retainColumnPinning(this.userState().columnPinning), {
@@ -204,7 +204,7 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   private readonly tanstackColumnOrder = computed(() => normalizeColumnOrder(this.resolvedColumnOrder(), this.allLeafColumnIds()), {
-    equal: hasSameStringOrder
+    equal: hasSameOrder
   });
 
   private readonly tanstackColumnPinning = computed(
@@ -486,11 +486,19 @@ export class NatTableState<TData extends RowData = RowData> {
   );
 
   public readonly measuredHeaderWidths = signal<Record<string, number>>({});
-  /** 0 until it is measured, as on the server. `null` in a renderer that never measures it. */
-  public readonly regionViewportWidth = signal<number | null>(null);
+  /** 0 until it is measured, as on the server. */
+  public readonly regionViewportWidth = signal(0);
+  /** Comes with the code that measures the region, so that a renderer without that code does not load it. */
+  public readonly fillRegion = signal<FillRegion | null>(null);
 
-  private readonly fillsRegion = computed(
-    () => !this.isFixedLayout() && (this.hasResizableColumns() || this.hasRowRenderStrategy()) && this.regionViewportWidth() !== null
+  private readonly regionFill = computed(() =>
+    !this.isFixedLayout() && (this.hasResizableColumns() || this.hasRowRenderStrategy())
+      ? this.fillRegion()?.(this.visibleColumns(), this.mergedState().columnSizing, {
+          container: this.regionViewportWidth(),
+          clamp: this.clampColumnWidth,
+          getBounds: this.getResizeBounds
+        })
+      : undefined
   );
 
   /**
@@ -499,30 +507,20 @@ export class NatTableState<TData extends RowData = RowData> {
    * other columns flex, and a windowed body keeps its column widths when a different row window
    * mounts.
    */
-  public readonly isFillFlexLayout = computed(() => this.fillsRegion() && this.regionViewportWidth() !== 0);
+  public readonly isFillFlexLayout = computed(() => !!this.regionFill()?.widths);
 
-  public readonly usesAuthoritativeLayout = computed(() => this.isFixedLayout() || this.fillsRegion());
+  public readonly usesAuthoritativeLayout = computed(() => this.isFixedLayout() || !!this.regionFill());
 
-  public readonly resolvedColumnWidths = computed<Record<string, number>>(() => {
-    const visibleColumns = this.visibleColumns();
-    const columnSizing = this.mergedState().columnSizing;
-    const clamp = this.clampColumnWidth;
-
-    if (this.isFillFlexLayout()) {
-      return computeFillFlexWidths(visibleColumns, columnSizing, {
-        container: this.regionViewportWidth() ?? 0,
-        clamp,
-        getBounds: this.getResizeBounds
-      });
-    }
-
-    return computeIntrinsicWidths(visibleColumns, columnSizing, {
-      measured: this.measuredHeaderWidths(),
-      userSizing: this.userColumnSizing(),
-      usesAuthoritativeLayout: this.isFixedLayout() || this.hasRowRenderStrategy(),
-      clamp
-    });
-  });
+  public readonly resolvedColumnWidths = computed<Record<string, number>>(
+    () =>
+      this.regionFill()?.widths ??
+      computeIntrinsicWidths(this.visibleColumns(), this.mergedState().columnSizing, {
+        measured: this.measuredHeaderWidths(),
+        userSizing: this.userColumnSizing(),
+        usesAuthoritativeLayout: this.isFixedLayout() || this.hasRowRenderStrategy(),
+        clamp: this.clampColumnWidth
+      })
+  );
 
   public readonly fixedLayoutTableWidth = computed(() => {
     const widths = this.resolvedColumnWidths();
@@ -531,14 +529,7 @@ export class NatTableState<TData extends RowData = RowData> {
   });
 
   /** Lets the browser fill the region the way `resolvedColumnWidths` does once it is measured. */
-  public readonly unmeasuredFill = computed(() =>
-    this.fillsRegion() && !this.isFillFlexLayout()
-      ? describeFillFlexWidths(this.visibleColumns(), this.mergedState().columnSizing, {
-          clamp: this.clampColumnWidth,
-          getBounds: this.getResizeBounds
-        })
-      : null
-  );
+  public readonly unmeasuredFill = computed(() => this.regionFill()?.css ?? null);
 
   // A getter can add or remove a size constraint without rebuilding the column tree or changing the
   // width. That also changes plain cell layout.
@@ -747,7 +738,7 @@ export class NatTableState<TData extends RowData = RowData> {
     const currentOrder = zone === 'center' ? columnOrder : columnPinning[pinningKey];
     const nextOrder = replaceIdsInSlots(currentOrder, nextVisibleZoneOrder, new Set(this.getVisibleZoneColumnIds(zone)));
 
-    if (hasSameStringOrder(currentOrder, nextOrder)) return null;
+    if (hasSameOrder(currentOrder, nextOrder)) return null;
 
     this.updateState(
       zone === 'center' ? { columnOrder: nextOrder } : { columnPinning: { ...columnPinning, [pinningKey]: nextOrder } }
@@ -865,22 +856,6 @@ export class NatTableState<TData extends RowData = RowData> {
       // and can loop.
       this.flushTableOptions();
     });
-  }
-
-  public getStateTemplateBaseContext(): {
-    readonly table: Table<TData>;
-    readonly visibleRowsValue: number;
-    readonly totalRowsValue: number;
-    readonly visibleColumnsValue: number;
-    readonly filtered: boolean;
-  } {
-    return {
-      table: this.table,
-      visibleRowsValue: this.renderedVisibleRowCount(),
-      totalRowsValue: this.stateTotalRowCount(),
-      visibleColumnsValue: this.visibleColumnCount(),
-      filtered: this.isFiltered()
-    };
   }
 
   public getSubHeaderTemplateContext(group: NatTableSubHeaderGroup<TData>): NatTableSubHeaderTemplateContext<TData> {
