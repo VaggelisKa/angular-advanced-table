@@ -37,15 +37,3 @@ export const readRenderMeta = <TData extends RowData>(column: Column<TData, unkn
     rowActivationAttribute: meta?.rowActivation === false ? 'false' : null
   };
 };
-
-export const matchesRenderMeta = (previous: TableColumnRenderState, meta: RenderMeta): boolean =>
-  previous.headerWidth === meta.headerWidth &&
-  previous.headerMinWidth === meta.headerMinWidth &&
-  previous.headerMaxWidth === meta.headerMaxWidth &&
-  previous.label === meta.label &&
-  previous.hiddenHeaderLabel === meta.hiddenHeaderLabel &&
-  previous.alignEnd === meta.alignEnd &&
-  previous.cellHeight === meta.cellHeight &&
-  previous.cellMaxLines === meta.cellMaxLines &&
-  previous.rowHeader === meta.rowHeader &&
-  previous.rowActivationAttribute === meta.rowActivationAttribute;

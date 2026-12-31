@@ -1,6 +1,3 @@
-import type { RowData } from '@tanstack/angular-table';
-
-import type { Column } from './table-features.type';
 import type { NatTableUserState } from './table-state.type';
 
 export type ColumnReorderZone = 'left' | 'center' | 'right';
@@ -53,17 +50,13 @@ export type TableColumnRenderState = {
   readonly cellClassMap: string;
 };
 
-export type ColumnRenderStateContext<TData extends RowData> = {
+export type ColumnRenderStateContext = {
   readonly widths: Record<string, number>;
   readonly state: NatTableUserState;
   readonly userColumnSizing: Record<string, TableColumnSizingState>;
-  readonly primarySortColumnId: string | null;
-  readonly leftVisibleColumns: Column<TData, unknown>[];
-  readonly rightVisibleColumns: Column<TData, unknown>[];
-  readonly leftPinnedIds: ReadonlySet<string>;
-  readonly rightPinnedIds: ReadonlySet<string>;
-  readonly leftOffsets: Record<string, number>;
-  readonly rightOffsets: Record<string, number>;
+  /** By column id, from the outer edge of the table. */
+  readonly leftOffsets: ReadonlyMap<string, number>;
+  readonly rightOffsets: ReadonlyMap<string, number>;
   /** The offsets in CSS until the region is measured, when the numbers are estimates. */
-  readonly cssOffsets?: Record<string, string>;
+  readonly cssOffsets?: ReadonlyMap<string, string>;
 };

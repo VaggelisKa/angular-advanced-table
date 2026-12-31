@@ -3,7 +3,6 @@ import type { ColumnPinningState } from '@tanstack/angular-table';
 import type { Column } from '../common/table-features.type';
 import {
   accumulatePinnedOffsets,
-  describePinnedOffsets,
   getColumnMoveTargetIndex,
   getColumnZone,
   hasSameColumnPinning,
@@ -251,32 +250,31 @@ describe('FEATURE: Column order utilities', () => {
   });
 
   describe('GIVEN: accumulatePinnedOffsets', () => {
-    it('THEN: it accumulates the running width sum in iteration order', () => {
-      const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
+    const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
 
-      expect(accumulatePinnedOffsets(columns, { a: 100, b: 50, c: 20 })).toStrictEqual({ a: 0, b: 100, c: 150 });
+    it('THEN: it gives each column the sum of the widths before it', () => {
+      const widths: Record<string, number> = { a: 100, b: 50, c: 20 };
+      const offsets = accumulatePinnedOffsets(columns, 0, (sum, id) => sum + widths[id]);
+
+      expect([...offsets]).toStrictEqual([
+        ['a', 0],
+        ['b', 100],
+        ['c', 150]
+      ]);
     });
 
-    it('THEN: it treats a column missing from the widths record as zero width', () => {
-      const columns = [createColumn('a'), createColumn('b')];
+    it('THEN: it adds up widths in CSS the same way', () => {
+      const offsets = accumulatePinnedOffsets(columns, '0px', (sum, id) => `${sum} + ${id}`);
 
-      expect(accumulatePinnedOffsets(columns, { a: 100 })).toStrictEqual({ a: 0, b: 100 });
+      expect([...offsets]).toStrictEqual([
+        ['a', '0px'],
+        ['b', '0px + a'],
+        ['c', '0px + a + b']
+      ]);
     });
 
-    it('THEN: it returns an empty offsets record when there are no columns', () => {
-      expect(accumulatePinnedOffsets([], {})).toStrictEqual({});
-    });
-  });
-
-  describe('GIVEN: describePinnedOffsets', () => {
-    it('THEN: it adds up the CSS widths before each column', () => {
-      const columns = [createColumn('a'), createColumn('b'), createColumn('c')];
-
-      expect(describePinnedOffsets(columns, { a: '100px', b: 'min(5px, 1cqi)', c: '20px' })).toStrictEqual({
-        a: 'calc(0px)',
-        b: 'calc(0px + 100px)',
-        c: 'calc(0px + 100px + min(5px, 1cqi))'
-      });
+    it('THEN: it returns no offsets when there are no columns', () => {
+      expect([...accumulatePinnedOffsets([], 0, (sum) => sum)]).toStrictEqual([]);
     });
   });
 
