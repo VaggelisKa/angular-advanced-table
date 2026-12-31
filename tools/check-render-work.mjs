@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guards the speed of NatTable and NatGrid with counts instead of timings, so
+// Guards the speed of NatTable, NatGrid and NatList with counts instead of timings, so
 // the result does not depend on how fast or busy the machine is.
 //
 // Each step of `apps/render-work` runs in Chrome and gets two counts:
