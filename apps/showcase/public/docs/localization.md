@@ -387,7 +387,9 @@ To keep the rest of the table translatable, use a [cell template](/docs/columns#
 </nat-grid>
 ```
 
-With `[textContent]`, a new value can show in its original language until the browser translates it again.
+With `[textContent]`, a new value shows in its original language, and the browser may not translate it again.
+
+Cell templates only cover the cells. The summary and announcements that screen readers use still stop updating, so prefer `translate="no"` on the table when its rows change.
 
 ## Accessible names
 
