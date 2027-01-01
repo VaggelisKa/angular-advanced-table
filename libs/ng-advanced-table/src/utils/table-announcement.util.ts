@@ -10,7 +10,7 @@ import type {
 import type { TableColumnAccessibilityState } from '../common/column-render.type';
 import type { FormatAccessibilityNumber, NatTableRendererKind, TableAccessibilitySnapshot } from '../common/table-a11y.type';
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
-import { hasSameColumnVisibility } from './row-state.util';
+import { hasSameColumnVisibility, hasSameRowIds } from './row-state.util';
 import { resolveFilterState, sortDirection } from './sorting.util';
 import { describePageChange, describePageSizeChange } from './table-pagination-announcement.util';
 
@@ -129,7 +129,7 @@ export const describeSelectionChange = (
   formatNumber: FormatAccessibilityNumber
 ): string => {
   const formatter = text.selectionChange;
-  const count = snapshot.selectedRowCount;
+  const count = snapshot.selectedRowIds.length;
   const total = snapshot.totalRows;
   const context: NatTableAccessibilitySelectionAnnouncementContext = {
     selectedCountValue: count,
@@ -168,7 +168,7 @@ export const describeAccessibilityChange = (
     return describeColumnVisibilityChange(previous.columns, next.columns, resolveText(), formatNumber, renderer);
   }
 
-  if (previous.rowSelectionKey !== next.rowSelectionKey) {
+  if (!hasSameRowIds(previous.selectedRowIds, next.selectedRowIds)) {
     return describeSelectionChange(next, resolveText(), formatNumber);
   }
 

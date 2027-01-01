@@ -1,12 +1,14 @@
 import { hasNatTableStateValueChanged } from 'ng-advanced-table';
 import type { NatTableUserState } from 'ng-advanced-table';
 
+type LooseRowSelection = Readonly<Record<string, boolean>>;
+
 // Loose: consumer state may still carry v8-style `false` entries.
-const serializeSelectedRowIds = (selection: Readonly<Record<string, boolean>>): string =>
-  Object.keys(selection)
-    .filter((rowId) => selection[rowId])
-    .sort()
-    .join('|');
+const selectsMoreThan = (selection: LooseRowSelection, other: LooseRowSelection): boolean =>
+  Object.keys(selection).some((rowId) => selection[rowId] && !(other[rowId] && Object.hasOwn(other, rowId)));
+
+const hasSelectionChanged = (prev: LooseRowSelection, next: LooseRowSelection): boolean =>
+  prev !== next && (selectsMoreThan(prev, next) || selectsMoreThan(next, prev));
 
 export type NatTableStateDiff = {
   readonly sortingChanged: boolean;
@@ -31,7 +33,7 @@ export const computeNatTableStateDiff = (prev: NatTableUserState, next: NatTable
   columnPinningChanged: hasNatTableStateValueChanged(prev.columnPinning, next.columnPinning),
   columnSizingChanged: hasNatTableStateValueChanged(prev.columnSizing, next.columnSizing),
   paginationChanged: hasNatTableStateValueChanged(prev.pagination, next.pagination),
-  rowSelectionChanged: serializeSelectedRowIds(prev.rowSelection) !== serializeSelectedRowIds(next.rowSelection)
+  rowSelectionChanged: hasSelectionChanged(prev.rowSelection, next.rowSelection)
 });
 
 /**

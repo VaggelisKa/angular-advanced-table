@@ -12,6 +12,14 @@ const PUBLIC_TOKEN_ON_HOST = {
     'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
 };
 
+const BOUND_DIRECTION_MESSAGE =
+  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
+
+const BOUND_DIRECTION_ON_HOST = {
+  selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]',
+  message: BOUND_DIRECTION_MESSAGE
+};
+
 const DOCUMENT_FOCUS_MESSAGE = 'In a shadow root this is the host, never the focused element. Use focusedElement().';
 
 const OWNER_DOCUMENT_FOCUS = {
@@ -63,12 +71,27 @@ export default [
   },
   {
     files: ['**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, OWNER_DOCUMENT_FOCUS] }
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, BOUND_DIRECTION_ON_HOST, OWNER_DOCUMENT_FOCUS] }
   },
   {
     files: ['**/*.ts'],
     ignores: ['**/*.spec.ts', '**/test-helpers/**'],
-    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, OWNER_DOCUMENT_FOCUS, DOCUMENT_FOCUS, NESTED_TABLE_MATCH] }
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        PUBLIC_TOKEN_ON_HOST,
+        BOUND_DIRECTION_ON_HOST,
+        OWNER_DOCUMENT_FOCUS,
+        DOCUMENT_FOCUS,
+        NESTED_TABLE_MATCH
+      ]
+    }
+  },
+  {
+    files: ['**/*.html'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE }]
+    }
   },
   {
     files: ['**/*.html'],

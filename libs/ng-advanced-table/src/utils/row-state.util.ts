@@ -46,6 +46,8 @@ export const resolveDefaultRowId = <TData extends RowData>(row: TData, index: nu
 /** v9 types selected ids as `true` only, but v8-era state can still carry `false` entries. */
 type LooseRowSelection = Readonly<Record<string, boolean>>;
 
+export const getSelectedRowIds = (selection: LooseRowSelection): string[] => Object.keys(selection).filter((id) => selection[id]);
+
 /** Single mode keeps the first selected key by sort order. */
 export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: boolean): RowSelectionState => {
   // TanStack v9 builds selection maps with `Object.create(null)`. The public state stays a plain
@@ -56,9 +58,7 @@ export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: 
     return plainSelection;
   }
 
-  const selectedIds = Object.keys(selection)
-    .filter((id) => selection[id])
-    .sort();
+  const selectedIds = getSelectedRowIds(selection).sort();
 
   if (selectedIds.length <= 1) {
     return plainSelection;
@@ -67,12 +67,10 @@ export const normalizeRowSelection = (selection: LooseRowSelection, allowMulti: 
   return { [selectedIds[0]]: true };
 };
 
-export const serializeRowSelection = (selection: LooseRowSelection): string => {
-  return Object.keys(selection)
-    .filter((id) => selection[id])
-    .sort()
-    .join('|');
-};
+/** In no particular order, and no id twice in one list. */
+export const hasSameRowIds = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length &&
+  (left.every((id, index) => id === right[index]) || new Set([...left, ...right]).size === left.length);
 
 export const normalizeDataStatus = (status: NatTableDataStatus): NatTableDataStatus => {
   return status === NAT_TABLE_DATA_STATUS.loading || status === NAT_TABLE_DATA_STATUS.error ? status : NAT_TABLE_DATA_STATUS.success;

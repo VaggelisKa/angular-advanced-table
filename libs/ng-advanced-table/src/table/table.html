@@ -24,10 +24,9 @@
     [attr.aria-label]="tableAriaLabel()"
     [attr.aria-labelledby]="tableAriaLabelledBy()"
     [attr.aria-rowcount]="gridRowCount()"
-    [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natMovedFocus]="[bodyRows(), visibleColumns()]"
+    [natMovedFocus]="[bodyRows(), visibleColumns(), resolvedDirection()]"
     [natTableSize]="usesAuthoritativeLayout() ? (unmeasuredFill()?.table ?? fixedLayoutTableWidth()) : null"
     natGridFocus
     ngGrid>
