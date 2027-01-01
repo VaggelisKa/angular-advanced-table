@@ -84,7 +84,7 @@ describe.each([
 
     describe('WHEN: a column moves in front of the row header', () => {
       it('THEN: each row moves only one cell, so text that someone selected in the others stays selected', async () => {
-        const row = queryRequired(fixture, '[data-row-id="order-0"]');
+        const row = queryRequired(fixture, '[data-row-id="order-0"][data-testid="nat-table-row"]');
         const placed: Node[] = [];
         const observer = new MutationObserver((records) => {
           placed.push(...records.flatMap(({ addedNodes }) => Array.from(addedNodes)));
@@ -288,10 +288,10 @@ describe.each([
       await update(() => host.columns.set(columns.with(1, grids)));
 
       const inner = (): (string | null)[][] =>
-        queryAll(fixture, '[data-row-id="order-0"] [data-testid="nat-table-cell-team"] [data-row-id="order-1"] > *').map((element) => [
-          element.textContent,
-          element.getAttribute('aria-colindex')
-        ]);
+        queryAll(
+          fixture,
+          '[data-row-id="order-0"] [data-testid="nat-table-cell-team"] [data-row-id="order-1"] > [data-testid^="nat-table-cell-"]'
+        ).map((element) => [element.textContent, element.getAttribute('aria-colindex')]);
       const grid = fixture.debugElement.query(By.directive(GridInCell)).componentInstance as GridInCell;
 
       expect(inner()).toStrictEqual([
