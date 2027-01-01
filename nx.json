@@ -69,7 +69,8 @@
         "default",
         "^production",
         "{workspaceRoot}/stylelint.config.mjs",
-        "{workspaceRoot}/libs/ng-advanced-table/stylelint.config.mjs"
+        "{workspaceRoot}/libs/ng-advanced-table/stylelint.config.mjs",
+        "{workspaceRoot}/libs/ng-advanced-table/stylelint.reduced-motion.mjs"
       ],
       "options": {
         "lintFilePatterns": ["{projectRoot}/**/*.css"]

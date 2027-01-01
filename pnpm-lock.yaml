@@ -124,6 +124,9 @@ catalogs:
     prettier:
       specifier: ^3.8.4
       version: 3.8.4
+    stylelint-plugin-use-baseline:
+      specifier: ^1.6.0
+      version: 1.6.0
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -242,6 +245,9 @@ importers:
       prettier:
         specifier: catalog:shared-dev
         version: 3.8.4
+      stylelint-plugin-use-baseline:
+        specifier: catalog:shared-dev
+        version: 1.6.0(stylelint@17.12.0(typescript@6.0.3))
       typescript:
         specifier: catalog:shared-dev
         version: 6.0.3
@@ -5176,6 +5182,11 @@ packages:
     engines: {node: '>=20.19.0'}
     peerDependencies:
       stylelint: ^16.18.0 || ^17.0.0
+
+  stylelint-plugin-use-baseline@1.6.0:
+    resolution: {integrity: sha512-l7hhabDEil9NirphvdSpktExGYgiZn+8z6iT/YYz5p8nEImPUo0sNo5itS6NGgqopay5ZGhTSXSd1uom9/HZbg==}
+    peerDependencies:
+      stylelint: ^16.0.2 || ^17.0.0 || ^18.0.0
 
   stylelint-scss@7.1.1:
     resolution: {integrity: sha512-pLPXJZ7RtAFNLXe8gqarf3B56ScVTd1vPiL9IFgcJkIZsYPzAgLJPh2h9NHrp3BFeKrtAkIgwQ08QSmhvlv1gA==}
@@ -10508,6 +10519,14 @@ snapshots:
     dependencies:
       postcss: 8.5.35
       postcss-sorting: 10.0.0(postcss@8.5.35)
+      stylelint: 17.12.0(typescript@6.0.3)
+
+  stylelint-plugin-use-baseline@1.6.0(stylelint@17.12.0(typescript@6.0.3)):
+    dependencies:
+      css-tree: 3.2.1
+      is-plain-object: 5.0.0
+      postcss: 8.5.35
+      postcss-value-parser: 4.2.0
       stylelint: 17.12.0(typescript@6.0.3)
 
   stylelint-scss@7.1.1(stylelint@17.12.0(typescript@6.0.3)):

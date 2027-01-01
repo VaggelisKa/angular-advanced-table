@@ -4,6 +4,8 @@
     "outDir": "../../out-tsc/lib",
     "declaration": true,
     "declarationMap": true,
+    /* The newest JavaScript that Safari 17.0 has in full. */
+    "lib": ["ES2023", "dom"],
     "types": []
   },
   "include": ["**/*.ts"],

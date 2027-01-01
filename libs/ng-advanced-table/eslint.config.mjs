@@ -2,6 +2,40 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
+const SHARED_ID = '/data-(column|row)-(id|index)/';
+const OWN_CHILD = '/^:scope >/';
+
+// `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
+const PUBLIC_TOKEN_ON_HOST = {
+  selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
+  message:
+    'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
+};
+
+const NESTED_TABLE_MATCH = {
+  selector: `CallExpression[callee.property.name=/^querySelector(All)?$/] > :matches(${[
+    `Literal[value=${SHARED_ID}]:not([value=${OWN_CHILD}])`,
+    `TemplateLiteral[quasis.0.value.raw=${SHARED_ID}]:not([quasis.0.value.raw=${OWN_CHILD}])`
+  ].join(', ')})`,
+  message:
+    'A cell can hold another table with the same ids (#489). Start at the own element with `:scope > …`, or use queryOwnedNatTableElements.'
+};
+
+const noTemplateComment = {
+  create: (context) => ({
+    Program() {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (!/^\s*(?:prettier-ignore|eslint-)/.test(comment.value)) {
+          context.report({
+            loc: comment.loc,
+            message: 'A comment in a template ships in the package. Put it in the class, next to what the template reads.'
+          });
+        }
+      }
+    }
+  })
+};
+
 export default [
   ...baseConfig,
   ...angular,
@@ -10,23 +44,23 @@ export default [
   ...boundaries,
   ...angularOverrides,
   {
-    // One table or list; partials would fragment it. A comment in a template ships in the package.
+    // One table or list; partials would fragment it.
     files: ['**/static-table.html', '**/src/table/table.html', '**/src/list/list.html'],
     rules: { 'max-lines': 'off' }
   },
   {
-    // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
     files: ['**/*.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
-          message:
-            'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
-        }
-      ]
-    }
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST] }
+  },
+  {
+    files: ['**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/test-helpers/**'],
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, NESTED_TABLE_MATCH] }
+  },
+  {
+    files: ['**/src/**/*.html'],
+    plugins: { nat: { rules: { 'no-template-comment': noTemplateComment } } },
+    rules: { 'nat/no-template-comment': 'error' }
   },
   {
     files: ['**/src/index.ts', '**/src/*/index.ts'],

@@ -131,6 +131,8 @@ jobs:
       # it in the bundle that ships.
       - name: Check package size and entry-point layering
         run: pnpm run size:check
+      - name: Compare the public API with its record
+        run: pnpm run api:check
       - name: Build Quick start with the packed library
         run: pnpm run test:quick-start
       # Keeps the column menu, and the overlay code behind it, out of the first download of an app,

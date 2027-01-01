@@ -3,12 +3,9 @@ import { DestroyRef, Injectable, afterNextRender, afterRenderEffect, computed, i
 import type { RowData } from '@tanstack/angular-table';
 
 import { fillRegion } from '../utils/fill-width.util';
+import { getHeaderCells } from '../utils/header-cells.util';
 import { hasSameWidths } from '../utils/row-state.util';
 import { NatTableState } from './table.state';
-
-/** Only the grid's own header, because a cell can hold another table with the same column ids. */
-const getHeaderCells = (region: HTMLElement): NodeListOf<HTMLTableCellElement> =>
-  region.querySelectorAll<HTMLTableCellElement>(':scope > table > thead > tr > th[data-column-id]');
 
 /** Writes measured widths back to the store, so that the authoritative column-width layout stays in sync. */
 // eslint-disable-next-line @angular-eslint/use-injectable-provided-in -- per-table-instance service, provided by NatGrid (providers: [...]), not root.
