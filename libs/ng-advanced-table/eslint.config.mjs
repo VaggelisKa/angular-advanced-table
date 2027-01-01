@@ -2,6 +2,63 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
+const SHARED_ID = '/data-(column|row)-(id|index)/';
+const OWN_PATH = '/^(:scope( > [^ ,]+)+(, )?)+$/';
+const ANY_DEPTH = '/[^ >,] +[^ >]/';
+
+// `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
+const PUBLIC_TOKEN_ON_HOST = {
+  selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
+  message:
+    'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
+};
+
+const BOUND_DIRECTION_MESSAGE =
+  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
+
+const BOUND_DIRECTION_ON_HOST = {
+  selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]',
+  message: BOUND_DIRECTION_MESSAGE
+};
+
+const DOCUMENT_FOCUS_MESSAGE = 'In a shadow root this is the host, never the focused element. Use focusedElement().';
+
+const OWNER_DOCUMENT_FOCUS = {
+  selector: "MemberExpression[property.name='activeElement'][object.property.name='ownerDocument']",
+  message: DOCUMENT_FOCUS_MESSAGE
+};
+
+// Focus on the body is lost focus, in a shadow root too.
+const DOCUMENT_FOCUS = {
+  selector:
+    "MemberExpression[property.name='activeElement']:matches([object.name='document'], [object.property.name='document']):not(BinaryExpression:matches([left.property.name='body'], [right.property.name='body']) > *)",
+  message: DOCUMENT_FOCUS_MESSAGE
+};
+
+const NESTED_TABLE_MATCH = {
+  selector: `CallExpression[callee.property.name=/^querySelector(All)?$/] > :matches(${[
+    `Literal[value=${SHARED_ID}]:not([value=${OWN_PATH}])`,
+    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):not([quasis.0.value.raw=${OWN_PATH}])`,
+    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):has(> TemplateElement[value.raw=${ANY_DEPTH}])`
+  ].join(', ')})`,
+  message: 'A cell can hold another table with the same ids (#489). Name each step from the own element: `:scope > … > …`.'
+};
+
+const noTemplateComment = {
+  create: (context) => ({
+    Program() {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (!/^\s*(?:prettier-ignore\s*$|eslint-disable\b)/.test(comment.value)) {
+          context.report({
+            loc: comment.loc,
+            message: 'A comment in a template ships in the package, twice. Put it in the class.'
+          });
+        }
+      }
+    }
+  })
+};
+
 export default [
   ...baseConfig,
   ...angular,
@@ -10,23 +67,39 @@ export default [
   ...boundaries,
   ...angularOverrides,
   {
-    // One table; partials would fragment it. A disable comment in the template would ship in the package.
-    files: ['**/static-table.html'],
+    // One table or list; partials would fragment it.
+    files: ['**/static-table.html', '**/src/table/table.html', '**/src/list/list.html'],
     rules: { 'max-lines': 'off' }
   },
   {
-    // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
     files: ['**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, BOUND_DIRECTION_ON_HOST, OWNER_DOCUMENT_FOCUS] }
+  },
+  {
+    files: ['**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/test-helpers/**'],
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
-          message:
-            'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
-        }
+        PUBLIC_TOKEN_ON_HOST,
+        BOUND_DIRECTION_ON_HOST,
+        OWNER_DOCUMENT_FOCUS,
+        DOCUMENT_FOCUS,
+        NESTED_TABLE_MATCH
       ]
     }
+  },
+  {
+    files: ['**/*.html'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE }]
+    }
+  },
+  {
+    files: ['**/*.html'],
+    ignores: ['**/*.spec.ts/**', '**/test-helpers/**'],
+    plugins: { nat: { rules: { 'no-template-comment': noTemplateComment } } },
+    rules: { 'nat/no-template-comment': 'error' }
   },
   {
     files: ['**/src/index.ts', '**/src/*/index.ts'],

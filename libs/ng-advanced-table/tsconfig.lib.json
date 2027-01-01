@@ -4,6 +4,8 @@
     "outDir": "../../out-tsc/lib",
     "declaration": true,
     "declarationMap": true,
+    /* Safari 17.0 lacks parts of ES2024. */
+    "lib": ["ES2023", "dom"],
     "types": []
   },
   "include": ["**/*.ts"],

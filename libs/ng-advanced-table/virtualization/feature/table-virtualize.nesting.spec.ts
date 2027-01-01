@@ -143,7 +143,7 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
         await fixture.whenStable();
 
         expect(outerRegion.scrollTop).toBe(0);
-        expect(host.querySelector('test-nested-table')?.contains(host.ownerDocument.activeElement)).toBe(true);
+        expect(host.querySelector('test-nested-table')?.contains(document.activeElement)).toBe(true);
 
         fixture.destroy();
       });
@@ -157,7 +157,6 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
 
         await fixture.whenStable();
 
-        const host = fixture.nativeElement as HTMLElement;
         const nestedHeader = queryRequired<HTMLElement>(
           fixture,
           'test-nested-virtual-table thead [ngGridCell][data-column-id="name"]'
@@ -169,7 +168,7 @@ describe('FEATURE: virtualization isolation between nested renderers', () => {
         await fixture.whenStable();
 
         expect(event.defaultPrevented).toBe(false);
-        expect(host.ownerDocument.activeElement).toBe(nestedHeader);
+        expect(document.activeElement).toBe(nestedHeader);
 
         fixture.destroy();
       });

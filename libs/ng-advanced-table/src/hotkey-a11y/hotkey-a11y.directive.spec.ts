@@ -208,6 +208,22 @@ describe('FEATURE: NatTableHotkeyA11y', () => {
       });
     });
 
+    describe('WHEN: the app sets its own aria-label and the shortcut changes after that', () => {
+      it('THEN: it adds only the new shortcut to the label of the app', async () => {
+        const button = queryRequired<HTMLButtonElement>(fixture, '[data-testid="service-btn"]');
+
+        button.setAttribute('aria-label', 'Open order');
+        await vi.waitFor(() => expect(button.getAttribute('aria-label')).toBe('Open order (Shortcut: Enter Space)'));
+        // Lets the directive see its own write.
+        await new Promise<void>((resolve) => setTimeout(resolve));
+
+        service.configure({ keybindings: { rowActivate: 'Ctrl+Enter' } });
+        await fixture.whenStable();
+
+        expect(button.getAttribute('aria-label')).toBe('Open order (Shortcut: Control+Enter)');
+      });
+    });
+
     describe('WHEN: the table locale has a registered dictionary', () => {
       it('THEN: it phrases the shortcut suffix in that locale', async () => {
         service.configure({ locale: 'da' });

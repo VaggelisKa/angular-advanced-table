@@ -446,7 +446,7 @@
   "NatGrid, 20,000 virtual rows": {
     "open": {
       "calls": 327470,
-      "browserCalls": 49
+      "browserCalls": 47
     },
     "edit one row": {
       "calls": 216808,
@@ -458,7 +458,7 @@
     },
     "append a row": {
       "calls": 216457,
-      "browserCalls": 12
+      "browserCalls": 10
     },
     "scroll by a page": {
       "calls": 47684,
@@ -470,10 +470,40 @@
     },
     "sort the rows": {
       "calls": 563072,
-      "browserCalls": 12
+      "browserCalls": 10
     },
     "close": {
       "calls": 8531,
+      "browserCalls": 0
+    }
+  },
+  "NatList, formatted text": {
+    "open": {
+      "calls": 1272676,
+      "browserCalls": 0
+    },
+    "edit one row": {
+      "calls": 404995,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 400950,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 400804,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 400801,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 423640,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 83119,
       "browserCalls": 0
     }
   }

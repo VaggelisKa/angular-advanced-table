@@ -155,6 +155,8 @@ readonly columns = computed<ColumnDef<PositionRow, unknown>[]>(() =>
 );
 ```
 
+The generated sort and menu buttons keep focus when the columns are rebuilt. For your own `cell` and `header` functions that render controls, see [custom-cells.md](custom-cells.md).
+
 Sorting, pinning, and resizing are surface-level: enable them on the surface and toggle them for the compact viewport there, rather than per column. (Pin/sort header UI can also be dropped on mobile via the `enableSortActions`/`enableColumnPinActions` helper options above — use whichever fits.)
 
 ```html

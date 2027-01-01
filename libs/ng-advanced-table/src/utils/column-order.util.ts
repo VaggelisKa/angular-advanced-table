@@ -95,21 +95,18 @@ export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: P
   hasSameOrder(left.start ?? [], right.start ?? []) && hasSameOrder(left.end ?? [], right.end ?? []);
 
 /** Each column's offset is the sum of the widths before it, in iteration order. */
-export const accumulatePinnedOffsets = <TData extends RowData>(
+export const accumulatePinnedOffsets = <TData extends RowData, T>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number | string>
-): Record<string, string> => {
-  const offsets: Record<string, string> = {};
-  let pixels = 0;
-  let css = '';
+  widths: Record<string, T>,
+  zero: T,
+  add: (sum: T, width: T) => T
+): Map<string, T> => {
+  const offsets = new Map<string, T>();
+  let sum = zero;
 
   for (const { id } of columns) {
-    const width = widths[id] ?? 0;
-
-    offsets[id] = css ? `calc(${pixels}px${css})` : `${pixels}px`;
-
-    if (typeof width === 'string') css += ` + ${width}`;
-    else pixels += width;
+    offsets.set(id, sum);
+    sum = add(sum, widths[id] ?? zero);
   }
 
   return offsets;

@@ -5,11 +5,20 @@
 // @vitest-environment-options { "url": "https://example.test/grid-widths" }
 
 import type { ApplicationConfig, ApplicationRef } from '@angular/core';
-import { Component, ErrorHandler, destroyPlatform, mergeApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
+import {
+  Component,
+  ErrorHandler,
+  Injector,
+  destroyPlatform,
+  mergeApplicationConfig,
+  provideZonelessChangeDetection,
+  viewChild
+} from '@angular/core';
 import { bootstrapApplication, provideClientHydration, withNoIncrementalHydration } from '@angular/platform-browser';
 import { provideServerRendering, renderApplication } from '@angular/platform-server';
 
 import type { ColumnDef } from '../common/table-features.type';
+import { NatTableState } from '../domain-logic/table.state';
 import { NatTable } from '../static-table/static-table';
 import { TestTableSurface } from '../test-helpers/table-hosts.helper';
 import { NatGrid } from './table';
@@ -29,13 +38,21 @@ type Item = { id: string; name: string; price: number };
   `
 })
 class GridWidthsHost {
-  protected readonly state = { columnSizing: { id: 90 } };
+  public readonly grid = viewChild.required<NatGrid<Item>>(NatGrid);
+  public readonly gridInjector = viewChild.required(NatGrid, { read: Injector });
+  protected readonly state = { columnSizing: { id: 90 }, columnPinning: { start: ['id', 'name'], end: [] } };
   protected readonly rows: Item[] = [{ id: 'a', name: 'Apple', price: 1 }];
   protected readonly columns: ColumnDef<Item>[] = [
     { accessorKey: 'id', header: 'Id' },
     { accessorKey: 'name', header: 'Name', size: 200 },
     { accessorKey: 'price', header: 'Price', size: 100, maxSize: 120 }
   ];
+}
+
+class ExtendedGrid extends NatGrid<Item> {
+  public static readOffsets(grid: NatGrid<Item>): (number | null)[] {
+    return Object.values((grid as ExtendedGrid).columnRenderStates()).map(({ left }) => left);
+  }
 }
 
 const TAG = 'test-grid-widths-host';
@@ -86,16 +103,37 @@ describe('FEATURE: Column widths from the server', () => {
           'width: calc(48px + min(72px, round(down, 100 * var(--sys-nat-table-share) + 0.0078125px, 1px)));'
         ]);
 
+        const insets = (): string[] =>
+          Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '[data-testid="grid"] :is([data-testid="nat-table-header-name"], [data-testid="nat-table-cell-name"])'
+            ),
+            (cell) => cell.style.insetInlineStart
+          );
+
+        expect(insets()).toStrictEqual(['calc(90px)', 'calc(90px)']);
+
         app = await bootstrapApplication(GridWidthsHost, config);
         await app.whenStable();
 
         const hydrated = columns();
 
+        expect(insets()).toStrictEqual(['calc(90px)', 'calc(90px)']);
         expect(hydrated).toHaveLength(served.length);
         expect(hydrated.every((column, index) => column === served[index])).toBe(true);
         expect(document.querySelectorAll('[data-testid="static"] [data-testid="nat-table-col"]')).toHaveLength(0);
         expect(handleError).not.toHaveBeenCalled();
         expect(logError).not.toHaveBeenCalled();
+
+        const host = app.components[0].instance as GridWidthsHost;
+
+        expect(ExtendedGrid.readOffsets(host.grid())).toStrictEqual([0, 90, null]);
+
+        host.gridInjector().get(NatTableState).regionViewportWidth.set(600);
+        await app.whenStable();
+
+        expect(insets()).toStrictEqual(['90px', '90px']);
+        expect(ExtendedGrid.readOffsets(host.grid())).toStrictEqual([0, 90, null]);
       });
     });
   });

@@ -19,7 +19,7 @@ import type { NatTableRendererKind, TableAccessibilitySnapshot } from '../common
 import type { Column } from '../common/table-features.type';
 import { validateKeybindings } from '../hotkey-a11y/utils/keybindings.util';
 import { resolveColumnLabel } from '../utils/column-label.util';
-import { serializeRowSelection } from '../utils/row-state.util';
+import { getSelectedRowIds } from '../utils/row-state.util';
 import { serializeColumnFilters, serializeSorting } from '../utils/sorting.util';
 import { describeAccessibilityChange } from '../utils/table-announcement.util';
 import { buildColumnReorderContext, buildColumnResizeContext, getSummaryContext } from '../utils/table-summary.util';
@@ -28,6 +28,8 @@ import { NatTableState } from './table.state';
 
 /** Long enough for screen readers to register the cleared live region before a repeated message returns. */
 const NAT_TABLE_REPEAT_ANNOUNCEMENT_DELAY_MS = 100;
+
+const MIRRORED_ZONES = { left: 'right', center: 'center', right: 'left' } as const;
 
 /**
  * The effects every renderer needs register themselves in the constructor, so that a renderer that
@@ -185,7 +187,8 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       {
         columnId: movingColumnId,
         label,
-        zone,
+        // The `left` zone holds the columns pinned to the start, which is on the right in RTL.
+        zone: this.state.resolvedDirection() === 'rtl' ? MIRRORED_ZONES[zone] : zone,
         positionValue: nextIndex + 1,
         totalValue: nextVisibleZoneOrder.length
       },
@@ -311,8 +314,7 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       sortingKey: serializeSorting(state.sorting),
       globalFilter: state.globalFilter.trim(),
       columnFiltersKey: serializeColumnFilters(state.columnFilters),
-      rowSelectionKey: serializeRowSelection(state.rowSelection),
-      selectedRowCount: Object.values(state.rowSelection).filter(Boolean).length,
+      selectedRowIds: getSelectedRowIds(state.rowSelection),
       pagination: {
         ...state.pagination,
         pageIndex: this.state.renderedPageIndex()

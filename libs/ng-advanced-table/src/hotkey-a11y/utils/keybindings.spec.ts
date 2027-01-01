@@ -1,21 +1,14 @@
 /* eslint-disable max-lines -- large integration spec */
 import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
 import type { NatTableKeybindings, NatTableShortcut } from '../common/keybindings.type';
-import {
-  createNatTableKeyboard,
-  matchShortcut,
-  matchShortcutValue,
-  mergeNatTableKeybindings,
-  serializeShortcutValue,
-  validateKeybindings
-} from './keybindings.util';
-import { areShortcutValuesOverlapping, areShortcutsEqual, normalizeShortcut, parseShortcutString } from './shortcut-parsing.util';
+import { createNatTableKeyboard, mergeNatTableKeybindings, serializeShortcutValue, validateKeybindings } from './keybindings.util';
+import { areShortcutValuesOverlapping, matchShortcutValue, normalizeShortcut } from './shortcut-parsing.util';
 
 describe('FEATURE: NatGrid Keybindings Utilities', () => {
-  describe('GIVEN: parseShortcutString', () => {
+  describe('GIVEN: normalizeShortcut with a string', () => {
     describe('WHEN: parse single keys with no modifiers', () => {
       it('THEN: it returns a shortcut object with no modifier flags', () => {
-        const parsed = parseShortcutString('Enter');
+        const parsed = normalizeShortcut('Enter');
 
         expect(parsed).toStrictEqual({
           key: 'Enter',
@@ -29,7 +22,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
 
     describe('WHEN: parse key combinations with modifiers', () => {
       it('THEN: it returns a shortcut object with the requested modifier flags', () => {
-        const parsed = parseShortcutString('Alt+Shift+ArrowLeft');
+        const parsed = normalizeShortcut('Alt+Shift+ArrowLeft');
 
         expect(parsed).toStrictEqual({
           key: 'ArrowLeft',
@@ -43,7 +36,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
 
     describe('WHEN: support alternative modifier names like Control/Cmd/Win', () => {
       it('THEN: it recognizes the supported modifier aliases', () => {
-        const parsed = parseShortcutString('Control+Cmd+a');
+        const parsed = normalizeShortcut('Control+Cmd+a');
 
         expect(parsed).toStrictEqual({
           key: 'a',
@@ -57,7 +50,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
 
     describe('WHEN: correctly handle the plus (+) key when used with modifiers', () => {
       it('THEN: it keeps the plus key distinct from modifier separators', () => {
-        const parsed = parseShortcutString('Ctrl++');
+        const parsed = normalizeShortcut('Ctrl++');
 
         expect(parsed).toStrictEqual({
           key: '+',
@@ -95,7 +88,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           configurable: true,
           writable: true
         });
-        const parsed = parseShortcutString('Mod+a');
+        const parsed = normalizeShortcut('Mod+a');
 
         expect(parsed).toStrictEqual({
           key: 'a',
@@ -117,7 +110,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           configurable: true,
           writable: true
         });
-        const parsed = parseShortcutString('Mod+a');
+        const parsed = normalizeShortcut('Mod+a');
 
         expect(parsed).toStrictEqual({
           key: 'a',
@@ -193,7 +186,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
     });
   });
 
-  describe('GIVEN: matchShortcut', () => {
+  describe('GIVEN: matchShortcutValue with one shortcut', () => {
     describe('WHEN: match a KeyboardEvent against a string shortcut', () => {
       it('THEN: it reports a match for the configured key event', () => {
         const event = new KeyboardEvent('keydown', {
@@ -202,7 +195,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           shiftKey: true
         });
 
-        expect(matchShortcut(event, 'Alt+Shift+ArrowLeft')).toBe(true);
+        expect(matchShortcutValue(event, 'Alt+Shift+ArrowLeft')).toBe(true);
       });
     });
 
@@ -214,7 +207,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           shiftKey: false
         });
 
-        expect(matchShortcut(event, 'Alt+Shift+ArrowLeft')).toBe(false);
+        expect(matchShortcutValue(event, 'Alt+Shift+ArrowLeft')).toBe(false);
       });
     });
 
@@ -224,7 +217,7 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           key: 'Enter'
         });
 
-        expect(matchShortcut(event, { key: 'Enter' })).toBe(true);
+        expect(matchShortcutValue(event, { key: 'Enter' })).toBe(true);
       });
     });
 
@@ -233,10 +226,10 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
         const modernSpaceEvent = new KeyboardEvent('keydown', { key: ' ' });
         const legacySpaceEvent = new KeyboardEvent('keydown', { key: 'Spacebar' });
 
-        expect(matchShortcut(modernSpaceEvent, 'Space')).toBe(true);
-        expect(matchShortcut(modernSpaceEvent, 'space')).toBe(true);
-        expect(matchShortcut(modernSpaceEvent, 'Spacebar')).toBe(true);
-        expect(matchShortcut(legacySpaceEvent, 'Space')).toBe(true);
+        expect(matchShortcutValue(modernSpaceEvent, 'Space')).toBe(true);
+        expect(matchShortcutValue(modernSpaceEvent, 'space')).toBe(true);
+        expect(matchShortcutValue(modernSpaceEvent, 'Spacebar')).toBe(true);
+        expect(matchShortcutValue(legacySpaceEvent, 'Space')).toBe(true);
       });
     });
 
@@ -249,8 +242,8 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
           metaKey: false
         }) as KeyboardEvent;
 
-        expect(matchShortcut(event, 'Escape')).toBe(false);
-        expect(matchShortcut(event, 'Space')).toBe(false);
+        expect(matchShortcutValue(event, 'Escape')).toBe(false);
+        expect(matchShortcutValue(event, 'Space')).toBe(false);
       });
     });
   });
@@ -277,6 +270,16 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
         const event = new KeyboardEvent('keydown', { key: 'Enter' });
 
         expect(matchShortcutValue(event, undefined)).toBe(false);
+      });
+    });
+  });
+
+  describe('GIVEN: a shortcut switched off with an empty value', () => {
+    describe('WHEN: two actions are switched off', () => {
+      it.each(['', []])('THEN: %j matches no key, has no text and is no conflict', (off) => {
+        expect(matchShortcutValue(new KeyboardEvent('keydown', { key: '' }), off)).toBe(false);
+        expect(serializeShortcutValue(off)).toBe('');
+        expect(areShortcutValuesOverlapping(off, off)).toBe(false);
       });
     });
   });
@@ -340,20 +343,20 @@ describe('FEATURE: NatGrid Keybindings Utilities', () => {
     });
   });
 
-  describe('GIVEN: areShortcutsEqual', () => {
+  describe('GIVEN: areShortcutValuesOverlapping with one shortcut each', () => {
     describe('WHEN: return true for identical shortcuts in different formats', () => {
       it('THEN: it recognizes equivalent shortcut definitions', () => {
-        expect(areShortcutsEqual('Ctrl+Enter', { key: 'Enter', ctrlKey: true })).toBe(true);
-        expect(areShortcutsEqual('Alt+Shift+a', 'Alt+Shift+A')).toBe(true);
-        expect(areShortcutsEqual('Space', 'Spacebar')).toBe(true);
-        expect(areShortcutsEqual('Space', { key: ' ' })).toBe(true);
+        expect(areShortcutValuesOverlapping('Ctrl+Enter', { key: 'Enter', ctrlKey: true })).toBe(true);
+        expect(areShortcutValuesOverlapping('Alt+Shift+a', 'Alt+Shift+A')).toBe(true);
+        expect(areShortcutValuesOverlapping('Space', 'Spacebar')).toBe(true);
+        expect(areShortcutValuesOverlapping('Space', { key: ' ' })).toBe(true);
       });
     });
 
     describe('WHEN: return false for different key combinations', () => {
       it('THEN: it rejects different shortcut definitions', () => {
-        expect(areShortcutsEqual('Ctrl+Enter', 'Enter')).toBe(false);
-        expect(areShortcutsEqual('Ctrl+Enter', 'Alt+Enter')).toBe(false);
+        expect(areShortcutValuesOverlapping('Ctrl+Enter', 'Enter')).toBe(false);
+        expect(areShortcutValuesOverlapping('Ctrl+Enter', 'Alt+Enter')).toBe(false);
       });
     });
   });

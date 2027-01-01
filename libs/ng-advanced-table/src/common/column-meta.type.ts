@@ -85,9 +85,15 @@ declare module '@tanstack/table-core' {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface TableMeta<in out TFeatures extends TableFeatures, in out TData extends RowData> {
     readonly natTableLocaleId?: string;
-    /** Returns whether a visible column can move within its current pinned region. */
+    /**
+     * Returns whether a visible column can move within its current pinned region. `'left'` is toward
+     * the first column, which is to the right in a right-to-left table.
+     */
     readonly natTableCanMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => boolean;
-    /** `NatGrid` then scrolls its header into view. Returns null if no move occurred. */
+    /**
+     * `NatGrid` then scrolls its header into view. Returns null if no move occurred. `'left'` is
+     * toward the first column, which is to the right in a right-to-left table.
+     */
     readonly natTableMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => NatTableColumnReorderResult | null;
     /** Per-column enableSorting overrides. */
     readonly natTableSortingEnabled?: boolean;

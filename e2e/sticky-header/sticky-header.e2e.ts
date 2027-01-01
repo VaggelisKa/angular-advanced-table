@@ -3,6 +3,14 @@ import { expect, test } from '@playwright/test';
 import { loadDocsExamplePreview } from '../support/docs-example';
 
 test.describe('FEATURE: Sticky header', () => {
+  test.describe('GIVEN: table styles for Safari only, behind `@supports (hanging-punctuation: first)`', () => {
+    test.describe('WHEN: Chrome reads them', () => {
+      test('THEN: it skips them', async ({ page }) => {
+        expect(await page.evaluate(() => CSS.supports('hanging-punctuation', 'first'))).toBe(false);
+      });
+    });
+  });
+
   test.describe('GIVEN: the sticky header demo page is loaded', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/docs/column-layout');

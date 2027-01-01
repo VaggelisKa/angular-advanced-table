@@ -36,11 +36,13 @@ import type { NatTableDataStatus } from '../common/table-status.type';
 import type { NatTableUiController } from '../common/ui-controller.type';
 import { createStateViews } from '../domain-logic/state-view';
 import { NatTableA11yService } from '../domain-logic/table-a11y.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { connectController, injectNatTableService } from '../domain-logic/table-service.inject';
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableState } from '../domain-logic/table.state';
 import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
+import { NatStaticContent } from '../static-table/static-content.directive';
 import { NatListItemOutlet } from '../ui/list-item-outlet.directive';
 import { NatListItemTemplate } from '../ui/list-item-template.directive';
 import { NatListPointerSurface } from '../ui/list-pointer-surface.directive';
@@ -83,10 +85,18 @@ import { resolveListFieldWidth } from './utils/list-flow-layout.util';
     NatListItemOutlet,
     NatListPointerSurface,
     NatMovedFocus,
+    NatStaticContent,
     NatTableCellInteraction,
     NgTemplateOutlet
   ],
-  providers: [NatTableState, NatTableA11yService, NatTableCellControlManager, NatTableClosedPopupExit, NatTableMousePress],
+  providers: [
+    NatTableState,
+    NatTableA11yService,
+    NatTableCellControlManager,
+    NatTableCellErrors,
+    NatTableClosedPopupExit,
+    NatTableMousePress
+  ],
   templateUrl: './list.html',
   styleUrl: './list.css'
 })
@@ -454,7 +464,8 @@ export class NatList<TData extends RowData = RowData> implements NatTableUiContr
 
   /**
    * Keyed by render index, not `row.id`: row ids come from the consumer's `getRowId` and may
-   * contain whitespace, which breaks an `aria-labelledby` reference.
+   * contain whitespace, which breaks an `aria-labelledby` reference. The id is only rendered together
+   * with the activator button of the plain list.
    */
   protected activatorLabelId(index: number): string {
     return `${this.tableElementId()}-item-${index}-label`;

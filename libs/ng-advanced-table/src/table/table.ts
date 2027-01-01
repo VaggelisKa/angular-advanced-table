@@ -221,6 +221,7 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   protected readonly usesAuthoritativeLayout = this.state.usesAuthoritativeLayout;
   protected readonly tableClassMap = this.state.tableClassMap;
   protected readonly isVirtualized = this.state.hasRowRenderStrategy;
+  /** @internal Renderer-only. */
   protected readonly unmeasuredFill = this.state.unmeasuredFill;
   protected readonly fixedLayoutTableWidth = this.state.fixedLayoutTableWidth;
   protected readonly resolvedColumnWidths = this.state.resolvedColumnWidths;
@@ -497,11 +498,13 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
       return;
     }
 
-    const directionDelta = keyboard.columnReorderDirection(event);
+    const screenDirection = keyboard.columnReorderDirection(event);
 
-    if (directionDelta === null) return;
+    if (screenDirection === null) return;
 
-    this.reorderService.handleKeyboardReorder(event, column, directionDelta);
+    const isRtl = this.state.resolvedDirection() === 'rtl';
+
+    this.reorderService.handleKeyboardReorder(event, column, (screenDirection === 1) === isRtl ? -1 : 1);
   }
 
   protected onResizeStart(event: MouseEvent | TouchEvent, header: Header<TData, unknown>): void {

@@ -90,7 +90,7 @@ export class NatTableHeaderMenu {
   }
 
   protected canMoveTo(direction: NatTableColumnMoveDirection): boolean {
-    return canMoveHeaderColumn(this.options()(), direction);
+    return canMoveHeaderColumn(this.options()(), this.mirror(direction));
   }
 
   protected isPinned(side: NatTablePinSide): boolean {
@@ -135,6 +135,8 @@ export class NatTableHeaderMenu {
     this.dismiss(next === null);
   }
 
+  // The menu listens to `itemSelected` and not to clicks on its items: `@angular/aria` emits it on Enter
+  // and Space, and never fires a click.
   protected onItemSelected(value: string): void {
     const trigger = this.trigger();
 
@@ -155,9 +157,7 @@ export class NatTableHeaderMenu {
   }
 
   private togglePin(side: NatTablePinSide): void {
-    // TanStack v9 pins to the logical start/end regions, which match left/right in a left-to-right
-    // table.
-    const position = side === 'left' ? 'start' : 'end';
+    const position = this.mirror(side) === 'left' ? 'start' : 'end';
 
     this.column().pin(this.isPinned(side) ? false : position);
   }
@@ -165,7 +165,7 @@ export class NatTableHeaderMenu {
   private moveColumn(direction: NatTableColumnMoveDirection): void {
     if (!this.canMoveTo(direction)) return;
 
-    const result = this.options()().context.table.options.meta?.natTableMoveColumn?.(this.column().id, direction) ?? null;
+    const result = this.options()().context.table.options.meta?.natTableMoveColumn?.(this.column().id, this.mirror(direction)) ?? null;
 
     if (result) {
       this.a11yService.announceColumnReorder(result.movingColumnId, result.zone, result.nextVisibleZoneOrder);
@@ -175,8 +175,16 @@ export class NatTableHeaderMenu {
   private pinnedSide(): NatTablePinSide | null {
     const pinState = this.column().getIsPinned();
 
-    if (pinState === 'start') return 'left';
+    return pinState ? this.mirror(pinState === 'start' ? 'left' : 'right') : null;
+  }
 
-    return pinState === 'end' ? 'right' : null;
+  /**
+   * The menu names sides of the screen. The table's move calls and TanStack's pinning count from the
+   * first column, which is on the right in a right-to-left table.
+   */
+  private mirror(side: NatTablePinSide): NatTablePinSide {
+    if (this.options()().context.table.options.columnResizeDirection !== 'rtl') return side;
+
+    return side === 'left' ? 'right' : 'left';
   }
 }

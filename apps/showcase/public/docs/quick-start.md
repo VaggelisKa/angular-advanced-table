@@ -207,10 +207,10 @@ The library uses its own release policy. Breaking changes ship in minor releases
 
 The package publishes on two npm dist-tags.
 
-| Tag      | Install                        | What it is                                                                                                                           |
-| -------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `latest` | `npm i ng-advanced-table`      | Scheduled stable releases after the `@next` soak gate or its backstop. Maintainers can also dispatch a release. This is the default. |
-| `next`   | `npm i ng-advanced-table@next` | A snapshot of `main`, published on every green commit.                                                                               |
+| Tag      | Install                        | What it is                                                       |
+| -------- | ------------------------------ | ---------------------------------------------------------------- |
+| `latest` | `npm i ng-advanced-table`      | Stable releases, which a maintainer starts. This is the default. |
+| `next`   | `npm i ng-advanced-table@next` | A snapshot of `main`, published on every green commit.           |
 
 Nightly versions look like `2.13.0-next.7`. The base is the version the next stable release is currently headed for. It reflects the largest pending change, so a nightly carrying a new feature reads as `2.13.0-next.…` and one carrying only fixes as `2.12.2-next.…`. The counter starts when the current preview base is first requested, resets when a higher pending change moves the base forward, and stays above any already-published counter for that base. They are semver prereleases, so a range such as `^2.12.0` never resolves to one. Opting in is always explicit. Each nightly carries an npm provenance attestation, so you can trace a published version back to the exact commit and CI run it was built from.
 

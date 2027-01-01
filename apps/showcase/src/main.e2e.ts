@@ -5,9 +5,10 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import type { ColumnDef } from 'ng-advanced-table';
 import { NatGrid, NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
-import { NatTableFirstRows, NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
 import { ResizableGridFixture } from './e2e-fixtures/resizable-grid.fixture';
+import { ScrollBoxFixture } from './e2e-fixtures/scroll-box.fixture';
+import { ShadowRootFixture } from './e2e-fixtures/shadow-root.fixture';
 
 @Component({
   selector: 'app-root',
@@ -130,33 +131,6 @@ class LeaveAnimationFixture {
     { accessorKey: 'a', header: 'A' },
     { accessorKey: 'b', header: 'B' }
   ];
-}
-
-@Component({
-  selector: 'app-root',
-  imports: [NatGrid, NatTable, NatTableFirstRows, NatTableSurface, NatTableVirtualize],
-  template: `
-    <button data-testid="clear-rows" type="button" (click)="rows.set([])">Clear rows</button>
-    <nat-table-surface>
-      @if (renderer === 'NatTable') {
-        <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
-      } @else if (renderer === 'WindowedGrid') {
-        <nat-grid [columns]="columns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
-      } @else {
-        <nat-grid [columns]="columns" [data]="rows()" accessibleName="Orders" />
-      }
-    </nat-table-surface>
-  `,
-  styles: `
-    nat-table-surface {
-      --nat-table-height: 400px;
-    }
-  `
-})
-class ScrollBoxFixture {
-  protected readonly renderer = new URLSearchParams(location.search).get('renderer');
-  protected readonly rows = signal(Array.from({ length: 100 }, (_, id) => ({ id })));
-  protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [{ accessorKey: 'id', header: 'Id' }];
 }
 
 @Component({
@@ -306,6 +280,8 @@ if (location.search === '?fixture=static-table') {
   void bootstrapApplication(ResizableGridFixture);
 } else if (location.search.startsWith('?fixture=shadow-focus')) {
   void bootstrapApplication(ShadowFocusFixture);
+} else if (location.search.startsWith('?fixture=shadow-root')) {
+  void bootstrapApplication(ShadowRootFixture);
 } else {
   void import('./main');
 }

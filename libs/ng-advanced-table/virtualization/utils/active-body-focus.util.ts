@@ -1,3 +1,4 @@
+import { focusedElement } from './focused-element.util';
 import { findOwnedNatTableAncestor } from './table-ownership.util';
 
 /**
@@ -34,7 +35,7 @@ const readDataRowFocus = (host: HTMLElement, target: Element): NatTableActiveBod
 };
 
 export const readNatTableActiveBodyFocus = (host: HTMLElement, firstColumnId: string | undefined): NatTableActiveBodyFocus | null => {
-  const target = host.ownerDocument.activeElement;
+  const target = focusedElement(host);
 
   if (!target || !host.contains(target)) {
     return null;

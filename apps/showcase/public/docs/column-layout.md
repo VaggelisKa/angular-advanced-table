@@ -24,7 +24,7 @@ readonly layout = signal<Partial<NatTableViewState>>({
 
 Pinning keeps important columns at a scroll boundary. Visibility lets users remove columns that are not useful for the current task.
 
-Pin controls are disabled by default. Set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`.
+Pin controls are disabled by default. Set `[enablePinning]="true"` on the surface to expose the pin menu for all header-action columns, then opt a single column out with `enablePinning: false`. A column's pin availability resolves as `column.enablePinning ?? surface.enablePinning`. The generated [selection column](/docs/row-selection#selection-column) has no menu by default.
 
 Pinned boundaries use a one-pixel divider by default. A divider shadow is opt-in. Set one shared shadow-color token on a wrapper when the table needs stronger separation during horizontal scrolling. The library renders it as a single soft shadow that fades off the pinned edge, mirrors the direction per zone, and applies it only to the outermost visible cell in each pinned zone.
 
@@ -90,6 +90,8 @@ Keyboard mappings for the range input are in [Accessibility](/docs/accessibility
 ## Right-to-left layout
 
 Set the `direction` input on `NatTableSurface` to lay the table out right to left. Without it the table uses the inherited CDK `Directionality`, then `ltr`. Column alignment follows the direction, so `end`-aligned columns sit on the left in RTL, and state rows and sub-header labels stay clamped to the start edge while the table scrolls horizontally. The left and right arrow keys, drag reordering and column resizing (pointer and keyboard) mirror with it as well.
+
+Keyboard column moves and the Move left/right and Pin left/right menu items follow the screen, so left always means the left side. `columnPinning` and `columnOrder` follow the reading direction: columns in `columnPinning.start` sit on the right in RTL. So do `natTableMoveColumn` and `natTableCanMoveColumn` on the table meta, where `'left'` means toward the first column.
 
 ## Sticky table header
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Guards the speed of NatTable and NatGrid with counts instead of timings, so
+// Guards the speed of NatTable, NatGrid and NatList with counts instead of timings, so
 // the result does not depend on how fast or busy the machine is.
 //
 // Each step of `apps/render-work` runs in Chrome and gets two counts:
@@ -45,6 +45,8 @@ function countBrowserCalls() {
     const key = descriptor.get ? 'get' : 'value';
 
     descriptor[key] = new Proxy(descriptor[key], {
+      // The library writes some numbers itself, but only next to a built-in `Intl.NumberFormat`.
+      get: (target, property) => (property === 'toString' ? () => String(target) : Reflect.get(target, property)),
       apply(target, self, args) {
         globalThis.browserCalls++;
 
