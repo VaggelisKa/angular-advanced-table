@@ -2,7 +2,7 @@ import { Component, provideZonelessChangeDetection, signal } from '@angular/core
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import type { ColumnDef } from 'ng-advanced-table';
+import type { ColumnDef, Row } from 'ng-advanced-table';
 import { NatGrid, NatList, NatTable } from 'ng-advanced-table';
 import { NAT_DA_CONTROLS_LOCALE_LABELS, provideNatTableControlsLocales } from 'ng-advanced-table/locale';
 
@@ -28,13 +28,28 @@ const createColumnsWithActions = (): ColumnDef<Task, unknown>[] => withNatTableH
     <nat-table-surface [locale]="locale()">
       @switch (renderer) {
         @case ('table') {
-          <nat-table [columns]="columns()" [data]="tasks()" [enableRowSelection]="true" accessibleName="Tasks" />
+          <nat-table
+            [columns]="columns()"
+            [data]="tasks()"
+            [enableRowSelection]="true"
+            [selectionMode]="mode()"
+            accessibleName="Tasks" />
         }
         @case ('grid') {
-          <nat-grid [columns]="columns()" [data]="tasks()" [enableRowSelection]="true" accessibleName="Tasks" />
+          <nat-grid
+            [columns]="columns()"
+            [data]="tasks()"
+            [enableRowSelection]="true"
+            [selectionMode]="mode()"
+            accessibleName="Tasks" />
         }
         @case ('list') {
-          <nat-list [columns]="columns()" [data]="tasks()" [enableRowSelection]="true" accessibleName="Tasks" />
+          <nat-list
+            [columns]="columns()"
+            [data]="tasks()"
+            [enableRowSelection]="true"
+            [selectionMode]="mode()"
+            accessibleName="Tasks" />
         }
       }
     </nat-table-surface>
@@ -45,6 +60,7 @@ class NewColumnsHost {
 
   protected readonly renderer = NewColumnsHost.renderer;
   public readonly locale = signal('en');
+  public readonly mode = signal<'multiple' | 'single'>('multiple');
   public readonly columns = signal(createColumns());
   public readonly tasks = signal<readonly Task[]>([
     { id: 'a', name: 'Plan' },
@@ -167,6 +183,82 @@ describe.each(renderers)('FEATURE: selection checkboxes and new columns, rendere
       });
     });
 
+    describe('WHEN: the app passes a new column list in single selection mode and then allows several rows', () => {
+      it('THEN: select-all is missing first and works afterwards', async () => {
+        host.mode.set('single');
+        host.columns.set(createColumns());
+        await fixture.whenStable();
+
+        expect(checkboxes().some(isSelectAll)).toBe(false);
+
+        host.mode.set('multiple');
+        await fixture.whenStable();
+        selectAll().click();
+        await fixture.whenStable();
+
+        expect(rowCheckboxes().map((checkbox) => checkbox.checked)).toStrictEqual([true, true]);
+      });
+    });
+
+    describe('WHEN: the options name the labels without a value', () => {
+      it('THEN: a new column list keeps the checkboxes', async () => {
+        const create = (): ColumnDef<Task, unknown>[] =>
+          createColumns({ label: undefined, selectAllAriaLabel: undefined, selectRowAriaLabel: undefined });
+
+        host.columns.set(create());
+        await fixture.whenStable();
+
+        const before = checkboxes();
+
+        host.columns.set(create());
+        await fixture.whenStable();
+
+        expect(before.length).toBeGreaterThan(2);
+        expect(checkboxes().map((checkbox) => before.indexOf(checkbox))).toStrictEqual(before.map((_, index) => index));
+      });
+    });
+
+    describe('WHEN: the labels of the options are still empty and arrive later', () => {
+      const rowLabel = (row: Row<Task>): string => `Pick ${row.original.name}`;
+
+      it('THEN: the checkboxes show what a getter returns by then', async () => {
+        const loaded = signal(false);
+
+        host.columns.set(
+          createColumns({
+            get selectAllAriaLabel() {
+              return loaded() ? 'Pick all tasks' : undefined;
+            },
+            get selectRowAriaLabel() {
+              return loaded() ? rowLabel : undefined;
+            }
+          })
+        );
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Select all rows');
+        expect(labels()).toStrictEqual(['Select row a', 'Select row b']);
+
+        loaded.set(true);
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Pick all tasks');
+        expect(labels()).toStrictEqual(['Pick Plan', 'Pick Build']);
+      });
+
+      it('THEN: new rows show a label that the app has added to the options', async () => {
+        const options: { selectRowAriaLabel?: typeof rowLabel } = {};
+
+        host.columns.set(createColumns(options));
+        await fixture.whenStable();
+        options.selectRowAriaLabel = rowLabel;
+        host.tasks.set([{ id: 'c', name: 'Test' }]);
+        await fixture.whenStable();
+
+        expect(labels()).toStrictEqual(['Pick Test']);
+      });
+    });
+
     describe('WHEN: the new column list has its own row labels', () => {
       it('THEN: the checkboxes switch to those labels and back', async () => {
         host.columns.set(createColumns({ selectRowAriaLabel: (row) => `Pick ${row.original.name}` }));
@@ -183,6 +275,23 @@ describe.each(renderers)('FEATURE: selection checkboxes and new columns, rendere
         await fixture.whenStable();
 
         expect(labels()).toStrictEqual(['Select row a', 'Select row b']);
+      });
+    });
+  });
+
+  describe('GIVEN: a column of the app with the functions of a selection column that has its own labels', () => {
+    describe('WHEN: the table renders it', () => {
+      it('THEN: it keeps those labels', async () => {
+        const [{ header, cell }] = createColumns({
+          selectAllAriaLabel: 'Pick all tasks',
+          selectRowAriaLabel: (row) => `Pick ${row.original.name}`
+        });
+
+        host.columns.set([{ id: 'pick', header, cell }]);
+        await fixture.whenStable();
+
+        expect(selectAll().getAttribute('aria-label')).toBe('Pick all tasks');
+        expect(labels()).toStrictEqual(['Pick Plan', 'Pick Build']);
       });
     });
   });
