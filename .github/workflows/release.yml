@@ -4,8 +4,8 @@ name: Release
 # release commit, tags it, and publishes to npm under `latest`.
 #
 # Only a manual dispatch cuts a release, so that no stable version goes out without a maintainer's
-# decision. A dispatch skips the CI and soak gates below, which are for a `schedule` trigger (off
-# since January 2027), and it fails loudly when nothing is pending.
+# decision. It fails loudly when nothing is pending. The CI and soak gates below apply to scheduled
+# runs only and take effect again if a `schedule` trigger is added.
 
 on:
   workflow_dispatch:
