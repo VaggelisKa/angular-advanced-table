@@ -15,6 +15,9 @@ import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
 import { StaticTextWatch } from './static-text-watch';
 
+/** More would mostly take memory: on a longer page, layout takes most of the time. */
+const MAX_READY = 50;
+
 /**
  * Angular refreshes templates rendered in other components whenever their declaration view runs, so
  * detach this declaration, never the components.
@@ -46,6 +49,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   public places?: ReadonlyMap<Item['id'], number> | null;
   private first?: readonly Item[];
   private checking = false;
+  /** Rows of only text copy their cells. */
+  private copied = false;
   private rows?: EmbeddedViewRef<unknown>;
 
   public ngDoCheck(): void {
@@ -53,14 +58,17 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   }
 
   public ngAfterContentChecked(): void {
+    const { cells, copied, state } = this;
+
     this.checking = false;
-    this.cells.prepare();
+    cells.prepare(!copied && state.resolvedPageCount() > 1 ? Math.min(state.mergedState().pagination.pageSize, MAX_READY) : 0);
   }
 
   /** A sort can move the rows in two steps. Nothing else on the page sees the first one. */
   public show(
     items: readonly Item[],
     places: ReadonlyMap<string, number> | null,
+    plan: RowPlan | null,
     rich: boolean,
     richRows: TemplateRef<unknown>,
     textRows: TemplateRef<unknown>
@@ -73,6 +81,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
 
       return this.container.createEmbeddedView(rich ? richRows : textRows);
     });
+    this.copied = !this.rich && !!plan && plan.values.length === plan.fields.length;
     this.interrupted = this.checking;
     this.places = places;
     this.first = firstStep(this.items, items);

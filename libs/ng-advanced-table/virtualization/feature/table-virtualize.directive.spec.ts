@@ -1598,7 +1598,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
 
           await scrollRegion(fixture, region, top);
 
-          const rows = [...region.querySelectorAll<HTMLElement>('tbody tr.data-row')];
+          const rows = [...region.querySelectorAll<HTMLElement>('[data-testid="nat-table-row"]')];
 
           expect(rows.some(({ children }) => drawnAhead.has(children[0]))).toBe(true);
 

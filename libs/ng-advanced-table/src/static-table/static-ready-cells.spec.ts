@@ -2,14 +2,12 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { flexRenderComponent } from '@tanstack/angular-table';
-
-import type { ColumnDef } from '../common/table-features.type';
 import { IdleBrowser } from '../test-helpers/idle.helper';
 import type { Order } from '../test-helpers/orders-host.helper';
-import { Note, Orders, columns, notes, orders } from '../test-helpers/orders-host.helper';
+import { Orders, columns, notes, orders } from '../test-helpers/orders-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { NatStaticRowCells } from './static-row-cells.directive';
+import { NatStaticRow } from './static-row.directive';
 
 describe.each([
   { table: 'NatTable', isGrid: false },
@@ -168,55 +166,55 @@ describe.each([
 
       expect(texts()).toStrictEqual(textsOf(page(1)));
     });
-  });
 
-  describe('GIVEN: a table where most rows are nothing but text', () => {
-    const withNotes = (...numbers: readonly number[]): Order[] =>
-      all.map((record, number) => (numbers.includes(number) ? { ...record, total: -1 } : record));
-    const column: ColumnDef<Order> = {
-      accessorKey: 'total',
-      header: 'Total',
-      cell: (context) => (context.row.original.total < 0 ? flexRenderComponent(Note) : `${context.row.original.total} EUR`)
-    };
-    const textsWithNotes = (records: readonly Order[]): string[][] =>
-      records.map(({ id, team, total }) => [id, team, total < 0 ? '' : `${total} EUR`]);
-
-    const openWith = async (records: Order[]): Promise<void> => {
+    it('WHEN: its rows copied text and the next one has a component column, THEN: they keep their cells', async () => {
       await open(() => {
-        host.columns.set([columns[0], columns[1], column]);
-        host.rows.set(records);
+        host.columns.set(columns);
       });
-    };
-    const show = async (records: Order[]): Promise<void> => {
-      host.rows.set(records);
+      host.columns.set(shown);
       await settle();
-    };
-
-    it('WHEN: the reader goes to the next page, THEN: the click creates no cells', async () => {
-      await openWith(withNotes(1, 13));
       idle.run();
 
-      expect(await cellsCreatedBy(async () => goTo(1))).toBe(0);
-      expect(texts()).toStrictEqual(textsWithNotes(withNotes(13).slice(pageSize, 2 * pageSize)));
-    });
+      const { bind } = NatStaticRow.prototype;
+      const failing = vi.spyOn(NatStaticRow.prototype, 'bind').mockImplementation(function (this: NatStaticRow, row, ...rest) {
+        if (row.id === page(1)[2].id) throw new Error('Interrupted');
 
-    it('WHEN: a row of text gets a component while cells are ready, THEN: it keeps its own', async () => {
-      await openWith(all);
-      await show(withNotes(1));
-      await show(all);
-      await goTo(1);
-      idle.run();
+        return bind.call(this, row, ...rest);
+      });
 
-      const cells = [...rows()[1].children].slice(0, 2);
+      host.columns.set(columns);
+      host.state.set({ pagination: { pageIndex: 1, pageSize } });
 
-      await show(withNotes(13));
+      expect(() => {
+        fixture.detectChanges();
+      }).toThrow('Interrupted');
 
-      expect([...rows()[1].children].slice(0, 2)).toStrictEqual(cells);
-      expect(texts()).toStrictEqual(textsWithNotes(withNotes(13).slice(pageSize, 2 * pageSize)));
+      const plainCells = (): Element[][] =>
+        rows()
+          .slice(0, 2)
+          .map(({ children }) => [...children].slice(0, 2));
+      const copied = plainCells();
+
+      expect(copied.flat()).toHaveLength(4);
+
+      failing.mockRestore();
+      host.columns.set(shown);
+      await settle();
+
+      expect(plainCells()).toStrictEqual(copied);
+      expect(texts()).toStrictEqual(textsOf(page(1)));
     });
   });
 
   describe('GIVEN: a page that needs several cells', () => {
+    it('WHEN: the table changes several times before the browser is idle, THEN: it asks for time once', async () => {
+      await open();
+      await goTo(1);
+      await goTo(2);
+
+      expect(idle.requests).toBe(1);
+    });
+
     it('WHEN: the browser is only idle for a moment, THEN: it draws one row at a time', async () => {
       await open();
       idle.run(0);

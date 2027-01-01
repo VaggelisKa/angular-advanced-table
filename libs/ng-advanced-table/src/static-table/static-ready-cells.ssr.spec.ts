@@ -30,20 +30,22 @@ class TestPager {
   }
 }
 
+const shown = signal(columns);
+
 @Component({
   selector: 'test-pages',
   imports: [NatGrid, NatTable, TestPager, TestTableSurface],
   template: `
     <nat-table-surface [state]="state()">
-      <span testPager></span><nat-table [columns]="columns" [data]="rows" accessibleName="Table" />
+      <span testPager></span><nat-table [columns]="columns()" [data]="rows" accessibleName="Table" />
     </nat-table-surface>
     <nat-table-surface [state]="state()">
-      <span testPager></span><nat-grid [columns]="columns" [data]="rows" accessibleName="Grid" />
+      <span testPager></span><nat-grid [columns]="columns()" [data]="rows" accessibleName="Grid" />
     </nat-table-surface>
   `
 })
 class Pages {
-  protected readonly columns = [...columns, notes];
+  protected readonly columns = shown;
   protected readonly rows = orders(0, 18);
   public readonly state = signal({ pagination: { pageIndex: 0, pageSize: 6 } });
 }
@@ -70,7 +72,12 @@ describe('FEATURE: Pages of tables that the server rendered', () => {
     vi.restoreAllMocks();
   });
 
-  it('WHEN: the app takes them over, draws cells ahead and shows the next page, THEN: both show it without an error', async () => {
+  it.each([
+    { has: 'a component column', columnDefs: [...columns, notes], requests: 2, created: 0 },
+    { has: 'only text, which the rows copy', columnDefs: columns, requests: 0, created: 2 * columns.length }
+  ])('GIVEN: $has, WHEN: the app takes them over and the next page comes, THEN: both show it', async (given) => {
+    shown.set(given.columnDefs);
+
     const logError = vi.spyOn(console, 'error');
     const html = await renderApplication(
       async (context) =>
@@ -96,6 +103,8 @@ describe('FEATURE: Pages of tables that the server rendered', () => {
 
     expect(rows()).toStrictEqual(served);
 
+    expect(idle.requests).toBe(given.requests);
+
     idle.run();
 
     expect(rows()).toStrictEqual(served);
@@ -107,7 +116,7 @@ describe('FEATURE: Pages of tables that the server rendered', () => {
 
     const ids = orders(6, 12).map(({ id }) => id);
 
-    expect(create.mock.calls.filter(([name]) => name === 'td' || name === 'th')).toStrictEqual([]);
+    expect(create.mock.calls.filter(([name]) => name === 'td' || name === 'th')).toHaveLength(given.created);
     expect(rows().map(({ dataset }) => dataset['rowId'])).toStrictEqual([...ids, ...ids]);
     expect(rows()[0].textContent).toContain('60 EUR');
     expect(rows().some((row) => served.includes(row))).toBe(false);

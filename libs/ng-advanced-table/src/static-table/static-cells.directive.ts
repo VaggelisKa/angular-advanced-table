@@ -1,25 +1,19 @@
 import type { EmbeddedViewRef, OnDestroy, ViewContainerRef } from '@angular/core';
 import { Directive, NgZone, TemplateRef, inject } from '@angular/core';
 
-import { NatTableState } from '../domain-logic/table.state';
 import { NatStaticTemplate } from './static-body.component';
 import type { CellsContext, RowCells, StaticRow } from './static-row-cell';
 
-/** More would mostly take memory: on a longer page, layout takes most of the time. */
-const MAX_READY = 50;
-
 /**
- * Draws the cells of a row. A table with pages also draws a page of them while the browser is idle,
- * outside the document, so that the next rows only have to fill theirs.
+ * Draws the cells of a row. It also draws some while the browser is idle, outside the document, so
+ * that the next rows only have to fill theirs.
  */
 @Directive({ selector: 'ng-template[natStaticCells]' })
 export class NatStaticCells implements OnDestroy, RowCells {
   public readonly template = inject<TemplateRef<CellsContext>>(TemplateRef);
-  private readonly state = inject(NatTableState);
   private readonly zone = inject(NgZone);
   private readonly ready: EmbeddedViewRef<CellsContext>[] = [];
-  /** Rows of only text copy their cells. */
-  private used = false;
+  private count = 0;
   private request?: number;
 
   public static ngTemplateContextGuard(_directive: NatStaticCells, _context: unknown): _context is CellsContext {
@@ -35,13 +29,10 @@ export class NatStaticCells implements OnDestroy, RowCells {
 
   public ngOnDestroy(): void {
     // A callback that still waits finds nothing to draw then.
-    this.used = false;
-    this.prepare();
+    this.prepare(0);
   }
 
   public draw(container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown> {
-    this.used = true;
-
     // A row that showed only text keeps the cells it copied.
     const view = body.cells.length ? undefined : this.ready.pop();
 
@@ -54,8 +45,8 @@ export class NatStaticCells implements OnDestroy, RowCells {
     return view;
   }
 
-  public prepare(): void {
-    const count = this.count();
+  public prepare(count: number): void {
+    this.count = count;
 
     for (const view of this.ready.splice(count)) view.destroy();
 
@@ -67,7 +58,7 @@ export class NatStaticCells implements OnDestroy, RowCells {
       this.request = undefined;
 
       // What an app fills in for Safari may pass none, and then there is no telling when to stop.
-      if (!deadline || this.ready.length >= this.count()) return;
+      if (!deadline || this.ready.length >= this.count) return;
 
       // Listeners run in the zone that adds them.
       this.zone.run(() => {
@@ -76,15 +67,9 @@ export class NatStaticCells implements OnDestroy, RowCells {
 
           view.detectChanges();
           this.ready.push(view);
-        } while (this.ready.length < this.count() && deadline.timeRemaining());
+        } while (this.ready.length < this.count && deadline.timeRemaining());
       });
-      this.prepare();
+      this.prepare(this.count);
     });
-  }
-
-  private count(): number {
-    const { state, used } = this;
-
-    return used && state.resolvedPageCount() > 1 ? Math.min(state.mergedState().pagination.pageSize, MAX_READY) : 0;
   }
 }

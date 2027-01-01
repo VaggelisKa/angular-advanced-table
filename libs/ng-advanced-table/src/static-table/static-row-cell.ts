@@ -32,8 +32,8 @@ export type CellsContext = { body: ReadyRow | StaticRow };
 export type RowCells = {
   readonly template: TemplateRef<CellsContext>;
   draw(container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown>;
-  /** Runs after every pass that can change the rows. */
-  prepare(): void;
+  /** Keeps the cells of this many more rows ready. */
+  prepare(count: number): void;
 };
 
 export type RowContent = RowCells | TemplateRef<unknown>;

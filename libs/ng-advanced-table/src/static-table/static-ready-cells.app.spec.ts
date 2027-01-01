@@ -72,7 +72,7 @@ const kinds: Record<string, ColumnDef<Order>> = {
     meta: { cellTone: (context) => (ask(context) ? 'positive' : null) }
   },
   'a computed value': { accessorFn: (original) => ask({ row: { original } }), id: 'kind', header: 'Kind' },
-  'a component with the value': { accessorKey: 'total', id: 'kind', header: 'Kind', meta: { staticValueComponent: Probe } },
+  'a component with the value': { accessorKey: 'total', header: 'Kind', meta: { staticValueComponent: Probe } },
   'an error': {
     id: 'kind',
     header: 'Kind',
@@ -266,6 +266,33 @@ describe.each([
       await settle();
 
       expect(probes.size).toBe(pageSize);
+    });
+
+    it('WHEN: the app replaces the function of this column, THEN: the next page starts with new content', async () => {
+      await open([...plain, own]);
+      idle.run();
+      host.columns.set([...plain, { ...own, cell: (): unknown => flexRenderComponent(Probe) }]);
+      await settle();
+      created = 0;
+      await goTo(1);
+
+      expect(created).toBe(pageSize);
+      expect(probes.size).toBe(pageSize);
+    });
+
+    it('WHEN: only text is left, which the rows copy, THEN: it keeps none of it', async () => {
+      await open(plain);
+      host.columns.set([...plain, own]);
+      await settle();
+      idle.run();
+
+      expect(probes.size).toBe(2 * pageSize);
+
+      host.columns.set(plain);
+      await settle();
+      idle.run();
+
+      expect(probes.size).toBe(0);
     });
 
     it('WHEN: the table is gone, THEN: so is what it drew ahead', async () => {

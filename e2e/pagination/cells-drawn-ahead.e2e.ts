@@ -1,37 +1,40 @@
 import { expect, test } from '@playwright/test';
 
 import { areAmong, cellsDrawnAhead, recordCreatedCells } from '../support/cells-drawn-ahead';
-import { loadDocsExamplePreview } from '../support/docs-example';
 
 /** The unit tests run without layout, styles and animations. */
 test.describe('FEATURE: The cells of the next page, drawn while the browser was idle', () => {
-  for (const { name, content } of [
-    { name: 'a CSS animation', content: '@keyframes enter { from { opacity: 0 } } td { animation: enter 60s; }' },
-    { name: '`@starting-style`', content: 'td { opacity: 1; transition: opacity 60s !important; @starting-style { opacity: 0; } }' }
-  ]) {
-    test.describe(`GIVEN: cells that come in with ${name}`, () => {
-      test('WHEN: the next page comes, THEN: every cell plays it', async ({ page }) => {
-        const example = page.getByTestId('pagination-client');
-        const rows = example.getByTestId('nat-table-row');
-        const cells = rows.locator('td');
+  for (const renderer of ['NatTable', 'NatGrid']) {
+    for (const { name, css } of [
+      { name: 'a CSS animation', css: '@keyframes enter { from { opacity: 0 } } td { animation: enter 60s; }' },
+      { name: '`@starting-style`', css: 'td { opacity: 1; transition: opacity 60s !important; @starting-style { opacity: 0; } }' }
+    ]) {
+      test.describe(`GIVEN: cells of a ${renderer} that come in with ${name}`, () => {
+        test('WHEN: the next page comes, THEN: every cell plays it', async ({ page }) => {
+          const surface = page.getByTestId('surface');
+          const cells = surface.getByTestId('nat-table-row').locator('td');
 
-        await recordCreatedCells(page);
-        await page.goto('/docs/pagination');
-        await loadDocsExamplePreview(page, 'pagination', 'Client and manual pagination');
-        await expect(rows).toHaveCount(3);
-        await page.addStyleTag({ content });
+          await recordCreatedCells(page);
+          await page.goto(`/?fixture=shadow-root&renderer=${renderer}&paged`);
+          await expect(page.getByTestId('note-1')).toBeVisible();
+          await page.locator('app-root').evaluate(({ shadowRoot }, content) => {
+            const sheet = new CSSStyleSheet();
 
-        const first = await rows.first().getAttribute('data-row-id');
-        const ready = await cellsDrawnAhead(page);
+            sheet.replaceSync(content);
+            shadowRoot?.adoptedStyleSheets.push(sheet);
+          }, css);
 
-        await example.getByTestId('nat-table-pagination-next').click();
-        await expect(rows.first()).not.toHaveAttribute('data-row-id', first ?? '');
+          const ready = await cellsDrawnAhead(page);
 
-        expect(new Set(await areAmong(cells, ready))).toStrictEqual(new Set([true]));
-        expect(
-          new Set(await cells.evaluateAll((elements) => elements.map((element) => element.getAnimations().length)))
-        ).toStrictEqual(new Set([1]));
+          await surface.getByTestId('nat-table-pager-next').click();
+          await expect(page.getByTestId('note-11')).toBeVisible();
+
+          expect(new Set(await areAmong(cells, ready))).toStrictEqual(new Set([true]));
+          expect(
+            new Set(await cells.evaluateAll((elements) => elements.map((element) => element.getAnimations().length)))
+          ).toStrictEqual(new Set([1]));
+        });
       });
-    });
+    }
   }
 });
