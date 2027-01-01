@@ -34,7 +34,11 @@ export default [
           message:
             'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
         },
-        { selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]', message: boundDirection }
+        { selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]', message: boundDirection },
+        {
+          selector: "MemberExpression[property.name='activeElement'][object.property.name='ownerDocument']",
+          message: 'In a shadow root this is the host, never the focused element. Use focusedElement().'
+        }
       ]
     }
   },

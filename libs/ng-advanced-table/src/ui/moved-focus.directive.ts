@@ -3,7 +3,7 @@ import { Directive, ElementRef, Injector, NgZone, Renderer2, afterNextRender, in
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
-import { innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
+import { focusedElement, innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
 
 type MovedFocus = readonly [rows: unknown, columns: unknown, direction: 'ltr' | 'rtl'];
 
@@ -44,7 +44,7 @@ export class NatMovedFocus implements OnChanges {
     if (written !== direction) this.renderer.setAttribute(this.host, 'dir', direction);
 
     const document = this.host.ownerDocument;
-    const active = document.activeElement;
+    const active = focusedElement(this.host);
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
