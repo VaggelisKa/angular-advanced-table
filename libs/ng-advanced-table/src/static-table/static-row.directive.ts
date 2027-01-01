@@ -1,50 +1,38 @@
-import type { EmbeddedViewRef } from '@angular/core';
-import { DestroyRef, Directive, Injector, TemplateRef, ViewContainerRef, inject, untracked } from '@angular/core';
+import type { EmbeddedViewRef, TemplateRef } from '@angular/core';
+import { DestroyRef, Directive, Injector, ViewContainerRef, inject, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import type { StyledFields } from './static-cell-style.util';
-import { styleCells } from './static-cell-style.util';
-import type { RowPlan } from './static-cell.type';
+import type { RowPlan, StaticField } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
+import { bindCells, drawCells } from './static-cells';
 import { StaticContents } from './static-contents';
-import type { NatStaticScroll } from './static-scroll.directive';
+import type { StaticCell, StaticCellTable } from './static-row-cell';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
 type RowTemplates = {
+  readonly table: StaticCellTable;
   readonly cells: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
-  readonly scroll: NatStaticScroll | null;
-  unstyled?: { styleCells(): void };
   readonly interrupted: boolean;
-};
-
-/** Runs when the next item binds, because the cells of the previous row exist by then. */
-const stylePreviousRow = (templates: RowTemplates): void => {
-  templates.unstyled?.styleCells();
-  templates.unstyled = undefined;
 };
 
 /** Only a view that last rendered entirely as primitive text can skip a check. */
 @Directive({ selector: 'ng-template[natStaticRow]', exportAs: 'natStaticRow' })
 export class NatStaticRow {
   private readonly container = inject(ViewContainerRef);
-  private readonly text = inject(TemplateRef);
   private readonly injector = inject(Injector);
-  private template?: TemplateRef<unknown>;
   private view?: EmbeddedViewRef<unknown>;
   private context?: { $implicit: object; rowIndex: number; body: NatStaticRow };
   public values: unknown[] | null = null;
+  public cells: StaticCell[] = [];
   private previousRecord: unknown;
   private previousPlan: object | null = null;
-  private fields?: StyledFields;
-  private styled?: StyledFields;
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
-  private scroll?: NatStaticScroll | null;
   private showCells?: () => void;
 
   public get contents(): StaticContents {
@@ -60,10 +48,6 @@ export class NatStaticRow {
       if (!plan && !this.previousPlan) return row.id;
     }
 
-    this.scroll = templates.scroll;
-
-    stylePreviousRow(templates);
-
     // This row may not have rendered its last plan.
     if (templates.interrupted) this.previousPlan = null;
 
@@ -72,21 +56,13 @@ export class NatStaticRow {
     const unchanged = immutable && plan === this.previousPlan && Object.is(row.original, this.previousRecord) && this.values !== null;
     const skip = unchanged || this.compareValues(row, plan, templates);
 
-    const fixed = this.values && plan?.fixed;
-    const template = fixed ? this.text : templates.cells;
-
-    if (template !== this.template || skip !== this.detached) this.updateView(row, index, template, skip);
+    this.show(row as Row, index, plan, templates, skip);
 
     if (plan?.texts) {
       this.showCells = (): void => {
-        this.updateView(row, index, templates.cells, false);
+        this.show(row as Row, index, plan, templates, false);
         this.view?.detectChanges();
       };
-    }
-
-    if (fixed && (fixed.fields !== this.styled || templates.interrupted) && (fixed.styled || this.styled)) {
-      this.fields = fixed.fields;
-      templates.unstyled = this;
     }
 
     this.previousPlan = plan;
@@ -95,48 +71,49 @@ export class NatStaticRow {
     return row.id;
   }
 
-  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>, templates: RowTemplates): null {
+  public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): null {
     if (this.context) this.context.$implicit = subHeader;
-
-    // Before the app's template runs, because an error in it ends the pass.
-    stylePreviousRow(templates);
 
     this.updateView(subHeader, 0, template, false);
 
     return null;
   }
 
-  public styleCells(): void {
-    const { fields } = this;
-
-    if (!fields) return;
-
-    styleCells(this.container.element.nativeElement as Node, fields, this.styled);
-    this.styled = fields;
+  /** Whether the cells came from a server. Angular has to claim those. */
+  private get isServed(): boolean {
+    return !!(this.container.element.nativeElement as Comment).previousElementSibling;
   }
 
-  // Keep editors and renderers alive until the row switches to fixed text.
-  private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
-    if (template !== this.template) {
-      if (this.view) this.scroll?.replaceCells();
+  private show(row: Row, index: number, plan: RowPlan | null, templates: RowTemplates, skip: boolean): void {
+    const { cells, container, values } = this;
+    const { table } = templates;
 
+    if (!this.view && plan && values?.length === plan.fields.length && (cells.length || !(table.isServer || this.isServed))) {
+      if (skip) return;
+
+      bindCells(container, row, index, plan.fields as readonly StaticField[], {
+        body: this,
+        table,
+        drawn: drawCells(templates.cells, row, plan, values)
+      });
+
+      return;
+    }
+
+    this.updateView(row, index, templates.cells, skip);
+  }
+
+  private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
+    if (!this.view) {
+      this.context = { $implicit: row, rowIndex: index, body: this };
       // Angular updates query signals while inserting a view, which must not reach the table's
       // binding computation.
-      this.view = untracked(() => {
-        this.view?.destroy();
-        this.context = template === this.text ? undefined : { $implicit: row, rowIndex: index, body: this };
-
-        return this.container.createEmbeddedView(template, this.context);
-      });
-      this.template = template;
-      this.fields = undefined;
-      this.styled = undefined;
-      this.detached = false;
+      this.view = untracked(() => this.container.createEmbeddedView(template, this.context));
     }
 
     if (skip !== this.detached) {
-      if (skip) this.view?.detach();
-      else this.view?.reattach();
+      if (skip) this.view.detach();
+      else this.view.reattach();
       this.detached = skip;
     }
   }
@@ -146,8 +123,7 @@ export class NatStaticRow {
 
     if (!samePlan) {
       this.texts?.keep(plan);
-
-      if (!plan || plan.texts) this.values = null;
+      this.values = null;
     }
 
     if (!plan) return false;
@@ -165,8 +141,7 @@ export class NatStaticRow {
   }
 
   public refreshText(): void {
-    if (this.values) this.view?.detectChanges();
-    else this.showCells?.();
+    this.showCells?.();
   }
 
   /** Even a plain accessor can yield a value that needs a live renderer. */

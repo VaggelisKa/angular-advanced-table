@@ -78,7 +78,7 @@ type BodyRowPlanOptions = {
   readonly components: boolean;
   readonly locale: string;
   readonly immutable?: boolean;
-  /** Rows with fixed slots are faster, but replace the element of a cell when its content or place changes. */
+  /** Fills in `fixed`. A class that extends `NatTable` can read its fields. */
   readonly planFixed?: typeof planFixedText;
 };
 
