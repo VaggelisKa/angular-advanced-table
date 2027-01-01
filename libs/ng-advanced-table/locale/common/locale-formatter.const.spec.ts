@@ -1,9 +1,29 @@
+import type { MockInstance } from 'vitest';
+
 import { SHIPPED_TABLE_LOCALES } from '../test-helpers/shipped-locales.helper';
 import { DEFAULT_NUMBER_FORMATTER } from './locale-formatter.const';
 
 const formatWithIntl = (value: number, locale?: string): string => new Intl.NumberFormat(locale).format(value);
 
+const CHROMIUM_SOURCE = String(Intl.NumberFormat);
+
+/** The replacement writes no separators. `source` is what it returns as its source text. */
+const replaceNumberFormat = (source: string): MockInstance =>
+  Object.assign(
+    vi.spyOn(Intl, 'NumberFormat').mockImplementation(
+      class {
+        public readonly format = String;
+      } as unknown as typeof Intl.NumberFormat
+    ),
+    { toString: () => source }
+  );
+
 describe('FEATURE: shared default number formatter', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   describe('GIVEN: the default locale-aware number formatter', () => {
     describe('WHEN: formatting with an explicit locale', () => {
       const intl = DEFAULT_NUMBER_FORMATTER(1234.5, undefined, 'en-US');
@@ -67,16 +87,31 @@ describe('FEATURE: shared default number formatter', () => {
 
       it.each(localeIds)('THEN: it groups the digits as Intl does for %s, without creating a formatter', (locale) => {
         const expected = values.map((value) => formatWithIntl(value, locale));
-        const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+        const numberFormat = replaceNumberFormat(CHROMIUM_SOURCE);
+        const actual = values.map((value) => DEFAULT_NUMBER_FORMATTER(value, undefined, locale));
 
-        try {
-          const actual = values.map((value) => DEFAULT_NUMBER_FORMATTER(value, undefined, locale));
+        expect(numberFormat).not.toHaveBeenCalled();
+        expect(actual).toStrictEqual(expected);
+      });
+    });
 
-          expect(numberFormat).not.toHaveBeenCalled();
-          expect(actual).toStrictEqual(expected);
-        } finally {
-          numberFormat.mockRestore();
-        }
+    describe('WHEN: the locale data behind Intl may differ from that of Chromium', () => {
+      it.each([
+        ['WebKit and Firefox', 'function NumberFormat() {\n    [native code]\n}'],
+        ['a proxy around the built-in formatter', String(new Proxy(Intl.NumberFormat, {}))],
+        ['a formatter of the app', 'class NumberFormat {}']
+      ])('THEN: it formats from 1,000 on through Intl for %s', (_name, source) => {
+        const numberFormat = replaceNumberFormat(source);
+
+        expect(DEFAULT_NUMBER_FORMATTER(1000, undefined, 'en')).toBe('1000');
+        expect(numberFormat).toHaveBeenCalledExactlyOnceWith('en', undefined);
+      });
+
+      it('THEN: it formats from 1,000 on through Intl on a server', () => {
+        vi.stubGlobal('window', undefined);
+        replaceNumberFormat(CHROMIUM_SOURCE);
+
+        expect(DEFAULT_NUMBER_FORMATTER(1000, undefined, 'da')).toBe('1000');
       });
     });
 

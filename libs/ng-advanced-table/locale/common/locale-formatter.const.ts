@@ -15,6 +15,15 @@ const GROUP_SEPARATORS: readonly (readonly [locale: RegExp, separator: string])[
   [/^(?:fi(?:-fi)?|(?:nb|no)(?:-no)?|sv(?:-(?:se|fi))?)$/i, '\u00A0']
 ];
 
+const CHROMIUM_NUMBER_FORMAT = 'function NumberFormat() { [native code] }';
+
+/**
+ * Whether `Intl` is known to write the separators above. Chromium ships its own locale data, a
+ * server can lack it, and an app can replace `Intl.NumberFormat`. WebKit and Firefox write the
+ * source of a built-in function on several lines, so they keep using `Intl`.
+ */
+const hasKnownSeparators = (): boolean => typeof window !== 'undefined' && String(Intl.NumberFormat) === CHROMIUM_NUMBER_FORMAT;
+
 /**
  * The first `Intl.NumberFormat` on a page is slow to create, which would be a large part of opening
  * a small table just to write its row and column counts.
@@ -31,7 +40,7 @@ const formatWithoutIntl = (value: number, locale: string): string | undefined =>
 
   const separator = GROUP_SEPARATORS.find(([locales]) => locales.test(locale))?.[1];
 
-  return separator && String(value).replace(/\B(?=(?:\d{3})+$)/g, separator);
+  return separator && hasKnownSeparators() ? String(value).replace(/\B(?=(?:\d{3})+$)/g, separator) : undefined;
 };
 
 export const DEFAULT_NUMBER_FORMATTER = (value: number, options?: Intl.NumberFormatOptions, locale?: string): string =>
