@@ -23,8 +23,10 @@ const nameOf = (member, source) => (member.name ? print(member.name, source) : t
 
 const sortBy = (nodes, key) => nodes.toSorted((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 
+/** A private constructor counts: it stops `new` and `extends`. */
 const isPrivate = (member) =>
-  (member.name && ts.isPrivateIdentifier(member.name)) || (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0;
+  !ts.isConstructorDeclaration(member) &&
+  ((member.name && ts.isPrivateIdentifier(member.name)) || (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0);
 
 const isExported = (statement) =>
   ts.canHaveModifiers(statement) && (ts.getModifiers(statement) ?? []).some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword);
@@ -79,7 +81,7 @@ function describeEntryPoint(fileName) {
 
   const declarationName = (statement) => statement.name?.text ?? statement.declarationList?.declarations[0].name.text;
   const declaredNames = new Set(source.statements.map(declarationName));
-  const exportedNames = new Set();
+  const exportedAs = new Map();
 
   for (const statement of source.statements.filter(ts.isExportDeclaration)) {
     const elements = statement.exportClause?.elements;
@@ -91,16 +93,23 @@ function describeEntryPoint(fileName) {
       const from = statement.moduleSpecifier ? ` from ${text(statement.moduleSpecifier)}` : '';
       const isDeclaredHere = !from && declaredNames.has(propertyName.text);
 
-      if (isDeclaredHere) exportedNames.add(propertyName.text);
+      if (isDeclaredHere && exportedAs.get(propertyName.text) !== '') exportedAs.set(propertyName.text, type);
       if (!isDeclaredHere || alias) add(`export { ${type}${alias}${name.text} }${from}`);
     }
   }
+
+  const visibilityOf = (statement, name) => {
+    if (isExported(statement) || exportedAs.get(name) === '') return '';
+    if (!exportedAs.has(name)) return '(not exported) ';
+
+    return ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) ? '' : '(only its type exported) ';
+  };
 
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue;
 
     const name = declarationName(statement);
-    const visibility = isExported(statement) || exportedNames.has(name) ? '' : '(not exported) ';
+    const visibility = visibilityOf(statement, name);
     const describe = (node) => visibility + text(node).replace(/^(export )?(declare )?/, '');
 
     if (!ts.isClassDeclaration(statement) && !ts.isInterfaceDeclaration(statement)) {
@@ -155,6 +164,7 @@ console.error(
       ? '\nA removed or changed line breaks apps, unless the new one still takes and gives all that the old one did.\n' +
         'Keep the old one, or ship a breaking change: a version plan that starts with `**Breaking:**`.\n'
       : ''
-  }\nIf the change is meant, run \`pnpm run api:update\` and commit the record.\n`
+  }\nIf the change is meant, run \`pnpm run api:update\` and commit the record. Lines that your change has nothing to do\n` +
+    'with come from main, where a pull request was merged without them. Record them too.\n'
 );
 process.exit(1);

@@ -7,7 +7,6 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
     `Set \`${motion}: none\` for \`${selector}\` in a later \`@media (prefers-reduced-motion: reduce)\` block of this file`
 });
 
-/** Conditions of all at-rules around a node. */
 const conditionsOf = (node) => {
   const conditions = [];
 

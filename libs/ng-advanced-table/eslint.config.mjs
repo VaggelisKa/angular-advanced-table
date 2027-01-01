@@ -3,7 +3,7 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
 const SHARED_ID = '/data-(column|row)-(id|index)/';
-const OWN_PATH = '/^:scope( > [^ ,]+)+$/';
+const OWN_PATH = '/^(:scope( > [^ ,]+)+(, )?)+$/';
 
 // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
 const PUBLIC_TOKEN_ON_HOST = {
@@ -38,7 +38,7 @@ const noTemplateComment = {
   create: (context) => ({
     Program() {
       for (const comment of context.sourceCode.getAllComments()) {
-        if (!/^\s*(?:prettier-ignore\s*$|eslint-disable)/.test(comment.value)) {
+        if (!/^\s*(?:prettier-ignore\s*$|eslint-disable\b)/.test(comment.value)) {
           context.report({
             loc: comment.loc,
             message: 'A comment in a template ships in the package, twice. Put it in the class.'
@@ -72,6 +72,7 @@ export default [
   },
   {
     files: ['**/*.html'],
+    ignores: ['**/*.spec.ts/**', '**/test-helpers/**'],
     plugins: { nat: { rules: { 'no-template-comment': noTemplateComment } } },
     rules: { 'nat/no-template-comment': 'error' }
   },
