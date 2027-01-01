@@ -2,7 +2,7 @@ import type { NatTableUserState } from './table-state.type';
 
 export type ColumnReorderZone = 'left' | 'center' | 'right';
 
-/** -1 is left, 1 is right. */
+/** `-1` is toward the first column, which is to the right in a right-to-left table. */
 export type ColumnReorderKeyboardDirection = -1 | 1;
 
 export type NatTableColumnReorderResult = {
