@@ -8,6 +8,7 @@ import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableFirstRows, NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
 import { ResizableGridFixture } from './e2e-fixtures/resizable-grid.fixture';
+import { ShadowRootFixture } from './e2e-fixtures/shadow-root.fixture';
 
 @Component({
   selector: 'app-root',
@@ -314,6 +315,8 @@ if (location.search === '?fixture=static-table') {
   void bootstrapApplication(ResizableGridFixture);
 } else if (location.search.startsWith('?fixture=shadow-focus')) {
   void bootstrapApplication(ShadowFocusFixture);
+} else if (location.search.startsWith('?fixture=shadow-root')) {
+  void bootstrapApplication(ShadowRootFixture);
 } else {
   void import('./main');
 }

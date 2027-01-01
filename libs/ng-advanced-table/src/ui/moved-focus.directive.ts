@@ -3,7 +3,7 @@ import { Directive, ElementRef, Injector, NgZone, afterNextRender, inject, input
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
-import { innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
+import { focusedElement, innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
 
 /**
  * Moving a view detaches it, which drops focus to the page. Bind the values that decide the order: a
@@ -29,7 +29,7 @@ export class NatMovedFocus implements OnChanges {
 
   public ngOnChanges(): void {
     const document = this.host.ownerDocument;
-    const active = document.activeElement;
+    const active = focusedElement(this.host);
 
     if (!active || !this.host.contains(active) || !(active instanceof HTMLElement)) return;
 
