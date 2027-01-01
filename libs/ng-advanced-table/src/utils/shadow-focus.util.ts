@@ -1,3 +1,10 @@
+/** In a shadow root, the document only knows its host. The DOM on the server has no focus and no `getRootNode`. */
+export const focusedElement = (near: Element): Element | null => {
+  const { activeElement } = near.ownerDocument;
+
+  return activeElement && (near.getRootNode() as Document | ShadowRoot).activeElement;
+};
+
 /** Looks into open shadow roots only. `onMove` hears of focus that moves inside them, which sends no event out. */
 export const innermostFocus = (host: HTMLElement, onMove?: () => void): HTMLElement => {
   const root = host.shadowRoot;
@@ -26,7 +33,7 @@ export const markVisibleFocus = (table: HTMLElement): void => {
     if (event?.type === 'focusout' && event.currentTarget === table && table.contains((event as FocusEvent).relatedTarget as Node))
       return;
 
-    const host = (table.getRootNode() as Document | ShadowRoot).activeElement;
+    const host = focusedElement(table);
 
     if (marked !== host) marked?.classList.remove('nat-focus-visible');
 
@@ -44,5 +51,5 @@ export const markVisibleFocus = (table: HTMLElement): void => {
   for (const type of ['focusin', 'focusout', 'keydown', 'keyup']) table.addEventListener(type, mark, true);
 
   // A table from the server can have focus before this runs.
-  if (table.contains(table.ownerDocument.activeElement)) mark();
+  if (table.contains(focusedElement(table))) mark();
 };

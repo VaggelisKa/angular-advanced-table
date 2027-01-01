@@ -12,6 +12,20 @@ const PUBLIC_TOKEN_ON_HOST = {
     'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
 };
 
+const DOCUMENT_FOCUS_MESSAGE = 'In a shadow root this is the host, never the focused element. Use focusedElement().';
+
+const OWNER_DOCUMENT_FOCUS = {
+  selector: "MemberExpression[property.name='activeElement'][object.property.name='ownerDocument']",
+  message: DOCUMENT_FOCUS_MESSAGE
+};
+
+// Focus on the body is lost focus, in a shadow root too.
+const DOCUMENT_FOCUS = {
+  selector:
+    "MemberExpression[property.name='activeElement']:matches([object.name='document'], [object.property.name='document']):not(BinaryExpression[right.property.name='body'] > *)",
+  message: DOCUMENT_FOCUS_MESSAGE
+};
+
 const NESTED_TABLE_MATCH = {
   selector: `CallExpression[callee.property.name=/^querySelector(All)?$/] > :matches(${[
     `Literal[value=${SHARED_ID}]:not([value=${OWN_PATH}])`,
@@ -49,12 +63,12 @@ export default [
   },
   {
     files: ['**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST] }
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, OWNER_DOCUMENT_FOCUS] }
   },
   {
     files: ['**/*.ts'],
     ignores: ['**/*.spec.ts', '**/test-helpers/**'],
-    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, NESTED_TABLE_MATCH] }
+    rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, OWNER_DOCUMENT_FOCUS, DOCUMENT_FOCUS, NESTED_TABLE_MATCH] }
   },
   {
     files: ['**/*.html'],
