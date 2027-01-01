@@ -94,33 +94,19 @@ export const hasSameOrder = (left: readonly unknown[], right: readonly unknown[]
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
   hasSameOrder(left.start ?? [], right.start ?? []) && hasSameOrder(left.end ?? [], right.end ?? []);
 
-/** Each column's offset is the running width sum before it, in iteration order. */
-export const accumulatePinnedOffsets = <TData extends RowData>(
+/** Each column's offset is the sum of the widths before it, in iteration order. */
+export const accumulatePinnedOffsets = <TData extends RowData, T>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number>
-): Record<string, number> => {
-  const offsets: Record<string, number> = {};
-  let offset = 0;
+  widths: Record<string, T>,
+  zero: T,
+  add: (sum: T, width: T) => T
+): Map<string, T> => {
+  const offsets = new Map<string, T>();
+  let sum = zero;
 
   for (const { id } of columns) {
-    offsets[id] = offset;
-    offset += widths[id] ?? 0;
-  }
-
-  return offsets;
-};
-
-/** `accumulatePinnedOffsets` for widths in CSS. */
-export const describePinnedOffsets = <TData extends RowData>(
-  columns: readonly Column<TData, unknown>[],
-  widths: Record<string, string>
-): Record<string, string> => {
-  const offsets: Record<string, string> = {};
-  let sum = '0px';
-
-  for (const { id } of columns) {
-    offsets[id] = `calc(${sum})`;
-    sum += ` + ${widths[id]}`;
+    offsets.set(id, sum);
+    sum = add(sum, widths[id] ?? zero);
   }
 
   return offsets;

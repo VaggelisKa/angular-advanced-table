@@ -84,14 +84,22 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   cursor: grabbing;
 }
 
-/* Otherwise the cursor reverts to default once the pointer leaves the header during a drag. */
+/* Otherwise the cursor reverts to default once the pointer leaves the header during a drag. Only the
+   rows in view have the attribute. A descendant selector after `.is-resizing` that has no class would
+   make browsers restyle every cell. */
 .table-region.is-resizing,
-.table-region.is-resizing * {
+.table-region [data-resize-cursor],
+.table-region [data-resize-cursor] * {
   cursor: col-resize;
 }
 
-.table-region.is-resizing {
+.table-region [data-resize-cursor] {
   user-select: none;
+}
+
+/* Keeps the cells out of view from inheriting the cursor of the region. */
+.table-region.is-resizing > .data-table {
+  cursor: auto;
 }
 
 .header-cell.cdk-drag-preview {

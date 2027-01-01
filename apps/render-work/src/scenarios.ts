@@ -14,7 +14,7 @@ export type TableInputs = {
 type Step = (current: TableInputs) => TableInputs;
 
 export type Scenario = {
-  readonly renderer: 'grid' | 'table' | 'virtual-grid';
+  readonly renderer: 'grid' | 'list' | 'table' | 'virtual-grid';
   /** `fixed` when left out. The library itself defaults to `fill`. */
   readonly columnSizingMode?: NatTableColumnSizingMode;
   readonly immutableRows?: boolean;
@@ -167,5 +167,6 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
       'jump to the middle': scrollTo(400_000),
       'sort the rows': sortBy(true)
     }
-  }
+  },
+  'NatList, formatted text': { renderer: 'list', rowCount: 100, columns: buildColumns(12, FORMATTED), steps: DATA_STEPS }
 };

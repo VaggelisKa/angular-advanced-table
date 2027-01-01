@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, afterRenderEffect, computed, inject, signal } from '@angular/core';
 
 import type { ColumnSizingState, RowData } from '@tanstack/angular-table';
 
@@ -8,6 +8,18 @@ import { NatTableState } from '../domain-logic/table.state';
 import { readColumnEntry } from '../utils/column-def.util';
 import { canResizeColumn, isColumnResizable } from '../utils/interaction.util';
 import { clampWidth, computeKeyboardResizeWidth, getHeaderColumns, splitResizedWidth } from './utils/column-resize.util';
+
+const getRowsInView = (region: HTMLElement): Element[] =>
+  Array.from(region.querySelectorAll('caption, tr')).filter((row) => {
+    // The first visible cell is where the row is, also in a sticky header or with `display: contents`.
+    let cell = row.firstElementChild ?? row;
+
+    while (cell.nextElementSibling && !cell.getBoundingClientRect().height) cell = cell.nextElementSibling;
+
+    const { top, bottom } = cell.getBoundingClientRect();
+
+    return bottom > 0 && top < (region.ownerDocument.defaultView?.innerHeight ?? 0);
+  });
 
 /** Uses the rendered widths, before a pointer resize begins. */
 const seedColumnSizingFromMeasuredWidth = <TData extends RowData>(
@@ -45,29 +57,43 @@ export class NatTableResizeService<TData extends RowData = RowData> {
   private readonly state = inject<NatTableState<TData>>(NatTableState);
   private readonly a11yService = inject<NatTableA11yService<TData>>(NatTableA11yService);
 
+  /** The place of the guide in the visible part of the region. */
   private readonly resizeGuideOrigin = signal<number | null>(null);
 
-  private readonly resizeGuidePinned = signal(false);
+  /** Follows the region only for a pinned column, whose edge does not scroll. */
+  private readonly resizeGuideScrollLeft = signal(0);
 
-  private readonly resizeStartScrollLeft = signal(0);
-
-  private readonly regionScrollLeft = signal(0);
+  private isGuidePinned = false;
 
   public constructor() {
-    // A wheel scroll during a drag fires no pointer event, so the guide of a pinned column would
-    // drift off its sticky edge (#289). Only written while resizing, to keep idle scrolls out of
-    // change detection.
-    effect((onCleanup) => {
+    // Runs its listeners outside the Angular zone, and only during a resize.
+    afterRenderEffect((onCleanup) => {
       const region = this.state.tableRegionRef()?.nativeElement;
 
-      if (!region) return;
+      if (!region || !this.isColumnResizing()) return;
 
-      const onScroll = (): void => {
-        if (this.isColumnResizing()) this.regionScrollLeft.set(region.scrollLeft);
+      const update = ({ target }: Pick<Event, 'target'>): void => {
+        // A wheel scroll during a drag fires no pointer event (#289).
+        if (this.isGuidePinned) this.resizeGuideScrollLeft.set(region.scrollLeft);
+
+        if ((target as Element).closest('[data-resize-cursor]')) return;
+
+        // Styling all rows would take the browser long in a large table.
+        for (const row of getRowsInView(region)) row.setAttribute('data-resize-cursor', '');
       };
 
-      region.addEventListener('scroll', onScroll, { passive: true });
-      onCleanup(() => region.removeEventListener('scroll', onScroll));
+      update({ target: region });
+
+      region.addEventListener('scroll', update, true);
+      // For the rows that new data or a scrolling page brought into view.
+      region.addEventListener('mouseover', update, true);
+
+      onCleanup(() => {
+        region.removeEventListener('scroll', update, true);
+        region.removeEventListener('mouseover', update, true);
+
+        for (const row of region.querySelectorAll('[data-resize-cursor]')) row.removeAttribute('data-resize-cursor');
+      });
     });
   }
 
@@ -77,15 +103,12 @@ export class NatTableResizeService<TData extends RowData = RowData> {
 
     if (!columns.length || origin === null) return null;
 
-    // A pinned edge stays fixed in the viewport, so cancel the guide's own scroll translation.
-    const left = this.resizeGuidePinned() ? origin + (this.regionScrollLeft() - this.resizeStartScrollLeft()) : origin;
-
     const { startSize, deltaOffset } = this.state.table.atoms.columnResizing.get();
     const start = startSize ?? 0;
     const clampedDelta = clampWidth(start + (deltaOffset ?? 0), this.state.getResizeFitBounds(columns)) - start;
 
     return {
-      left,
+      left: origin + this.resizeGuideScrollLeft(),
       offset: this.state.resolvedDirection() === 'rtl' ? -clampedDelta : clampedDelta
     };
   });
@@ -148,11 +171,9 @@ export class NatTableResizeService<TData extends RowData = RowData> {
     const regionRect = region.getBoundingClientRect();
     const handleRect = handle.getBoundingClientRect();
     const edge = this.state.resolvedDirection() === 'rtl' ? handleRect.left : handleRect.right;
-    const scrollLeft = region.scrollLeft;
 
-    this.resizeGuidePinned.set(header.column.getIsPinned() !== false);
-    this.resizeStartScrollLeft.set(scrollLeft);
-    this.regionScrollLeft.set(scrollLeft);
-    this.resizeGuideOrigin.set(edge - regionRect.left + scrollLeft);
+    this.isGuidePinned = header.column.getIsPinned() !== false;
+    this.resizeGuideScrollLeft.set(region.scrollLeft);
+    this.resizeGuideOrigin.set(edge - regionRect.left);
   }
 }

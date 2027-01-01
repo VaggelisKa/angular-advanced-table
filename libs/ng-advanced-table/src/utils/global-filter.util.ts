@@ -1,6 +1,7 @@
 import type { RowData } from '@tanstack/angular-table';
+import { globalFilteringFeature } from '@tanstack/angular-table';
 
-import type { FilterFn } from '../common/table-features.type';
+import type { Column, FilterFn } from '../common/table-features.type';
 import { matchesFilterQuery } from './row-state.util';
 
 // One-entry memos for TanStack's per-column calls. Object filter values are not memoized since they
@@ -48,3 +49,34 @@ export const genericGlobalFilter: FilterFn<RowData> = (row, columnId, filterValu
 
   return matchesFilterQuery(row.getValue(columnId), query) || rowIdMatches(row.id, query);
 };
+
+const canGlobalFilterColumn = (column: Column<RowData, unknown>): boolean => {
+  if (column.columnDef.enableGlobalFilter === true) {
+    return true;
+  }
+
+  if (column.accessorFn && column.columns.length === 0) {
+    for (const row of column.table.getCoreRowModel().flatRows) {
+      const value = row.getValue(column.id) ?? null;
+
+      if (value !== null) {
+        return typeof value === 'string' || typeof value === 'number';
+      }
+    }
+  }
+
+  return false;
+};
+
+/**
+ * TanStack's default for `getColumnCanGlobalFilter` gives the same answers, but creates all cells
+ * of each row it looks at. For a column without values, such as one with buttons, that is every row
+ * of the table.
+ */
+export const natGetGlobalFilteringFeature = (): typeof globalFilteringFeature => ({
+  ...globalFilteringFeature,
+  getDefaultTableOptions: (table) => ({
+    ...globalFilteringFeature.getDefaultTableOptions?.(table),
+    getColumnCanGlobalFilter: canGlobalFilterColumn as never
+  })
+});
