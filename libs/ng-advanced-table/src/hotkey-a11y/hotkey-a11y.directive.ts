@@ -2,17 +2,15 @@ import {
   DestroyRef,
   Directive,
   ElementRef,
-  Renderer2,
   afterEveryRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
-  input,
-  signal
+  input
 } from '@angular/core';
 
 import { NAT_EN_LOCALE_ID, NAT_TABLE_INTL, mergeNatTableAccessibilityText, resolveNatTableIntl } from 'ng-advanced-table/locale';
-import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
 import { NatTableService } from '../domain-logic/table.service';
 import { NAT_TABLE_KEYBINDINGS } from './common/keybindings.const';
@@ -30,8 +28,6 @@ const readTrimmedText = (nativeEl: HTMLElement): string => (nativeEl.textContent
 })
 export class NatTableHotkeyA11y {
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly renderer = inject(Renderer2);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly natTableService = inject(NatTableService, { optional: true });
   private readonly globalKeybindings = inject(NAT_TABLE_KEYBINDINGS, { optional: true }) ?? {};
   private readonly tableIntlConfig = inject(NAT_TABLE_INTL);
@@ -63,46 +59,26 @@ export class NatTableHotkeyA11y {
 
   // Tells the directive's own writes from a consumer's edit, whatever the label shape of the
   // locale.
-  private lastWrittenAriaLabel: string | null = null;
-
-  private readonly originalAriaLabel = signal<string | null>(null);
-  private readonly originalInnerText = signal<string>('');
-
-  private readonly baseLabel = computed(() => {
-    return this.originalAriaLabel() ?? this.originalInnerText();
-  });
+  private lastWrittenAriaLabel = '';
+  private originalAriaLabel = '';
 
   public constructor() {
     const nativeEl = this.el.nativeElement;
+    const update = (): void => this.writeAriaLabel();
 
-    this.originalAriaLabel.set(nativeEl.getAttribute('aria-label'));
-    this.originalInnerText.set(readTrimmedText(nativeEl));
+    effect(() => this.writeAttribute('aria-keyshortcuts', this.shortcut()));
 
-    const observer = this.createMutationObserver(nativeEl);
+    // After render, so that bound labels are in the DOM. This skips the server, where a written
+    // label would become the consumer's label on hydration.
+    afterRenderEffect(update);
 
-    if (!observer) {
-      afterEveryRender(() => {
-        this.syncExternalAriaLabel(nativeEl);
-        this.originalInnerText.set(readTrimmedText(nativeEl));
-      });
+    if (typeof globalThis.MutationObserver === 'undefined') {
+      afterEveryRender(update);
+
+      return;
     }
 
-    this.destroyRef.onDestroy(() => observer?.disconnect());
-
-    effect(() => {
-      const currentShortcut = this.shortcut();
-      const base = this.baseLabel();
-
-      this.writeAriaAttributes(nativeEl, currentShortcut, base, this.formatShortcutLabel());
-    });
-  }
-
-  private createMutationObserver(nativeEl: HTMLElement): MutationObserver | null {
-    const mutationObserverCtor = globalThis.MutationObserver;
-
-    if (typeof mutationObserverCtor === 'undefined') return null;
-
-    const observer = new mutationObserverCtor((mutations) => this.syncFromMutations(nativeEl, mutations));
+    const observer = new MutationObserver(update);
 
     observer.observe(nativeEl, {
       attributes: true,
@@ -111,58 +87,31 @@ export class NatTableHotkeyA11y {
       characterData: true,
       subtree: true
     });
-
-    return observer;
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
   }
 
-  private syncFromMutations(nativeEl: HTMLElement, mutations: MutationRecord[]): void {
-    if (mutations.some(({ type }) => type === 'attributes')) {
-      this.syncExternalAriaLabel(nativeEl);
-    }
+  private writeAriaLabel(): void {
+    const nativeEl = this.el.nativeElement;
+    const shortcutText = this.shortcut();
+    const formatShortcutLabel = this.formatShortcutLabel();
+    const currentAriaLabel = nativeEl.getAttribute('aria-label') ?? '';
 
-    if (mutations.some(({ type }) => type !== 'attributes')) {
-      this.originalInnerText.set(readTrimmedText(nativeEl));
-    }
+    if (currentAriaLabel !== this.lastWrittenAriaLabel) this.originalAriaLabel = currentAriaLabel;
+
+    const label = this.originalAriaLabel || readTrimmedText(nativeEl);
+    const ariaLabel = shortcutText && label ? (formatShortcutLabel?.({ label, shortcutText }) ?? label) : this.originalAriaLabel;
+
+    this.lastWrittenAriaLabel = ariaLabel;
+
+    // Every write runs the observer again, so an unchanged label must not be written.
+    if (ariaLabel !== currentAriaLabel) this.writeAttribute('aria-label', ariaLabel);
   }
 
-  private syncExternalAriaLabel(nativeEl: HTMLElement): void {
-    const newAriaLabel = nativeEl.getAttribute('aria-label');
-
-    if (!newAriaLabel) {
-      this.originalAriaLabel.set(null);
-
-      return;
-    }
-
-    if (!this.shortcut() || newAriaLabel !== this.lastWrittenAriaLabel) {
-      this.originalAriaLabel.set(newAriaLabel);
-    }
-  }
-
-  private writeAriaAttributes(
-    nativeEl: HTMLElement,
-    currentShortcut: string,
-    base: string,
-    formatShortcutLabel: NatTableAccessibilityText['shortcutLabel']
-  ): void {
-    if (!currentShortcut) {
-      this.renderer.removeAttribute(nativeEl, 'aria-keyshortcuts');
-      this.writeAriaLabel(nativeEl, this.originalAriaLabel());
-
-      return;
-    }
-
-    this.renderer.setAttribute(nativeEl, 'aria-keyshortcuts', currentShortcut);
-    this.writeAriaLabel(nativeEl, base ? (formatShortcutLabel?.({ label: base, shortcutText: currentShortcut }) ?? base) : null);
-  }
-
-  private writeAriaLabel(nativeEl: HTMLElement, label: string | null): void {
-    if (label) {
-      this.lastWrittenAriaLabel = label;
-      this.renderer.setAttribute(nativeEl, 'aria-label', label);
+  private writeAttribute(name: string, value: string): void {
+    if (value) {
+      this.el.nativeElement.setAttribute(name, value);
     } else {
-      this.lastWrittenAriaLabel = null;
-      this.renderer.removeAttribute(nativeEl, 'aria-label');
+      this.el.nativeElement.removeAttribute(name);
     }
   }
 }
