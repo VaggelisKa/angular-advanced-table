@@ -16,7 +16,12 @@ type Row = {
   selector: 'nat-move-scroll-host',
   imports: [NatGrid, NatTable, NatTableSurface],
   template: `
-    <nat-table-surface [enablePinning]="true" [enableReordering]="true" [state]="state()" (stateChange)="patch($event)">
+    <nat-table-surface
+      [direction]="direction()"
+      [enablePinning]="true"
+      [enableReordering]="true"
+      [state]="state()"
+      (stateChange)="patch($event)">
       @if (isStatic()) {
         <nat-table [columns]="columns" [data]="rows" accessibleName="Services" />
       } @else {
@@ -27,7 +32,8 @@ type Row = {
 })
 export class MoveScrollHost {
   public readonly isStatic = signal(false);
-  protected readonly state = signal<Partial<NatTableUserState>>({ columnPinning: { start: ['name'], end: [] } });
+  public readonly direction = signal<'ltr' | 'rtl'>('ltr');
+  public readonly state = signal<Partial<NatTableUserState>>({ columnPinning: { start: ['name'], end: [] } });
   protected readonly rows: Row[] = [{ name: 'API', region: 'EU', status: 'Up' }];
   protected readonly columns = withNatTableHeaderActions<Row>(
     ['name', 'region', 'status'].map((key): ColumnDef<Row, unknown> => ({ accessorKey: key as keyof Row, header: key })),

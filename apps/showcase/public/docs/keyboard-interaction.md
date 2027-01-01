@@ -27,7 +27,7 @@ Column reordering exposes keyboard paths when `[enableReordering]="true"` is set
 | Action                       | Default keys                         | What it does                                                                                  |
 | ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- |
 | Row activation               | `Enter`, `Space`, `Spacebar`         | Emits `(rowActivate)` on the active row                                                       |
-| Column reorder left or right | `Mod+Shift+ArrowLeft` / `ArrowRight` | Moves the column inside its pinning zone                                                      |
+| Column reorder left or right | `Mod+Shift+ArrowLeft` / `ArrowRight` | Moves the column inside its pinning zone, toward the side the arrow points to                 |
 | Enter cell controls          | `Enter`                              | Focuses the first interactive control in the selected cell                                    |
 | Exit cell controls           | `Escape`                             | Returns focus from an inside control to the parent cell                                       |
 | Next control in cell         | `Tab`                                | Moves to the next interactive control in the cell                                             |
