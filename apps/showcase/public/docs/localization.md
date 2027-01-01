@@ -362,6 +362,35 @@ readonly columns = computed(() =>
 
 The same rule applies to consumer-owned translated column headers and `meta.label`: read the consumer translation signal in the computed and pass the current strings to the column builder. The library does not mutate existing column definitions behind the consumer.
 
+## Pages the browser translates
+
+A translator such as Google Translate in Chrome replaces the text on the page with its own. Angular keeps updating the text it drew, which is no longer on the page, so a value that changes after the translation keeps showing the old one. This affects every `{{ value }}` in an Angular app, including table and list cells.
+
+If the app ships its own translations, or the rows hold names, codes, and numbers, turn translation off for the table. Its cells then always show the current value:
+
+```html
+<nat-grid [columns]="columns" [data]="orders()" accessibleName="Orders" translate="no" />
+```
+
+To keep the rest of the table translatable, use a [cell template](/docs/columns#cell-templates) for each column whose values change:
+
+```html
+<nat-grid [columns]="columns" [data]="orders()" accessibleName="Orders">
+  <!-- Never translated. -->
+  <ng-template let-value="value" natTableCell="total">
+    <span translate="no">{{ value }}</span>
+  </ng-template>
+  <!-- Translated, and replaced when the value changes. -->
+  <ng-template let-value="value" natTableCell="status">
+    <span [textContent]="value"></span>
+  </ng-template>
+</nat-grid>
+```
+
+With `[textContent]`, a new value shows in its original language, and the browser may not translate it again.
+
+Cell templates only cover the cells. The summary and announcements that screen readers use still stop updating, so prefer `translate="no"` on the table when its rows change.
+
 ## Accessible names
 
 When visible text changes, keep visible words inside accessible names. This matters for toolbar controls, selection checkboxes, export buttons, render-metrics controls, and custom icon-only buttons.
