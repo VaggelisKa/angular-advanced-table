@@ -273,6 +273,7 @@
 @media (prefers-reduced-motion: reduce) {
   .sort-button,
   .menu-button,
+  .sort-icon--custom,
   .nat-default-sort,
   .nat-default-sort__up,
   .nat-default-sort__down {
