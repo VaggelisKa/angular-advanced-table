@@ -1,7 +1,7 @@
 import type { MockInstance } from 'vitest';
 
 import { SHIPPED_TABLE_LOCALES } from '../test-helpers/shipped-locales.helper';
-import { DEFAULT_NUMBER_FORMATTER } from './locale-formatter.const';
+import { DEFAULT_NUMBER_FORMATTER, GROUP_SEPARATORS } from './locale-formatter.const';
 
 const formatWithIntl = (value: number, locale?: string): string => new Intl.NumberFormat(locale).format(value);
 
@@ -81,7 +81,8 @@ describe('FEATURE: shared default number formatter', () => {
     describe('WHEN: a shipped locale formats a whole number from 1,000 on', () => {
       const localeIds = [
         ...Object.keys(SHIPPED_TABLE_LOCALES),
-        ...['EN', 'en-US', 'en-us', 'en-GB', 'da-DK', 'fi-FI', 'nb-NO', 'no-NO', 'sv-SE', 'sv-FI']
+        ...GROUP_SEPARATORS.flatMap(([, locales]) => locales),
+        ...['EN', 'en-US', 'da-DK', 'no-NO', 'sv-FI']
       ];
       const values = [1000, 1234, 9999, 10_000, 100_000, 999_999, 1_000_000, 12_345_678, 1_234_567_890, Number.MAX_SAFE_INTEGER];
 

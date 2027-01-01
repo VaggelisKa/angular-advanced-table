@@ -6,13 +6,14 @@
 const PLAIN_DIGIT_LOCALE = /^(?:da|en|fi|nb|no|sv)(?:-[a-z]{2})?$/i;
 
 /**
- * What `Intl` writes between groups of three digits. Only for regions that write it the same way:
- * `en-IN` and `en-CH`, for example, do not.
+ * What `Intl` writes between groups of three digits in Chromium, and the locales that it does so
+ * for, in lower case. Other regions can differ, as `en-IN` and `en-CH` do. The unit test and
+ * `e2e/locale` compare every locale in this list with `Intl`.
  */
-const GROUP_SEPARATORS: readonly (readonly [locale: RegExp, separator: string])[] = [
-  [/^en(?:-(?:us|gb))?$/i, ','],
-  [/^da(?:-dk)?$/i, '.'],
-  [/^(?:fi(?:-fi)?|(?:nb|no)(?:-no)?|sv(?:-(?:se|fi))?)$/i, '\u00A0']
+export const GROUP_SEPARATORS: readonly (readonly [separator: string, locales: readonly string[]])[] = [
+  [',', ['en', 'en-us', 'en-gb']],
+  ['.', ['da', 'da-dk']],
+  ['\u00A0', ['fi', 'fi-fi', 'nb', 'nb-no', 'no', 'no-no', 'sv', 'sv-se', 'sv-fi']]
 ];
 
 const CHROMIUM_NUMBER_FORMAT = 'function NumberFormat() { [native code] }';
@@ -38,7 +39,7 @@ const formatWithoutIntl = (value: number, locale: string): string | undefined =>
     return PLAIN_DIGIT_LOCALE.test(locale) ? String(value) : undefined;
   }
 
-  const separator = GROUP_SEPARATORS.find(([locales]) => locales.test(locale))?.[1];
+  const separator = GROUP_SEPARATORS.find(([, locales]) => locales.includes(locale.toLowerCase()))?.[0];
 
   return separator && hasKnownSeparators() ? String(value).replace(/\B(?=(?:\d{3})+$)/g, separator) : undefined;
 };
