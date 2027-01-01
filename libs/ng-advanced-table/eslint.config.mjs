@@ -66,6 +66,10 @@ export default [
           selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
           message:
             'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
+        },
+        {
+          selector: "MemberExpression[property.name='activeElement'][object.property.name='ownerDocument']",
+          message: 'In a shadow root this is the host, never the focused element. Use focusedElement().'
         }
       ]
     }
