@@ -270,7 +270,13 @@ class VirtualGeometryHost {
 }
 
 // Reset before each test.
-const geometry = { finalCellLeft: null as number | null, regionClientHeight: 200, regionScrollHeight: 40_040 };
+const geometry = {
+  finalCellLeft: null as number | null,
+  regionClientHeight: 200,
+  regionScrollHeight: 40_040,
+  /** How far rows taller than `rowHeight` push a cell down. */
+  cellShift: 0
+};
 
 const rect = (width: number, height: number, top = 0, left = 0): DOMRect => ({
   x: left,
@@ -295,22 +301,6 @@ const testRects = [
   { selector: 'tr.data-row', value: (): DOMRect => rect(800, 40) }
 ] as const;
 
-const getFinalCellTestRect = (element: Element): DOMRect | null => {
-  if (geometry.finalCellLeft === null) {
-    return null;
-  }
-
-  if (!element.matches('tr[data-row-index="999"] [data-column-id="throughput"]')) {
-    return null;
-  }
-
-  // Like a real layout: the reveal and the region's focus centering both read this rect after
-  // adjusting `scrollLeft`.
-  const scrollLeft = element.closest<HTMLElement>('[data-testid="nat-table-region"]')?.scrollLeft ?? 0;
-
-  return rect(160, 40, 0, geometry.finalCellLeft - scrollLeft);
-};
-
 const getCaptionHeight = (element: Element): number => (element.closest('table')?.querySelector('caption') ? 32 : 0);
 
 const getBodyTestTop = (element: Element, region: HTMLElement | null): number => {
@@ -331,6 +321,33 @@ const getBodyTestRect = (element: Element): DOMRect | null => {
   return rect(800, 40_000, getBodyTestTop(element, region));
 };
 
+const getCellTestTop = (element: Element): number => {
+  const rowIndex = Number(element.closest('tr')?.dataset['rowIndex']);
+
+  return (
+    getBodyTestTop(element, element.closest<HTMLElement>('[data-testid="nat-table-region"]')) + rowIndex * 40 + geometry.cellShift
+  );
+};
+
+const getFinalCellTestRect = (element: Element): DOMRect | null => {
+  if (geometry.finalCellLeft === null) {
+    return null;
+  }
+
+  if (!element.matches('tr[data-row-index="999"] [data-column-id="throughput"]')) {
+    return null;
+  }
+
+  // Like a real layout: the reveal and the region's focus centering both read this rect after
+  // adjusting `scrollLeft`.
+  const scrollLeft = element.closest<HTMLElement>('[data-testid="nat-table-region"]')?.scrollLeft ?? 0;
+
+  return rect(160, 40, getCellTestTop(element), geometry.finalCellLeft - scrollLeft);
+};
+
+const getCellTestRect = (element: Element): DOMRect | null =>
+  element.matches('tr.data-row > [ngGridCell]') ? rect(160, 40, getCellTestTop(element)) : null;
+
 const getConfiguredTestRect = (element: Element): DOMRect => {
   const match = testRects.find(({ selector }) => element.matches(selector));
 
@@ -338,7 +355,7 @@ const getConfiguredTestRect = (element: Element): DOMRect => {
 };
 
 const getTestRect = (element: Element): DOMRect => {
-  const specialRect = getFinalCellTestRect(element) ?? getBodyTestRect(element);
+  const specialRect = getFinalCellTestRect(element) ?? getCellTestRect(element) ?? getBodyTestRect(element);
 
   if (specialRect) {
     return specialRect;
@@ -419,6 +436,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
     geometry.finalCellLeft = null;
     geometry.regionClientHeight = 200;
     geometry.regionScrollHeight = 40_040;
+    geometry.cellShift = 0;
 
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
       return getRegionDimension(this, geometry.regionClientHeight);
@@ -620,6 +638,30 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
         // The region's focusin centering runs first (cell 900..1060 centered in 0..800 → +580); the
         // pin-aware reveal then finds it visible.
         expect(region.scrollLeft).toBe(580);
+
+        fixture.destroy();
+      });
+    });
+
+    describe('WHEN: Control End targets a row that taller rows push below the view', () => {
+      it('THEN: it scrolls on until the row is visible', async () => {
+        const fixture = TestBed.createComponent(VirtualTableHost);
+
+        await fixture.whenStable();
+
+        geometry.cellShift = 180;
+
+        const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
+        const firstHeader = queryRequired<HTMLElement>(fixture, 'thead th[data-column-id="name"]');
+
+        firstHeader.focus();
+        firstHeader.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', ctrlKey: true, bubbles: true, cancelable: true }));
+        await fixture.whenStable();
+
+        const finalRow = queryRequired<HTMLElement>(fixture, 'tbody tr[data-row-index="999"]');
+
+        expect(finalRow.contains(document.activeElement)).toBe(true);
+        expect(region.scrollTop).toBe(40_040 - 200 + 180);
 
         fixture.destroy();
       });

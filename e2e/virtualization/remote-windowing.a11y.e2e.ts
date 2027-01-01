@@ -76,6 +76,18 @@ test.describe('FEATURE: Remote windowing accessibility', () => {
           await expect(finalRow).toHaveAttribute('data-row-id', /ord-/);
           await expect(finalCell).toBeFocused();
         });
+
+        await test.step('THEN: the taller fetched rows do not push the focused row out of view', async () => {
+          const region = tableHost.getByTestId('nat-table-region');
+
+          await expect
+            .poll(async () => {
+              const [regionBox, rowBox] = await Promise.all([region.boundingBox(), finalRow.boundingBox()]);
+
+              return regionBox && rowBox ? rowBox.y + rowBox.height - regionBox.y - regionBox.height : null;
+            })
+            .toBeLessThanOrEqual(1);
+        });
       });
     });
 

@@ -1,4 +1,4 @@
-import { isOwnedNatTableElement, queryOwnedNatTableElements } from './table-ownership.util';
+import { queryOwnedNatTableElements } from './table-ownership.util';
 
 type NatTablePendingFocus = {
   readonly rowIndex: number | null;
@@ -28,7 +28,5 @@ export const resolveNatTablePendingFocusCells = (host: HTMLElement, pending: Nat
     (candidate) => Number(candidate.dataset['rowIndex']) === pending.rowIndex
   );
 
-  return row
-    ? [...row.querySelectorAll<HTMLElement>('[ngGridCell][data-column-id]')].filter((cell) => isOwnedNatTableElement(host, cell))
-    : [];
+  return row ? [...row.querySelectorAll<HTMLElement>(':scope > [ngGridCell][data-column-id]')] : [];
 };

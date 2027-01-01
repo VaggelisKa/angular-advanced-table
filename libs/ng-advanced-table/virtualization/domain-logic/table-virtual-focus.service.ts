@@ -11,6 +11,7 @@ import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '
 import { focusedElement } from '../utils/focused-element.util';
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
+import { scrollNatTableCellVerticallyIntoView } from '../utils/scroll-target.util';
 import {
   findOwnedNatTableAncestor,
   findOwnedNatTableBodyRow,
@@ -438,11 +439,32 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
 
         if (region) {
           scrollNatTableCellHorizontallyIntoView(region, cell);
+
+          // Rows taller than `rowHeight` move the cell away from where the grid scrolled to.
+          if (request.rowIndex !== null && (pendingFocus || this.wasInView(region, request.rowIndex))) {
+            scrollNatTableCellVerticallyIntoView(region, cell, this.state.stickyHeader() ? this.layout.stickyOverlayHeight() : 0);
+          }
         }
 
         this.pendingFocus.set(null);
       }
     });
+  }
+
+  /** By `rowHeight`, which placeholders follow. The fetched rows that replaced them can be taller. */
+  private wasInView(region: HTMLElement, rowIndex: number): boolean {
+    const item = this.controller()
+      ?.items()
+      .find(({ index }) => index === rowIndex);
+
+    if (!item) {
+      return false;
+    }
+
+    const bodyTop = this.layout.bodyOffset() - region.scrollTop;
+    const visibleTop = this.state.stickyHeader() ? this.layout.stickyOverlayHeight() : 0;
+
+    return bodyTop + item.start >= visibleTop - 1 && bodyTop + item.end <= region.clientHeight + 1;
   }
 
   /**
