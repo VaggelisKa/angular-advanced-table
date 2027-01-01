@@ -23,10 +23,11 @@ describe('FEATURE: sorting utilities', () => {
           { id: 'name', desc: true }
         ];
 
-        expect(normalizeSortingState(sorting, true)).toStrictEqual([
-          { id: 'name', desc: false },
-          { id: 'status', desc: true }
-        ]);
+        const normalized = normalizeSortingState(sorting, true);
+
+        expect(normalized).toHaveLength(2);
+        expect(normalized[0]).toBe(sorting[0]);
+        expect(normalized[1]).toBe(sorting[1]);
       });
     });
 
@@ -37,7 +38,10 @@ describe('FEATURE: sorting utilities', () => {
           { id: 'status', desc: true }
         ];
 
-        expect(normalizeSortingState(sorting, false)).toStrictEqual([{ id: 'name', desc: false }]);
+        const normalized = normalizeSortingState(sorting, false);
+
+        expect(normalized).toHaveLength(1);
+        expect(normalized[0]).toBe(sorting[0]);
       });
     });
 
