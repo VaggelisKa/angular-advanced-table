@@ -3,21 +3,11 @@ name: Release
 # Cuts a stable release: consumes the pending `.nx/version-plans/` files, writes the changelog and
 # release commit, tags it, and publishes to npm under `latest`.
 #
-# The Friday run releases only when there is something pending, CI is green on the commit it would
-# ship, and that commit has soaked in `@next` (see the soak gate below). A manual dispatch skips
-# the CI and soak gates, and it fails loudly when nothing is pending.
+# Only a manual dispatch cuts a release, so that no stable version goes out without a maintainer's
+# decision. A dispatch skips the CI and soak gates below, which are for a `schedule` trigger (off
+# since January 2027), and it fails loudly when nothing is pending.
 
 on:
-  schedule:
-    # GitHub only runs scheduled workflows from the default branch, and disables them after 60 days
-    # without repo activity.
-    #
-    # 09:00 UTC falls in the European working day, so a failed release is seen the same day.
-    #
-    # This is when a release MAY be cut: most Fridays the soak gate declines. Cron cannot express
-    # "every other Friday", and week-number parity skips or doubles a release on 53-week years such
-    # as 2026.
-    - cron: '0 9 * * 5'
   workflow_dispatch:
 
 permissions:
