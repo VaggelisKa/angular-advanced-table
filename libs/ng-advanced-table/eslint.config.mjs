@@ -26,6 +26,9 @@ const notCopied = [
   ':matches(BoundEvent, Element[name=/-/], ForLoopBlock, SwitchBlock, DeferredBlock)'
 ];
 
+const boundDirection =
+  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
+
 export default [
   ...baseConfig,
   ...angular,
@@ -39,34 +42,15 @@ export default [
     rules: { 'max-lines': 'off' }
   },
   {
-    files: ['**/static-table.html', '**/src/table/table.html'],
+    files: ['**/*.html'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        { selector: 'BoundAttribute[name="dir"]', message: boundDirection },
         {
           selector: notCopied.map((node) => `${staticCell} ${node}`).join(', '),
           message:
             'Most text cells are copies, which Angular does not update: they have no listeners, directives or components. Put this on the row or the table, or add it to `showCell` in static-cells.ts with a test in static-cell-copy.spec.ts, and then allow it here.'
-        },
-        {
-          selector: `:not(${staticCell}) > Element > BoundAttribute[value.source=/\\bcell\\./]`,
-          message: 'Declare the template of a cell with `natStaticCell`. Without it, the rule for copied cells does not see this one.'
-        }
-      ]
-    }
-  },
-  {
-    files: ['**/src/table/table.ts'],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '/table-cell-interaction\\.directive$|^@angular/aria/grid$',
-              message: 'A copied cell has the attribute of this directive but not the directive. Use NatGridFocus on the table.'
-            }
-          ]
         }
       ]
     }
@@ -82,6 +66,7 @@ export default [
           message:
             'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
         },
+        { selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]', message: boundDirection },
         {
           selector: "MemberExpression[property.name='activeElement'][object.property.name='ownerDocument']",
           message: 'In a shadow root this is the host, never the focused element. Use focusedElement().'

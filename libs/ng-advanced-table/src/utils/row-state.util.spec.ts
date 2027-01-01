@@ -4,12 +4,13 @@ import type { TableColumnAccessibilityState } from '../common/column-render.type
 import { NAT_TABLE_DATA_STATUS } from '../common/table-status.const';
 import type { NatTableDataStatus } from '../common/table-status.type';
 import {
+  getSelectedRowIds,
   hasSameColumnVisibility,
+  hasSameRowIds,
   hasSameWidths,
   matchesFilterQuery,
   normalizeDataStatus,
-  normalizeRowSelection,
-  serializeRowSelection
+  normalizeRowSelection
 } from './row-state.util';
 
 describe('FEATURE: row-state utilities', () => {
@@ -51,20 +52,40 @@ describe('FEATURE: row-state utilities', () => {
     });
   });
 
-  describe('GIVEN: serializeRowSelection', () => {
-    describe('WHEN: multiple rows are selected', () => {
-      it('THEN: it joins the selected ids in sorted order', () => {
-        // v9 types RowSelectionState as `Record<string, true>`, but stored `false` entries can
-        // still arrive from consumer state.
-        const selection = { c: true, a: true, b: false } as unknown as RowSelectionState;
+  describe('GIVEN: getSelectedRowIds', () => {
+    describe('WHEN: the selection carries false entries', () => {
+      it('THEN: it returns the selected rows only', () => {
+        expect(getSelectedRowIds({ c: true, a: true, b: false })).toStrictEqual(['c', 'a']);
+        expect(getSelectedRowIds({})).toStrictEqual([]);
+      });
+    });
+  });
 
-        expect(serializeRowSelection(selection)).toBe('a|c');
+  describe('GIVEN: hasSameRowIds', () => {
+    describe('WHEN: both lists hold the same rows', () => {
+      it('THEN: their order does not count', () => {
+        expect(hasSameRowIds(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(true);
+        expect(hasSameRowIds(['a', 'b', 'c'], ['c', 'a', 'b'])).toBe(true);
+        expect(hasSameRowIds([], [])).toBe(true);
       });
     });
 
-    describe('WHEN: no rows are selected', () => {
-      it('THEN: it returns an empty string', () => {
-        expect(serializeRowSelection({})).toBe('');
+    describe('WHEN: a row is added, removed or replaced', () => {
+      it.each<readonly [string[], string[]]>([
+        [
+          ['a', 'b'],
+          ['a', 'b', 'c']
+        ],
+        [['a', 'b'], ['a']],
+        [
+          ['a', 'b'],
+          ['a', 'c']
+        ],
+        [['a', 'b'], ['a|b']],
+        [[], ['']]
+      ])('THEN: %j and %j differ', (left, right) => {
+        expect(hasSameRowIds(left, right)).toBe(false);
+        expect(hasSameRowIds(right, left)).toBe(false);
       });
     });
   });

@@ -142,11 +142,19 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
   overflow-anchor: none;
 }
 
-/* Always a flex box, not only for a state message: WebKit loses the scroll position when that
-   changes. */
-.table-region.is-virtualized {
-  display: flex;
-  flex-direction: column;
+/* A block only in Chromium, which lays out a table in a flex box twice. Elsewhere always a flex box, not
+   only for a state message: WebKit loses the horizontal scroll position when that changes, and Firefox
+   gains nothing from a block. */
+@supports (hanging-punctuation: first) or (-moz-orient: inline) {
+  .table-region.is-virtualized {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Keeps the live region above the rows, where the flex box has it. */
+.table-region.is-virtualized > .sr-only {
+  top: 0;
 }
 
 /* Not measured yet. Chromium takes the widths from the region without its scrollbar otherwise. */

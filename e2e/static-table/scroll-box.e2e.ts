@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('FEATURE: The scroll box around a table', () => {
-  for (const { renderer, regionId, bodyId } of [
-    { renderer: 'NatTable', regionId: 'nat-table-static-region', bodyId: 'nat-table-static-body' },
-    { renderer: 'NatGrid', regionId: 'nat-table-region', bodyId: 'nat-table-body' }
+  for (const { renderer, regionId, bodyId, drawnRows } of [
+    { renderer: 'NatTable', regionId: 'nat-table-static-region', bodyId: 'nat-table-static-body', drawnRows: 100 },
+    { renderer: 'NatGrid', regionId: 'nat-table-region', bodyId: 'nat-table-body', drawnRows: 100 },
+    { renderer: 'WindowedGrid', regionId: 'nat-table-region', bodyId: 'nat-table-body', drawnRows: 15 }
   ]) {
     test.describe(`GIVEN: a ${renderer} with rows and a fixed height`, () => {
       test.beforeEach(async ({ page }) => {
         await page.goto(`/?fixture=scroll-box&renderer=${renderer}`);
-        await expect(page.getByTestId('nat-table-row')).toHaveCount(100);
+        await expect(page.getByTestId('nat-table-row')).toHaveCount(drawnRows);
       });
 
       test.describe('WHEN: the rows make way for a message', () => {
@@ -32,18 +33,47 @@ test.describe('FEATURE: The scroll box around a table', () => {
   }
 
   test.describe('GIVEN: a NatGrid that draws only the rows in view', () => {
-    test.describe('WHEN: the rows make way for a message', () => {
-      test('THEN: the box is a flex box before and after, because WebKit loses the scroll position when it changes', async ({
-        page
-      }) => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/?fixture=scroll-box&renderer=WideWindowedGrid');
+      await expect(page.getByTestId('nat-table-row')).toHaveCount(15);
+    });
+
+    test('THEN: its hidden live region stays at the top, not below all rows', async ({ page }) => {
+      const top = await page.getByTestId('nat-table-live-region').evaluate<number, HTMLElement>((element) => element.offsetTop);
+
+      expect(top).toBeLessThanOrEqual(0);
+    });
+
+    test.describe('WHEN: the rows make way for a message after scrolling sideways', () => {
+      test('THEN: the box keeps that scroll position', async ({ page }) => {
         const region = page.getByTestId('nat-table-region');
 
-        await page.goto('/?fixture=scroll-box&renderer=WindowedGrid');
-        await expect(page.getByTestId('nat-table-row').first()).toBeVisible();
-        await expect(region).toHaveCSS('display', 'flex');
+        await region.evaluate((element) => {
+          element.scrollLeft = 500;
+        });
         await page.getByTestId('clear-rows').click();
-        await expect(page.getByTestId('nat-table-row')).toHaveCount(0);
         await expect(region).toHaveCSS('display', 'flex');
+
+        expect(await region.evaluate((element) => element.scrollLeft)).toBe(500);
+      });
+    });
+
+    test.describe('WHEN: the browser is not Chromium', () => {
+      test('THEN: a rule always keeps the box a flex box, because WebKit loses the scroll position when that changes', async ({
+        page
+      }) => {
+        // The tests run in Chrome only, so this reads the rule for the others instead of its effect.
+        const rules = await page.evaluate(() =>
+          [...document.styleSheets]
+            .flatMap(({ cssRules }) => [...cssRules])
+            .filter((rule) => rule instanceof CSSSupportsRule)
+            .flatMap((rule) => [...rule.cssRules].map((inner) => [rule.conditionText, (inner as CSSStyleRule).cssText]))
+            .filter(([, cssText]) => cssText.includes('.is-virtualized'))
+        );
+
+        expect(rules).toEqual([
+          ['(hanging-punctuation: first) or (-moz-orient: inline)', expect.stringMatching(/display: flex; flex-direction: column;/)]
+        ]);
       });
     });
   });

@@ -19,10 +19,9 @@
     [attr.aria-label]="tableAriaLabel()"
     [attr.aria-labelledby]="tableAriaLabelledBy()"
     [attr.aria-rowcount]="rowSteps?.rowCount()"
-    [attr.dir]="resolvedDirection()"
     [class]="tableClassMap()"
     [id]="tableElementId()"
-    [natMovedFocus]="[rows, visibleColumns()]"
+    [natMovedFocus]="[rows, visibleColumns(), resolvedDirection()]"
     [natTableSize]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
