@@ -2,11 +2,10 @@ import { Directive, ViewContainerRef, inject, input, untracked } from '@angular/
 
 import type { RowData } from '@tanstack/angular-table';
 
-import { matchCells, newViewIndex, placeCells } from '../utils/cell-views.util';
-import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
-import type { RowContent, StaticCellSource, StaticCellTemplates, StaticRow } from './static-row-cell';
-import { StaticCell, drawContent } from './static-row-cell';
+import { bindCells } from './static-cells';
+import type { RowContent, StaticCell, StaticCellSource, StaticRow } from './static-row-cell';
+import { drawContent } from './static-row-cell';
 
 @Directive({ selector: 'ng-template[natStaticCell]' })
 export class NatStaticCell {
@@ -30,73 +29,13 @@ export class NatStaticRowCells {
   public readonly natStaticRowCells = input<unknown>();
 
   private readonly container = inject(ViewContainerRef);
-  private cells: StaticCell[] = [];
 
   public show(content: RowContent, body: StaticRow): void {
     if (!this.container.length) untracked(() => drawContent(content, this.container, body));
   }
 
-  public bind<TData extends RowData>(
-    body: StaticRow | undefined,
-    columns: readonly StaticField<TData>[],
-    source: StaticCellSource
-  ): void {
-    const fields = columns as unknown as readonly StaticField[];
-
-    const isArranged =
-      fields.length === this.cells.length &&
-      this.cells.every(({ field }, index) => field.id === fields[index].id && field.state.rowHeader === fields[index].state.rowHeader);
-
-    if (!this.cells.length) this.cells = fields.map((field) => new StaticCell(field));
-    else if (!isArranged) untracked(() => this.arrange(fields));
-
-    const { templates } = source;
-    const values = body?.values;
-    let planned = 0;
-
-    for (let index = 0; index < fields.length; index++) {
-      const cell = this.cells[index];
-      const field = fields[index];
-      const known = field.custom && !field.text ? undefined : values?.[planned++];
-
-      cell.field = field;
-
-      const isText = cell.update(body, source, known);
-      const isSwitched = cell.isText !== isText && templates.text !== templates.rendered;
-
-      cell.isText = isText;
-
-      if (!cell.view || isSwitched) {
-        cell.styled = undefined;
-        untracked(() => this.render(cell, index, templates));
-      }
-
-      const { styled } = cell;
-
-      // A sort replaces the state of its column, and the cells need nothing else from that.
-      if (styled?.style !== field.style || styled.state.rowActivationAttribute !== field.state.rowActivationAttribute) {
-        styleCell(cell.view?.rootNodes[0] as HTMLElement, field, styled?.style);
-      }
-
-      cell.styled = field;
-    }
-  }
-
-  private arrange(fields: readonly StaticField[]): void {
-    const { cells, unused } = matchCells(fields, this.cells, (field) => new StaticCell(field));
-
-    for (const cell of unused) cell.clear();
-
-    placeCells(this.container, this.cells, cells);
-    this.cells = cells;
-  }
-
-  private render(cell: StaticCell, index: number, templates: StaticCellTemplates): void {
-    const kind = cell.isText ? 'text' : 'rendered';
-    const template =
-      (cell.field.span ? templates.gap : null) ?? templates[cell.field.state.rowHeader ? (`${kind}Header` as const) : kind];
-
-    cell.clear();
-    cell.view = this.container.createEmbeddedView(template, cell, newViewIndex(this.container, this.cells, index));
+  /** Shows a record in cells that Angular draws, and in those that the row copied before. */
+  public bind<TData extends RowData>(columns: readonly StaticField<TData>[], source: StaticCellSource): void {
+    bindCells(this.container, columns as unknown as readonly StaticField[], source);
   }
 }

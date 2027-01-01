@@ -90,7 +90,6 @@
           @let selectionEnabled = enableRowSelection();
           @let fields = bodyColumns();
           @let plan = rowPlan();
-          @let fixed = plan?.fixed;
           @let useComponents = hasComponentRows();
           @let bindings = factory.rich === !useComponents ? null : plan;
           <ng-template
@@ -141,9 +140,10 @@
               <ng-template
                 #cells="natStaticRowCells"
                 [natStaticRowCells]="
-                  cells.bind(body, fields, {
-                    cellErrors,
-                    templates: { text, textHeader, rendered, renderedHeader },
+                  cells.bind(fields, {
+                    body,
+                    table: factory.table,
+                    templates: [text, textHeader, rendered, renderedHeader],
                     untrackedFields: useComponents && !!plan
                   })
                 " />
@@ -220,29 +220,13 @@
                 "
                 [attr.data-row-id]="
                   isGroup
-                    ? body.bindSubHeader(item.subHeader, groupCells, factory)
+                    ? body.bindSubHeader(item.subHeader, groupCells)
                     : body.bind(item, bindings, factory.places?.get(item.id) ?? $index, factory)
                 "
                 [attr.data-selected]="selectionEnabled && !isGroup ? item.getIsSelected() : null"
                 [attr.data-testid]="isGroup ? 'nat-table-sub-header-row' : 'nat-table-row'"
                 (click)="'subHeader' in item || onRowClick($event, item)">
-                <ng-template #body="natStaticRow" natStaticRow>
-                  @for (field of fixed?.leading; track field.id) {
-                    <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
-                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                    </td>
-                  }
-                  @for (field of fixed?.headers; track field.id) {
-                    <th [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId" scope="row">
-                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                    </th>
-                  }
-                  @for (field of fixed?.data; track field.id) {
-                    <td [attr.class]="field.classes" [attr.data-column-id]="field.id" [attr.data-testid]="field.testId">
-                      <span class="data-cell-content">{{ body.values?.[field.index] }}</span>
-                    </td>
-                  }
-                </ng-template>
+                <ng-template #body="natStaticRow" natStaticRow />
               </tr>
             }
           </ng-template>

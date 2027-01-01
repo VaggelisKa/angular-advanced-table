@@ -16,6 +16,8 @@ const PUBLIC_TOKEN_ON_HOST = {
 const BOUND_DIRECTION_MESSAGE =
   'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
 
+const BOUND_DIRECTION = { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE };
+
 const BOUND_DIRECTION_ON_HOST = {
   selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]',
   message: BOUND_DIRECTION_MESSAGE
@@ -42,6 +44,40 @@ const NESTED_TABLE_MATCH = {
     `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):has(> TemplateElement[value.raw=${ANY_DEPTH}])`
   ].join(', ')})`,
   message: 'A cell can hold another table with the same ids (#489). Name each step from the own element: `:scope > … > …`.'
+};
+
+// What `showCell` and `showContent` in static-cells.ts write into a copied cell.
+const COPIED_BINDINGS = {
+  class: ['cell.field.classes', 'cell.isText ? cell.field.classes : cell.field.renderedClasses'],
+  'data-column-id': ['cell.field.id'],
+  'data-testid': ['cell.field.testId'],
+  'aria-colindex': ['cell.field.index + 1'],
+  'data-tone': ['cell.tone'],
+  natStaticContent: ['content.bind(cell)']
+};
+const COPIED_ATTRIBUTE = `:matches(${Object.entries(COPIED_BINDINGS)
+  .flatMap(([name, sources]) => sources.map((source) => `[name="${name}"][value.source="${source}"]`))
+  .join(', ')})`;
+const COPIED_TEXT = /^\s*\{\{\s*(cell\.value|cell\.isText \? ` \$\{cell\.value\} ` : ''|rendered)\s*\}\}\s*$/;
+
+const TEXT_CELL = `Template:has(> Element):has(BoundText[value.source=${/\bcell\.value\b/}])`;
+
+const NOT_IN_COPIED_CELL = {
+  selector: [
+    `BoundAttribute:not(${COPIED_ATTRIBUTE})`,
+    `BoundText:not([value.source=${COPIED_TEXT}])`,
+    'IfBlockBranch:not([expression.source="!cell.isText"])',
+    ':matches(BoundEvent, ForLoopBlock, SwitchBlock, DeferredBlock)'
+  ]
+    .map((node) => `${TEXT_CELL} ${node}`)
+    .join(', '),
+  message:
+    'Most cells of text are copies, which Angular does not update. Put this on the row or the table, or write it in `showCell` in static-cells.ts with a test in static-cell-copy.spec.ts, and then allow it here.'
+};
+
+const NO_TEXT_CELL = {
+  selector: `Program:not(:has(${TEXT_CELL}))`,
+  message: '`TEXT_CELL` in eslint.config.mjs no longer finds the cells that rows copy, so nothing checks their bindings.'
 };
 
 const noTemplateComment = {
@@ -107,9 +143,11 @@ export default [
   },
   {
     files: ['**/*.html'],
-    rules: {
-      'no-restricted-syntax': ['error', { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE }]
-    }
+    rules: { 'no-restricted-syntax': ['error', BOUND_DIRECTION] }
+  },
+  {
+    files: ['**/static-table.html', '**/src/table/table.html'],
+    rules: { 'no-restricted-syntax': ['error', BOUND_DIRECTION, NOT_IN_COPIED_CELL, NO_TEXT_CELL] }
   },
   {
     files: ['**/*.html'],

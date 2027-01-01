@@ -3,10 +3,7 @@ import { Directive, NgZone, TemplateRef, inject } from '@angular/core';
 
 import { NatTableState } from '../domain-logic/table.state';
 import { NatStaticTemplate } from './static-body.component';
-import type { RowCells, StaticRow } from './static-row-cell';
-
-/** Cells that are ready for a later row have no `body` yet. */
-type CellsContext = { body?: StaticRow };
+import type { CellsContext, RowCells, StaticRow } from './static-row-cell';
 
 /** More would mostly take memory: on a longer page, layout takes most of the time. */
 const MAX_READY = 50;
@@ -17,11 +14,11 @@ const MAX_READY = 50;
  */
 @Directive({ selector: 'ng-template[natStaticCells]' })
 export class NatStaticCells implements OnDestroy, RowCells {
-  private readonly template = inject<TemplateRef<CellsContext>>(TemplateRef);
+  public readonly template = inject<TemplateRef<CellsContext>>(TemplateRef);
   private readonly state = inject(NatTableState);
   private readonly zone = inject(NgZone);
   private readonly ready: EmbeddedViewRef<CellsContext>[] = [];
-  /** Rows of only text have their own template. */
+  /** Rows of only text copy their cells. */
   private used = false;
   private request?: number;
 
@@ -45,10 +42,12 @@ export class NatStaticCells implements OnDestroy, RowCells {
   public draw(container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown> {
     this.used = true;
 
-    const view = this.ready.pop();
+    // A row that showed only text keeps the cells it copied.
+    const view = body.cells.length ? undefined : this.ready.pop();
 
     if (!view) return container.createEmbeddedView(this.template, { body });
 
+    body.cells = view.context.body.cells;
     view.context.body = body;
     container.insert(view);
 
@@ -73,7 +72,7 @@ export class NatStaticCells implements OnDestroy, RowCells {
       // Listeners run in the zone that adds them.
       this.zone.run(() => {
         do {
-          const view = this.template.createEmbeddedView({});
+          const view = this.template.createEmbeddedView({ body: { cells: [] } });
 
           view.detectChanges();
           this.ready.push(view);

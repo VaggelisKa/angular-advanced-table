@@ -18,7 +18,7 @@ export const order = (number: number): Order => ({ id: `order-${number}`, team: 
 export const orders = (from: number, to: number): Order[] => Array.from({ length: to - from }, (_, index) => order(from + index));
 
 @Component({ selector: 'test-note', template: `<input data-testid="note" />` })
-class Note {}
+export class Note {}
 
 /** State of the app without an element of its own. */
 @Directive({ selector: '[testDraft]' })

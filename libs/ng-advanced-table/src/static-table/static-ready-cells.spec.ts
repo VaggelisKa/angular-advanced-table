@@ -2,9 +2,12 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { flexRenderComponent } from '@tanstack/angular-table';
+
+import type { ColumnDef } from '../common/table-features.type';
 import { IdleBrowser } from '../test-helpers/idle.helper';
 import type { Order } from '../test-helpers/orders-host.helper';
-import { Orders, columns, notes, orders } from '../test-helpers/orders-host.helper';
+import { Note, Orders, columns, notes, orders } from '../test-helpers/orders-host.helper';
 import { queryAll } from '../test-helpers/table-dom.helper';
 import { NatStaticRowCells } from './static-row-cells.directive';
 
@@ -144,11 +147,12 @@ describe.each([
       const { bind } = NatStaticRowCells.prototype;
       const failing = vi.spyOn(NatStaticRowCells.prototype, 'bind').mockImplementation(function (
         this: NatStaticRowCells,
-        ...[body, ...rest]
+        fields,
+        source
       ) {
-        if (body?.row?.id === page(1)[2].id) throw new Error('Interrupted');
+        if (source.body.row?.id === page(1)[2].id) throw new Error('Interrupted');
 
-        bind.call(this, body, ...rest);
+        bind.call(this, fields, source);
       });
 
       host.state.set({ pagination: { pageIndex: 1, pageSize } });
@@ -163,6 +167,41 @@ describe.each([
       await settle();
 
       expect(texts()).toStrictEqual(textsOf(page(1)));
+    });
+  });
+
+  describe('GIVEN: a table where most rows are nothing but text', () => {
+    const withNotes = (...numbers: readonly number[]): Order[] =>
+      all.map((record, number) => (numbers.includes(number) ? { ...record, total: 0 } : record));
+    const column: ColumnDef<Order> = {
+      accessorKey: 'total',
+      header: 'Total',
+      cell: (context) => (context.row.original.total ? `${context.row.original.total} EUR` : flexRenderComponent(Note))
+    };
+    const textsWithNotes = (records: readonly Order[]): string[][] =>
+      records.map(({ id, team, total }) => [id, team, total ? `${total} EUR` : '']);
+
+    beforeEach(async () => {
+      await open(() => {
+        host.columns.set([columns[0], columns[1], column]);
+        host.rows.set(withNotes(1, 13));
+      });
+      idle.run();
+    });
+
+    it('WHEN: another row gets a component, THEN: it keeps its cells', async () => {
+      const cells = [...rows()[3].children].slice(0, 2);
+
+      host.rows.set(withNotes(1, 3, 13));
+      await settle();
+
+      expect([...rows()[3].children].slice(0, 2)).toStrictEqual(cells);
+      expect(texts()).toStrictEqual(textsWithNotes(withNotes(1, 3).slice(0, pageSize)));
+    });
+
+    it('WHEN: the reader goes to the next page, THEN: the click creates no cells', async () => {
+      expect(await cellsCreatedBy(async () => goTo(1))).toBe(0);
+      expect(texts()).toStrictEqual(textsWithNotes(withNotes(13).slice(pageSize, 2 * pageSize)));
     });
   });
 
@@ -236,10 +275,21 @@ describe.each([
     });
   });
 
-  it('GIVEN: all records on one page, WHEN: the table opens, THEN: it draws nothing ahead', async () => {
-    await open(() => {
-      host.rows.set(all.slice(0, pageSize));
-    });
+  it.each<{ has: string; prepare: () => void }>([
+    {
+      has: 'one page',
+      prepare: (): void => {
+        host.rows.set(page(0));
+      }
+    },
+    {
+      has: 'nothing but text, which the rows copy',
+      prepare: (): void => {
+        host.columns.set(columns);
+      }
+    }
+  ])('GIVEN: a table with $has, WHEN: it opens, THEN: it draws nothing ahead', async ({ prepare }) => {
+    await open(prepare);
 
     expect(idle.requests).toBe(0);
   });

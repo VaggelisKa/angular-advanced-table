@@ -165,7 +165,8 @@
           @let bindings = factory.rich === !useComponents ? null : plan;
           <ng-template
             #factory="natStaticTemplate"
-            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)">
+            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)"
+            isGrid>
             <ng-template let-body="body" natStaticCells>
               <ng-template #data let-cell natStaticCell>
                 <td
@@ -211,12 +212,19 @@
               <ng-template
                 #cells="natStaticRowCells"
                 [natStaticRowCells]="
-                  cells.bind(body, fields, {
-                    cellErrors,
-                    templates: { text: data, textHeader: header, rendered: data, renderedHeader: header, gap },
+                  cells.bind(fields, {
+                    body,
+                    table: factory.table,
+                    templates: [data, header, data, header, gap],
+                    content: cellContent,
                     untrackedFields: useComponents && !!plan
                   })
                 " />
+            </ng-template>
+          </ng-template>
+          <ng-template #cellContent let-cell natStaticCell>
+            <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
+              {{ rendered }}
             </ng-template>
           </ng-template>
           <ng-template #gap let-cell natStaticCell>
@@ -336,7 +344,7 @@
                 [attr.aria-rowindex]="item.position"
                 [attr.aria-selected]="item.row && rowAriaSelected(item.row)"
                 [attr.data-row-id]="
-                  item.row ? body.bind(item.row, bindings, item.logicalIndex, factory) : body.bindSubHeader(item, otherCells, factory)
+                  item.row ? body.bind(item.row, bindings, item.logicalIndex, factory) : body.bindSubHeader(item, otherCells)
                 "
                 [attr.data-row-index]="item.rowIndex"
                 [attr.data-testid]="item.testId"

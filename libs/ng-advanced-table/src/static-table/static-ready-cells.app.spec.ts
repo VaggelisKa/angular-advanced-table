@@ -194,7 +194,7 @@ describe.each([
 
       expect(await turn()).toStrictEqual(expected);
       expect(queryAll(fixture, 'tbody')[0].isEqualNode(body)).toBe(true);
-      expect(create.mock.calls.some(([name]) => name === 'td' || name === 'th')).toBe(!idle.requests);
+      expect(create.mock.calls.some(([name]) => name === 'td' || name === 'th')).toBe(false);
       expect(probes.size).toBe(shownProbes());
     });
   });

@@ -299,7 +299,7 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     ]);
   });
 
-  /** Changes with everything that can move a row between fixed text and general cells, except for signals. */
+  /** Changes with everything that can move a row between copied text and general cells, except for signals. */
   protected readonly replaceableRows = computed(() => {
     const plan = this.bodyState() === 'rows' ? this.rowPlan() : null;
 
