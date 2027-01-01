@@ -426,6 +426,7 @@ ng-advanced-table/virtualization: class NatTableVirtualize<TData extends RowData
 ng-advanced-table/virtualization: type NatTableVirtualRangeChange = { readonly count: number; readonly endIndex: number; readonly startIndex: number; }
 ng-advanced-table/virtualization: type NatTableVirtualizationOptions = { readonly overscan?: number; readonly rowHeight: number; }
 ng-advanced-table: (not exported) class NatTableCellErrors
+ng-advanced-table: (not exported) const NAT_TABLE_ROW_STEPS: InjectionToken<NatTableRowSteps<RowData>>
 ng-advanced-table: (not exported) module '@tanstack/table-core' { interface ColumnMeta<in out TFeatures extends TableFeatures, in out TData extends RowData, TValue extends CellData = CellData> extends NatTableColumnMeta<TData, TValue> { } interface TableMeta<in out TFeatures extends TableFeatures, in out TData extends RowData> { readonly natTableLocaleId?: string; readonly natTableCanMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => boolean; readonly natTableMoveColumn?: (columnId: string, direction: NatTableColumnMoveDirection) => NatTableColumnReorderResult | null; readonly natTableSortingEnabled?: boolean; readonly natTableSubHeaderColumnId?: null | string; readonly natTablePinningEnabled?: boolean; readonly natTableRemoteRowCount?: null | number; } }
 ng-advanced-table: (not exported) type AccessorKeyId<TKey extends string> = TKey extends `${infer THead}.${infer TTail}` ? `${THead}_${AccessorKeyId<TTail>}` : TKey
 ng-advanced-table: (not exported) type BodyColumn<TData extends RowData> = StaticField<TData> & { readonly colgroupOnly: boolean; readonly direct: boolean; }
@@ -442,6 +443,8 @@ ng-advanced-table: (not exported) type NatListStateView = { readonly className: 
 ng-advanced-table: (not exported) type NatTableBodyRenderPlan<TData extends RowData> = { readonly afterSize: number; readonly rows: readonly NatTableRenderedBodyRow<TData>[]; }
 ng-advanced-table: (not exported) type NatTableColumnExportOptions<TData extends RowData = RowData, TValue = unknown> = { readonly enabled?: boolean; readonly header?: string; readonly value?: (context: NatTableColumnExportValueContext<TData, TValue>) => unknown; }
 ng-advanced-table: (not exported) type NatTableColumnExportValueContext<TData extends RowData = RowData, TValue = unknown> = { readonly column: Column<TData, TValue>; readonly row: Row<TData>; readonly value: TValue; }
+ng-advanced-table: (not exported) type NatTableColumnField = { readonly column: unknown; readonly id: string; readonly index: number; }
+ng-advanced-table: (not exported) type NatTableColumnWindowHost = { readonly columnWindow: WritableSignal<(<TField extends NatTableColumnField>(fields: TField[]) => TField[])>; readonly resolvedColumnWidths: Signal<Readonly<Record<string, number>>>; readonly resolvedDirection: Signal<'ltr' | 'rtl'>; }
 ng-advanced-table: (not exported) type NatTableColumnsDeclarer<TData extends RowData> = <const TColumns extends readonly ColumnDef<TData, unknown>[]>(columns: TColumns) => TColumns & readonly ColumnDefBase<TData, unknown>[]
 ng-advanced-table: (not exported) type NatTableRenderedBodyItem<TData extends RowData> = NatTableRenderedBodyRow<TData> | NatTableRenderedSubHeader<TData>
 ng-advanced-table: (not exported) type NatTableRenderedBodyRow<TData extends RowData> = NatTableRenderedDataRow<TData> | NatTableRenderedPlaceholderRow
@@ -449,6 +452,8 @@ ng-advanced-table: (not exported) type NatTableRenderedDataRow<TData extends Row
 ng-advanced-table: (not exported) type NatTableRenderedPlaceholderRow = { readonly beforeSize: number; readonly kind: 'placeholder'; readonly logicalIndex: number; readonly trackKey?: string; }
 ng-advanced-table: (not exported) type NatTableRenderedSubHeader<TData extends RowData> = NatTableSubHeaderItem<TData> & { readonly beforeSize: number; readonly kind: 'sub-header'; readonly logicalIndex: number; }
 ng-advanced-table: (not exported) type NatTableRendererKind = 'list' | 'table'
+ng-advanced-table: (not exported) type NatTableRowSteps<TData extends RowData = RowData> = { connect(body: NatTableRowStepsBody<TData>): void; readonly drawnRows: Signal<readonly Row<TData>[]>; readonly redraws: Signal<number>; readonly rowCount: Signal<null | number>; readonly undrawnHeight: Signal<number>; }
+ng-advanced-table: (not exported) type NatTableRowStepsBody<TData extends RowData = RowData> = { readonly bodyRows: Signal<readonly Row<TData>[]>; readonly bodyState: Signal<NatTableBodyState>; readonly gridRowCount: Signal<number>; readonly subHeaderGroups: Signal<ReadonlyMap<string, { readonly value: unknown; }>>; }
 ng-advanced-table: (not exported) type NatTableShortcutValue = (NatTableShortcut | string)[] | NatTableShortcut | string
 ng-advanced-table: (not exported) type NatTableSortDirection = 'asc' | 'desc' | false
 ng-advanced-table: (not exported) type NatTableStateContexts<TData extends RowData> = { readonly empty: NatTableEmptyTemplateContext<TData>; readonly error: NatTableErrorTemplateContext<TData>; readonly loading: NatTableLoadingTemplateContext<TData>; }
@@ -877,7 +882,6 @@ ng-advanced-table: const NAT_LIST_ITEM_LAYOUT: { readonly flow: "flow"; readonly
 ng-advanced-table: const NAT_TABLE_BODY_STATE: { readonly empty: "empty"; readonly error: "error"; readonly loading: "loading"; readonly rows: "rows"; }
 ng-advanced-table: const NAT_TABLE_DATA_STATUS: { readonly error: "error"; readonly loading: "loading"; readonly success: "success"; }
 ng-advanced-table: const NAT_TABLE_KEYBINDINGS: InjectionToken<NatTableKeybindings>
-ng-advanced-table: const NAT_TABLE_ROW_STEPS: InjectionToken<NatTableRowSteps<RowData>>
 ng-advanced-table: const NAT_TABLE_ROW_WINDOW_HOST: InjectionToken<NatTableRowWindowHost<RowData>>
 ng-advanced-table: const createNatTableKeyboard: (keybindings: Required<NatTableKeybindings>) => NatTableKeyboard
 ng-advanced-table: const hasNatTableStateValueChanged: (left: unknown, right: unknown) => boolean
@@ -916,7 +920,6 @@ ng-advanced-table: type NatTableCellTemplateContext<TData extends RowData = RowD
 ng-advanced-table: type NatTableCellTemplateRenderer = 'list' | 'table'
 ng-advanced-table: type NatTableCellTone = 'negative' | 'neutral' | 'positive' | 'warning'
 ng-advanced-table: type NatTableColumn<TData extends RowData = RowData, TValue = unknown> = Column<TData, TValue>
-ng-advanced-table: type NatTableColumnField = { readonly column: unknown; readonly id: string; readonly index: number; }
 ng-advanced-table: type NatTableColumnId<TColumns extends readonly unknown[]> = ColumnDefId<LeafColumnDef<TColumns[number]>>
 ng-advanced-table: type NatTableColumnMeta<TData extends RowData = RowData, TValue = unknown> = { readonly align?: 'end' | 'start'; readonly cellHeight?: number | string; readonly cellMaxLines?: number; readonly cellTone?: (context: CellContext<TData, TValue>) => NatTableCellTone | null; readonly export?: NatTableColumnExportOptions<TData, TValue>; readonly headerMaxSize?: number | string; readonly headerMinSize?: number | string; readonly headerSize?: number | string; readonly hiddenHeaderLabel?: string; readonly label?: string; readonly reorderable?: boolean; readonly rowActivation?: boolean; readonly rowHeader?: boolean; readonly staticValueComponent?: NatTableValueComponent<TValue>; }
 ng-advanced-table: type NatTableColumnMoveDirection = 'left' | 'right'
@@ -924,7 +927,6 @@ ng-advanced-table: type NatTableColumnReorderResult = { readonly movingColumnId:
 ng-advanced-table: type NatTableColumnResizeMode = 'onChange' | 'onEnd'
 ng-advanced-table: type NatTableColumnSizingMode = 'fill' | 'fixed'
 ng-advanced-table: type NatTableColumnValue<TData extends RowData, TColumns extends readonly unknown[], TId extends string> = [ MatchingColumnValue<TData, LeafColumnDef<TColumns[number]>, TId> ] extends [ never ] ? unknown : MatchingColumnValue<TData, LeafColumnDef<TColumns[number]>, TId>
-ng-advanced-table: type NatTableColumnWindowHost = { readonly columnWindow: WritableSignal<(<TField extends NatTableColumnField>(fields: TField[]) => TField[])>; readonly resolvedColumnWidths: Signal<Readonly<Record<string, number>>>; readonly resolvedDirection: Signal<'ltr' | 'rtl'>; }
 ng-advanced-table: type NatTableDataStatus = 'error' | 'loading' | 'success'
 ng-advanced-table: type NatTableDirection = 'ltr' | 'rtl'
 ng-advanced-table: type NatTableEmptyTemplateContext<TData extends RowData = RowData> = NatTableStateTemplateContext<TData> & { readonly $implicit: 'empty'; readonly status: 'empty'; }
@@ -942,8 +944,6 @@ ng-advanced-table: type NatTableRowIdGetter<TData extends RowData = RowData> = (
 ng-advanced-table: type NatTableRowPlaceholderTemplateContext<TData extends RowData = RowData> = { readonly $implicit: number; readonly column: Column<TData, unknown>; readonly logicalIndex: number; readonly table: Table<TData>; }
 ng-advanced-table: type NatTableRowRenderStrategy = { readonly items: Signal<readonly NatTableVirtualItem[]>; readonly logicalRowCount?: Signal<null | number>; readonly rowHeight: Signal<number>; readonly rowWindowOffset?: Signal<number>; readonly totalSize: Signal<number>; }
 ng-advanced-table: type NatTableRowRenderedEvent = { readonly durationMs: number; readonly renderToken: number; readonly rowId: string; }
-ng-advanced-table: type NatTableRowSteps<TData extends RowData = RowData> = { connect(body: NatTableRowStepsBody<TData>): void; readonly drawnRows: Signal<readonly Row<TData>[]>; readonly redraws: Signal<number>; readonly rowCount: Signal<null | number>; readonly undrawnHeight: Signal<number>; }
-ng-advanced-table: type NatTableRowStepsBody<TData extends RowData = RowData> = { readonly bodyRows: Signal<readonly Row<TData>[]>; readonly bodyState: Signal<NatTableBodyState>; readonly gridRowCount: Signal<number>; readonly subHeaderGroups: Signal<ReadonlyMap<string, { readonly value: unknown; }>>; }
 ng-advanced-table: type NatTableRowWindowHost<TData extends RowData = RowData> = { readonly bodyRows: Signal<readonly Row<TData>[]>; readonly bodyState: Signal<NatTableBodyState>; readonly data: Signal<readonly TData[]>; readonly headerRowCount: Signal<number>; isDelegatedCellControl(cell: HTMLElement, target: HTMLElement): boolean; readonly mergedState: Signal<NatTableUserState>; readonly resolvedCaption: Signal<string>; readonly stickyHeader: Signal<boolean>; readonly subHeaderItems: Signal<ReadonlyMap<string, { readonly id: symbol; }>>; readonly subHeaderRowOffsets: Signal<readonly number[]>; readonly tableRegionRef: Signal<ElementRef<HTMLElement> | undefined>; readonly visibleColumns: Signal<readonly Column<TData, unknown>[]>; }
 ng-advanced-table: type NatTableShortcut = { readonly altKey?: boolean; readonly cmdOrCtrlKey?: boolean; readonly ctrlKey?: boolean; readonly key: string; readonly metaKey?: boolean; readonly shiftKey?: boolean; }
 ng-advanced-table: type NatTableSortIndicatorContext<TData extends RowData = RowData> = { readonly $implicit: NatTableSortDirection; readonly ariaSort: 'ascending' | 'descending' | 'none'; readonly column: Column<TData, unknown>; readonly label: string; readonly sortState: NatTableSortDirection; }

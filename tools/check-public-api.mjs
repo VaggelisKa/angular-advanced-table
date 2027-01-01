@@ -91,10 +91,9 @@ function describeEntryPoint(fileName) {
       const type = statement.isTypeOnly || isTypeOnly ? 'type ' : '';
       const alias = propertyName === name ? '' : `${propertyName.text} as `;
       const from = statement.moduleSpecifier ? ` from ${text(statement.moduleSpecifier)}` : '';
-      const isDeclaredHere = !from && declaredNames.has(propertyName.text);
 
-      if (isDeclaredHere && exportedAs.get(propertyName.text) !== '') exportedAs.set(propertyName.text, type);
-      if (!isDeclaredHere || alias) add(`export { ${type}${alias}${name.text} }${from}`);
+      if (!alias && !from && declaredNames.has(name.text)) exportedAs.set(name.text, type);
+      else add(`export { ${type}${alias}${name.text} }${from}`);
     }
   }
 
