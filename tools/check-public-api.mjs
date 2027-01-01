@@ -77,29 +77,29 @@ function describeEntryPoint(fileName) {
   const signatures = new Map();
   const add = (line, key = line) => signatures.set(key, [...(signatures.get(key) ?? []), line]);
 
-  const exportedNames = new Set(
-    source.statements
-      .filter((statement) => ts.isExportDeclaration(statement) && !statement.moduleSpecifier && statement.exportClause)
-      .flatMap(({ exportClause }) => exportClause.elements ?? [])
-      .map(({ name, propertyName }) => (propertyName ?? name).text)
-  );
+  const declarationName = (statement) => statement.name?.text ?? statement.declarationList?.declarations[0].name.text;
+  const declaredNames = new Set(source.statements.map(declarationName));
+  const exportedNames = new Set();
+
+  for (const statement of source.statements.filter(ts.isExportDeclaration)) {
+    const elements = statement.exportClause?.elements;
+
+    if (!elements) add(text(statement));
+    for (const { name, propertyName = name, isTypeOnly } of elements ?? []) {
+      const type = statement.isTypeOnly || isTypeOnly ? 'type ' : '';
+      const alias = propertyName === name ? '' : `${propertyName.text} as `;
+      const from = statement.moduleSpecifier ? ` from ${text(statement.moduleSpecifier)}` : '';
+      const isDeclaredHere = !from && declaredNames.has(propertyName.text);
+
+      if (isDeclaredHere) exportedNames.add(propertyName.text);
+      if (!isDeclaredHere || alias) add(`export { ${type}${alias}${name.text} }${from}`);
+    }
+  }
 
   for (const statement of source.statements) {
-    if (ts.isImportDeclaration(statement)) continue;
+    if (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) continue;
 
-    if (ts.isExportDeclaration(statement)) {
-      const elements = statement.exportClause?.elements;
-
-      if (!elements) add(text(statement));
-      for (const element of elements ?? []) {
-        if (element.propertyName || statement.moduleSpecifier) {
-          add(`export { ${text(element).replace(/^type /, '')} }`);
-        }
-      }
-      continue;
-    }
-
-    const name = statement.name?.text ?? statement.declarationList?.declarations[0].name.text;
+    const name = declarationName(statement);
     const visibility = isExported(statement) || exportedNames.has(name) ? '' : '(not exported) ';
     const describe = (node) => visibility + text(node).replace(/^(export )?(declare )?/, '');
 

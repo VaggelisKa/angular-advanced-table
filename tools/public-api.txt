@@ -887,10 +887,12 @@ ng-advanced-table: const serializeShortcutValue: (value: NatTableShortcutValue |
 ng-advanced-table: const stripNatTableSubHeaderSorting: (sorting: SortingState, columnId: null | string) => SortingState
 ng-advanced-table: export * from "@tanstack/angular-table"
 ng-advanced-table: export { NAT_TABLE_ROW_STEPS as ɵNAT_TABLE_ROW_STEPS }
-ng-advanced-table: export { NatTableColumnField as ɵNatTableColumnField }
-ng-advanced-table: export { NatTableColumnWindowHost as ɵNatTableColumnWindowHost }
-ng-advanced-table: export { NatTableRowSteps as ɵNatTableRowSteps }
-ng-advanced-table: export { NatTableRowStepsBody as ɵNatTableRowStepsBody }
+ng-advanced-table: export { flexRenderComponent }
+ng-advanced-table: export { type NatTableAccessibilityText }
+ng-advanced-table: export { type NatTableColumnField as ɵNatTableColumnField }
+ng-advanced-table: export { type NatTableColumnWindowHost as ɵNatTableColumnWindowHost }
+ng-advanced-table: export { type NatTableRowSteps as ɵNatTableRowSteps }
+ng-advanced-table: export { type NatTableRowStepsBody as ɵNatTableRowStepsBody }
 ng-advanced-table: type AccessorColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorColumnDef$1<NatTableFeatures, TData, TValue>
 ng-advanced-table: type AccessorFnColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorFnColumnDef$1<NatTableFeatures, TData, TValue>
 ng-advanced-table: type AccessorKeyColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorKeyColumnDef$1<NatTableFeatures, TData, TValue>

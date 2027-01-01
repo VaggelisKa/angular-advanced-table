@@ -7,12 +7,15 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
     `Set \`${motion}: none\` for \`${selector}\` in a later \`@media (prefers-reduced-motion: reduce)\` block of this file`
 });
 
-const isInMedia = (node, query) => {
-  for (let parent = node.parent; parent; parent = parent.parent) {
-    if (parent.name === 'media' && parent.params.includes(query)) return true;
+/** Conditions of all at-rules around a node. */
+const conditionsOf = (node) => {
+  const conditions = [];
+
+  for (let { parent } = node; parent; { parent } = parent) {
+    if (parent.type === 'atrule') conditions.push(parent.params);
   }
 
-  return false;
+  return conditions;
 };
 
 const rule = (enabled) => (root, result) => {
@@ -23,11 +26,13 @@ const rule = (enabled) => (root, result) => {
   root.walkDecls(/^(?:transition|animation)(?:-duration)?$/, (declaration) => {
     const { selectors } = declaration.parent;
 
-    if (!selectors || isInMedia(declaration, 'prefers-reduced-motion: no-preference')) return;
+    const conditions = conditionsOf(declaration);
+
+    if (!selectors || conditions.some((condition) => condition.includes('prefers-reduced-motion: no-preference'))) return;
 
     const motion = declaration.prop.replace('-duration', '');
     const isOff = declaration.prop === motion ? declaration.value === 'none' : /^0m?s(?:,\s*0m?s)*$/.test(declaration.value);
-    const isReduced = isInMedia(declaration, 'prefers-reduced-motion: reduce');
+    const isReduced = conditions.length === 1 && conditions[0] === '(prefers-reduced-motion: reduce)';
 
     for (const selector of selectors) {
       const key = `${motion} ${selector}`;
