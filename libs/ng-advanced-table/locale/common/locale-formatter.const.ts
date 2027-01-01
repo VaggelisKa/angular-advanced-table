@@ -7,8 +7,7 @@ const PLAIN_DIGIT_LOCALE = /^(?:da|en|fi|nb|no|sv)(?:-[a-z]{2})?$/i;
 
 /**
  * What `Intl` writes between groups of three digits in Chromium, and the locales that it does so
- * for, in lower case. Other regions can differ, as `en-IN` and `en-CH` do. The unit test and
- * `e2e/locale` compare every locale in this list with `Intl`.
+ * for, in lower case. Other regions can differ, as `en-IN` and `en-CH` do.
  */
 export const GROUP_SEPARATORS: readonly (readonly [separator: string, locales: readonly string[]])[] = [
   [',', ['en', 'en-us', 'en-gb']],
