@@ -3,16 +3,27 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
 // What `showCell` and `showContent` in static-cells.ts do for a copied cell.
-const staticCell = 'Template[attributes.0.name="natStaticCell"]';
-const changesOnlyDrawnCells = [
-  'BoundEvent',
-  'BoundAttribute:not([name=/^(class|data-column-id|data-testid|aria-colindex|data-tone|colSpan|natStaticContent)$/])',
-  'TextAttribute[name=/[A-Z]/]:not([name=/^(natStaticCell|natTableCellInteraction|ngGridCell|natGridCellContent)$/])',
-  'Element[name=/-/]',
-  'PropertyRead[receiver.type="ImplicitReceiver"]:not([name=/^(cell|content|rendered)$/])',
-  'PropertyRead[receiver.name="cell"]:not([name=/^(field|isText|tone|value)$/])',
+const copiedBindings = {
+  class: ['cell.field.classes', 'cell.field.renderedClasses', 'cell.isText ? cell.field.classes : cell.field.renderedClasses'],
+  'data-column-id': ['cell.field.id'],
+  'data-testid': ['cell.field.testId'],
+  'aria-colindex': ['cell.field.index + 1'],
+  'data-tone': ['cell.tone'],
+  colSpan: ['cell.field.span'],
+  natStaticContent: ['content.bind(cell)']
+};
+const copiedBinding = Object.entries(copiedBindings).flatMap(([name, sources]) =>
+  sources.map((source) => `[name="${name}"][value.source="${source}"]`)
+);
+const copiedText = /^\s*\{\{\s*(cell\.value|cell\.isText \? ` \$\{cell\.value\} ` : ''|rendered)\s*\}\}\s*$/;
+const copiedAttribute = /^(class|role|scope|tabindex|aria-hidden|data-testid|natTableCellInteraction|ngGridCell)$/;
+const staticCell = `Template:matches(${[0, 1, 2, 3].map((index) => `[attributes.${index}.name="natStaticCell"]`).join(', ')})`;
+const notCopied = [
+  `BoundAttribute:not(${copiedBinding.join(', ')})`,
+  `BoundText:not([value.source=${copiedText}])`,
+  `Element > TextAttribute:not([name=${copiedAttribute}])`,
   'IfBlockBranch:not([expression.source="!cell.isText"])',
-  ':matches(ForLoopBlock, SwitchBlock, DeferredBlock)'
+  ':matches(BoundEvent, Element[name=/-/], ForLoopBlock, SwitchBlock, DeferredBlock)'
 ];
 
 export default [
@@ -33,9 +44,13 @@ export default [
       'no-restricted-syntax': [
         'error',
         {
-          selector: changesOnlyDrawnCells.map((node) => `${staticCell} ${node}`).join(', '),
+          selector: notCopied.map((node) => `${staticCell} ${node}`).join(', '),
           message:
             'Most text cells are copies, which Angular does not update: they have no listeners, directives or components. Put this on the row or the table, or add it to `showCell` in static-cells.ts with a test in static-cell-copy.spec.ts, and then allow it here.'
+        },
+        {
+          selector: `:not(${staticCell}) > Element > BoundAttribute[value.source=/\\bcell\\./]`,
+          message: 'Declare the template of a cell with `natStaticCell`. Without it, the rule for copied cells does not see this one.'
         }
       ]
     }

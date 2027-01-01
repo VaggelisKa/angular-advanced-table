@@ -1,4 +1,3 @@
-import type { ViewContainerRef } from '@angular/core';
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
@@ -18,8 +17,6 @@ const createCells = (ids: string): Map<string, IdCell> =>
   );
 
 const pick = (cells: ReadonlyMap<string, IdCell>, ids: string): IdCell[] => [...ids].flatMap((id) => cells.get(id) ?? []);
-
-const containerAt = (end: Node): ViewContainerRef => ({ element: { nativeElement: end } }) as unknown as ViewContainerRef;
 
 /** The ids of the cells that `change` adds to the row or moves in it. */
 const placedBy = (row: Element, change: () => void): string => {
@@ -76,7 +73,7 @@ describe('FEATURE: Placing cells', () => {
 
         row.append(elements[0], document.createElement('td'), ...elements.slice(1), end);
 
-        const placed = placedBy(row, () => placeCells(containerAt(end), pick(cells, 'abcd'), pick(cells, to), false));
+        const placed = placedBy(row, () => placeCells(end, pick(cells, 'abcd'), pick(cells, to)));
 
         expect(
           Array.from(row.children, ({ id }) => id)
@@ -111,7 +108,7 @@ describe('FEATURE: Placing cells', () => {
           drawn('abcde');
 
           const expected = placedBy(angularRow, () => drawn(to));
-          const placed = placedBy(row, () => placeCells(containerAt(end), pick(cells, 'abcde'), pick(cells, to), false, true));
+          const placed = placedBy(row, () => placeCells(end, pick(cells, 'abcde'), pick(cells, to), true));
 
           for (const [id, { element }] of cells) if (!to.includes(id)) element.remove();
 

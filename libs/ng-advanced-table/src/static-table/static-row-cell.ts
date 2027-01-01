@@ -80,6 +80,8 @@ export class StaticCell<TData extends RowData = RowData> {
   public element?: HTMLElement;
   /** Only a copied cell has it, because Angular does not update that one. */
   public text?: Text;
+  /** Where Angular would show content, for a cell that was copied in a `NatGrid`. */
+  public anchor?: Comment | null;
   public shownText?: string;
   public shownClasses?: string;
   /** The field that the element was last styled for. */
@@ -97,8 +99,8 @@ export class StaticCell<TData extends RowData = RowData> {
 
   public constructor(
     public field: StaticField<TData>,
-    /** Whether fixed text comes before the row headers. It gets a new cell when it crosses them. */
-    public readonly isLeading: boolean
+    /** 0 for fixed text before the row headers, 1 for those, which are another element, and 2 for the rest. */
+    public readonly group: number
   ) {}
 
   public clear(): void {

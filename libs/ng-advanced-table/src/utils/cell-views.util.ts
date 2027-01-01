@@ -1,30 +1,23 @@
-import type { EmbeddedViewRef, ViewContainerRef } from '@angular/core';
+import type { ViewContainerRef } from '@angular/core';
 
-type ViewCell = { readonly element?: Element; readonly view?: EmbeddedViewRef<unknown> };
+type PlacedCell = { readonly element?: HTMLElement };
 
 /**
  * Moves elements, not views: Angular plays the leave animations inside a view that moves and then
  * removes its element. Moving an element blurs a control in it, so a cell that keeps its place
  * stays put. With `likeFor` it moves the same cells as `@for`, because text that someone selected
- * is lost in a cell that moves.
+ * is lost in a cell that moves. Returns what the cells before these go in front of.
  */
 export const placeCells = (
-  container: ViewContainerRef,
-  previous: readonly ViewCell[],
-  cells: readonly ViewCell[],
-  isServer: boolean,
+  after: ChildNode,
+  previous: readonly PlacedCell[],
+  cells: readonly PlacedCell[],
   likeFor = false
-): void => {
-  // Hydration reads the cells in the order of their views. The server plays no animations.
-  if (isServer) {
-    for (const { view } of cells) if (view) container.insert(view);
-
-    return;
-  }
-
-  let end = container.element.nativeElement as Node;
+): ChildNode => {
+  let end = after;
   const order = cells.flatMap(({ element }) => element ?? []);
-  const rest = new Set<Node>(previous.flatMap(({ element }) => element ?? []));
+  const [first = after]: ChildNode[] = order;
+  const rest = new Set<ChildNode>(previous.flatMap(({ element }) => element ?? []));
 
   while (order.length) {
     const [element] = order;
@@ -40,7 +33,7 @@ export const placeCells = (
       // The cell in this place moved back. Take it out instead of moving every cell after it.
       rest.delete(next);
     } else {
-      if (next !== element) end.parentNode?.insertBefore(element, next);
+      if (next !== element) next.before(element);
 
       order.shift();
       rest.delete(element);
@@ -50,16 +43,18 @@ export const placeCells = (
         rest.delete(next);
         order.pop();
 
-        if (rest.size) end.parentNode?.insertBefore(next, end);
+        if (rest.size) end.before(next);
 
         end = next;
       }
     }
   }
+
+  return first;
 };
 
 /** Angular does not know the places of copied cells, and adds the others at the end of the row. */
-export const placeCell = (container: ViewContainerRef, cells: readonly ViewCell[], index: number): void => {
+export const placeCell = (container: ViewContainerRef, cells: readonly PlacedCell[], index: number): void => {
   const end = container.element.nativeElement as Node;
   // `null` while Angular draws the cells to copy.
   const row = end.parentElement;

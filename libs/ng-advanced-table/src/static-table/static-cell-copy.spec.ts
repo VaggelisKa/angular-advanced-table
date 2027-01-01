@@ -23,6 +23,14 @@ describe.each([
   const text = (element: Element): string => element.textContent.trim();
   const textsOf = (shown: readonly Order[]): string[] => shown.flatMap(({ id, team, total }) => [id, team, `${total} EUR`]);
 
+  const describeCells = (table: ComponentFixture<TextRows>): object[] =>
+    queryAll(table, CELLS).map(({ attributes, innerHTML, style, tagName }) => ({
+      ...Object.fromEntries(Array.from(attributes, ({ name, value }) => [name, value])),
+      innerHTML,
+      style: style.cssText,
+      tagName
+    }));
+
   const update = async (change: () => void): Promise<void> => {
     change();
     await fixture.whenStable();
@@ -44,6 +52,43 @@ describe.each([
         const found = fixture.debugElement.queryAll(By.css(CELLS));
 
         expect(found.map(({ nativeElement }) => nativeElement as HTMLElement)).toStrictEqual(cells());
+      });
+    });
+
+    describe('WHEN: another table shows the same rows next to a component, so that Angular draws all of their cells', () => {
+      it('THEN: both show the same text cells', async () => {
+        const drawn = TestBed.createComponent(TextRows);
+
+        drawn.componentInstance.isGrid.set(isGrid);
+        drawn.componentInstance.columns.set([...columns, { ...notes, id: 'last' }]);
+        await drawn.whenStable();
+
+        expect(queryAll(drawn, '[data-testid="note"]')).toHaveLength(6);
+
+        // Not the text of a callback, which has the classes of a component next to one. The comments differ.
+        const describeTexts = (table: ComponentFixture<TextRows>): string[] =>
+          queryAll(table, ':is([data-testid="nat-table-cell-id"], [data-testid="nat-table-cell-team"])').map(({ outerHTML }) =>
+            outerHTML.replaceAll(/<!--.*?-->/g, '')
+          );
+
+        expect(describeTexts(fixture)).toStrictEqual(describeTexts(drawn));
+      });
+    });
+
+    describe('WHEN: a column moves in front of the row header', () => {
+      it('THEN: a table moves no other cell, so text that someone selected there stays selected', async () => {
+        const row = queryRequired(fixture, '[data-row-id="order-0"]');
+        const placed = new Set<string | undefined>();
+        const observer = new MutationObserver((records) => {
+          for (const { addedNodes } of records) for (const node of addedNodes) placed.add((node as HTMLElement).dataset['columnId']);
+        });
+
+        observer.observe(row, { childList: true });
+        await update(() => host.state.set({ columnOrder: ['team', 'id', 'total'] }));
+        observer.disconnect();
+
+        expect(cells().slice(0, 3).map(text)).toStrictEqual(['A', 'order-0', '0 EUR']);
+        expect([...placed]).toStrictEqual([isGrid ? 'id' : 'team']);
       });
     });
 
@@ -149,13 +194,6 @@ describe.each([
 
     describe('WHEN: its columns are pinned, resized and turned around', () => {
       it('THEN: its cells are the same as those of a table that opens that way', async () => {
-        const describeCells = (table: ComponentFixture<TextRows>): object[] =>
-          queryAll(table, CELLS).map(({ attributes, innerHTML, style, tagName }) => ({
-            ...Object.fromEntries(Array.from(attributes, ({ name, value }) => [name, value])),
-            innerHTML,
-            style: style.cssText,
-            tagName
-          }));
         const plain = { columnOrder: [], columnPinning: { start: [], end: [] }, columnSizing: {} };
         const steps: Partial<NatTableUserState>[] = [
           { ...plain, columnPinning: { start: ['total'], end: [] } },

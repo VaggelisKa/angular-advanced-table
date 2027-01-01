@@ -28,26 +28,23 @@ const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[
   untracked(() => {
     const unused = new Set(cells);
     const arranged = fields.map((field, index) => {
-      const isLeading = !!fixed && index < fixed.leading.length;
+      const side = fixed && index < fixed.leading.length ? 0 : 2;
+      const group = field.state.rowHeader ? 1 : side;
 
       for (const cell of unused) {
-        if (
-          cell.field.id === field.id &&
-          // A row header is another element.
-          cell.field.state.rowHeader === field.state.rowHeader &&
-          cell.isLeading === isLeading
-        ) {
+        if (cell.field.id === field.id && cell.group === group) {
           unused.delete(cell);
 
           return cell;
         }
       }
 
-      const cell = new StaticCell(field, isLeading);
+      const cell = new StaticCell(field, group);
 
       if (drawn) {
         cell.element = drawn[index].cloneNode(true) as HTMLElement;
         cell.text = cell.element.firstElementChild?.firstChild as Text;
+        cell.anchor = cell.text.nextSibling as Comment | null;
         cell.shownClasses = field.classes;
         cell.styled = field;
         cell.isText = true;
@@ -56,11 +53,19 @@ const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[
       return cell;
     });
 
-    if (fixed) placeCells(container, cells, arranged, table.isServer, true);
+    let end = container.element.nativeElement as ChildNode;
+
+    for (let group = 2; fixed && group >= 0; group--) {
+      const inGroup = (cell: StaticCell): boolean => cell.group === group;
+
+      end = placeCells(end, cells.filter(inGroup), arranged.filter(inGroup), true);
+    }
 
     for (const cell of unused) cell.clear();
 
-    if (!fixed) placeCells(container, cells, arranged, table.isServer);
+    // Hydration reads the cells in the order of their views. The server plays no animations.
+    if (table.isServer) for (const { view } of arranged) view && container.insert(view);
+    else if (!fixed) placeCells(end, cells, arranged);
 
     body.cells = arranged;
   });
@@ -73,9 +78,8 @@ const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
 
   if (text) {
     const classes = isText ? field.classes : field.renderedClasses;
-    // The template of a grid has spaces around the text.
-    const space = scroll ? '' : ' ';
-    const shownText = isText ? space + String(cell.value) + space : '';
+    const value = isText ? String(cell.value) : '';
+    const shownText = isText && !scroll ? ` ${value} ` : value;
 
     if (shownText !== cell.shownText) {
       cell.shownText = shownText;
@@ -98,7 +102,6 @@ const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
   cell.styled = field;
 };
 
-/** Shows content in a copied cell or takes it out again. */
 const showContent = (container: ViewContainerRef, cell: StaticCell, content: TemplateRef<unknown>): void => {
   const { isText, tone, view } = cell;
   const element = cell.element as HTMLElement;
@@ -118,8 +121,8 @@ const showContent = (container: ViewContainerRef, cell: StaticCell, content: Tem
       const nodes = new DocumentFragment();
 
       nodes.append(...(cell.view.rootNodes as Node[]));
-      // Angular left a comment where the content goes. A script that overwrites the cell removes it.
-      (document.createTreeWalker(element, NodeFilter.SHOW_COMMENT).nextNode() as Comment | null)?.before(nodes);
+      // Does nothing if a script overwrote the cell, just like Angular.
+      cell.anchor?.before(nodes);
     }
   });
 };
