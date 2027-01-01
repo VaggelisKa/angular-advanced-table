@@ -47,7 +47,6 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
   }
 }
 
-/** What the cells of a table share. */
 export class StaticCellTable {
   public readonly cellErrors = inject(NatTableCellErrors);
   public readonly isServer = isPlatformServer(inject(PLATFORM_ID));

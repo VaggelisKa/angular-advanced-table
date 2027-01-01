@@ -16,6 +16,8 @@ const PUBLIC_TOKEN_ON_HOST = {
 const BOUND_DIRECTION_MESSAGE =
   'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
 
+const BOUND_DIRECTION = { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE };
+
 const BOUND_DIRECTION_ON_HOST = {
   selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]',
   message: BOUND_DIRECTION_MESSAGE
@@ -58,7 +60,7 @@ const COPIED_ATTRIBUTE = `:matches(${Object.entries(COPIED_BINDINGS)
   .join(', ')})`;
 const COPIED_TEXT = /^\s*\{\{\s*(cell\.value|cell\.isText \? ` \$\{cell\.value\} ` : ''|rendered)\s*\}\}\s*$/;
 
-const TEXT_CELL = `Template:has(> Element:has(> Element:has(> BoundText[value.source=${/\bcell\.value\b/}])))`;
+const TEXT_CELL = `Template:has(> Element):has(BoundText[value.source=${/\bcell\.value\b/}])`;
 
 const NOT_IN_COPIED_CELL = {
   selector: [
@@ -71,6 +73,11 @@ const NOT_IN_COPIED_CELL = {
     .join(', '),
   message:
     'Most cells of text are copies, which Angular does not update. Put this on the row or the table, or write it in `showCell` in static-cells.ts with a test in static-cell-copy.spec.ts, and then allow it here.'
+};
+
+const NO_TEXT_CELL = {
+  selector: `Program:not(:has(${TEXT_CELL}))`,
+  message: '`TEXT_CELL` in eslint.config.mjs no longer finds the cells that rows copy, so nothing checks their bindings.'
 };
 
 const noTemplateComment = {
@@ -120,13 +127,11 @@ export default [
   },
   {
     files: ['**/*.html'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        { selector: 'BoundAttribute[name="dir"]', message: BOUND_DIRECTION_MESSAGE },
-        NOT_IN_COPIED_CELL
-      ]
-    }
+    rules: { 'no-restricted-syntax': ['error', BOUND_DIRECTION] }
+  },
+  {
+    files: ['**/static-table.html', '**/src/table/table.html'],
+    rules: { 'no-restricted-syntax': ['error', BOUND_DIRECTION, NOT_IN_COPIED_CELL, NO_TEXT_CELL] }
   },
   {
     files: ['**/*.html'],
