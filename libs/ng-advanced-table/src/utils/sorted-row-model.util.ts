@@ -8,10 +8,13 @@ import { createComparator } from './sort-comparator.util';
 import type { KeyedSortingFn } from './sort-key.util';
 import { resolveKeyedSortingFn } from './sort-key.util';
 import type { LastSort } from './sort-start.util';
-import { continueLastSort, haveOneOrder } from './sort-start.util';
+import { continueLastSort, haveOneOrder, stillFits } from './sort-start.util';
 import { lazyByIndex, readValues } from './sort-values.util';
 
 type ValueAccess = Pick<ResolvedSortEntry<RowData>, 'value' | 'key' | 'keys'>;
+
+/** Apart, so that leaving a second column still finds the last order of the first one. */
+type LastSorts = { readonly single: LastSort; readonly several: LastSort };
 
 const resolveValueAccess = <TData extends RowData>(
   rows: readonly Row<TData>[],
@@ -21,13 +24,22 @@ const resolveValueAccess = <TData extends RowData>(
 ): ValueAccess => {
   if (keyed && eager) {
     const values = readValues(rows, id);
+    const allKeys = values.map((value) => keyed.toKey(value));
 
-    return { value: (index) => values[index], key: null, keys: values.map((value) => keyed.toKey(value)) };
+    return { value: (index) => values[index], key: (index) => allKeys[index], keys: allKeys };
   }
 
   const value = lazyByIndex(rows.length, (index) => rows[index].getValue(id));
+  const keys: unknown[] = [];
+  const key = lazyByIndex(rows.length, (index) => {
+    const newKey = keyed?.toKey(value(index));
 
-  return { value, key: keyed ? lazyByIndex(rows.length, (index) => keyed.toKey(value(index))) : null, keys: null };
+    keys.push(newKey);
+
+    return newKey;
+  });
+
+  return { value, key, keys };
 };
 
 const resolveSortEntries = <TData extends RowData>(
@@ -61,11 +73,47 @@ const resolveSortEntries = <TData extends RowData>(
   return entries;
 };
 
+const hasOneOrder = <TData extends RowData>({ compareKeys, keys, sortUndefined }: ResolvedSortEntry<TData>): boolean =>
+  compareKeys !== null && haveOneOrder(keys, Boolean(sortUndefined));
+
+const sortIndices = <TData extends RowData>(
+  entries: readonly ResolvedSortEntry<TData>[],
+  rows: readonly Row<TData>[],
+  lastSorts: LastSorts
+): number[] => {
+  const [{ desc }, ...others] = entries;
+  const compare = createComparator(entries, rows);
+  const sortFromSource = (): number[] => rows.map((_, index) => index).sort(compare);
+
+  if (!entries.every(hasOneOrder)) {
+    return sortFromSource();
+  }
+
+  const id = entries.map((entry) => entry.id).join();
+  const last = others.length ? lastSorts.several : lastSorts.single;
+  const continued = last.id === id && (!others.length || (last.order.length <= rows.length && stillFits(last.order, compare)));
+
+  if (!continued) {
+    last.id = null;
+  }
+
+  const order = continueLastSort(last, { id, desc }, rows.length, compare);
+
+  // Only now the keys are known that decided between rows with equal first keys.
+  if (others.every(hasOneOrder)) {
+    return order;
+  }
+
+  last.id = null;
+
+  return continued ? sortFromSource() : order;
+};
+
 const sortFlatRows = <TData extends RowData>(
   table: Table<TData>,
   sorting: SortingState,
   rowModel: RowModel<TData>,
-  lastSort: LastSort
+  lastSorts: LastSorts
 ): RowModel<TData> => {
   const rows = rowModel.rows;
   const entries = resolveSortEntries(table, sorting, rows);
@@ -74,14 +122,7 @@ const sortFlatRows = <TData extends RowData>(
     return rowModel;
   }
 
-  const [first] = entries;
-  const compare = createComparator(entries, rows);
-  const order =
-    entries.length === 1 && first.keys && haveOneOrder(first.keys, Boolean(first.sortUndefined))
-      ? continueLastSort(lastSort, first, rows.length, compare)
-      : rows.map((_, index) => index).sort(compare);
-
-  const sortedRows = order.map((index) => rows[index]);
+  const sortedRows = sortIndices(entries, rows, lastSorts).map((index) => rows[index]);
 
   return withLazyRowsById({ rows: sortedRows, flatRows: sortedRows }, () => rowModel.rowsById);
 };
@@ -93,7 +134,7 @@ const sortFlatRows = <TData extends RowData>(
  * - rows are not cloned: spreading every row on each sort doubles row memory and dominates sort
  *   time on large datasets;
  * - built-in sorting functions compare keys derived once per row;
- * - sorting by the same column again starts from the last order, where that cannot change the result.
+ * - sorting by the same columns again starts from the last order, where that cannot change the result.
  *
  * Consumer sorting functions run unchanged. Row models with sub-rows fall back to TanStack's
  * implementation.
@@ -101,7 +142,10 @@ const sortFlatRows = <TData extends RowData>(
 export const natGetSortedRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
   (table) => {
-    const lastSort: LastSort = { id: null, desc: false, order: [] };
+    const lastSorts: LastSorts = {
+      single: { id: null, desc: false, order: [] },
+      several: { id: null, desc: false, order: [] }
+    };
 
     return tableMemo({
       feature: 'rowSortingFeature',
@@ -124,7 +168,7 @@ export const natGetSortedRowModel =
           return createSortedRowModel<NatTableFeatures, TData>()(table)();
         }
 
-        return sortFlatRows(table, sorting, rowModel, lastSort);
+        return sortFlatRows(table, sorting, rowModel, lastSorts);
       }
       // No page-index reset hook: the library sets `autoResetPageIndex: false` and resets
       // pagination itself.

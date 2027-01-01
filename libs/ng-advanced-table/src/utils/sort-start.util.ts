@@ -37,7 +37,24 @@ const isInOrder = (rowCount: number, compare: RowComparator): boolean => {
   return true;
 };
 
-/** Rows that are almost in order sort several times faster, so start from the last order of the same column. */
+/**
+ * Whether `order` is still close to the result, or to its reverse. After new data it means nothing,
+ * and the source order may be closer. Compares rows far apart, because small changes only move rows
+ * a little.
+ */
+export const stillFits = (order: readonly number[], compare: RowComparator): boolean => {
+  const step = Math.ceil(order.length / 64);
+  let balance = 0;
+
+  for (let index = step; index < order.length; index += step) {
+    balance += Math.sign(compare(order[index - step], order[index]));
+  }
+
+  // At least three quarters of the pairs agree.
+  return Math.abs(balance) * step * 2 >= order.length;
+};
+
+/** Rows that are almost in order sort several times faster, so start from the last order of the same columns. */
 export const continueLastSort = (
   last: LastSort,
   { id, desc }: Pick<LastSort, 'id' | 'desc'>,
