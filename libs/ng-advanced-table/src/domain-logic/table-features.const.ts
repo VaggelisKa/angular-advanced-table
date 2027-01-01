@@ -7,7 +7,6 @@ import {
   columnVisibilityFeature,
   createPaginatedRowModel,
   filterFns,
-  globalFilteringFeature,
   rowPaginationFeature,
   rowSelectionFeature,
   rowSortingFeature,
@@ -18,6 +17,7 @@ import {
 import type { NatTableFeatures } from '../common/table-features.type';
 import { natGetCoreRowModel } from '../utils/core-row-model.util';
 import { natGetFilteredRowModel } from '../utils/filtered-row-model.util';
+import { natGetGlobalFilteringFeature } from '../utils/global-filter.util';
 import { natGetSortedRowModel } from '../utils/sorted-row-model.util';
 
 /**
@@ -26,7 +26,7 @@ import { natGetSortedRowModel } from '../utils/sorted-row-model.util';
  */
 export const NAT_TABLE_FEATURES: NatTableFeatures = tableFeatures({
   columnFilteringFeature,
-  globalFilteringFeature,
+  globalFilteringFeature: natGetGlobalFilteringFeature(),
   rowSortingFeature,
   rowPaginationFeature,
   columnVisibilityFeature,
