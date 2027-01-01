@@ -29,6 +29,8 @@ import { NatTableState } from './table.state';
 /** Long enough for screen readers to register the cleared live region before a repeated message returns. */
 const NAT_TABLE_REPEAT_ANNOUNCEMENT_DELAY_MS = 100;
 
+const MIRRORED_ZONES = { left: 'right', center: 'center', right: 'left' } as const;
+
 /**
  * The effects every renderer needs register themselves in the constructor, so that a renderer that
  * merely provides the service still announces state changes.
@@ -185,7 +187,8 @@ export class NatTableA11yService<TData extends RowData = RowData> {
       {
         columnId: movingColumnId,
         label,
-        zone,
+        // The `left` zone holds the columns pinned to the start, which is on the right in RTL.
+        zone: this.state.resolvedDirection() === 'rtl' ? MIRRORED_ZONES[zone] : zone,
         positionValue: nextIndex + 1,
         totalValue: nextVisibleZoneOrder.length
       },

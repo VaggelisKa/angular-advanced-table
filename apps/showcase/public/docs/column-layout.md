@@ -91,6 +91,8 @@ Keyboard mappings for the range input are in [Accessibility](/docs/accessibility
 
 Set the `direction` input on `NatTableSurface` to lay the table out right to left. Without it the table uses the inherited CDK `Directionality`, then `ltr`. Column alignment follows the direction, so `end`-aligned columns sit on the left in RTL, and state rows and sub-header labels stay clamped to the start edge while the table scrolls horizontally. The left and right arrow keys, drag reordering and column resizing (pointer and keyboard) mirror with it as well.
 
+Keyboard column moves and the Move left/right and Pin left/right menu items follow the screen, so left always means the left side. `columnPinning` and `columnOrder` follow the reading direction: columns in `columnPinning.start` sit on the right in RTL. So do `natTableMoveColumn` and `natTableCanMoveColumn` on the table meta, where `'left'` means toward the first column.
+
 ## Sticky table header
 
 Headers are sticky by default, which keeps column context while users scroll long tables. Keep the vertical region height intentional so the sticky behavior is visible and predictable. Set `[stickyHeader]="false"` on the surface to turn it off.

@@ -37,5 +37,6 @@ export type NatTableKeyboard = {
     readonly previous: (event: KeyboardEvent) => boolean;
   };
   readonly rowActivate: (event: KeyboardEvent) => boolean;
+  /** A side of the screen in both text directions: `-1` is left, `1` is right. */
   readonly columnReorderDirection: (event: KeyboardEvent) => -1 | 1 | null;
 };

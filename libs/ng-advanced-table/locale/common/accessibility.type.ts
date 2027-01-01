@@ -80,6 +80,7 @@ export type NatTableAccessibilityPaginationAnnouncementContext = {
 export type NatTableAccessibilityColumnReorderAnnouncementContext = {
   readonly columnId: string;
   readonly label: string;
+  /** A side of the screen, also in a right-to-left table. */
   readonly zone: 'left' | 'center' | 'right';
   /** One-based position within the zone after the move. */
   readonly positionValue: number;
