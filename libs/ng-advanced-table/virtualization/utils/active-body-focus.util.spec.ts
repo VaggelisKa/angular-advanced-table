@@ -59,6 +59,28 @@ describe('FEATURE: active virtual table body focus', () => {
     });
   });
 
+  describe('GIVEN: a table inside a shadow root', () => {
+    describe('WHEN: active body focus is read', () => {
+      it('THEN: it returns the focused cell', () => {
+        const app = document.createElement('div');
+        const host = document.createElement('nat-grid');
+
+        host.innerHTML = `
+          <table><tbody><tr class="data-row" data-row-id="customer-42">
+            <td ngGridCell data-column-id="status" tabindex="0">Active</td>
+          </tr></tbody></table>
+        `;
+        app.attachShadow({ mode: 'open' }).append(host);
+        document.body.append(app);
+        queryRequired(host, '[data-column-id="status"]').focus();
+
+        expect(readNatTableActiveBodyFocus(host, 'name')).toStrictEqual({ rowId: 'customer-42', columnId: 'status' });
+
+        app.remove();
+      });
+    });
+  });
+
   describe('GIVEN: focusout events observed by focus retention', () => {
     describe('WHEN: the reader leaves the table or moves within it', () => {
       it('THEN: it clears retention only for a genuine departure', () => {

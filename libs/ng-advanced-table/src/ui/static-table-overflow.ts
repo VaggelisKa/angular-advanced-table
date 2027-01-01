@@ -1,6 +1,8 @@
 import type { Signal } from '@angular/core';
 import { Renderer2, afterRenderEffect, inject } from '@angular/core';
 
+import { focusedElement } from '../utils/shadow-focus.util';
+
 type RegionName = { label: string | null; labelledBy: string | null };
 type Measure = () => (() => void) | undefined;
 
@@ -31,7 +33,7 @@ function updateTabStop(region: HTMLElement, renderer: Renderer2, overflowing: bo
     return undefined;
   }
 
-  if (region.ownerDocument.activeElement !== region && !region.matches(':focus')) {
+  if (focusedElement(region) !== region) {
     renderer.removeAttribute(region, 'tabindex');
 
     return undefined;
