@@ -33,24 +33,47 @@ test.describe('FEATURE: The scroll box around a table', () => {
   }
 
   test.describe('GIVEN: a NatGrid that draws only the rows in view', () => {
-    test.describe('WHEN: it shows rows or a message', () => {
-      test('THEN: a rule for WebKit always keeps the box a flex box, because it loses the scroll position when that changes', async ({
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/?fixture=scroll-box&renderer=WideWindowedGrid');
+      await expect(page.getByTestId('nat-table-row')).toHaveCount(15);
+    });
+
+    test('THEN: its hidden live region stays at the top, not below all rows', async ({ page }) => {
+      const top = await page.getByTestId('nat-table-live-region').evaluate<number, HTMLElement>((element) => element.offsetTop);
+
+      expect(top).toBeLessThanOrEqual(0);
+    });
+
+    test.describe('WHEN: the rows make way for a message after scrolling sideways', () => {
+      test('THEN: the box keeps that scroll position', async ({ page }) => {
+        const region = page.getByTestId('nat-table-region');
+
+        await region.evaluate((element) => {
+          element.scrollLeft = 500;
+        });
+        await page.getByTestId('clear-rows').click();
+        await expect(region).toHaveCSS('display', 'flex');
+
+        expect(await region.evaluate((element) => element.scrollLeft)).toBe(500);
+      });
+    });
+
+    test.describe('WHEN: the browser is not Chromium', () => {
+      test('THEN: a rule always keeps the box a flex box, because WebKit loses the scroll position when that changes', async ({
         page
       }) => {
-        await page.goto('/?fixture=scroll-box&renderer=WindowedGrid');
-        await expect(page.getByTestId('nat-table-row').first()).toBeVisible();
-
-        // The tests run in Chrome only, so this reads the rule for WebKit instead of its effect.
+        // The tests run in Chrome only, so this reads the rule for the others instead of its effect.
         const rules = await page.evaluate(() =>
           [...document.styleSheets]
             .flatMap(({ cssRules }) => [...cssRules])
-            .filter((rule) => rule instanceof CSSSupportsRule && rule.conditionText === '(hanging-punctuation: first)')
-            .flatMap((rule) => [...(rule as CSSSupportsRule).cssRules] as CSSStyleRule[])
-            .filter(({ selectorText }) => selectorText.includes('.is-virtualized'))
-            .map(({ style }) => [style.display, style.flexDirection])
+            .filter((rule) => rule instanceof CSSSupportsRule)
+            .flatMap((rule) => [...rule.cssRules].map((inner) => [rule.conditionText, (inner as CSSStyleRule).cssText]))
+            .filter(([, cssText]) => cssText.includes('.is-virtualized'))
         );
 
-        expect(rules).toEqual([['flex', 'column']]);
+        expect(rules).toEqual([
+          ['(hanging-punctuation: first) or (-moz-orient: inline)', expect.stringMatching(/display: flex; flex-direction: column;/)]
+        ]);
       });
     });
   });

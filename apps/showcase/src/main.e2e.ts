@@ -142,6 +142,8 @@ class LeaveAnimationFixture {
         <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
       } @else if (renderer === 'WindowedGrid') {
         <nat-grid [columns]="columns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
+      } @else if (renderer === 'WideWindowedGrid') {
+        <nat-grid [columns]="wideColumns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
       } @else {
         <nat-grid [columns]="columns" [data]="rows()" accessibleName="Orders" />
       }
@@ -157,6 +159,12 @@ class ScrollBoxFixture {
   protected readonly renderer = new URLSearchParams(location.search).get('renderer');
   protected readonly rows = signal(Array.from({ length: 100 }, (_, id) => ({ id })));
   protected readonly columns: ColumnDef<{ id: number }, unknown>[] = [{ accessorKey: 'id', header: 'Id' }];
+  protected readonly wideColumns = Array.from({ length: 12 }, (_, index) => ({
+    id: `id-${index}`,
+    accessorKey: 'id',
+    header: 'Id',
+    minSize: 300
+  }));
 }
 
 @Component({
