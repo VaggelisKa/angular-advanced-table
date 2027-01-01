@@ -25,12 +25,16 @@ export const resolveNatTableScrollTarget = (context: NatTableScrollTargetContext
 };
 
 export const scrollNatTableCellVerticallyIntoView = (region: HTMLElement, cell: HTMLElement, stickyOverlayHeight: number): void => {
-  const { top, height } = cell.getBoundingClientRect();
+  const regionRect = region.getBoundingClientRect();
+  const cellRect = cell.getBoundingClientRect();
+  // Under a CSS transform only the rects are scaled.
+  const scale = regionRect.height / region.offsetHeight || 1;
   const target = resolveNatTableScrollTarget({
     align: 'auto',
     scrollTop: region.scrollTop,
-    rowTop: top - region.getBoundingClientRect().top - region.clientTop + region.scrollTop,
-    rowHeight: height,
+    rowTop: (cellRect.top - regionRect.top) / scale - region.clientTop + region.scrollTop,
+    // Shows the start of a cell that does not fit.
+    rowHeight: Math.min(cellRect.height / scale, region.clientHeight - stickyOverlayHeight),
     stickyOverlayHeight,
     viewportHeight: region.clientHeight
   });

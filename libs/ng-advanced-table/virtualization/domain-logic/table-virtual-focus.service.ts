@@ -451,7 +451,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     });
   }
 
-  /** In the rows as planned, which placeholders match. The fetched rows that replace them can be taller. */
+  /** By `rowHeight`, which placeholders follow. The fetched rows that replaced them can be taller. */
   private wasInView(region: HTMLElement, rowIndex: number): boolean {
     const item = this.controller()
       ?.items()
