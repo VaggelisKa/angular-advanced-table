@@ -12,8 +12,6 @@ import type { StaticRow } from './static-row-cell';
 import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
-import type { TakenRows } from './static-row-takeover';
-import { RowTakeover } from './static-row-takeover';
 import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
@@ -35,7 +33,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   private readonly template = inject(TemplateRef);
   private readonly injector = inject(Injector);
   private readonly state = inject(NatTableState);
-  private readonly takeover = new RowTakeover();
   private texts?: StaticTextWatch;
 
   public get watch(): StaticTextWatch {
@@ -59,7 +56,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
 
   public ngAfterContentChecked(): void {
     this.unstyled?.styleCells();
-    this.takeover.watch();
     this.checking = false;
   }
 
@@ -87,7 +83,6 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
     if (!this.first) return;
 
     this.places ??= new Map(items.map(({ id }, place) => [id, place]));
-    this.checking = true;
 
     try {
       this.rows.detectChanges();
@@ -98,24 +93,15 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
       // An error must not leave the rows in this order.
       if (this.first) {
         this.first = undefined;
+        this.checking = true;
         this.rows.detectChanges();
       }
     }
   }
 
-  /**
-   * Called where the rows render, so that `items` is what the page shows, also after an error.
-   * Without `takenRows` no row takes over an element: components would keep the state of another
-   * record. A virtual grid reuses its rows itself.
-   */
-  public order<TItem extends Item>(items: readonly TItem[], takenRows?: TakenRows): readonly TItem[] {
-    const shown = this.items;
-
+  /** Called where the rows render, so that `items` is what the page shows, also after an error. */
+  public order<TItem extends Item>(items: readonly TItem[]): readonly TItem[] {
     this.items = this.first ?? items;
-
-    // A second check in development runs no hook that would end the takeover.
-    if (takenRows && this.checking && !this.state.hasRowRenderStrategy())
-      this.takeover.start(shown, this.items, takenRows, this.interrupted);
 
     return this.items as readonly TItem[];
   }

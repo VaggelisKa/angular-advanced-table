@@ -45,6 +45,7 @@ import { connectController, injectNatTableService } from '../domain-logic/table-
 import { connectInputs } from '../domain-logic/table-state-inputs';
 import { registerStateWarnings } from '../domain-logic/table-state-warnings';
 import { NatTableState } from '../domain-logic/table.state';
+import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
 import { NatTableReorderService } from '../reorder/table-reorder.service';
 import { NatTableResizeService } from '../resize/table-resize.service';
 import { getHeaderColumns } from '../resize/utils/column-resize.util';
@@ -53,7 +54,6 @@ import { NatStaticBody, NatStaticCells, NatStaticTemplate } from '../static-tabl
 import { NatStaticContent } from '../static-table/static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from '../static-table/static-row-cells.directive';
 import { injectRowKind } from '../static-table/static-row-kind.util';
-import type { TakenRows } from '../static-table/static-row-takeover';
 import { NatStaticRow } from '../static-table/static-row.directive';
 import { NatMovedFocus } from '../ui/moved-focus.directive';
 import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
@@ -65,7 +65,12 @@ import { indexCellTemplates } from '../utils/cell-template.util';
 import { getAriaColIndex, getHeaderRowColumnIds, shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { hasSameOrder } from '../utils/column-order.util';
 import { describedBy } from '../utils/described-by.util';
-import { activateRow, canResizeColumn, isResizeKey, scrollCellIntoUnobscuredView } from '../utils/interaction.util';
+import {
+  canResizeColumn,
+  isResizeKey,
+  originatesFromInteractiveDescendant,
+  scrollCellIntoUnobscuredView
+} from '../utils/interaction.util';
 import { readTemplateRef } from '../utils/template-ref.util';
 import { NatGridCellContent } from './grid-cell-content.directive';
 import { NatGridFocus } from './grid-focus.directive';
@@ -321,8 +326,6 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   private readonly columnWindow = (inject(NAT_TABLE_ROW_WINDOW_HOST) as NatTableColumnWindowHost & NatTableRowWindowHost).columnWindow;
   protected readonly drawnColumns = computed(() => this.columnWindow()(this.bodyColumns()));
 
-  protected readonly takenRows: TakenRows = new Map();
-
   protected readonly rowPlan = computed(
     () => createRowPlan(this.drawnColumns(), { components: this.hasComponentRows(), locale: this.state.localeId() }),
     { equal: isSameRowPlan }
@@ -514,10 +517,42 @@ export class NatGrid<TData extends RowData = RowData> implements NatTableUiContr
   }
 
   protected onRowClick(event: MouseEvent, row: Row<TData>): void {
-    if (event.button === 0) activateRow(event, row, this.rowActivate);
+    if (event.button !== 0 || event.defaultPrevented) {
+      return;
+    }
+
+    if (originatesFromInteractiveDescendant(event)) {
+      return;
+    }
+
+    this.rowActivate.emit({
+      rowData: row.original,
+      row,
+      originalEvent: event
+    });
   }
 
   protected onRowKeydown(event: KeyboardEvent, row: Row<TData>): void {
-    if (!event.defaultPrevented && this.natTableService.keyboard().rowActivate(event)) activateRow(event, row, this.rowActivate);
+    if (event.defaultPrevented) {
+      return;
+    }
+
+    if (!this.natTableService.keyboard().rowActivate(event)) {
+      return;
+    }
+
+    if (originatesFromInteractiveDescendant(event)) {
+      return;
+    }
+
+    if (isSpaceShortcutKey(event.key)) {
+      event.preventDefault();
+    }
+
+    this.rowActivate.emit({
+      rowData: row.original,
+      row,
+      originalEvent: event
+    });
   }
 }

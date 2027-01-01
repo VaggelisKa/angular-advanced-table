@@ -208,7 +208,7 @@
             }
           </ng-template>
           <ng-template #textRows>
-            @for (item of factory.order(bodyItems(), takenRows); track takenRows.get(item.id) ?? item.id) {
+            @for (item of factory.order(bodyItems()); track item.id) {
               @let isGroup = 'subHeader' in item;
               <tr
                 [attr.class]="

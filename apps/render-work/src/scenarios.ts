@@ -45,8 +45,6 @@ const reverse: Step = (current) => ({ ...current, rows: current.rows.toReversed(
 
 const appendOne: Step = (current) => ({ ...current, rows: [...current.rows, { ...current.rows[0], id: 'appended' }] });
 
-const nextPage: Step = (current) => ({ ...current, rows: current.rows.map((item) => ({ ...edit(item), id: `next-${item['id']}` })) });
-
 const selectOne: Step = (current) => ({ ...current, state: { ...current.state, rowSelection: { ['row-1']: true } } });
 
 const hideColumn: Step = (current) => ({ ...current, state: { ...current.state, columnVisibility: { field2: false } } });
@@ -89,7 +87,7 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'table',
     rowCount: 100,
     columns: buildColumns(12),
-    steps: { ...DATA_STEPS, ...VIEW_STEPS, 'go to the next page': nextPage }
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
   'NatTable, text cells, immutable rows': {
     renderer: 'table',
@@ -116,7 +114,7 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'table',
     rowCount: 100,
     columns: buildColumns(12, FORMATTED),
-    steps: { ...DATA_STEPS, 'go to the next page': nextPage }
+    steps: DATA_STEPS
   },
   'NatTable, value components': {
     renderer: 'table',
@@ -142,7 +140,7 @@ export const SCENARIOS: Readonly<Record<string, Scenario>> = {
     renderer: 'grid',
     rowCount: 100,
     columns: buildColumns(12),
-    steps: { ...DATA_STEPS, ...VIEW_STEPS, 'go to the next page': nextPage }
+    steps: { ...DATA_STEPS, ...VIEW_STEPS }
   },
   'NatGrid, default widths, formatted text': {
     renderer: 'grid',

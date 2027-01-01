@@ -1,13 +1,10 @@
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
-import type { OutputEmitterRef } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTone } from '../common/column-meta.type';
 import { ROW_ACTIVATE_INTERACTIVE_SELECTOR, ROW_ACTIVATE_OPT_OUT_SELECTOR } from '../common/interaction.const';
-import type { NatTableRowActivateEvent } from '../common/row.type';
-import type { CellContext, Column, Header, Row } from '../common/table-features.type';
-import { isSpaceShortcutKey } from '../hotkey-a11y/utils/shortcut-parsing.util';
+import type { CellContext, Column, Header } from '../common/table-features.type';
 
 const RESIZE_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
@@ -55,23 +52,6 @@ export const originatesFromInteractiveDescendant = (event: Event): boolean => {
   }
 
   return guarded !== currentTarget && currentTarget.contains(guarded);
-};
-
-export const activateRow = <TData extends RowData>(
-  event: KeyboardEvent | MouseEvent,
-  row: Row<TData>,
-  output: OutputEmitterRef<NatTableRowActivateEvent<TData>>
-): void => {
-  if (event.defaultPrevented || originatesFromInteractiveDescendant(event)) return;
-
-  if ('key' in event && isSpaceShortcutKey(event.key)) event.preventDefault();
-
-  const id = String(row.id);
-  // A test of the app can pass an event without an element.
-  const element = event.currentTarget as Partial<HTMLElement> | null;
-
-  // An error of the app can end an update before the row shows its new record.
-  if ((element?.dataset?.['rowId'] ?? id) === id) output.emit({ rowData: row.original, row, originalEvent: event });
 };
 
 /**

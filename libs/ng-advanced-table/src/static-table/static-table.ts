@@ -45,7 +45,7 @@ import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.direc
 import { indexCellTemplates } from '../utils/cell-template.util';
 import { shouldHidePrimitiveHeaderLabel } from '../utils/column-label.util';
 import { describedBy } from '../utils/described-by.util';
-import { activateRow } from '../utils/interaction.util';
+import { originatesFromInteractiveDescendant } from '../utils/interaction.util';
 import { readTemplateRef } from '../utils/template-ref.util';
 import { createBodyColumns, createRowPlan, isSameRowPlan } from './row-plan.util';
 import { NatStaticBody, NatStaticCells, NatStaticTemplate } from './static-body.component';
@@ -54,7 +54,6 @@ import { planFixedText, readField, readStaticCell, staticValueComponent } from '
 import { NatStaticContent } from './static-content.directive';
 import { NatStaticCell, NatStaticRowCells } from './static-row-cells.directive';
 import { injectRowKind } from './static-row-kind.util';
-import type { TakenRows } from './static-row-takeover';
 import { NatStaticRow } from './static-row.directive';
 import { NatStaticScroll } from './static-scroll.directive';
 
@@ -255,8 +254,6 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
     })
   );
 
-  protected readonly takenRows: TakenRows = new Map();
-
   protected readonly rowPlan = computed(
     () =>
       createRowPlan(this.bodyColumns(), {
@@ -376,6 +373,18 @@ export class NatTable<TData extends RowData = RowData> implements NatTableUiCont
   }
 
   protected onRowClick(event: MouseEvent, row: TanstackRow<TData>): void {
-    if (event.button === 0) activateRow(event, row, this.rowActivate);
+    if (event.button !== 0 || event.defaultPrevented) {
+      return;
+    }
+
+    if (originatesFromInteractiveDescendant(event)) {
+      return;
+    }
+
+    this.rowActivate.emit({
+      rowData: row.original,
+      row,
+      originalEvent: event
+    });
   }
 }
