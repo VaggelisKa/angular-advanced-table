@@ -165,9 +165,9 @@
           @let bindings = factory.rich === !useComponents ? null : plan;
           <ng-template
             #factory="natStaticTemplate"
-            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)"
+            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, bindings, useComponents, richRows, textRows)"
             isGrid>
-            <ng-template [natStaticCells]="bodyRows()" let-body="body" let-row let-rowIndex="rowIndex">
+            <ng-template let-body="body" natStaticCells>
               <ng-template #data let-cell natStaticCell>
                 <td
                   [attr.aria-colindex]="cell.field.index + 1"
@@ -212,7 +212,7 @@
               <ng-template
                 #cells="natStaticRowCells"
                 [natStaticRowCells]="
-                  cells.bind(row, rowIndex, fields, {
+                  cells.bind(fields, {
                     body,
                     table: factory.table,
                     templates: [data, header, data, header, gap],

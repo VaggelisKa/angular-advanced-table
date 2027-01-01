@@ -1,12 +1,11 @@
-import type { TemplateRef } from '@angular/core';
 import { Directive, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import type { Row } from '../common/table-features.type';
 import type { StaticField } from './static-cell.type';
 import { bindCells } from './static-cells';
-import type { StaticCell, StaticCellSource } from './static-row-cell';
+import type { RowContent, StaticCell, StaticCellSource, StaticRow } from './static-row-cell';
+import { drawContent } from './static-row-cell';
 
 @Directive({ selector: 'ng-template[natStaticCell]' })
 export class NatStaticCell {
@@ -31,17 +30,12 @@ export class NatStaticRowCells {
 
   private readonly container = inject(ViewContainerRef);
 
-  public show(template: TemplateRef<unknown>, context: object): void {
-    if (!this.container.length) untracked(() => this.container.createEmbeddedView(template, context));
+  public show(content: RowContent, body: StaticRow): void {
+    if (!this.container.length) untracked(() => drawContent(content, this.container, body));
   }
 
   /** Shows a record in cells that Angular draws, and in those that the row copied before. */
-  public bind<TData extends RowData>(
-    record: Row<TData>,
-    rowIndex: number,
-    columns: readonly StaticField<TData>[],
-    source: StaticCellSource
-  ): void {
-    bindCells(this.container, record as unknown as Row, rowIndex, columns as unknown as readonly StaticField[], source);
+  public bind<TData extends RowData>(columns: readonly StaticField<TData>[], source: StaticCellSource): void {
+    bindCells(this.container, columns as unknown as readonly StaticField[], source);
   }
 }

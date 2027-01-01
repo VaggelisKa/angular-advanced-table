@@ -60,7 +60,10 @@ export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
       return labels.selectAllAriaLabel ?? '';
     }
 
-    return labels.selectRowAriaLabel?.({ rowId: this.row()?.id ?? '' }) ?? '';
+    const row = this.row();
+
+    // The table can draw the checkbox before its row is known.
+    return (row && labels.selectRowAriaLabel?.({ rowId: row.id })) ?? '';
   }
 
   protected onChange(event: Event): void {

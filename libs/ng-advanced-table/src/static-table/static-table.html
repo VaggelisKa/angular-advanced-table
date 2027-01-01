@@ -94,8 +94,8 @@
           @let bindings = factory.rich === !useComponents ? null : plan;
           <ng-template
             #factory="natStaticTemplate"
-            [natStaticTemplate]="factory.show(bodyItems(), groupedRowIndexes(), useComponents, richRows, textRows)">
-            <ng-template [natStaticCells]="rows" let-body="body" let-row let-rowIndex="rowIndex">
+            [natStaticTemplate]="factory.show(bodyItems(), groupedRowIndexes(), bindings, useComponents, richRows, textRows)">
+            <ng-template let-body="body" natStaticCells>
               <ng-template #text let-cell natStaticCell>
                 <td [attr.class]="cell.field.classes" [attr.data-column-id]="cell.field.id" [attr.data-testid]="cell.field.testId">
                   <span class="data-cell-content">{{ cell.value }}</span>
@@ -140,7 +140,7 @@
               <ng-template
                 #cells="natStaticRowCells"
                 [natStaticRowCells]="
-                  cells.bind(row, rowIndex, fields, {
+                  cells.bind(fields, {
                     body,
                     table: factory.table,
                     templates: [text, textHeader, rendered, renderedHeader],

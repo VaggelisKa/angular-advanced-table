@@ -1,6 +1,6 @@
 import { isPlatformServer } from '@angular/common';
-import type { EmbeddedViewRef, TemplateRef } from '@angular/core';
-import { HostAttributeToken, PLATFORM_ID, inject } from '@angular/core';
+import type { EmbeddedViewRef, ViewContainerRef } from '@angular/core';
+import { HostAttributeToken, PLATFORM_ID, TemplateRef, inject } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -14,12 +14,32 @@ import type { StaticContents } from './static-contents';
 import { NatStaticScroll } from './static-scroll.directive';
 
 export type StaticRow = {
+  /** A sub-header has none. */
+  readonly row?: Row;
+  readonly rowIndex: number;
   readonly contents: StaticContents;
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
   cells: StaticCell[];
   liveContext<T>(context: T): T;
 };
+
+/** Holds cells that are drawn without a record, for a later row to take or for all rows to copy. */
+export type ReadyRow = Pick<StaticRow, 'cells'> & { readonly row?: undefined; readonly values?: StaticRow['values'] };
+
+export type CellsContext = { body: ReadyRow | StaticRow };
+
+export type RowCells = {
+  readonly template: TemplateRef<CellsContext>;
+  draw(container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown>;
+  /** Keeps the cells of this many more rows ready. */
+  prepare(count: number): void;
+};
+
+export type RowContent = RowCells | TemplateRef<unknown>;
+
+export const drawContent = (content: RowContent, container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown> =>
+  content instanceof TemplateRef ? container.createEmbeddedView(content, body) : content.draw(container, body);
 
 /** Building the TanStack cell creates every cell in the row, so leave that until a template asks for it. */
 class StaticTemplateContext<TData extends RowData> implements NatTableCellTemplateContext<TData> {
@@ -63,7 +83,7 @@ type StaticCellKinds =
   | { readonly drawn?: undefined; readonly templates: readonly TemplateRef<unknown>[] };
 
 export type StaticCellSource = StaticCellKinds & {
-  readonly body: StaticRow;
+  readonly body: ReadyRow | StaticRow;
   readonly table: StaticCellTable;
   /** What a cell shows instead of text if it keeps its element. Without it, such a cell gets a new one. */
   readonly content?: TemplateRef<unknown>;
@@ -84,12 +104,12 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The field that the element was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
-  public value: unknown;
+  public value: unknown = '';
   public failed = false;
   public tone: NatTableCellTone | null = null;
   public context?: StaticTemplateContext<TData>;
-  public row!: Row<TData>;
-  public body!: StaticRow;
+  public row?: Row<TData>;
+  public body?: StaticRow;
 
   /** The cell is the context of its own view, which saves an object per cell. */
   public readonly $implicit = this;
@@ -124,19 +144,20 @@ export class StaticCell<TData extends RowData = RowData> {
   }
 
   /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
-  public update(rowIndex: number, source: StaticCellSource): boolean {
+  public update(source: StaticCellSource): boolean {
     const {
-      body,
       table: { cellErrors },
       untrackedFields = false
     } = source;
-    const { field, row } = this;
+    const { body, field, row } = this;
+
+    if (!body || !row) return field.plain;
 
     // The row hands these cells their record, so they need nothing from this pass.
     if (field.custom) return false;
 
     if ((field.component ?? field.template) && !field.tone) {
-      this.readContent(rowIndex, source);
+      this.readContent(row, body.rowIndex, source);
 
       return false;
     }
@@ -150,13 +171,13 @@ export class StaticCell<TData extends RowData = RowData> {
     }
 
     this.tone = cellErrors.getCellTone(field.column, body.liveContext(content));
-    this.readContent(rowIndex, source);
+    this.readContent(row, body.rowIndex, source);
 
     return false;
   }
 
-  private readContent(rowIndex: number, { table: { cellErrors }, untrackedFields = false }: StaticCellSource): void {
-    const { field, row } = this;
+  private readContent(row: Row<TData>, rowIndex: number, { table: { cellErrors }, untrackedFields = false }: StaticCellSource): void {
+    const { field } = this;
     const { column, component, id, template } = field;
 
     if (!component && !template) return;

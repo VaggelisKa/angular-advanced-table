@@ -28,6 +28,9 @@ export type { NatTableCellTone, NatTableColumnMeta, NatTableColumnMoveDirection,
 
 export type { NatTableColumnReorderResult } from './column-render.type';
 
+// Internal: only `ng-advanced-table/components` may use it. It can change in any release.
+export type { NatTablePreparableCell as ɵNatTablePreparableCell } from './preparable-cell.type';
+
 export type { NatTableRowActivateEvent, NatTableRowIdGetter } from './row.type';
 
 export type { NatTableRowPlaceholderTemplateContext } from './row-placeholder.type';

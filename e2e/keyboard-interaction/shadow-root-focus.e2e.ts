@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
+import { areAmong, cellsDrawnAhead, recordCreatedCells } from '../support/cells-drawn-ahead';
+
 const thirdRow = (page: Page): Locator => page.getByTestId('nat-table-row').filter({ has: page.getByTestId('note-3') });
 
 test.describe('FEATURE: Focus in tables inside the shadow root of an app component', () => {
@@ -27,6 +29,33 @@ test.describe('FEATURE: Focus in tables inside the shadow root of an app compone
           });
         });
       }
+    });
+  }
+
+  for (const renderer of ['NatTable', 'NatGrid']) {
+    test.describe(`GIVEN: the next page of a ${renderer}, with cells that it drew while the browser was idle`, () => {
+      test.describe('WHEN: the columns change places', () => {
+        test('THEN: a field in such a cell keeps focus and its text', async ({ page }) => {
+          const surface = page.getByTestId('surface');
+          const note = page.getByTestId('note-13');
+
+          await recordCreatedCells(page);
+          await page.goto(`/?fixture=shadow-root&renderer=${renderer}&paged`);
+          await expect(page.getByTestId('note-1')).toBeVisible();
+
+          const ready = await cellsDrawnAhead(page);
+
+          await surface.getByTestId('nat-table-pager-next').click();
+          await note.fill('Call back');
+          expect(await areAmong(surface.getByTestId('nat-table-cell-note').filter({ has: note }), ready)).toStrictEqual([true]);
+
+          await page.getByTestId('reverse-columns').dispatchEvent('click');
+
+          await expect(surface).toHaveAttribute('data-layout', ' | note,name,id | 3');
+          await expect(note).toBeFocused();
+          await expect(note).toHaveValue('Call back');
+        });
+      });
     });
   }
 

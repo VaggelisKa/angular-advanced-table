@@ -1,27 +1,25 @@
 import type { TemplateRef, ViewContainerRef } from '@angular/core';
 import { untracked } from '@angular/core';
 
-import type { Row } from '../common/table-features.type';
 import { placeCell, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
 import type { RowPlan, StaticField } from './static-cell.type';
 import { failedValue } from './static-cell.util';
-import type { StaticCellSource, StaticCellTable, StaticRow } from './static-row-cell';
+import type { ReadyRow, RowCells, StaticCellSource, StaticCellTable } from './static-row-cell';
 import { StaticCell } from './static-row-cell';
 
 const drawnCells = new WeakMap<RowPlan, readonly Element[]>();
 
 /** The cells that all rows with this plan copy, which is faster than letting Angular draw them in each row. */
-export const drawCells = (template: TemplateRef<unknown>, row: Row, plan: RowPlan, values: readonly unknown[]): readonly Element[] => {
+export const drawCells = ({ template }: RowCells, plan: RowPlan, values: readonly unknown[]): readonly Element[] => {
   const known = drawnCells.get(plan);
 
   if (known) return known;
 
-  // Cells of text read nothing else of their row.
-  const body: Pick<StaticRow, 'cells' | 'values'> = { values, cells: [] };
+  const body: ReadyRow = { values, cells: [] };
 
   untracked(() => {
-    const view = template.createEmbeddedView({ $implicit: row, rowIndex: 0, body });
+    const view = template.createEmbeddedView({ body });
 
     view.detectChanges();
     view.destroy();
@@ -129,13 +127,7 @@ const showContent = (container: ViewContainerRef, cell: StaticCell, content: Tem
   });
 };
 
-export const bindCells = (
-  container: ViewContainerRef,
-  row: Row,
-  rowIndex: number,
-  fields: readonly StaticField[],
-  source: StaticCellSource
-): void => {
+export const bindCells = (container: ViewContainerRef, fields: readonly StaticField[], source: StaticCellSource): void => {
   const { body, content, table, templates } = source;
   const isNew = !body.cells.length;
   let planned = 0;
@@ -148,15 +140,15 @@ export const bindCells = (
     const known = field.custom && !field.text ? undefined : body.values?.[planned++];
 
     cell.field = field;
-    cell.row = row;
-    cell.body = body;
+    cell.row = body.row;
+    cell.body = body.row && body;
     cell.tone = null;
     cell.failed = known === failedValue;
 
     // Not in `update`, because that would be one more call for every cell of text.
     if (known !== undefined) cell.value = known;
 
-    const isText = known === undefined ? cell.update(rowIndex, source) : !field.component;
+    const isText = known === undefined ? cell.update(source) : !field.component;
     const isSwitched = cell.isText !== isText && !content;
 
     cell.isText = isText;

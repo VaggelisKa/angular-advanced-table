@@ -8,12 +8,15 @@ import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
-import type { StaticCell, StaticRow } from './static-row-cell';
+import type { RowCells, RowContent, StaticCell, StaticRow } from './static-row-cell';
 import { StaticCellTable } from './static-row-cell';
 import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
 import { StaticTextWatch } from './static-text-watch';
+
+/** More would mostly take memory: on a longer page, layout takes most of the time. */
+const MAX_READY = 50;
 
 /**
  * Angular refreshes templates rendered in other components whenever their declaration view runs, so
@@ -25,7 +28,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   public readonly natStaticTemplate = input<unknown>();
   /** Whether the body started with rows of components. It keeps them when the columns change. */
   public rich?: boolean;
-  public cells!: TemplateRef<unknown>;
+  public cells!: RowCells;
   public readonly table = new StaticCellTable();
 
   private readonly container = inject(ViewContainerRef);
@@ -46,6 +49,8 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   public places?: ReadonlyMap<Item['id'], number> | null;
   private first?: readonly Item[];
   private checking = false;
+  /** Rows of only text copy their cells. */
+  private copied = false;
   private rows?: EmbeddedViewRef<unknown>;
 
   public ngDoCheck(): void {
@@ -53,13 +58,17 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   }
 
   public ngAfterContentChecked(): void {
+    const { cells, copied, state } = this;
+
     this.checking = false;
+    cells.prepare(!copied && state.resolvedPageCount() > 1 ? Math.min(state.mergedState().pagination.pageSize, MAX_READY) : 0);
   }
 
   /** A sort can move the rows in two steps. Nothing else on the page sees the first one. */
   public show(
     items: readonly Item[],
     places: ReadonlyMap<string, number> | null,
+    plan: RowPlan | null,
     rich: boolean,
     richRows: TemplateRef<unknown>,
     textRows: TemplateRef<unknown>
@@ -72,6 +81,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
 
       return this.container.createEmbeddedView(rich ? richRows : textRows);
     });
+    this.copied = !this.rich && !!plan && plan.values.length === plan.fields.length;
     this.interrupted = this.checking;
     this.places = places;
     this.first = firstStep(this.items, items);
@@ -103,55 +113,36 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   }
 }
 
-@Directive({ selector: 'ng-template[natStaticCells]' })
-export class NatStaticCells<TData extends RowData> {
-  public readonly natStaticCells = input.required<readonly Row<TData>[]>();
-
-  public static ngTemplateContextGuard<TData extends RowData>(
-    _directive: NatStaticCells<TData>,
-    _context: unknown
-  ): _context is { $implicit: Row<TData>; rowIndex: number; body: StaticRow } {
-    void _directive;
-    void _context;
-
-    return true;
-  }
-
-  public constructor() {
-    inject(NatStaticTemplate).cells = inject(TemplateRef);
-  }
-}
-
 /** A component boundary lets child signals refresh without revisiting unchanged bindings. */
 @Component({
   selector: 'tr[natStaticBody]',
   imports: [NatStaticRowCells],
-  template: '<ng-template #content="natStaticRowCells" [natStaticRowCells]="content.show(template, this)" />',
+  template: '<ng-template #cells="natStaticRowCells" [natStaticRowCells]="cells.show(content, this)" />',
   exportAs: 'natStaticBody'
 })
 export class NatStaticBody implements StaticRow {
   /** Runs `bind` in the template pass. A new object refreshes the row. */
   public readonly natStaticBody = input.required<object>();
 
-  // The row is the context of its own template, which saves an object per row.
-  public readonly body = this;
-  public $implicit?: object;
+  public row?: Row;
   public rowIndex = 0;
+  /** For the template of a sub-header. */
+  public $implicit?: object;
 
   public readonly contents = new StaticContents(inject(Injector));
   public values: unknown[] | null = null;
   public cells: StaticCell[] = [];
-  protected template!: TemplateRef<unknown>;
+  protected content!: RowContent;
 
   private plan?: RowPlan | null;
   private version: object = {};
 
-  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null, template: TemplateRef<unknown>): object {
-    const previous = this.$implicit as Row<TData> | undefined;
+  public bind<TData extends RowData>(row: Row<TData>, index: number, plan: RowPlan | null, cells: RowCells): object {
+    const previous = this.row as Row<TData> | undefined;
 
-    this.$implicit = row;
+    this.row = row as Row;
     this.rowIndex = index;
-    this.template = template;
+    this.content = cells;
 
     if (plan !== this.plan) {
       this.plan = plan;
@@ -176,7 +167,7 @@ export class NatStaticBody implements StaticRow {
 
   public bindSubHeader(subHeader: object, template: TemplateRef<unknown>): object {
     this.$implicit = subHeader;
-    this.template = template;
+    this.content = template;
 
     // Its template can read anything, so render it on every pass.
     return {};

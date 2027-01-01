@@ -3,13 +3,14 @@ import { Directive, TemplateRef, ViewContainerRef, inject, input, untracked } fr
 
 import type { RowData } from '@tanstack/angular-table';
 
+import type { NatTablePreparableCell } from '../common/preparable-cell.type';
 import type { Column, Row } from '../common/table-features.type';
 import { cellRecovered, reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { StaticCellContext } from './static-cell-injector';
 import { failedValue } from './static-cell.util';
 import { StaticContentSource, unavailable } from './static-content-source';
 import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
-import { ColumnContentView, createStaticContentView } from './static-content-view';
+import { ColumnContentView, ComponentView, createStaticContentView } from './static-content-view';
 import type { StaticContents } from './static-contents';
 import type { StaticCell } from './static-row-cell';
 
@@ -29,18 +30,28 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
   private bound?: BoundCell;
   // Replaced with each row: that costs less than a context signal per cell.
   private source?: StaticContentSource;
-  private rendered?: { readonly context: StaticCellContext; readonly content: unknown };
+  private rendered?: { readonly cell: unknown; readonly context?: StaticCellContext; readonly content?: unknown };
   private view: StaticContentView | null = null;
   private columnView?: ColumnContentView;
 
   public bind<TData extends RowData>({ body, context, failed, field, row, value }: StaticCell<TData>): void {
     const { column, component, template } = field;
 
-    if (failed) this.bindView(null, undefined);
+    if (!row || !body) this.prepare(column);
+    else if (failed) this.bindView(null, undefined);
     else if (template ?? component) {
       this.bindView(template ?? component, template ? context : value);
       cellRecovered(row, column.id);
     } else this.bindCallback(row, column, body.contents);
+  }
+
+  private prepare<TData extends RowData>({ columnDef: { cell }, table }: Column<TData>): void {
+    const content = (cell as Partial<NatTablePreparableCell<TData>> | undefined)?.ɵprepare?.(table);
+
+    if (!content) return;
+
+    this.rendered = { cell };
+    this.view = untracked(() => new ComponentView(this.container, this.injector, content));
   }
 
   /** The cell's own pass refreshes this content, so it needs no effect. */
@@ -127,9 +138,10 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     if (content === unavailable || (rendered?.context === context && Object.is(rendered.content, content))) return;
 
     // Like in `flexRender`, a replaced callback starts with new content.
-    const replaced = rendered?.context.column.columnDef.cell !== column.columnDef.cell;
+    const { cell } = column.columnDef;
+    const replaced = rendered?.cell !== cell;
 
-    this.rendered = { context, content };
+    this.rendered = { cell, context, content };
     untracked(() => {
       try {
         const shown = content === failedValue ? null : content;

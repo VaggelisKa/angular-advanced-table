@@ -8,6 +8,7 @@ import { NatGrid, NatTableService } from 'ng-advanced-table';
 import type { NatTableDataStatus, NatTableRowActivateEvent, NatTableRowRenderedEvent } from 'ng-advanced-table';
 
 import type { NatTableVirtualRangeChange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
+import { draftColumn } from '../test-helpers/first-rows-host.helper';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
@@ -210,7 +211,7 @@ class VirtualPager {
 })
 class PaginatedVirtualTableHost {
   protected readonly rows = buildRows(100);
-  protected readonly columns = columns;
+  public columns = columns;
 }
 
 @Component({
@@ -1567,6 +1568,47 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
         expect(firstRow.getAttribute('aria-rowindex')).toBe('2');
         expect(firstRow.textContent).toContain('Service 11');
 
+        fixture.destroy();
+      });
+
+      it('THEN: cells that were drawn while the browser was idle show the rows of the window', async () => {
+        const waiting: IdleRequestCallback[] = [];
+        const fixture: ComponentFixture<PaginatedVirtualTableHost> = TestBed.createComponent(PaginatedVirtualTableHost);
+
+        vi.stubGlobal('requestIdleCallback', (work: IdleRequestCallback) => waiting.push(work));
+        fixture.componentInstance.columns = [...columns, draftColumn];
+        await fixture.whenStable();
+
+        const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
+        const table = fixture.debugElement.query(By.directive(NatGrid)).componentInstance as NatGrid<Row>;
+
+        table.table.setPageSize(25);
+        table.table.nextPage();
+        await fixture.whenStable();
+
+        const create = vi.spyOn(document, 'createElement');
+        const drawnAhead = new Set<unknown>();
+
+        for (const top of [400, 600]) {
+          create.mockClear();
+
+          while (waiting.length) waiting.shift()?.({ didTimeout: false, timeRemaining: () => 50 });
+
+          for (const { value } of create.mock.results) drawnAhead.add(value);
+
+          await scrollRegion(fixture, region, top);
+
+          const rows = [...region.querySelectorAll<HTMLElement>('[data-testid="nat-table-row"]')];
+
+          expect(rows.some(({ children }) => drawnAhead.has(children[0]))).toBe(true);
+
+          expect(rows.map(({ textContent }) => /Service \d+/.exec(textContent)?.[0])).toStrictEqual(
+            rows.map(({ dataset }) => `Service ${26 + Number(dataset['rowIndex'])}`)
+          );
+        }
+
+        create.mockRestore();
+        vi.unstubAllGlobals();
         fixture.destroy();
       });
     });

@@ -1,0 +1,96 @@
+import { Component, DestroyRef, Directive, inject, signal } from '@angular/core';
+
+import { flexRenderComponent } from '@tanstack/angular-table';
+
+import type { ColumnDef } from '../common/table-features.type';
+import type { NatTableUserState } from '../common/table-state.type';
+import { NatTableService } from '../domain-logic/table.service';
+import { NatTable } from '../static-table/static-table';
+import { NatGrid } from '../table/table';
+import { NatTableCellTemplate } from '../ui/table-cell-template.directive';
+import { NatTableSubHeaderTemplate } from '../ui/table-sub-header-template.directive';
+import { TestTableSurface } from './table-hosts.helper';
+
+export type Order = { readonly id: string; readonly team: string; readonly total: number };
+
+export const order = (number: number): Order => ({ id: `order-${number}`, team: number % 5 < 2 ? 'A' : 'B', total: number * 10 });
+
+export const orders = (from: number, to: number): Order[] => Array.from({ length: to - from }, (_, index) => order(from + index));
+
+@Component({ selector: 'test-note', template: `<input data-testid="note" />` })
+export class Note {}
+
+/** State of the app without an element of its own. */
+@Directive({ selector: '[testDraft]' })
+export class Draft {
+  public static readonly open = new Set<Draft>();
+
+  public constructor() {
+    Draft.open.add(this);
+    inject(DestroyRef).onDestroy(() => Draft.open.delete(this));
+  }
+}
+
+export const columns: ColumnDef<Order>[] = [
+  { accessorKey: 'id', header: 'Order', meta: { rowHeader: true } },
+  { accessorKey: 'team', header: 'Team' },
+  { accessorKey: 'total', header: 'Total', cell: ({ row }) => `${row.original.total} EUR` }
+];
+
+export const notes: ColumnDef<Order> = { id: 'note', header: 'Note', cell: () => flexRenderComponent(Note) };
+
+@Directive({ selector: '[testPager]' })
+class TestPager {
+  public constructor() {
+    inject(NatTableService).registerPagination();
+  }
+}
+
+@Component({
+  selector: 'test-orders',
+  imports: [Draft, NatGrid, NatTable, NatTableCellTemplate, NatTableSubHeaderTemplate, TestPager, TestTableSurface],
+  template: `
+    <nat-table-surface [state]="state()">
+      @if (isPaged()) {
+        <span testPager></span>
+      }
+      @if (isGrid()) {
+        <nat-grid
+          [columns]="columns()"
+          [data]="rows()"
+          [subHeaderColumn]="group()"
+          accessibleName="Orders"
+          enableRowSelection
+          (rowActivate)="activated.push($event.rowData)">
+          @if (hasDrafts()) {
+            <ng-template let-value natTableCell="team">{{ value }}<ng-container testDraft /></ng-template>
+          }
+          <ng-template let-value="value" natTableSubHeader>{{ value }}</ng-template>
+        </nat-grid>
+      } @else {
+        <nat-table
+          [columns]="columns()"
+          [data]="rows()"
+          [subHeaderColumn]="group()"
+          accessibleName="Orders"
+          enableRowSelection
+          (rowActivate)="activated.push($event.rowData)">
+          @if (hasDrafts()) {
+            <ng-template let-value natTableCell="team">{{ value }}<ng-container testDraft /></ng-template>
+          }
+          <ng-template let-value="value" natTableSubHeader>{{ value }}</ng-template>
+        </nat-table>
+      }
+    </nat-table-surface>
+  `
+})
+export class Orders {
+  public readonly isGrid = signal(false);
+  public readonly isPaged = signal(false);
+  public readonly hasDrafts = signal(false);
+  public readonly rows = signal(orders(0, 6));
+  public readonly columns = signal(columns);
+  public readonly state = signal<Partial<NatTableUserState>>({});
+  public readonly group = signal<string | undefined>(undefined);
+  public readonly activated: unknown[] = [];
+}

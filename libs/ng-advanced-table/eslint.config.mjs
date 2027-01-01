@@ -113,6 +113,22 @@ export default [
   },
   {
     files: ['**/*.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          checkGlobalObject: true,
+          globals: ['requestIdleCallback', 'cancelIdleCallback'].map((name) => ({
+            name,
+            message:
+              'Safari has none. Read it from `globalThis as Partial<typeof globalThis>`, so that the compiler asks what happens there.'
+          }))
+        }
+      ]
+    }
+  },
+  {
+    files: ['**/*.ts'],
     ignores: ['**/*.spec.ts', '**/test-helpers/**'],
     rules: {
       'no-restricted-syntax': [
