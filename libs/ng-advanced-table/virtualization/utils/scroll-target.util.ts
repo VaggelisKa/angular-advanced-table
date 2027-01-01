@@ -23,3 +23,19 @@ export const resolveNatTableScrollTarget = (context: NatTableScrollTargetContext
 
   return rowTop + rowHeight > scrollTop + viewportHeight ? endTarget : null;
 };
+
+export const scrollNatTableCellVerticallyIntoView = (region: HTMLElement, cell: HTMLElement, stickyOverlayHeight: number): void => {
+  const { top, height } = cell.getBoundingClientRect();
+  const target = resolveNatTableScrollTarget({
+    align: 'auto',
+    scrollTop: region.scrollTop,
+    rowTop: top - region.getBoundingClientRect().top - region.clientTop + region.scrollTop,
+    rowHeight: height,
+    stickyOverlayHeight,
+    viewportHeight: region.clientHeight
+  });
+
+  if (target !== null) {
+    region.scrollTop = target;
+  }
+};

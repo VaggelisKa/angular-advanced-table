@@ -15,6 +15,8 @@ import { NatTableFirstRows, NatTableVirtualize } from 'ng-advanced-table/virtual
         <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
       } @else if (renderer === 'WindowedGrid') {
         <nat-grid [columns]="columns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
+      } @else if (renderer === 'TallWindowedGrid') {
+        <nat-grid [columns]="columns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 20 }" accessibleName="Orders" />
       } @else if (renderer === 'WideWindowedGrid') {
         <nat-grid [columns]="wideColumns" [data]="rows()" [natTableVirtualize]="{ rowHeight: 40 }" accessibleName="Orders" />
       } @else {
