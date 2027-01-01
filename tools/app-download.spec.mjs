@@ -21,6 +21,9 @@ const GRID_CODE = ['@angular/aria/fesm2022/grid.mjs', '@angular/cdk/fesm2022/dra
 /** Only in the code that shares the width of a grid between its columns. */
 const GRID_WIDTH_CODE = 'var(--sys-nat-table-share)';
 
+/** Only in the checkbox of the selection column. */
+const SELECTION_CODE = 'nat-table-selection-checkbox';
+
 const EMPTY_APP = `
   import { Component } from '@angular/core';
 
@@ -88,7 +91,7 @@ function build(app, component) {
 describe('FEATURE: What a table adds to the first download of an app', () => {
   describe('GIVEN: a new Angular CLI app that uses the packed library', () => {
     describe('WHEN: it shows a sortable table without a column menu', () => {
-      it('THEN: the menu code loads on demand, the grid code is left out and the first scripts stay within budget', (t) => {
+      it('THEN: the menu code loads on demand, the code of grids and of selection is left out and the first scripts stay within budget', (t) => {
         const app = createConsumerApp(t, 'app-download');
         const empty = build(app, EMPTY_APP);
         const table = build(app, SORTABLE_TABLE_APP);
@@ -115,6 +118,12 @@ describe('FEATURE: What a table adds to the first download of an app', () => {
           `Expected ${GRID_WIDTH_CODE} in the library, or the check below passes by accident`
         );
         assert.ok(!table.code.includes(GRID_WIDTH_CODE), 'An app that only uses NatTable must not contain the width code of NatGrid');
+
+        assert.ok(
+          readFileSync('dist/libs/ng-advanced-table/fesm2022/ng-advanced-table-components.mjs', 'utf8').includes(SELECTION_CODE),
+          `Expected ${SELECTION_CODE} in the library, or the check below passes by accident`
+        );
+        assert.ok(!table.code.includes(SELECTION_CODE), 'An app without a selection column must not contain its checkbox');
 
         const tableBytes = table.gzipBytes - empty.gzipBytes;
 

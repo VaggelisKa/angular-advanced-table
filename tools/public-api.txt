@@ -446,6 +446,7 @@ ng-advanced-table: (not exported) type NatTableColumnExportValueContext<TData ex
 ng-advanced-table: (not exported) type NatTableColumnField = { readonly column: unknown; readonly id: string; readonly index: number; }
 ng-advanced-table: (not exported) type NatTableColumnWindowHost = { readonly columnWindow: WritableSignal<(<TField extends NatTableColumnField>(fields: TField[]) => TField[])>; readonly resolvedColumnWidths: Signal<Readonly<Record<string, number>>>; readonly resolvedDirection: Signal<'ltr' | 'rtl'>; }
 ng-advanced-table: (not exported) type NatTableColumnsDeclarer<TData extends RowData> = <const TColumns extends readonly ColumnDef<TData, unknown>[]>(columns: TColumns) => TColumns & readonly ColumnDefBase<TData, unknown>[]
+ng-advanced-table: (not exported) type NatTablePreparableCell<TData extends RowData = RowData> = { (context: CellContext<TData, unknown>): FlexRenderComponent; readonly ɵprepare: (table: Table<TData>) => FlexRenderComponent; }
 ng-advanced-table: (not exported) type NatTableRenderedBodyItem<TData extends RowData> = NatTableRenderedBodyRow<TData> | NatTableRenderedSubHeader<TData>
 ng-advanced-table: (not exported) type NatTableRenderedBodyRow<TData extends RowData> = NatTableRenderedDataRow<TData> | NatTableRenderedPlaceholderRow
 ng-advanced-table: (not exported) type NatTableRenderedDataRow<TData extends RowData> = { readonly beforeSize: number; readonly kind: 'row'; readonly logicalIndex: number; readonly row: Row<TData>; readonly trackKey?: string; }
@@ -895,6 +896,7 @@ ng-advanced-table: export { flexRenderComponent }
 ng-advanced-table: export { type NatTableAccessibilityText }
 ng-advanced-table: export { type NatTableColumnField as ɵNatTableColumnField }
 ng-advanced-table: export { type NatTableColumnWindowHost as ɵNatTableColumnWindowHost }
+ng-advanced-table: export { type NatTablePreparableCell as ɵNatTablePreparableCell }
 ng-advanced-table: export { type NatTableRowSteps as ɵNatTableRowSteps }
 ng-advanced-table: export { type NatTableRowStepsBody as ɵNatTableRowStepsBody }
 ng-advanced-table: import { AccessorColumnDef as AccessorColumnDef$1 } from "@tanstack/angular-table"

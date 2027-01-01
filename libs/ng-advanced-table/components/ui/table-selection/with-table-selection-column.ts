@@ -1,7 +1,7 @@
 import { flexRenderComponent } from '@tanstack/angular-table';
 import type { FlexRenderComponent, RowData } from '@tanstack/angular-table';
 
-import type { CellContext, Column, ColumnDef, HeaderContext, Row, Table } from 'ng-advanced-table';
+import type { CellContext, Column, ColumnDef, HeaderContext, Row, Table, ɵNatTablePreparableCell } from 'ng-advanced-table';
 
 import { SELECTION_COLUMN_ID } from '../../common/selection.const';
 import type { NatTableSelectionColumnOptions } from '../../common/selection.type';
@@ -28,17 +28,15 @@ const selectAllCheckbox = <TData extends RowData>(
   });
 
 const rowCheckbox = <TData extends RowData>(
-  { row, table }: CellContext<TData, unknown>,
-  options: NatTableSelectionColumnOptions<TData>
+  table: Table<TData>,
+  row?: Row<TData>,
+  ariaLabel = ''
 ): FlexRenderComponent<NatTableSelectionCheckbox> =>
   flexRenderComponent(NatTableSelectionCheckbox, {
-    inputs: {
-      mode: 'row',
-      table: table as Table<RowData>,
-      row: row as Row<RowData>,
-      ariaLabel: options.selectRowAriaLabel?.(row) ?? ''
-    }
+    inputs: { mode: 'row', table: table as Table<RowData>, row: row as Row<RowData> | undefined, ariaLabel }
   });
+
+const ɵprepare = <TData extends RowData>(table: Table<TData>): FlexRenderComponent<NatTableSelectionCheckbox> => rowCheckbox(table);
 
 const optionsOf = <TData extends RowData>({ columnDef }: Column<TData, unknown>): NatTableSelectionColumnOptions<TData> =>
   (columnDef as NatTableSelectionColumn<TData>)[NAT_TABLE_SELECTION_OPTIONS] ?? {};
@@ -50,8 +48,12 @@ const optionsOf = <TData extends RowData>({ columnDef }: Column<TData, unknown>)
 const sharedHeader = <TData extends RowData>(context: HeaderContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
   selectAllCheckbox(context, optionsOf(context.column));
 
-const sharedCell = <TData extends RowData>(context: CellContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
-  rowCheckbox(context, optionsOf(context.column));
+/** Marked as pure, or the checkbox would stay in the scripts of apps without a selection column. */
+const sharedCell = /* @__PURE__ */ Object.assign(
+  <TData extends RowData>({ column, row, table }: CellContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
+    rowCheckbox(table, row, optionsOf(column).selectRowAriaLabel?.(row)),
+  { ɵprepare }
+);
 
 /**
  * Prepends a leading selection column with a select-all header checkbox and a per-row checkbox.
@@ -69,8 +71,13 @@ export const withNatTableSelectionColumn = <TData extends RowData>(
   // Not shared, because an app may copy them into a column of its own, without the options.
   const ownHeader = (context: HeaderContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
     selectAllCheckbox(context, options);
-  const ownCell = (context: CellContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
-    rowCheckbox(context, options);
+  const ownCell = Object.assign(
+    ({ row, table }: CellContext<TData, unknown>): FlexRenderComponent<NatTableSelectionCheckbox> =>
+      rowCheckbox(table, row, options.selectRowAriaLabel?.(row)),
+    { ɵprepare }
+  );
+
+  const cell: ɵNatTablePreparableCell<TData> = options.selectRowAriaLabel ? ownCell : sharedCell;
 
   const selectionColumn: ColumnDef<TData, unknown> & NatTableSelectionColumn<TData> = {
     id: columnId,
@@ -87,7 +94,7 @@ export const withNatTableSelectionColumn = <TData extends RowData>(
       headerActions: { enableColumnPinActions: false, enableColumnReorderActions: false }
     },
     header: options.selectAllAriaLabel || options.label ? ownHeader : sharedHeader,
-    cell: options.selectRowAriaLabel ? ownCell : sharedCell,
+    cell,
     [NAT_TABLE_SELECTION_OPTIONS]: options
   };
 

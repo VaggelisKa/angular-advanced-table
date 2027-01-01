@@ -1,14 +1,12 @@
-import type { TemplateRef } from '@angular/core';
 import { Directive, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import type { Row } from '../common/table-features.type';
 import { matchCells, newViewIndex, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
-import type { StaticCellSource, StaticCellTemplates } from './static-row-cell';
-import { StaticCell } from './static-row-cell';
+import type { RowContent, StaticCellSource, StaticCellTemplates, StaticRow } from './static-row-cell';
+import { StaticCell, drawContent } from './static-row-cell';
 
 @Directive({ selector: 'ng-template[natStaticCell]' })
 export class NatStaticCell {
@@ -34,17 +32,15 @@ export class NatStaticRowCells {
   private readonly container = inject(ViewContainerRef);
   private cells: StaticCell[] = [];
 
-  public show(template: TemplateRef<unknown>, context: object): void {
-    if (!this.container.length) untracked(() => this.container.createEmbeddedView(template, context));
+  public show(content: RowContent, body: StaticRow): void {
+    if (!this.container.length) untracked(() => drawContent(content, this.container, body));
   }
 
   public bind<TData extends RowData>(
-    record: Row<TData>,
-    rowIndex: number,
+    body: StaticRow | undefined,
     columns: readonly StaticField<TData>[],
     source: StaticCellSource
   ): void {
-    const row = record as unknown as Row;
     const fields = columns as unknown as readonly StaticField[];
 
     const isArranged =
@@ -54,8 +50,8 @@ export class NatStaticRowCells {
     if (!this.cells.length) this.cells = fields.map((field) => new StaticCell(field));
     else if (!isArranged) untracked(() => this.arrange(fields));
 
-    const { body, templates } = source;
-    const { values } = body;
+    const { templates } = source;
+    const values = body?.values;
     let planned = 0;
 
     for (let index = 0; index < fields.length; index++) {
@@ -65,7 +61,7 @@ export class NatStaticRowCells {
 
       cell.field = field;
 
-      const isText = cell.update(row, rowIndex, source, known);
+      const isText = cell.update(body, source, known);
       const isSwitched = cell.isText !== isText && templates.text !== templates.rendered;
 
       cell.isText = isText;

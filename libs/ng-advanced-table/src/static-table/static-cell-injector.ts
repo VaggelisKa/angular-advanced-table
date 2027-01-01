@@ -33,7 +33,7 @@ export class StaticCellInjector extends Injector {
 
   public constructor(
     private readonly parent: Injector,
-    private context: StaticCellContext
+    private context?: StaticCellContext
   ) {
     super();
   }
@@ -48,6 +48,9 @@ export class StaticCellInjector extends Injector {
   }
 
   private provide(token: unknown): unknown {
+    // A cell that is ready for a later row has none yet.
+    if (!this.context) return undefined;
+
     if (token === TanStackTableCellToken) return () => this.proxy().cell;
 
     if (token === TanStackTableToken) return () => this.proxy().table;
@@ -59,11 +62,12 @@ export class StaticCellInjector extends Injector {
 
   private proxy(): StaticCellContext {
     if (!this.live) {
-      const context = signal(this.context);
+      const first = this.context as StaticCellContext;
+      const context = signal(first);
 
       this.live = {
         context,
-        proxy: new Proxy(this.context, { get: (_target, key): unknown => Reflect.get(context(), key) })
+        proxy: new Proxy(first, { get: (_target, key): unknown => Reflect.get(context(), key) })
       };
     }
 

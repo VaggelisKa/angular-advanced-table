@@ -1,4 +1,5 @@
-import type { EmbeddedViewRef, TemplateRef } from '@angular/core';
+import type { EmbeddedViewRef, ViewContainerRef } from '@angular/core';
+import { TemplateRef } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -11,11 +12,25 @@ import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 
 export type StaticRow = {
+  /** A sub-header has none. */
+  readonly row?: Row;
+  readonly rowIndex: number;
   readonly contents: StaticContents;
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
   liveContext<T>(context: T): T;
 };
+
+export type RowCells = {
+  draw(container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown>;
+  /** Runs after every pass that can change the rows. */
+  prepare(): void;
+};
+
+export type RowContent = RowCells | TemplateRef<unknown>;
+
+export const drawContent = (content: RowContent, container: ViewContainerRef, body: StaticRow): EmbeddedViewRef<unknown> =>
+  content instanceof TemplateRef ? container.createEmbeddedView(content, body) : content.draw(container, body);
 
 /** Building the TanStack cell creates every cell in the row, so leave that until a template asks for it. */
 class StaticTemplateContext<TData extends RowData> implements NatTableCellTemplateContext<TData> {
@@ -49,7 +64,6 @@ export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeade
 export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>> & { gap?: TemplateRef<unknown> }>;
 
 export type StaticCellSource = {
-  readonly body: StaticRow;
   readonly templates: StaticCellTemplates;
   readonly cellErrors: NatTableCellErrors;
   /** Reads fields without subscribing to the row model. */
@@ -61,12 +75,12 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The field that the element of this view was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
-  public value: unknown;
+  public value: unknown = '';
   public failed = false;
   public tone: NatTableCellTone | null = null;
   public context?: StaticTemplateContext<TData>;
-  public row!: Row<TData>;
-  public body!: StaticRow;
+  public row?: Row<TData>;
+  public body?: StaticRow;
 
   /** The cell is the context of its own view, which saves an object per cell. */
   public readonly $implicit = this;
@@ -85,9 +99,13 @@ export class StaticCell<TData extends RowData = RowData> {
    * Reads the row in the caller's reactive context, unless the row has read this value already.
    * Returns whether the cell now renders text.
    */
-  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource, known?: unknown): boolean {
-    const { body, cellErrors, untrackedFields } = source;
+  public update(body: StaticRow | undefined, source: StaticCellSource, known?: unknown): boolean {
+    const { cellErrors, untrackedFields } = source;
     const { field } = this;
+
+    if (!body?.row) return field.plain;
+
+    const row = body.row as unknown as Row<TData>;
 
     this.row = row;
     this.body = body;
@@ -104,7 +122,7 @@ export class StaticCell<TData extends RowData = RowData> {
     if (field.custom) return false;
 
     if ((field.component ?? field.template) && !field.tone) {
-      this.readContent(rowIndex, source);
+      this.readContent(row, body.rowIndex, source);
 
       return false;
     }
@@ -118,13 +136,13 @@ export class StaticCell<TData extends RowData = RowData> {
     }
 
     this.tone = cellErrors.getCellTone(field.column, body.liveContext(content));
-    this.readContent(rowIndex, source);
+    this.readContent(row, body.rowIndex, source);
 
     return false;
   }
 
-  private readContent(rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
-    const { field, row } = this;
+  private readContent(row: Row<TData>, rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
+    const { field } = this;
     const { column, component, id, template } = field;
 
     if (!component && !template) return;

@@ -25,6 +25,7 @@ const orderId = ({ id }: Order): string => id;
     <button data-testid="remove-row" type="button" (click)="rows.set(fewerRows)">Remove third row</button>
     <nat-table-surface
       [attr.data-layout]="pinned() + ' | ' + columnOrder() + ' | ' + rows()[2].id"
+      [initialState]="{ pagination: { pageIndex: 0, pageSize: 10 } }"
       [state]="{ columnOrder: columnOrder(), columnPinning: { start: pinned(), end: [] } }"
       data-testid="surface"
       enableSorting>
@@ -55,6 +56,9 @@ const orderId = ({ id }: Order): string => id;
           </nat-list>
         }
       }
+      @if (isPaged) {
+        <nat-table-pager />
+      }
     </nat-table-surface>
     <nat-table-surface [initialState]="{ pagination: { pageIndex: 0, pageSize: 10 } }">
       <nat-table [columns]="columns" [data]="pagedRows" accessibleName="Paged orders" />
@@ -70,6 +74,7 @@ const orderId = ({ id }: Order): string => id;
 })
 export class ShadowRootFixture {
   protected readonly renderer = new URLSearchParams(location.search).get('renderer');
+  protected readonly isPaged = new URLSearchParams(location.search).has('paged');
   protected readonly columnOrder = signal(['id', 'name', 'note']);
   protected readonly pinned = signal<string[]>([]);
   protected readonly rows = signal(orders);

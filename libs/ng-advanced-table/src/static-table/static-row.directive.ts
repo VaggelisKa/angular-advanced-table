@@ -9,12 +9,14 @@ import { styleCells } from './static-cell-style.util';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
+import type { RowCells, RowContent, StaticRow } from './static-row-cell';
+import { drawContent } from './static-row-cell';
 import type { NatStaticScroll } from './static-scroll.directive';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
 type RowTemplates = {
-  readonly cells: TemplateRef<unknown>;
+  readonly cells: RowCells;
   readonly watch: StaticTextWatch;
   readonly scroll: NatStaticScroll | null;
   unstyled?: { styleCells(): void };
@@ -29,13 +31,16 @@ const stylePreviousRow = (templates: RowTemplates): void => {
 
 /** Only a view that last rendered entirely as primitive text can skip a check. */
 @Directive({ selector: 'ng-template[natStaticRow]', exportAs: 'natStaticRow' })
-export class NatStaticRow {
+export class NatStaticRow implements StaticRow {
   private readonly container = inject(ViewContainerRef);
   private readonly text = inject(TemplateRef);
   private readonly injector = inject(Injector);
-  private template?: TemplateRef<unknown>;
+  private content?: RowContent;
   private view?: EmbeddedViewRef<unknown>;
-  private context?: { $implicit: object; rowIndex: number; body: NatStaticRow };
+  public row?: Row;
+  public rowIndex = 0;
+  /** For the template of a sub-header. */
+  public $implicit?: object;
   public values: unknown[] | null = null;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
@@ -53,12 +58,10 @@ export class NatStaticRow {
 
   /** Passing the plan directly avoids two input signals per mounted row. */
   public bind<TData extends RowData>(row: Row<TData>, plan: RowPlan | null, index: number, templates: RowTemplates): string {
-    if (this.context) {
-      this.context.$implicit = row;
-      this.context.rowIndex = index;
+    this.row = row as Row;
+    this.rowIndex = index;
 
-      if (!plan && !this.previousPlan) return row.id;
-    }
+    if (this.content === templates.cells && !plan && !this.previousPlan) return row.id;
 
     this.scroll = templates.scroll;
 
@@ -73,13 +76,13 @@ export class NatStaticRow {
     const skip = unchanged || this.compareValues(row, plan, templates);
 
     const fixed = this.values && plan?.fixed;
-    const template = fixed ? this.text : templates.cells;
+    const content = fixed ? this.text : templates.cells;
 
-    if (template !== this.template || skip !== this.detached) this.updateView(row, index, template, skip);
+    if (content !== this.content || skip !== this.detached) this.updateView(content, skip);
 
     if (plan?.texts) {
       this.showCells = (): void => {
-        this.updateView(row, index, templates.cells, false);
+        this.updateView(templates.cells, false);
         this.view?.detectChanges();
       };
     }
@@ -96,12 +99,12 @@ export class NatStaticRow {
   }
 
   public bindSubHeader(subHeader: object, template: TemplateRef<unknown>, templates: RowTemplates): null {
-    if (this.context) this.context.$implicit = subHeader;
+    this.$implicit = subHeader;
 
     // Before the app's template runs, because an error in it ends the pass.
     stylePreviousRow(templates);
 
-    this.updateView(subHeader, 0, template, false);
+    this.updateView(template, false);
 
     return null;
   }
@@ -116,19 +119,18 @@ export class NatStaticRow {
   }
 
   // Keep editors and renderers alive until the row switches to fixed text.
-  private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
-    if (template !== this.template) {
+  private updateView(content: RowContent, skip: boolean): void {
+    if (content !== this.content) {
       if (this.view) this.scroll?.replaceCells();
 
       // Angular updates query signals while inserting a view, which must not reach the table's
       // binding computation.
       this.view = untracked(() => {
         this.view?.destroy();
-        this.context = template === this.text ? undefined : { $implicit: row, rowIndex: index, body: this };
 
-        return this.container.createEmbeddedView(template, this.context);
+        return drawContent(content, this.container, this);
       });
-      this.template = template;
+      this.content = content;
       this.fields = undefined;
       this.styled = undefined;
       this.detached = false;

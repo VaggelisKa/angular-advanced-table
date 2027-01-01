@@ -71,7 +71,7 @@ class TemplateView implements StaticContentView {
   }
 }
 
-class ComponentView implements StaticContentView {
+export class ComponentView implements StaticContentView {
   private readonly injector: StaticCellInjector;
   private readonly component: ComponentRef<unknown>;
   private readonly listeners = new Map<string, Listener | undefined>();
@@ -81,7 +81,7 @@ class ComponentView implements StaticContentView {
     container: ViewContainerRef,
     parent: Injector,
     private content: FlexRenderComponentInstance,
-    context: StaticCellContext
+    context?: StaticCellContext
   ) {
     const { component, injector, directives, bindings } = content;
 
