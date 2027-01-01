@@ -897,6 +897,28 @@ ng-advanced-table: export { type NatTableColumnField as ɵNatTableColumnField }
 ng-advanced-table: export { type NatTableColumnWindowHost as ɵNatTableColumnWindowHost }
 ng-advanced-table: export { type NatTableRowSteps as ɵNatTableRowSteps }
 ng-advanced-table: export { type NatTableRowStepsBody as ɵNatTableRowStepsBody }
+ng-advanced-table: import { AccessorColumnDef as AccessorColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { AccessorFnColumnDef as AccessorFnColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { AccessorKeyColumnDef as AccessorKeyColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { Cell as Cell$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { CellContext as CellContext$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { Column as Column$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { ColumnDef as ColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { ColumnDefBase as ColumnDefBase$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { DisplayColumnDef as DisplayColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { FilterFn as FilterFn$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { GroupColumnDef as GroupColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { Header as Header$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { HeaderContext as HeaderContext$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { HeaderGroup as HeaderGroup$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { IdentifiedColumnDef as IdentifiedColumnDef$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { NatTableAccessibilityText as NatTableAccessibilityText$1 } from "ng-advanced-table/locale"
+ng-advanced-table: import { Row as Row$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { RowModel as RowModel$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { SortFn as SortFn$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { Table as Table$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { TableOptions as TableOptions$1 } from "@tanstack/angular-table"
+ng-advanced-table: import { TableState as TableState$1 } from "@tanstack/angular-table"
 ng-advanced-table: type AccessorColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorColumnDef$1<NatTableFeatures, TData, TValue>
 ng-advanced-table: type AccessorFnColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorFnColumnDef$1<NatTableFeatures, TData, TValue>
 ng-advanced-table: type AccessorKeyColumnDef<TData extends RowData = RowData, TValue extends CellData = CellData> = AccessorKeyColumnDef$1<NatTableFeatures, TData, TValue>

@@ -97,6 +97,12 @@ function describeEntryPoint(fileName) {
     }
   }
 
+  for (const { importClause, moduleSpecifier } of source.statements.filter(ts.isImportDeclaration)) {
+    for (const { name, propertyName } of importClause?.namedBindings?.elements ?? []) {
+      if (propertyName) add(`import { ${propertyName.text} as ${name.text} } from ${text(moduleSpecifier)}`);
+    }
+  }
+
   const visibilityOf = (statement, name) => {
     if (isExported(statement) || exportedAs.get(name) === '') return '';
     if (!exportedAs.has(name)) return '(not exported) ';
