@@ -79,14 +79,14 @@ describe('FEATURE: shared default number formatter', () => {
     });
 
     describe('WHEN: a shipped locale formats a whole number from 1,000 on', () => {
-      const localeIds = [
+      const localeIds = new Set([
         ...Object.keys(SHIPPED_TABLE_LOCALES),
         ...GROUP_SEPARATORS.flatMap(([, locales]) => locales),
         ...['EN', 'en-US', 'da-DK', 'no-NO', 'sv-FI']
-      ];
+      ]);
       const values = [1000, 1234, 9999, 10_000, 100_000, 999_999, 1_000_000, 12_345_678, 1_234_567_890, Number.MAX_SAFE_INTEGER];
 
-      it.each(localeIds)('THEN: it groups the digits as Intl does for %s, without creating a formatter', (locale) => {
+      it.each([...localeIds])('THEN: it groups the digits as Intl does for %s, without creating a formatter', (locale) => {
         const expected = values.map((value) => formatWithIntl(value, locale));
         const numberFormat = replaceNumberFormat(CHROMIUM_SOURCE);
         const actual = values.map((value) => DEFAULT_NUMBER_FORMATTER(value, undefined, locale));
