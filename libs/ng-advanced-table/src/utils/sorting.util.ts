@@ -1,47 +1,10 @@
 import type { ColumnFiltersState, SortingState } from '@tanstack/angular-table';
 
-const dedupeSortEntries = (sorting: SortingState): SortingState => {
-  const seen = new Set<string>();
-  const deduped: SortingState = [];
-
-  for (const entry of sorting) {
-    if (seen.has(entry.id)) {
-      continue;
-    }
-
-    seen.add(entry.id);
-    deduped.push(entry);
-  }
-
-  return deduped;
-};
-
 export const normalizeSortingState = (sorting: SortingState, allowMulti: boolean): SortingState => {
-  if (!sorting.length) {
-    return sorting;
-  }
+  const kept = sorting.filter((entry, index) => index === (allowMulti ? sorting.findIndex(({ id }) => id === entry.id) : 0));
 
-  const deduped = dedupeSortEntries(sorting);
-
-  if (allowMulti) {
-    // Same reference when nothing was removed, for change detection.
-    return deduped.length === sorting.length ? sorting : deduped;
-  }
-
-  const normalized = deduped.slice(0, 1);
-
-  if (normalized.length === sorting.length && normalized[0] === sorting[0]) {
-    return sorting;
-  }
-
-  const single = normalized[0];
-  const original = sorting[0];
-
-  if (normalized.length === 1 && sorting.length === 1 && single.id === original.id && single.desc === original.desc) {
-    return sorting;
-  }
-
-  return normalized;
+  // Same reference when nothing was removed, for change detection.
+  return kept.length === sorting.length ? sorting : kept;
 };
 
 export const serializeSorting = (sorting: SortingState): string => {
