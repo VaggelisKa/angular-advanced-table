@@ -40,29 +40,14 @@ export class NatTableHotkeyA11y {
   public readonly natTableHotkeyA11y = input<keyof NatTableKeybindings | ''>('');
   public readonly appHotkeyA11y = input<keyof NatTableKeybindings | ''>('');
 
-  private readonly actionKey = computed<keyof NatTableKeybindings | null>(() => {
-    const val = this.natHotkeyA11y() || this.natTableHotkeyA11y() || this.appHotkeyA11y();
-
-    return val ? (val as keyof NatTableKeybindings) : null;
-  });
-
-  private readonly keybindings = computed(() => {
-    if (this.natTableService) {
-      return this.natTableService.keybindings();
-    }
-
-    return mergeNatTableKeybindings({}, this.globalKeybindings);
-  });
-
   private readonly shortcut = computed(() => {
-    const key = this.actionKey();
+    const action = this.natHotkeyA11y() || this.natTableHotkeyA11y() || this.appHotkeyA11y();
 
-    if (!key) return '';
+    if (!action) return '';
 
-    const bindings = this.keybindings();
-    const value = bindings[key];
+    const keybindings = this.natTableService?.keybindings() ?? mergeNatTableKeybindings(this.globalKeybindings);
 
-    return serializeShortcutValue(value);
+    return serializeShortcutValue(keybindings[action]);
   });
 
   // Same order as the table's accessibility copy: the active locale dictionary, then the table's
@@ -87,9 +72,6 @@ export class NatTableHotkeyA11y {
     return this.originalAriaLabel() ?? this.originalInnerText();
   });
 
-  // Guards against the directive's own attribute writes re-triggering the observer.
-  private updatingAttributes = false;
-
   public constructor() {
     const nativeEl = this.el.nativeElement;
 
@@ -110,15 +92,8 @@ export class NatTableHotkeyA11y {
     effect(() => {
       const currentShortcut = this.shortcut();
       const base = this.baseLabel();
-      const formatShortcutLabel = this.formatShortcutLabel();
 
-      this.updatingAttributes = true;
-
-      try {
-        this.writeAriaAttributes(nativeEl, currentShortcut, base, formatShortcutLabel);
-      } finally {
-        this.updatingAttributes = false;
-      }
+      this.writeAriaAttributes(nativeEl, currentShortcut, base, this.formatShortcutLabel());
     });
   }
 
@@ -141,17 +116,11 @@ export class NatTableHotkeyA11y {
   }
 
   private syncFromMutations(nativeEl: HTMLElement, mutations: MutationRecord[]): void {
-    if (this.updatingAttributes) return;
-
-    const isAriaLabel = (mutation: MutationRecord): boolean =>
-      mutation.type === 'attributes' && mutation.attributeName === 'aria-label';
-    const isTextMutation = (mutation: MutationRecord): boolean => mutation.type === 'childList' || mutation.type === 'characterData';
-
-    if (mutations.some(isAriaLabel)) {
+    if (mutations.some(({ type }) => type === 'attributes')) {
       this.syncExternalAriaLabel(nativeEl);
     }
 
-    if (mutations.some(isTextMutation)) {
+    if (mutations.some(({ type }) => type !== 'attributes')) {
       this.originalInnerText.set(readTrimmedText(nativeEl));
     }
   }
