@@ -100,21 +100,24 @@ describe('FEATURE: natGetSortedRowModel on a table that was sorted before', () =
     };
 
     describe.each(oddValues)(
-      'WHEN: a second column of %s arrives in a list sorted by two columns, and is turned around',
+      'WHEN: some values of the last sorted column change to %s, in a list sorted by several columns',
       (_, values) => {
-        it('THEN: every order is the one TanStack gives a new table', () => {
+        it.each([
+          ['second', ['group', 'value']],
+          ['third', ['group', 'half', 'value']]
+        ])('THEN: every order is the one TanStack gives a new table, with it as the %s column', (_name, ids) => {
           const columns: ColumnDef<OddRow, unknown>[] = [
             { accessorKey: 'group', sortFn: 'basic' },
+            { id: 'half', accessorFn: ({ group }) => group > 1, sortFn: 'basic' },
             { accessorKey: 'value', sortFn: 'basic', sortUndefined: false }
           ];
-          const sortings = [false, true].flatMap((group) =>
-            [false, true].map((value) => [
-              { id: 'group', desc: group },
-              { id: 'value', desc: value }
-            ])
+          const sortings = [false, true].flatMap((first) =>
+            [false, true].map((others) => ids.map((id, index) => ({ id, desc: index ? others : first })))
           );
-          const lists = [buildOddRows([1, 2, 3], 5), buildOddRows(values, 6), buildOddRows(values, 7), buildOddRows([1, 2, 3], 8)];
-          const steps = lists.flatMap((data) => sortings.map((sorting) => ({ data, sorting })));
+          const before = buildOddRows([1, 2, 3], 5);
+          const odd = buildOddRows(values, 6);
+          const after = before.map((row, index) => (index % 4 ? row : { ...row, value: odd[index].value }));
+          const steps = sortings.flatMap((sorting) => [before, after, odd].map((data) => ({ data, sorting })));
 
           expect(idsAfterEachStep(columns, steps)).toStrictEqual(expectedIds(columns, steps));
         });
@@ -126,6 +129,22 @@ describe('FEATURE: natGetSortedRowModel on a table that was sorted before', () =
         const data = buildOddRows(values, 5);
         const columns: ColumnDef<OddRow, unknown>[] = [{ accessorKey: 'value', sortFn: 'basic', sortUndefined: false }];
         const steps = [false, true, false, true].map((desc) => ({ data, sorting: [{ id: 'value', desc }] }));
+
+        expect(idsAfterEachStep(columns, steps)).toStrictEqual(expectedIds(columns, steps));
+      });
+    });
+  });
+
+  describe('GIVEN: a list sorted by two columns', () => {
+    describe('WHEN: only a few of its rows are left', () => {
+      it('THEN: it sorts those', () => {
+        const columns = createColumns({ name: { sortFn: 'alphanumeric' } });
+        const data = buildRows(60, 21);
+        const sorting = [
+          { id: 'name', desc: false },
+          { id: 'group', desc: false }
+        ];
+        const steps = [data, data.slice(0, 2)].map((rows) => ({ data: rows, sorting }));
 
         expect(idsAfterEachStep(columns, steps)).toStrictEqual(expectedIds(columns, steps));
       });

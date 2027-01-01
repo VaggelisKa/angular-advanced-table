@@ -16,7 +16,10 @@ export type ResolvedSortEntry<TData extends RowData> = {
   readonly sortUndefined: ColumnDefBase<TData>['sortUndefined'];
   readonly value: (index: number) => unknown;
   readonly key: (index: number) => unknown;
-  /** The keys read so far: of every row in source order for the first column, in no order for the others. */
+  /**
+   * The keys read so far: of every row in source order for the first column, in no order for the
+   * others. Empty for a consumer sorting function.
+   */
   readonly keys: readonly unknown[];
   readonly compareKeys: KeyedSortingFn<TData>['compare'] | null;
   readonly sortingFn: SortingFn<TData>;
