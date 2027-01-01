@@ -41,11 +41,15 @@ class FallbackHost {
     <button [natHotkeyA11y]="actionKey()" data-testid="service-btn" type="button">
       {{ text() }}
     </button>
+    <button [attr.aria-label]="label()" [natHotkeyA11y]="actionKey()" data-testid="labelled-btn" type="button">
+      {{ text() }}
+    </button>
   `
 })
 class ServiceHost {
   public readonly actionKey = signal<keyof NatTableKeybindings>('rowActivate');
   public readonly text = signal('Perform Action');
+  public readonly label = signal<string | null>('Open order');
 }
 
 describe('FEATURE: NatTableHotkeyA11y', () => {
@@ -221,6 +225,51 @@ describe('FEATURE: NatTableHotkeyA11y', () => {
         await fixture.whenStable();
 
         expect(button.getAttribute('aria-label')).toBe('Open order (Shortcut: Control+Enter)');
+      });
+    });
+
+    describe('WHEN: the app sets the aria-label to the name the button already has', () => {
+      it('THEN: it adds the shortcut again', async () => {
+        const button = queryRequired<HTMLButtonElement>(fixture, '[data-testid="service-btn"]');
+        const labelled = queryRequired<HTMLButtonElement>(fixture, '[data-testid="labelled-btn"]');
+
+        button.setAttribute('aria-label', 'Perform Action');
+        labelled.setAttribute('aria-label', 'Open order');
+        await new Promise<void>((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+
+        expect(button.getAttribute('aria-label')).toBe('Perform Action (Shortcut: Enter Space)');
+        expect(labelled.getAttribute('aria-label')).toBe('Open order (Shortcut: Enter Space)');
+      });
+    });
+
+    describe('WHEN: the app removes the aria-label', () => {
+      it('THEN: it goes back to the text with the shortcut', async () => {
+        const button = queryRequired<HTMLButtonElement>(fixture, '[data-testid="service-btn"]');
+
+        button.removeAttribute('aria-label');
+        host.label.set(null);
+        await new Promise<void>((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+
+        expect(button.getAttribute('aria-label')).toBe('Perform Action (Shortcut: Enter Space)');
+        expect(queryRequired(fixture, '[data-testid="labelled-btn"]').getAttribute('aria-label')).toBe(
+          'Perform Action (Shortcut: Enter Space)'
+        );
+      });
+    });
+
+    describe('WHEN: the app binds the aria-label', () => {
+      it('THEN: it keeps that label at first and when the shortcut changes in the same render', async () => {
+        const button = queryRequired<HTMLButtonElement>(fixture, '[data-testid="labelled-btn"]');
+
+        expect(button.getAttribute('aria-label')).toBe('Open order (Shortcut: Enter Space)');
+
+        host.label.set('Close order');
+        service.configure({ keybindings: { rowActivate: 'Ctrl+Enter' } });
+        await fixture.whenStable();
+
+        expect(button.getAttribute('aria-label')).toBe('Close order (Shortcut: Control+Enter)');
       });
     });
 
