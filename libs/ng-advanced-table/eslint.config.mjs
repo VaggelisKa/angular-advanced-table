@@ -4,6 +4,7 @@ import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
 const SHARED_ID = '/data-(column|row)-(id|index)/';
 const OWN_PATH = '/^(:scope( > [^ ,]+)+(, )?)+$/';
+const ANY_DEPTH = '/[^ >,] +[^ >]/';
 
 // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
 const PUBLIC_TOKEN_ON_HOST = {
@@ -30,14 +31,15 @@ const OWNER_DOCUMENT_FOCUS = {
 // Focus on the body is lost focus, in a shadow root too.
 const DOCUMENT_FOCUS = {
   selector:
-    "MemberExpression[property.name='activeElement']:matches([object.name='document'], [object.property.name='document']):not(BinaryExpression[right.property.name='body'] > *)",
+    "MemberExpression[property.name='activeElement']:matches([object.name='document'], [object.property.name='document']):not(BinaryExpression:matches([left.property.name='body'], [right.property.name='body']) > *)",
   message: DOCUMENT_FOCUS_MESSAGE
 };
 
 const NESTED_TABLE_MATCH = {
   selector: `CallExpression[callee.property.name=/^querySelector(All)?$/] > :matches(${[
     `Literal[value=${SHARED_ID}]:not([value=${OWN_PATH}])`,
-    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):not([quasis.0.value.raw=${OWN_PATH}])`
+    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):not([quasis.0.value.raw=${OWN_PATH}])`,
+    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):has(> TemplateElement[value.raw=${ANY_DEPTH}])`
   ].join(', ')})`,
   message: 'A cell can hold another table with the same ids (#489). Name each step from the own element: `:scope > … > …`.'
 };

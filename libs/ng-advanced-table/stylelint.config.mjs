@@ -15,7 +15,7 @@ const FOCUS_HAS_BEFORE_DESCENDANT = String.raw`/:has\((?=${NESTED}:focus)${NESTE
 // The handle of one column has the class too.
 const INSIDE_RESIZING = /(?<!\.column-resize-handle)\.is-resizing(?![\w-])(?:[^,]*[^\s,>+~])?\s+[^\s,>+~]/;
 
-const TABLE_OR_REGION = String.raw`/\.(?:table-region|data-table|has-sticky-header)(?![\w-])(?:(?!::)[\w.:-]|\[[^\]]*\]|\(${NESTED}\))*\s*(?:,|$)/`;
+const TABLE_OR_REGION = String.raw`/(?::host|\.table-region|\.data-table|\.has-sticky-header)(?![\w-])(?:(?!::)[\w.:-]|\[[^\]]*\]|\(${NESTED}\))*\s*(?:,|$)/`;
 
 const MAKES_STACKING_CONTEXT = [
   'backdrop-filter',
