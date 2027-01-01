@@ -1,7 +1,14 @@
 import type { Mock } from 'vitest';
 
+import { createRandom } from '../test-helpers/sorted-table.helper';
 import type { LastSort, RowComparator } from './sort-start.util';
-import { continueLastSort, haveOneOrder } from './sort-start.util';
+import { continueLastSort, haveOneOrder, stillFits } from './sort-start.util';
+
+const buildRandomValues = (seed: number): number[] => {
+  const random = createRandom(seed);
+
+  return Array.from({ length: 1000 }, () => Math.floor(random() * 1e6));
+};
 
 describe('FEATURE: the row order a sort starts from', () => {
   describe('GIVEN: the sort keys of a column', () => {
@@ -36,6 +43,20 @@ describe('FEATURE: the row order a sort starts from', () => {
         expect(haveOneOrder([undefined, 2, undefined, 1], true)).toBe(true);
         expect(haveOneOrder([undefined, 2, undefined, 1], false)).toBe(false);
       });
+    });
+  });
+
+  describe('GIVEN: the order of 1,000 sorted rows', () => {
+    const values = buildRandomValues(2);
+    const order = values.map((_, index) => index).sort((a, b) => values[a] - values[b]);
+
+    it.each<readonly [string, readonly number[], boolean]>([
+      ['one row changed', values.with(500, -1), true],
+      ['every row moved a little', values.map((value, index) => value + (index % 7) * 2000), true],
+      ['they were turned around', values.map((value) => -value), true],
+      ['the rows are others', buildRandomValues(3), false]
+    ])('WHEN: %s, THEN: it knows whether the order is worth starting from', (_, newValues, expected) => {
+      expect(stillFits(order, (a, b) => newValues[a] - newValues[b] || a - b)).toBe(expected);
     });
   });
 
