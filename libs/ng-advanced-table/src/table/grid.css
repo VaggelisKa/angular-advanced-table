@@ -143,7 +143,8 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 }
 
 /* A block only in Chromium, which lays out a table in a flex box twice. Elsewhere always a flex box, not
-   only for a state message: WebKit loses the horizontal scroll position when that changes. */
+   only for a state message: WebKit loses the horizontal scroll position when that changes, and Firefox
+   gains nothing from a block. */
 @supports (hanging-punctuation: first) or (-moz-orient: inline) {
   .table-region.is-virtualized {
     display: flex;
