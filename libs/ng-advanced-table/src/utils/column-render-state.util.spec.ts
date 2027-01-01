@@ -5,6 +5,7 @@ import type { NatTableColumnMeta } from '../common/column-meta.type';
 import type { ColumnRenderStateContext, TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
 import type { NatTableUserState } from '../common/table-state.type';
+import { pinnedInset } from '../static-table/static-cell-style.util';
 import { buildColumnRenderState } from './column-render-state.util';
 
 type Row = { readonly id: string };
@@ -29,8 +30,6 @@ const createColumn = (options: ColumnStubOptions = {}): Column<Row, unknown> => 
   } as unknown as Column<Row, unknown>;
 };
 
-const columnRef = (id: string): Column<Row, unknown> => ({ id }) as unknown as Column<Row, unknown>;
-
 const createState = (overrides: Partial<NatTableUserState> = {}): NatTableUserState => ({
   sorting: [],
   globalFilter: '',
@@ -44,17 +43,14 @@ const createState = (overrides: Partial<NatTableUserState> = {}): NatTableUserSt
   ...overrides
 });
 
-const createContext = (overrides: Partial<ColumnRenderStateContext<Row>> = {}): ColumnRenderStateContext<Row> => ({
+const createContext = (overrides: Partial<ColumnRenderStateContext> = {}): ColumnRenderStateContext => ({
   widths: {},
   state: createState(),
   userColumnSizing: {},
-  primarySortColumnId: null,
-  leftVisibleColumns: [],
-  rightVisibleColumns: [],
-  leftPinnedIds: new Set(),
-  rightPinnedIds: new Set(),
-  leftOffsets: {},
-  rightOffsets: {},
+  left: [],
+  right: [],
+  leftOffsets: new Map(),
+  rightOffsets: new Map(),
   ...overrides
 });
 
@@ -191,9 +187,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it flags the left pinned edge and resolves the recorded offset', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          leftPinnedIds: new Set(['id', 'name']),
-          leftVisibleColumns: [columnRef('id'), columnRef('name')],
-          leftOffsets: { name: 120 }
+          left: [{ id: 'name' }],
+          leftOffsets: new Map([['name', 120]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -205,12 +200,11 @@ describe('FEATURE: column render state', () => {
     });
 
     describe('WHEN: the column is left-pinned but not the last column in the zone', () => {
-      it('THEN: it does not flag the left pinned edge and defaults a missing offset to zero', () => {
+      it('THEN: it does not flag the left pinned edge', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          leftPinnedIds: new Set(['name', 'id']),
-          leftVisibleColumns: [columnRef('name'), columnRef('id')],
-          leftOffsets: {}
+          left: [{ id: 'id' }],
+          leftOffsets: new Map([['name', 0]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -224,9 +218,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it flags the right pinned edge and resolves the recorded offset', () => {
         const column = createColumn({ id: 'actions' });
         const context = createContext({
-          rightPinnedIds: new Set(['actions', 'more']),
-          rightVisibleColumns: [columnRef('actions'), columnRef('more')],
-          rightOffsets: { actions: 64 }
+          right: [{ id: 'actions' }],
+          rightOffsets: new Map([['actions', 64]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -237,13 +230,27 @@ describe('FEATURE: column render state', () => {
       });
     });
 
+    describe('WHEN: the offset in CSS makes way for an equal one in pixels', () => {
+      it('THEN: it builds a new state, so that cells drop the CSS', () => {
+        const column = createColumn({ id: 'name', size: 100 });
+        const context = createContext({ leftOffsets: new Map([['name', 120]]) });
+        const unmeasured = buildColumnRenderState(column, { ...context, cssOffsets: new Map([['name', '0px + 10cqi']]) });
+        const measured = buildColumnRenderState(column, context, unmeasured);
+
+        expect(unmeasured).toMatchObject({ left: 120, right: null });
+        expect(pinnedInset(unmeasured, 'left')).toBe('calc(0px + 10cqi)');
+        expect(pinnedInset(unmeasured, 'right')).toBeNull();
+        expect(pinnedInset(measured, 'left')).toBe('120px');
+        expect(buildColumnRenderState(column, context, measured)).toBe(measured);
+      });
+    });
+
     describe('WHEN: the column is right-pinned but not the first column in the zone', () => {
-      it('THEN: it does not flag the right pinned edge and defaults a missing offset to zero', () => {
+      it('THEN: it does not flag the right pinned edge', () => {
         const column = createColumn({ id: 'actions' });
         const context = createContext({
-          rightPinnedIds: new Set(['more', 'actions']),
-          rightVisibleColumns: [columnRef('more'), columnRef('actions')],
-          rightOffsets: {}
+          right: [{ id: 'more' }],
+          rightOffsets: new Map([['actions', 0]])
         });
 
         const result = buildColumnRenderState(column, context);
@@ -259,7 +266,6 @@ describe('FEATURE: column render state', () => {
       it('THEN: it resolves an ascending aria-sort value', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          primarySortColumnId: 'name',
           state: createState({ sorting: [{ id: 'name', desc: false }] })
         });
 
@@ -273,7 +279,6 @@ describe('FEATURE: column render state', () => {
       it('THEN: it resolves a descending aria-sort value', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          primarySortColumnId: 'name',
           state: createState({ sorting: [{ id: 'name', desc: true }] })
         });
 
@@ -287,7 +292,6 @@ describe('FEATURE: column render state', () => {
       it('THEN: it resolves a null aria-sort value', () => {
         const column = createColumn({ id: 'name' });
         const context = createContext({
-          primarySortColumnId: 'status',
           state: createState({
             sorting: [
               { id: 'status', desc: false },
@@ -307,17 +311,6 @@ describe('FEATURE: column render state', () => {
         const column = createColumn({ id: 'name' });
 
         const result = buildColumnRenderState(column, createContext());
-
-        expect(result.ariaSort).toBeNull();
-      });
-    });
-
-    describe('WHEN: the column is marked primary but the sorting state has no matching entry', () => {
-      it('THEN: it resolves a null aria-sort value instead of throwing', () => {
-        const column = createColumn({ id: 'name' });
-        const context = createContext({ primarySortColumnId: 'name', state: createState({ sorting: [] }) });
-
-        const result = buildColumnRenderState(column, context);
 
         expect(result.ariaSort).toBeNull();
       });
@@ -508,9 +501,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it composes every applicable header and cell class in declaration order', () => {
         const column = createColumn({ id: 'amount', size: 120, meta: { align: 'end', headerSize: 120 } });
         const context = createContext({
-          leftPinnedIds: new Set(['amount']),
-          leftVisibleColumns: [columnRef('amount')],
-          leftOffsets: { amount: 0 },
+          left: [{ id: 'amount' }],
+          leftOffsets: new Map([['amount', 0]]),
           userColumnSizing: { amount: { hasSize: true, hasMinSize: false, hasMaxSize: false } }
         });
 
@@ -527,9 +519,8 @@ describe('FEATURE: column render state', () => {
       it('THEN: it composes only the applicable header and cell classes', () => {
         const column = createColumn({ id: 'actions', meta: { rowHeader: true, cellMaxLines: Infinity } });
         const context = createContext({
-          rightPinnedIds: new Set(['actions']),
-          rightVisibleColumns: [columnRef('actions')],
-          rightOffsets: { actions: 0 }
+          right: [{ id: 'actions' }],
+          rightOffsets: new Map([['actions', 0]])
         });
 
         const result = buildColumnRenderState(column, context);

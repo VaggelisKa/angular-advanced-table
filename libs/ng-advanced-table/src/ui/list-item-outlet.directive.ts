@@ -1,6 +1,6 @@
 import { Directive, Injector, computed, inject, input, signal } from '@angular/core';
 
-/** Exposes its element injector so that the directives of the projected template can reach it. */
+/** Exposes its element injector so that a `natListItemLabel` in the projected template can name the activator. */
 @Directive({
   selector: '[natListItemOutlet]',
   exportAs: 'natListItemOutlet'

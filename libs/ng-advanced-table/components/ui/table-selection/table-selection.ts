@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, Injector, afterNextRender, inject, input } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
@@ -15,6 +15,7 @@ import { resolveSelectionLabels } from '../../utils/selection-labels.util';
 })
 export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
   private readonly tableUiIntlConfig = inject(NAT_TABLE_CONTROLS_INTL);
+  private readonly injector = inject(Injector);
   public readonly mode = input.required<'row' | 'all'>();
   public readonly table = input.required<Table<TData>>();
   public readonly row = input<Row<TData>>();
@@ -65,6 +66,19 @@ export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
     const handler = this.mode() === 'all' ? this.table().getToggleAllRowsSelectedHandler() : this.row()?.getToggleSelectedHandler();
 
     handler?.(event);
+
+    const checkbox = event.target as HTMLInputElement;
+
+    // The browser has already flipped the checkbox, and the bindings skip a value that did not change.
+    afterNextRender(
+      {
+        write: () => {
+          checkbox.checked = this.checked();
+          checkbox.indeterminate = this.indeterminate();
+        }
+      },
+      { injector: this.injector }
+    );
   }
 
   private tableUiIntl(): ReturnType<typeof resolveNatTableControlsIntl> {

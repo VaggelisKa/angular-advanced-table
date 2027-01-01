@@ -3,7 +3,7 @@ import { afterRenderEffect, computed, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
-import { hasSameStringOrder } from '../utils/column-order.util';
+import { hasSameOrder } from '../utils/column-order.util';
 import { hasSameWidths } from '../utils/row-state.util';
 import type { NatTableState } from './table.state';
 
@@ -27,7 +27,7 @@ export function observePinnedWidths<TData extends RowData>(state: NatTableState<
           return (pinnedLeft && !hasPinnedEdgeLeft) || (pinnedRight && !hasPinnedEdgeRight);
         });
     },
-    { equal: hasSameStringOrder }
+    { equal: hasSameOrder }
   );
 
   afterRenderEffect({

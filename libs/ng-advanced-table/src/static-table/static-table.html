@@ -23,7 +23,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[rows, visibleColumns()]"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    [natTableSize]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
     data-testid="nat-table-static">
     @if (resolvedCaption(); as caption) {
       <caption [id]="tableCaptionId()">
@@ -37,7 +37,7 @@
       @let layoutWidths = resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
+          <col [natTableSize]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
@@ -82,7 +82,7 @@
     </thead>
     @if (rowSteps?.undrawnHeight(); as height) {
       <tfoot aria-hidden="true">
-        <tr [natTablePxHeight]="height" data-testid="nat-table-undrawn-rows"></tr>
+        <tr [natTableSize]="{ height: `${height}px` }" data-testid="nat-table-undrawn-rows"></tr>
       </tfoot>
     }
     <tbody data-testid="nat-table-static-body">
@@ -249,44 +249,20 @@
             }
           </ng-template>
         }
-        @case ('loading') {
-          <tr>
-            <td [colSpan]="emptyStateColSpan()" class="table-state loading-state">
-              <div class="table-state-content">
-                @if (loadingTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="loadingTemplateContext()" />
-                } @else {
-                  {{ resolvedLoadingState() }}
-                }
-              </div>
-            </td>
-          </tr>
-        }
-        @case ('error') {
-          <tr>
-            <td [colSpan]="emptyStateColSpan()" class="table-state error-state">
-              <div class="table-state-content">
-                @if (errorTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="errorTemplateContext()" />
-                } @else {
-                  {{ resolvedErrorState() }}
-                }
-              </div>
-            </td>
-          </tr>
-        }
-        @case ('empty') {
-          <tr>
-            <td [colSpan]="emptyStateColSpan()" class="table-state empty-state">
-              <div class="table-state-content">
-                @if (emptyTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="emptyTemplateContext()" />
-                } @else {
-                  {{ resolvedEmptyState() }}
-                }
-              </div>
-            </td>
-          </tr>
+        @default {
+          @for (view of stateViews.current(); track view) {
+            <tr>
+              <td [class]="`table-state ${view.status}-state`" [colSpan]="emptyStateColSpan()">
+                <div class="table-state-content">
+                  @if (view.templateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context()" />
+                  } @else {
+                    {{ view.message() }}
+                  }
+                </div>
+              </td>
+            </tr>
+          }
         }
       }
     </tbody>

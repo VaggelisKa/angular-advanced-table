@@ -1,4 +1,3 @@
-<!-- eslint-disable max-lines -- partials would split up one table. -->
 <div
   #tableRegion
   [class.is-resizing]="isColumnResizing()"
@@ -29,7 +28,7 @@
     [class]="tableClassMap()"
     [id]="tableElementId()"
     [natMovedFocus]="[bodyRows(), visibleColumns()]"
-    [natTablePxWidth]="usesAuthoritativeLayout() ? fixedLayoutTableWidth() : null"
+    [natTableSize]="usesAuthoritativeLayout() ? (unmeasuredFill()?.table ?? fixedLayoutTableWidth()) : null"
     natGridFocus
     ngGrid>
     @if (resolvedCaption(); as caption) {
@@ -41,10 +40,10 @@
     }
     @let columnStates = columnRenderStates();
     @if (usesAuthoritativeLayout()) {
-      @let layoutWidths = resolvedColumnWidths();
+      @let layoutWidths = unmeasuredFill()?.widths ?? resolvedColumnWidths();
       <colgroup>
         @for (column of visibleColumns(); track column.id) {
-          <col [natTablePxWidth]="layoutWidths[column.id]" data-testid="nat-table-col" />
+          <col [natTableSize]="layoutWidths[column.id]" data-testid="nat-table-col" />
         }
       </colgroup>
     }
@@ -82,6 +81,7 @@
               (click)="$event.stopPropagation()"
               (mousedown)="onResizeStart($event, header)"
               (pointerdown)="$event.stopPropagation()"
+              (selectstart)="$event.preventDefault()"
               (touchstart)="onResizeStart($event, header)"></span>
           }
         }
@@ -119,7 +119,7 @@
                 role="columnheader"
                 scope="col"
                 tabindex="-1"
-                (keydown)="onHeaderKeydown($event, header)">
+                (keydown)="onHeaderKeydown($event, header.column, header)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
                   [ngTemplateOutletContext]="{ header, columnState }"
@@ -145,7 +145,7 @@
                 ngGridCell
                 role="columnheader"
                 tabindex="-1"
-                (keydown)="onHeaderKeydown($event, header)">
+                (keydown)="onHeaderKeydown($event, header.column, header)">
                 <ng-container
                   [ngTemplateOutlet]="headerCellContent"
                   [ngTemplateOutletContext]="{ header, columnState }"
@@ -179,7 +179,6 @@
                   ngGridCell
                   role="gridcell"
                   tabindex="-1">
-                  <!-- No space before the @if: it would show in front of a renderer's content. -->
                   <!-- prettier-ignore -->
                   <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
                       <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
@@ -201,7 +200,6 @@
                   role="rowheader"
                   scope="row"
                   tabindex="-1">
-                  <!-- No space before the @if: it would show in front of a renderer's content. -->
                   <!-- prettier-ignore -->
                   <span class="data-cell-content">{{ cell.isText ? ` ${cell.value} ` : '' }}@if (!cell.isText) {
                       <ng-template #content="natStaticContent" [natStaticContent]="content.bind(cell)" let-rendered natGridCellContent>
@@ -229,10 +227,13 @@
           <ng-template #otherCells let-item>
             @switch (item.kind) {
               @case ('spacer') {
-                <td [colSpan]="emptyStateColSpan()" [natTablePxHeight]="item.size" aria-hidden="true" class="virtual-spacer-cell"></td>
+                <td
+                  [colSpan]="emptyStateColSpan()"
+                  [natTableSize]="{ height: `${item.size}px` }"
+                  aria-hidden="true"
+                  class="virtual-spacer-cell"></td>
               }
               @case ('placeholder') {
-                <!-- No fake content: it must not pass for data. -->
                 @for (field of fields; track field.id) {
                   @if (field.span) {
                     <td [colSpan]="field.span" aria-hidden="true" class="data-cell" data-testid="nat-table-column-gap"></td>
@@ -354,71 +355,33 @@
             <tr aria-hidden="true" class="virtual-spacer-row" data-testid="nat-table-virtual-spacer" role="presentation">
               <td
                 [colSpan]="emptyStateColSpan()"
-                [natTablePxHeight]="bodyPlan.afterSize"
+                [natTableSize]="{ height: `${bodyPlan.afterSize}px` }"
                 aria-hidden="true"
                 class="virtual-spacer-cell"></td>
             </tr>
           }
         }
-        @case ('loading') {
-          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
-            <td
-              [colSpan]="emptyStateColSpan()"
-              aria-colindex="1"
-              class="table-state loading-state"
-              natTableCellInteraction
-              ngGridCell
-              role="gridcell"
-              tabindex="-1">
-              <div class="table-state-content">
-                @if (loadingTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="loadingTemplateContext()" />
-                } @else {
-                  {{ resolvedLoadingState() }}
-                }
-              </div>
-            </td>
-          </tr>
-        }
-        @case ('error') {
-          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
-            <td
-              [colSpan]="emptyStateColSpan()"
-              aria-colindex="1"
-              class="table-state error-state"
-              natTableCellInteraction
-              ngGridCell
-              role="gridcell"
-              tabindex="-1">
-              <div class="table-state-content">
-                @if (errorTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="errorTemplateContext()" />
-                } @else {
-                  {{ resolvedErrorState() }}
-                }
-              </div>
-            </td>
-          </tr>
-        }
-        @case ('empty') {
-          <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
-            <td
-              [colSpan]="emptyStateColSpan()"
-              aria-colindex="1"
-              class="table-state empty-state"
-              natTableCellInteraction
-              ngGridCell
-              role="gridcell"
-              tabindex="-1">
-              <div class="table-state-content">
-                @if (emptyTemplateRef(); as templateRef) {
-                  <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="emptyTemplateContext()" />
-                } @else {
-                  {{ resolvedEmptyState() }}
-                }
-              </div>
-            </td>
-          </tr>
+        @default {
+          @for (view of stateViews.current(); track view) {
+            <tr [attr.aria-rowindex]="headerRowCount() + 1" ngGridRow role="row">
+              <td
+                [class]="`table-state ${view.status}-state`"
+                [colSpan]="emptyStateColSpan()"
+                aria-colindex="1"
+                natTableCellInteraction
+                ngGridCell
+                role="gridcell"
+                tabindex="-1">
+                <div class="table-state-content">
+                  @if (view.templateRef(); as templateRef) {
+                    <ng-container [ngTemplateOutlet]="templateRef" [ngTemplateOutletContext]="view.context()" />
+                  } @else {
+                    {{ view.message() }}
+                  }
+                </div>
+              </td>
+            </tr>
+          }
         }
       }
     </tbody>

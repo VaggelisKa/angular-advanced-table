@@ -1,7 +1,7 @@
 import { ApplicationRef, Component, inject, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 
-import { NatGrid, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
+import { NatGrid, NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-table';
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
@@ -28,7 +28,7 @@ const nextTask = async (): Promise<void> =>
 
 @Component({
   selector: 'app-root',
-  imports: [Amount, NatGrid, NatTable, NatTableCellTemplate, NatTableSurface, NatTableVirtualize],
+  imports: [Amount, NatGrid, NatList, NatTable, NatTableCellTemplate, NatTableSurface, NatTableVirtualize],
   template: `
     @if (mounted(); as table) {
       <nat-table-surface
@@ -60,6 +60,9 @@ const nextTask = async (): Promise<void> =>
               [natTableVirtualize]="{ rowHeight: 40 }"
               accessibleName="Rows"
               enableRowSelection />
+          }
+          @case ('list') {
+            <nat-list [columns]="table.columns" [data]="inputs().rows" accessibleName="Rows" />
           }
         }
       </nat-table-surface>

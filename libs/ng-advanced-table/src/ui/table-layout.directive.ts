@@ -2,6 +2,7 @@ import type { Signal } from '@angular/core';
 import { Directive, ElementRef, Renderer2, afterRenderEffect, inject, input } from '@angular/core';
 
 import type { TableColumnRenderState } from '../common/column-render.type';
+import { pinnedInset } from '../static-table/static-cell-style.util';
 
 type NatTableResizeGuideGeometry = {
   readonly left: number;
@@ -13,8 +14,8 @@ type NatTableResizeGuideGeometry = {
 @Directive({
   selector: 'th[natTableHeaderCellLayout]',
   host: {
-    '[style.inset-inline-start.px]': 'state()?.left',
-    '[style.inset-inline-end.px]': 'state()?.right',
+    '[style.inset-inline-start]': 'inset(state(), "left")',
+    '[style.inset-inline-end]': 'inset(state(), "right")',
     '[style.width]': 'state()?.headerWidth',
     '[style.min-width]': 'state()?.headerMinWidth',
     '[style.max-width]': 'state()?.headerMaxWidth'
@@ -24,6 +25,8 @@ export class NatTableHeaderCellLayout {
   public readonly state = input.required<TableColumnRenderState | undefined>({
     alias: 'natTableHeaderCellLayout'
   });
+
+  protected readonly inset = pinnedInset;
 }
 
 @Directive({
@@ -31,8 +34,8 @@ export class NatTableHeaderCellLayout {
   host: {
     '[style.--nat-table-cell-max-lines]': 'state()?.cellMaxLines',
     '[style.height]': 'state()?.cellHeight',
-    '[style.inset-inline-start.px]': 'state()?.left',
-    '[style.inset-inline-end.px]': 'state()?.right',
+    '[style.inset-inline-start]': 'inset(state(), "left")',
+    '[style.inset-inline-end]': 'inset(state(), "right")',
     '[style.width]': 'state()?.width',
     '[style.min-width]': 'state()?.minWidth',
     '[style.max-width]': 'state()?.maxWidth'
@@ -42,26 +45,25 @@ export class NatTableBodyCellLayout {
   public readonly state = input.required<TableColumnRenderState | undefined>({
     alias: 'natTableBodyCellLayout'
   });
+
+  protected readonly inset = pinnedInset;
 }
 
 @Directive({
-  selector: '[natTablePxWidth]',
+  selector: '[natTableSize]',
   host: {
-    '[style.width.px]': 'natTablePxWidth()'
+    '[style]': 'natTableSize()'
   }
 })
-export class NatTablePxWidth {
-  public readonly natTablePxWidth = input.required<number | null | undefined>();
-}
+export class NatTableSize {
+  /** The width in pixels or CSS, or a style map for anything else. */
+  public readonly natTableSize = input.required({
+    transform: (size: number | string | Readonly<Record<string, string>> | null | undefined) => {
+      if (typeof size === 'number') return { width: `${size}px` };
 
-@Directive({
-  selector: '[natTablePxHeight]',
-  host: {
-    '[style.height.px]': 'natTablePxHeight()'
-  }
-})
-export class NatTablePxHeight {
-  public readonly natTablePxHeight = input.required<number | null | undefined>();
+      return typeof size === 'string' ? { width: size } : size;
+    }
+  });
 }
 
 /**

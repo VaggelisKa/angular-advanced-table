@@ -4,8 +4,9 @@ import { Directive, TemplateRef, ViewContainerRef, inject, input, untracked } fr
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
-import { reportCellError } from '../domain-logic/table-cell-errors.service';
+import { cellRecovered, reportCellError } from '../domain-logic/table-cell-errors.service';
 import type { StaticCellContext } from './static-cell-injector';
+import { failedValue } from './static-cell.util';
 import { StaticContentSource, unavailable } from './static-content-source';
 import type { ColumnContent, StaticContentHost, StaticContentView } from './static-content-view';
 import { ColumnContentView, createStaticContentView } from './static-content-view';
@@ -36,13 +37,14 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     const { column, component, template } = field;
 
     if (failed) this.bindView(null, undefined);
-    else if (template) this.bindView(template, context);
-    else if (component) this.bindView(component, value);
-    else this.bindCallback(row, column, body.contents);
+    else if (template ?? component) {
+      this.bindView(template ?? component, template ? context : value);
+      cellRecovered(row, column.id);
+    } else this.bindCallback(row, column, body.contents);
   }
 
   /** The cell's own pass refreshes this content, so it needs no effect. */
-  private bindView(source: ColumnContent | null, value: unknown): void {
+  private bindView(source: ColumnContent | null | undefined, value: unknown): void {
     if (this.bound) {
       this.bound.contents.delete(this);
       this.bound = undefined;
@@ -70,14 +72,11 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.bound = { row: row as unknown as Row, column: column as unknown as Column<RowData>, contents };
     this.source = undefined;
 
-    // Like in `flexRender`, a replaced callback starts with new content.
-    const replaced = !!bound && bound.column.columnDef.cell !== this.bound.column.columnDef.cell;
-
     // The row's effect may have run already, and an error elsewhere can end this pass, so render
     // now.
     // Removing content writes signals too, such as the app's queries inside a template.
     untracked(() => {
-      if (replaced || this.columnView) this.clear();
+      if (this.columnView) this.clear();
 
       if (bound) contents.refresh();
       else contents.add(this);
@@ -96,50 +95,56 @@ export class NatStaticContent implements OnDestroy, StaticContentHost {
     this.source = undefined;
   }
 
-  /**
-   * Reads the callback in the caller's reactive context and renders outside it. A cell that fails
-   * stays blank, so that the other cells still update.
-   */
+  /** Reads the callback in the caller's reactive context. */
   public refresh(): void {
-    if (!this.bound) return;
+    const { bound } = this;
 
-    if (!this.source) {
-      const { row, column, contents } = this.bound;
+    if (!bound) return;
 
-      this.source = contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
-    }
+    const { row, column, contents } = bound;
 
-    const { context } = this.source;
-    const { rendered } = this;
+    this.source ??= contents.sources?.find(row, column) ?? new StaticContentSource(row, column, this.injector);
+
     let content: unknown;
 
     try {
       content = this.source.read();
     } catch (error) {
-      this.report(error);
-      content = null;
+      reportCellError(this, row, column.id, error);
+      content = failedValue;
     }
 
-    if (content === unavailable) return;
+    this.show(this.source, content);
+  }
 
-    if (rendered?.context === context && Object.is(rendered.content, content)) return;
+  /**
+   * Renders outside the caller's reactive context. A cell that fails stays blank, so that the other
+   * cells still update.
+   */
+  public show({ column, context, row }: StaticContentSource, content: unknown): void {
+    const { rendered } = this;
+
+    if (content === unavailable || (rendered?.context === context && Object.is(rendered.content, content))) return;
+
+    // Like in `flexRender`, a replaced callback starts with new content.
+    const replaced = rendered?.context.column.columnDef.cell !== column.columnDef.cell;
 
     this.rendered = { context, content };
     untracked(() => {
       try {
-        if (this.view?.update(content, context)) return;
+        const shown = content === failedValue ? null : content;
 
-        this.clear();
-        this.view = createStaticContentView(this, content, context);
+        if (replaced || !this.view?.update(shown, context)) {
+          this.clear();
+          this.view = createStaticContentView(this, shown, context);
+        }
+
+        if (content !== failedValue) cellRecovered(row, column.id);
       } catch (error) {
-        this.report(error);
+        reportCellError(this, row, column.id, error);
         this.clear();
       }
     });
-  }
-
-  private report(error: unknown): void {
-    if (this.bound) reportCellError(this, this.bound.row, this.bound.column.id, error);
   }
 
   private clear(): void {
