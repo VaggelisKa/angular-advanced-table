@@ -45,6 +45,8 @@ function countBrowserCalls() {
     const key = descriptor.get ? 'get' : 'value';
 
     descriptor[key] = new Proxy(descriptor[key], {
+      // The library writes some numbers itself, but only next to a built-in `Intl.NumberFormat`.
+      get: (target, property) => (property === 'toString' ? () => String(target) : Reflect.get(target, property)),
       apply(target, self, args) {
         globalThis.browserCalls++;
 
