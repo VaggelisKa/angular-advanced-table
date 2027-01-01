@@ -8,6 +8,7 @@ For accessibility, read [accessibility.md](accessibility.md). For styling, read 
 - Use `provideNatTableControlsLocales(...)` for companion controls.
 - Use `provideNatTableRenderMetricsLocales(...)` for render metrics.
 - When visible text or `aria-label` copy changes, keep visible words inside accessible names.
+- After a browser translates the page, `{{ value }}` no longer updates, in cells too. Put `translate="no"` on the table when the app ships its own translations or its values change. To keep a changing column translatable, show it in a `natTableCell` template with `<span [textContent]="value"></span>`.
 
 ## Export
 
