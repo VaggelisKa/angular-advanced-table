@@ -1,3 +1,5 @@
+import { focusedElement } from '../utils/shadow-focus.util';
+
 export const hasModifier = (event: KeyboardEvent | MouseEvent): boolean => event.shiftKey || event.altKey || event.metaKey;
 
 export const setActive = (cell: HTMLTableCellElement | null, isActive: boolean): void => {
@@ -13,5 +15,5 @@ export const setActive = (cell: HTMLTableCellElement | null, isActive: boolean):
 export const hasNoFocus = (table: HTMLTableElement): boolean => {
   const { activeElement, body } = table.ownerDocument;
 
-  return !activeElement || activeElement === body || (table.getRootNode() as Document | ShadowRoot).activeElement === table;
+  return !activeElement || activeElement === body || focusedElement(table) === table;
 };
