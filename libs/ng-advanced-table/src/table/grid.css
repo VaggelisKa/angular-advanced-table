@@ -85,8 +85,7 @@ th:hover .column-resize-handle:not(.is-resizing)::after,
 }
 
 /* Otherwise the cursor reverts to default once the pointer leaves the header during a drag. Only the
-   rows in view have the attribute. A descendant selector after `.is-resizing` that has no class would
-   make browsers restyle every cell. */
+   rows in view have the attribute. */
 .table-region.is-resizing,
 .table-region [data-resize-cursor],
 .table-region [data-resize-cursor] * {

@@ -69,6 +69,7 @@ const shouldHandOffCaretToToolbar = (event: KeyboardEvent, rtl: boolean): boolea
 
 @Component({
   selector: 'nat-table-toolbar',
+  // The first slot has no `select`, so that items without a position go to the start.
   templateUrl: './table-toolbar.html',
   styleUrl: './table-toolbar.css',
   // @angular/aria binds role="toolbar", aria-orientation and the keyboard navigation on this host.

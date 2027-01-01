@@ -4,6 +4,7 @@ import { afterRenderEffect, computed, untracked } from '@angular/core';
 import type { RowData } from '@tanstack/angular-table';
 
 import { hasSameOrder } from '../utils/column-order.util';
+import { getHeaderCells } from '../utils/header-cells.util';
 import { hasSameWidths } from '../utils/row-state.util';
 import type { NatTableState } from './table.state';
 
@@ -40,9 +41,7 @@ export function observePinnedWidths<TData extends RowData>(state: NatTableState<
 
       if (!region || !pinned.size) return;
 
-      // Only this table's own header, because a cell can hold another table with the same column ids.
-      const headers = region.querySelectorAll<HTMLElement>(':scope > table > thead > tr > th[data-column-id]');
-      const cells = Array.from(headers).filter(({ dataset }) => pinned.has(dataset['columnId'] ?? ''));
+      const cells = getHeaderCells(region).filter(({ dataset }) => pinned.has(dataset['columnId'] ?? ''));
 
       const measure = (): void => {
         const widths = { ...state.measuredHeaderWidths() };

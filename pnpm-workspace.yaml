@@ -125,6 +125,7 @@ catalogs:
     nx: '24.1.1'
     nx-stylelint: '^19.0.0'
     prettier: '^3.8.4'
+    stylelint-plugin-use-baseline: '^1.6.0'
     typescript: '6.0.3'
     typescript-eslint: '^8.75.0'
     # `@vitest/coverage-v8` declares an EXACT peer on `vitest` (not a range), so

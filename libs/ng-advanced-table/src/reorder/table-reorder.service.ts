@@ -10,6 +10,7 @@ import { NatTableState } from '../domain-logic/table.state';
 import { someLeafColumnDef } from '../utils/column-def.util';
 import { getHeaderRowColumnIds } from '../utils/column-label.util';
 import { getColumnZone, moveItemInArrayCopy } from '../utils/column-order.util';
+import { getHeaderCells } from '../utils/header-cells.util';
 import {
   isColumnReorderable,
   renderWithoutTransitions,
@@ -179,7 +180,9 @@ export class NatTableReorderService<TData extends RowData = RowData> {
   }
 
   private getHeaderElements(): readonly HTMLElement[] {
-    return Array.from(this.state.tableRegionRef()?.nativeElement.querySelectorAll<HTMLElement>('thead th[data-column-id]') ?? []);
+    const region = this.state.tableRegionRef()?.nativeElement;
+
+    return region ? getHeaderCells(region) : [];
   }
 
   private getHeaderElement(columnId: string): HTMLElement | null {

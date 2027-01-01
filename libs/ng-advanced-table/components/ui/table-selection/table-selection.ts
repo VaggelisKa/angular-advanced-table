@@ -36,6 +36,7 @@ export class NatTableSelectionCheckbox<TData extends RowData = RowData> {
     return table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected();
   }
 
+  // It shows no checkbox: toggling all would do nothing, or select all and then collapse to one.
   protected isSingleSelectHeader(): boolean {
     return this.mode() === 'all' && this.table().options.enableMultiRowSelection === false;
   }
