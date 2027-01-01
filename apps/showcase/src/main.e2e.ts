@@ -137,7 +137,7 @@ class LeaveAnimationFixture {
   imports: [NatGrid, NatTable, NatTableFirstRows, NatTableSurface, NatTableVirtualize],
   template: `
     <button data-testid="clear-rows" type="button" (click)="rows.set([])">Clear rows</button>
-    <nat-table-surface>
+    <nat-table-surface [enableColumnResizing]="renderer === 'ResizableGrid'">
       @if (renderer === 'NatTable') {
         <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
       } @else if (renderer === 'WindowedGrid') {

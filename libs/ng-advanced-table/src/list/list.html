@@ -8,14 +8,7 @@
   @if (enableItemNavigation() && resolvedListKeyboardInstructions().trim()) {
     <p [id]="tableKeyboardInstructionsId()" class="sr-only">{{ resolvedListKeyboardInstructions() }}</p>
   }
-
-  <ng-template
-    #itemFields
-    let-headerContexts="headerContexts"
-    let-itemIndex="itemIndex"
-    let-listColumns="listColumns"
-    let-row="row"
-    let-withActivator="withActivator">
+  <ng-template #itemFields let-itemIndex="itemIndex" let-row="row" let-withActivator="withActivator">
     @if (itemTemplateRef(); as itemTemplate) {
       <div
         #itemOutlet="natListItemOutlet"
@@ -32,46 +25,46 @@
       </div>
     } @else {
       <div class="list-item-fields" natListPointerSurface (surfaceClick)="onItemSurfaceClick($event, row, withActivator)">
-        @for (column of listColumns; track column.id) {
-          @let cell = cellForColumn(row, column.id);
-          @if (cell) {
-            <div
-              [attr.data-column-id]="column.id"
-              [attr.data-nat-row-activation]="column.columnDef.meta?.rowActivation === false ? 'false' : null"
-              [attr.id]="withActivator && $first ? activatorLabelId(itemIndex) : null"
-              [natListFieldArea]="column.id"
-              [natListFieldWidth]="fieldWidth(column.id)"
-              class="list-field"
-              data-testid="nat-list-field">
-              <span [class.sr-only]="isSrOnlyLabel(column)" class="list-field-label" data-testid="nat-list-field-label">
-                @let headerDef = column.columnDef.header;
-                @let headerContext = headerContexts.get(column.id);
-                @if (!hasStaticLabel(column) && headerDef && headerContext) {
-                  <ng-container *flexRender="headerDef; props: headerContext; let renderedLabel">
-                    {{ renderedLabel }}
-                  </ng-container>
-                } @else {
-                  {{ resolveColumnLabel(column) }}
-                }
-              </span>
-              <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">
-                @if (cellTemplates().get(column.id); as cellTemplate) {
-                  <ng-container
-                    [ngTemplateOutlet]="cellTemplate"
-                    [ngTemplateOutletContext]="getCellTemplateContext(cell, itemIndex)"
-                    ngTemplateOutletInjector="outlet" />
-                } @else {
-                  <ng-container *flexRender="cell.column.columnDef.cell; props: cell.getContext(); let rendered">
-                    @if (isFlowLayout() && isSrOnlyLabel(column)) {
-                      <span data-testid="nat-list-field-text">{{ rendered }}</span>
-                    } @else {
-                      {{ rendered }}
-                    }
-                  </ng-container>
-                }
-              </span>
-            </div>
-          }
+        @for (column of visibleColumns(); track column.id) {
+          @let isBoxed = isSrOnlyLabel(column) && isFlowLayout();
+          @let header = !hasStaticLabel(column) && column.columnDef.header && leafHeaderContexts().get(column.id);
+          @let cellTemplate = cellTemplates().get(column.id);
+          @let text = field.readText(row, column, cellTemplate, isBoxed);
+          <div
+            #field="natListFieldArea"
+            [attr.data-column-id]="column.id"
+            [attr.data-nat-row-activation]="column.columnDef.meta?.rowActivation === false ? 'false' : null"
+            [attr.id]="withActivator && $first ? activatorLabelId(itemIndex) : null"
+            [natListFieldArea]="column.id"
+            [natListFieldWidth]="fieldWidth(column.id)"
+            class="list-field"
+            data-testid="nat-list-field">
+            <!-- prettier-ignore -->
+            <span [class.sr-only]="isSrOnlyLabel(column)" class="list-field-label" data-testid="nat-list-field-label">{{ header ? '' : ` ${resolveColumnLabel(column)} ` }}@if (header) {
+                <ng-container *flexRender="column.columnDef.header; props: header; let renderedLabel">
+                  {{ renderedLabel }}
+                </ng-container>
+              }</span>
+            <!-- prettier-ignore -->
+            <span [class.list-field-value--fill]="isSrOnlyLabel(column)" class="list-field-value" data-testid="nat-list-field-value">{{ text }}@if (text === null && cellTemplate) {
+                @let cell = cellForColumn(row, column.id);
+                <ng-container
+                  [ngTemplateOutlet]="cellTemplate"
+                  [ngTemplateOutletContext]="cell && getCellTemplateContext(cell, itemIndex)"
+                  ngTemplateOutletInjector="outlet" />
+              } @else if (text === null && field.source) {
+                <ng-template
+                  #content="natStaticContent"
+                  [natStaticContent]="content.show(field.source, field.source.read())"
+                  let-rendered>
+                  @if (isBoxed) {
+                    <span data-testid="nat-list-field-text">{{ rendered }}</span>
+                  } @else {
+                    {{ rendered }}
+                  }
+                </ng-template>
+              }</span>
+          </div>
         }
       </div>
     }
@@ -112,8 +105,6 @@
       rowWrap="nowrap">
       @switch (bodyState()) {
         @case ('rows') {
-          @let listColumns = visibleColumns();
-          @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {
             @if (item.subHeader) {
               <li class="list-sub-header" data-testid="nat-list-sub-header" ngGridRow>
@@ -141,7 +132,7 @@
                   ngGridCell>
                   <ng-container
                     [ngTemplateOutlet]="itemFields"
-                    [ngTemplateOutletContext]="{ row, itemIndex: item.index, listColumns, headerContexts, withActivator: false }" />
+                    [ngTemplateOutletContext]="{ row, itemIndex: item.index, withActivator: false }" />
                 </div>
               </li>
             }
@@ -170,8 +161,6 @@
       data-testid="nat-list">
       @switch (bodyState()) {
         @case ('rows') {
-          @let listColumns = visibleColumns();
-          @let headerContexts = leafHeaderContexts();
           @for (item of bodyItems(); track item.id) {
             @if (item.subHeader) {
               <li class="list-sub-header" data-testid="nat-list-sub-header">
@@ -200,13 +189,7 @@
                 }
                 <ng-container
                   [ngTemplateOutlet]="itemFields"
-                  [ngTemplateOutletContext]="{
-                    row,
-                    itemIndex: item.index,
-                    listColumns,
-                    headerContexts,
-                    withActivator: rendersActivator()
-                  }" />
+                  [ngTemplateOutletContext]="{ row, itemIndex: item.index, withActivator: rendersActivator() }" />
               </li>
             }
           }

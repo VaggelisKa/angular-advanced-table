@@ -7,6 +7,7 @@ import {
   createCoreRowModel,
   createFilteredRowModel,
   createSortedRowModel,
+  globalFilteringFeature,
   injectTable,
   rowSortingFeature,
   sortFns,
@@ -21,9 +22,10 @@ type Item = { id: string; name: string; amount: number; readonly tags: readonly 
 type ItemOptions = Partial<Omit<TableOptions<NatTableFeatures, Item>, 'data' | 'features'>>;
 type DataChange = readonly [change: string, apply: (items: Item[]) => Item[]];
 
-/** TanStack's own row models, the reference for the custom ones. */
+/** TanStack's own row models and search defaults, the reference for the custom ones. */
 const TANSTACK_FEATURES = tableFeatures({
   ...NAT_TABLE_FEATURES,
+  globalFilteringFeature,
   coreRowModel: createCoreRowModel(),
   filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel()

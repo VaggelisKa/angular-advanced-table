@@ -476,5 +476,35 @@
       "calls": 3965,
       "browserCalls": 0
     }
+  },
+  "NatList, formatted text": {
+    "open": {
+      "calls": 1272676,
+      "browserCalls": 0
+    },
+    "edit one row": {
+      "calls": 404995,
+      "browserCalls": 0
+    },
+    "edit every tenth row": {
+      "calls": 400950,
+      "browserCalls": 0
+    },
+    "same records in a new array": {
+      "calls": 400804,
+      "browserCalls": 0
+    },
+    "equal copies of every record": {
+      "calls": 400801,
+      "browserCalls": 0
+    },
+    "reverse the rows": {
+      "calls": 423640,
+      "browserCalls": 0
+    },
+    "close": {
+      "calls": 83119,
+      "browserCalls": 0
+    }
   }
 }

@@ -81,6 +81,7 @@
               (click)="$event.stopPropagation()"
               (mousedown)="onResizeStart($event, header)"
               (pointerdown)="$event.stopPropagation()"
+              (selectstart)="$event.preventDefault()"
               (touchstart)="onResizeStart($event, header)"></span>
           }
         }
