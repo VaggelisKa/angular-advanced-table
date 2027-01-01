@@ -1,19 +1,23 @@
+import { isPlatformServer } from '@angular/common';
 import type { EmbeddedViewRef, TemplateRef } from '@angular/core';
+import { HostAttributeToken, PLATFORM_ID, inject } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
 import type { Cell, Column, Row, Table } from '../common/table-features.type';
-import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import type { StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
+import { NatStaticScroll } from './static-scroll.directive';
 
 export type StaticRow = {
   readonly contents: StaticContents;
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
+  cells: StaticCell[];
   liveContext<T>(context: T): T;
 };
 
@@ -43,22 +47,41 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
   }
 }
 
-export type StaticCellKind = 'rendered' | 'renderedHeader' | 'text' | 'textHeader';
+export class StaticCellTable {
+  public readonly cellErrors = inject(NatTableCellErrors);
+  public readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+  /** The text of a grid has spaces around it, and its cells have an `aria-colindex`. */
+  public readonly isGrid = inject(new HostAttributeToken('isGrid'), { optional: true }) !== null;
+  /** Unused in a grid, because its cells keep their elements. */
+  public readonly scroll = inject(NatStaticScroll, { optional: true });
+}
 
-/** A cell keeps its element when it changes between text and other content if both use one template. */
-export type StaticCellTemplates = Readonly<Record<StaticCellKind, TemplateRef<unknown>> & { gap?: TemplateRef<unknown> }>;
+type StaticCellKinds =
+  /** The cells to copy, for a row with nothing but text. */
+  | { readonly drawn: readonly Element[]; readonly templates?: undefined }
+  /** For text, text in a row header, content, content in a row header, and a gap. */
+  | { readonly drawn?: undefined; readonly templates: readonly TemplateRef<unknown>[] };
 
-export type StaticCellSource = {
+export type StaticCellSource = StaticCellKinds & {
   readonly body: StaticRow;
-  readonly templates: StaticCellTemplates;
-  readonly cellErrors: NatTableCellErrors;
+  readonly table: StaticCellTable;
+  /** What a cell shows instead of text if it keeps its element. Without it, such a cell gets a new one. */
+  readonly content?: TemplateRef<unknown>;
   /** Reads fields without subscribing to the row model. */
-  readonly untrackedFields: boolean;
+  readonly untrackedFields?: boolean;
 };
 
 export class StaticCell<TData extends RowData = RowData> {
+  /** A copied cell only has one for content that it shows instead of text. */
   public view?: EmbeddedViewRef<unknown>;
-  /** The field that the element of this view was last styled for. */
+  public element?: HTMLElement;
+  /** Only a copied cell has it, because Angular does not update that one. */
+  public text?: Text;
+  /** Where Angular would show content, for a cell that was copied in a `NatGrid`. */
+  public anchor?: Comment | null;
+  public shownText?: string;
+  public shownClasses?: string;
+  /** The field that the element was last styled for. */
   public styled?: StaticField<TData>;
   public isText = false;
   public value: unknown;
@@ -71,34 +94,43 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The cell is the context of its own view, which saves an object per cell. */
   public readonly $implicit = this;
 
-  public constructor(public field: StaticField<TData>) {}
+  /** With a `drawn` cell of text, it starts as a copy of that one. */
+  public constructor(
+    public field: StaticField<TData>,
+    drawn?: Element
+  ) {
+    if (!drawn) return;
+
+    this.element = drawn.cloneNode(true) as HTMLElement;
+    this.text = this.element.firstElementChild?.firstChild as Text;
+    this.anchor = this.text.nextSibling as Comment | null;
+    this.shownClasses = field.classes;
+    this.styled = field;
+    this.isText = true;
+  }
 
   public clear(): void {
-    const { view } = this;
+    const { element, text, view } = this;
 
     // An app's `ngOnDestroy` can throw here.
     this.view = undefined;
+    this.element = undefined;
+    this.text = undefined;
+    this.styled = undefined;
+
+    if (text) element?.remove();
+
     view?.destroy();
   }
 
-  /**
-   * Reads the row in the caller's reactive context, unless the row has read this value already.
-   * Returns whether the cell now renders text.
-   */
-  public update(row: Row<TData>, rowIndex: number, source: StaticCellSource, known?: unknown): boolean {
-    const { body, cellErrors, untrackedFields } = source;
-    const { field } = this;
-
-    this.row = row;
-    this.body = body;
-    this.tone = null;
-    this.failed = known === failedValue;
-
-    if (known !== undefined) {
-      this.value = known;
-
-      return !field.component;
-    }
+  /** Reads the row in the caller's reactive context. Returns whether the cell now renders text. */
+  public update(rowIndex: number, source: StaticCellSource): boolean {
+    const {
+      body,
+      table: { cellErrors },
+      untrackedFields = false
+    } = source;
+    const { field, row } = this;
 
     // The row hands these cells their record, so they need nothing from this pass.
     if (field.custom) return false;
@@ -123,7 +155,7 @@ export class StaticCell<TData extends RowData = RowData> {
     return false;
   }
 
-  private readContent(rowIndex: number, { cellErrors, untrackedFields }: StaticCellSource): void {
+  private readContent(rowIndex: number, { table: { cellErrors }, untrackedFields = false }: StaticCellSource): void {
     const { field, row } = this;
     const { column, component, id, template } = field;
 

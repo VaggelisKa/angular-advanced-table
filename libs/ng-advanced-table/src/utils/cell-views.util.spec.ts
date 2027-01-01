@@ -1,47 +1,46 @@
-import type { EmbeddedViewRef, ViewContainerRef } from '@angular/core';
+import { placeCells } from './cell-views.util';
 
-import { matchCells, placeCells } from './cell-views.util';
+type IdCell = { element: HTMLElement };
 
-type Field = { readonly id: string; readonly state: { readonly rowHeader: boolean } };
+const createCells = (ids: string): Map<string, IdCell> =>
+  new Map(
+    [...ids].map((id) => {
+      const element = document.createElement('td');
 
-const field = (id: string, rowHeader = false): Field => ({ id, state: { rowHeader } });
-const create = (item: Field): { field: Field } => ({ field: item });
+      element.id = id;
 
-describe('FEATURE: Matching cells to columns', () => {
-  describe('GIVEN: cells for the columns a, b and c', () => {
-    const cells = [field('a', true), field('b'), field('c')].map(create);
+      return [id, { element }];
+    })
+  );
 
-    describe('WHEN: the columns move, one leaves and one is new', () => {
-      it('THEN: it keeps the remaining cells and reports the one that is left', () => {
-        const { cells: matched, unused } = matchCells([field('c'), field('d'), field('a', true)], cells, create);
+const pick = (cells: ReadonlyMap<string, IdCell>, ids: string): IdCell[] => [...ids].flatMap((id) => cells.get(id) ?? []);
 
-        expect(matched[0]).toBe(cells[2]);
-        expect(matched[1].field.id).toBe('d');
-        expect(matched[2]).toBe(cells[0]);
-        expect([...unused]).toStrictEqual([cells[1]]);
-      });
-    });
+/** Lets a row of the cells `from` change to `to`. Another cell in it is still playing its leave animation. */
+const change = (from: string, to: string): { shown: string; moved: string; endsWithAnchor: boolean } => {
+  const row = document.createElement('tr');
+  const end = document.createComment('');
+  const cells = createCells('abcdef');
+  const [first, ...others] = pick(cells, from).map(({ element }) => element);
 
-    describe('WHEN: a column stops being the row header', () => {
-      it('THEN: it needs a new cell, because the element changes', () => {
-        const { cells: matched, unused } = matchCells([field('a'), field('b')], cells, create);
+  row.append(first, document.createElement('td'), ...others, end);
 
-        expect(matched[0]).not.toBe(cells[0]);
-        expect(matched[1]).toBe(cells[1]);
-        expect([...unused]).toStrictEqual([cells[0], cells[2]]);
-      });
-    });
+  const observer = new MutationObserver(() => {});
 
-    describe('WHEN: two columns share an id', () => {
-      it('THEN: it uses each cell once', () => {
-        const { cells: matched } = matchCells([field('b'), field('b')], cells, create);
+  observer.observe(row, { childList: true });
+  placeCells(end, pick(cells, from), pick(cells, to));
 
-        expect(matched[0]).toBe(cells[1]);
-        expect(matched[1]).not.toBe(cells[1]);
-      });
-    });
-  });
-});
+  const moved = observer.takeRecords().flatMap(({ addedNodes }) => Array.from(addedNodes, (node) => (node as Element).id));
+
+  observer.disconnect();
+
+  return {
+    shown: Array.from(row.children, ({ id }) => id)
+      .filter((id) => to.includes(id))
+      .join(''),
+    moved: moved.join(''),
+    endsWithAnchor: row.lastChild === end
+  };
+};
 
 describe('FEATURE: Placing cells', () => {
   describe.each([
@@ -53,37 +52,29 @@ describe('FEATURE: Placing cells', () => {
   ])('GIVEN: a row of cells and one that is still playing its leave animation', ({ to, moved, move }) => {
     describe(`WHEN: ${move}`, () => {
       it('THEN: it moves only those cells, so a control in another cell keeps focus', () => {
-        const row = document.createElement('tr');
-        const end = document.createComment('');
-        const createCell = (id: string): { view: EmbeddedViewRef<unknown> } => {
-          const element = document.createElement('td');
+        expect(change('abcd', to)).toStrictEqual({ shown: to, moved, endsWithAnchor: true });
+      });
+    });
+  });
 
-          element.id = id;
+  describe('GIVEN: a row of text, where someone can have selected some of it', () => {
+    describe('WHEN: any one cell moves to any other place', () => {
+      it('THEN: no more than one cell moves, so the text in the others stays selected', () => {
+        const places = [0, 1, 2, 3, 4, 5];
+        const moves = places.flatMap((from) => places.filter((to) => to !== from).map((to) => ({ from, to })));
 
-          return { view: { rootNodes: [element] } as unknown as EmbeddedViewRef<unknown> };
-        };
-        const cells = new Map([...'abcd'].map((id) => [id, createCell(id)]));
-        const pick = (ids: string): { view: EmbeddedViewRef<unknown> }[] => [...ids].flatMap((id) => cells.get(id) ?? []);
-        const elements = pick('abcd').map(({ view }) => view.rootNodes[0] as HTMLElement);
-        const container = { element: { nativeElement: end }, injector: { get: () => 'browser' } } as unknown as ViewContainerRef;
+        expect(moves).toHaveLength(30);
 
-        row.append(elements[0], document.createElement('td'), ...elements.slice(1), end);
+        for (const { from, to } of moves) {
+          const order = [...'abcdef'];
 
-        const observer = new MutationObserver(() => {});
+          order.splice(to, 0, ...order.splice(from, 1));
 
-        observer.observe(row, { childList: true });
-        placeCells(container, pick('abcd'), pick(to));
+          const { shown, moved } = change('abcdef', order.join(''));
 
-        const added = observer.takeRecords().flatMap(({ addedNodes }) => Array.from(addedNodes, (node) => (node as HTMLElement).id));
-
-        observer.disconnect();
-        expect(
-          Array.from(row.children, ({ id }) => id)
-            .filter((id) => to.includes(id))
-            .join('')
-        ).toBe(to);
-        expect(added.join('')).toBe(moved);
-        expect(row.lastChild).toBe(end);
+          expect(shown).toBe(order.join(''));
+          expect(moved).toHaveLength(1);
+        }
       });
     });
   });

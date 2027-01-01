@@ -27,13 +27,17 @@ export class NatStaticScroll implements OnChanges {
   public ngOnChanges({ natStaticScroll, natStaticScrollRows }: ScrollChanges): void {
     if (natStaticScroll?.firstChange) return;
 
-    if (natStaticScroll) this.replaceCells();
+    if (natStaticScroll) this.expectLoss();
     // Only the rows find out whether they need other cells, and by then it is too late to read an offset.
     else if (natStaticScrollRows?.currentValue) this.record();
   }
 
   /** Call it before replacing cells: the first such row still finds the old layout. */
   public replaceCells(): void {
+    if (this.natStaticScrollRows()) this.expectLoss();
+  }
+
+  private expectLoss(): void {
     this.record();
     this.replaced = this.recorded;
   }

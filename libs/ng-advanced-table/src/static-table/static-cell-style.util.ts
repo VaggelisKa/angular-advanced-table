@@ -70,8 +70,6 @@ const IMPORTANT = '!important';
 
 type StyledField = { readonly style: CellStyle | null; readonly state: Pick<TableColumnRenderState, 'rowActivationAttribute'> };
 
-export type StyledFields = ReadonlyMap<string, StyledField>;
-
 /**
  * The table does this itself: a directive or four more bindings on every cell cost time and memory
  * in large tables.
@@ -92,18 +90,4 @@ export const styleCell = (cell: HTMLElement, { style, state }: StyledField, show
 
   if (state.rowActivationAttribute) cell.setAttribute('data-nat-row-activation', state.rowActivationAttribute);
   else cell.removeAttribute('data-nat-row-activation');
-};
-
-export const styleCells = (anchor: Node, fields: StyledFields, shown?: StyledFields): void => {
-  let cell = anchor.parentElement?.firstElementChild;
-
-  for (const [id, field] of fields) {
-    if (!cell) return;
-
-    const old = shown?.get(id)?.style;
-
-    // A new cell has no styles yet, even when its column was there before.
-    styleCell(cell as HTMLElement, field, old && (cell as HTMLElement).style.length ? old : null);
-    cell = cell.nextElementSibling;
-  }
 };
