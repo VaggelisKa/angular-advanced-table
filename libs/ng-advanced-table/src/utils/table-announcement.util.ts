@@ -68,7 +68,11 @@ export const describeFilteringChange = (
     totalRowsText: formatNumber(snapshot.totalRows)
   };
 
-  return formatter?.(context) ?? '';
+  if (formatter) {
+    return formatter(context);
+  }
+
+  return '';
 };
 
 export const describeColumnVisibilityChange = (
@@ -112,7 +116,11 @@ export const describeColumnVisibilityChange = (
     totalColumnsText: formatNumber(next.length)
   };
 
-  return formatter?.(context) ?? '';
+  if (formatter) {
+    return formatter(context);
+  }
+
+  return '';
 };
 
 export const describeSelectionChange = (

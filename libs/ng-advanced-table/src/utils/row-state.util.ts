@@ -18,8 +18,13 @@ const primitiveMatchesFilterQuery = (value: unknown, normalizedQuery: string): b
 const dateMatchesFilterQuery = (value: unknown, normalizedQuery: string): boolean =>
   value instanceof Date && Number.isFinite(value.getTime()) && value.toISOString().toLowerCase().includes(normalizedQuery);
 
+const isNullish = (value: unknown): value is null | undefined => value === null || value === undefined;
+
 const scalarMatchesFilterQuery = (value: unknown, normalizedQuery: string): boolean =>
   primitiveMatchesFilterQuery(value, normalizedQuery) || dateMatchesFilterQuery(value, normalizedQuery);
+
+const shouldSkipArrayTraversal = (value: unknown, visitedArrays: WeakSet<unknown[]>): boolean =>
+  !Array.isArray(value) || visitedArrays.has(value);
 
 export const resolveDefaultRowId = <TData extends RowData>(row: TData, index: number, parent?: { readonly id: string }): string => {
   // v9 constrains RowData to records and arrays; `?.` still guards a null row from untyped callers.
@@ -87,15 +92,23 @@ export const matchesFilterQuery = (value: unknown, query: string): boolean => {
 
     examinedNodes += 1;
 
+    if (isNullish(currentValue)) {
+      continue;
+    }
+
     if (scalarMatchesFilterQuery(currentValue, normalizedQuery)) {
       return true;
     }
 
-    if (!Array.isArray(currentValue) || visitedArrays.has(currentValue)) {
+    if (currentValue instanceof Date) {
       continue;
     }
 
-    const currentArray: unknown[] = currentValue;
+    if (shouldSkipArrayTraversal(currentValue, visitedArrays)) {
+      continue;
+    }
+
+    const currentArray = currentValue as unknown[];
 
     visitedArrays.add(currentArray);
 
@@ -112,17 +125,37 @@ export const matchesFilterQuery = (value: unknown, query: string): boolean => {
 
 export const hasSameWidths = (left: Record<string, number>, right: Record<string, number>): boolean => {
   const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
 
-  return leftKeys.length === Object.keys(right).length && leftKeys.every((key) => left[key] === right[key]);
+  if (leftKeys.length !== rightKeys.length) {
+    return false;
+  }
+
+  for (const key of leftKeys) {
+    if (left[key] !== right[key]) {
+      return false;
+    }
+  }
+
+  return true;
 };
 
 export const hasSameColumnVisibility = (
   current: readonly TableColumnAccessibilityState[],
   next: readonly TableColumnAccessibilityState[]
 ): boolean => {
+  if (current.length !== next.length) {
+    return false;
+  }
+
   // Ignores label changes on purpose: swapping i18n labels must not announce a visibility change.
-  return (
-    current.length === next.length &&
-    current.every((column) => next.find((candidate) => candidate.id === column.id)?.visible === column.visible)
-  );
+  return current.every((column) => {
+    const nextColumn = next.find((candidate) => candidate.id === column.id);
+
+    if (!nextColumn) {
+      return false;
+    }
+
+    return nextColumn.visible === column.visible;
+  });
 };
