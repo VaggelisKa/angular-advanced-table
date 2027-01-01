@@ -151,4 +151,28 @@ test.describe('FEATURE: Row selection', () => {
       });
     });
   });
+
+  test.describe('GIVEN: a table with fixed column widths and a selection column of the default size', () => {
+    test.describe('WHEN: it renders', () => {
+      test('THEN: every row checkbox shows whole', async ({ page }) => {
+        const checkboxes = page.getByTestId('nat-table-row').getByTestId('nat-table-selection-checkbox');
+
+        await page.goto('/examples/builder');
+        await page.getByTestId('table-builder-preset-everything').click();
+        await expect(checkboxes).not.toHaveCount(0);
+
+        // Scrolling a checkbox into view would also scroll the cell and hide the cut.
+        for (const checkbox of await checkboxes.all()) await expect(checkbox).toBeInViewport({ ratio: 1 });
+      });
+
+      test('THEN: the select-all checkbox shows whole', async ({ page }) => {
+        await page.goto('/examples/builder');
+        await page.getByTestId('table-builder-preset-everything').click();
+
+        await expect(page.getByTestId('nat-table-header-__natSelect').getByTestId('nat-table-selection-checkbox')).toBeInViewport({
+          ratio: 1
+        });
+      });
+    });
+  });
 });

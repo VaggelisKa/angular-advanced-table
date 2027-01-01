@@ -7,6 +7,8 @@ import { NatGrid, NatList, NatTable, NatTableCellTemplate } from 'ng-advanced-ta
 import { NatTableSurface } from 'ng-advanced-table/components';
 import { NatTableFirstRows, NatTableVirtualize } from 'ng-advanced-table/virtualization';
 
+import { ResizableGridFixture } from './e2e-fixtures/resizable-grid.fixture';
+
 @Component({
   selector: 'app-root',
   host: { 'data-testid': 'app' },
@@ -135,7 +137,7 @@ class LeaveAnimationFixture {
   imports: [NatGrid, NatTable, NatTableFirstRows, NatTableSurface, NatTableVirtualize],
   template: `
     <button data-testid="clear-rows" type="button" (click)="rows.set([])">Clear rows</button>
-    <nat-table-surface>
+    <nat-table-surface [enableColumnResizing]="renderer === 'ResizableGrid'">
       @if (renderer === 'NatTable') {
         <nat-table [columns]="columns" [data]="rows()" accessibleName="Orders" natTableFirstRows />
       } @else if (renderer === 'WindowedGrid') {
@@ -300,6 +302,8 @@ if (location.search === '?fixture=static-table') {
   void bootstrapApplication(ScrollBoxFixture);
 } else if (location.search === '?fixture=nested-grid') {
   void bootstrapApplication(NestedGridFixture);
+} else if (location.search === '?fixture=resizable-grid') {
+  void bootstrapApplication(ResizableGridFixture);
 } else if (location.search.startsWith('?fixture=shadow-focus')) {
   void bootstrapApplication(ShadowFocusFixture);
 } else {

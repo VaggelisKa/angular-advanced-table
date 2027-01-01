@@ -88,28 +88,25 @@ export const replaceIdsInSlots = (
   });
 };
 
-export const hasSameStringOrder = (left: readonly string[], right: readonly string[]): boolean => {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((value, index) => value === right[index]);
-};
+export const hasSameOrder = (left: readonly unknown[], right: readonly unknown[]): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index]);
 
 export const hasSameColumnPinning = (left: Partial<ColumnPinningState>, right: Partial<ColumnPinningState>): boolean =>
-  hasSameStringOrder(left.start ?? [], right.start ?? []) && hasSameStringOrder(left.end ?? [], right.end ?? []);
+  hasSameOrder(left.start ?? [], right.start ?? []) && hasSameOrder(left.end ?? [], right.end ?? []);
 
-/** Each column's offset is the running width sum before it, in iteration order. */
-export const accumulatePinnedOffsets = <TData extends RowData>(
+/** Each column's offset is the sum of the widths before it, in iteration order. */
+export const accumulatePinnedOffsets = <TData extends RowData, T>(
   columns: readonly Column<TData, unknown>[],
-  widths: Record<string, number>
-): Record<string, number> => {
-  const offsets: Record<string, number> = {};
-  let offset = 0;
+  widths: Record<string, T>,
+  zero: T,
+  add: (sum: T, width: T) => T
+): Map<string, T> => {
+  const offsets = new Map<string, T>();
+  let sum = zero;
 
-  for (const column of columns) {
-    offsets[column.id] = offset;
-    offset += widths[column.id] ?? 0;
+  for (const { id } of columns) {
+    offsets.set(id, sum);
+    sum = add(sum, widths[id] ?? zero);
   }
 
   return offsets;

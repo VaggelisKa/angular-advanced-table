@@ -5,7 +5,7 @@ import type { RowData } from '@tanstack/angular-table';
 
 import type { Column, Row } from '../common/table-features.type';
 import type { RowPlan } from './static-cell.type';
-import { cellContext, failedValue } from './static-cell.util';
+import { cellContext } from './static-cell.util';
 
 type CallbackResult = {
   readonly content?: unknown;
@@ -98,7 +98,7 @@ export const readTexts = (
   );
 
 export const keepText = (row: Row, column: Column<RowData>, text: unknown, stale: Check): void =>
-  keepResult(row, column, { content: text === failedValue ? null : text, stale });
+  keepResult(row, column, { content: text, stale });
 
 export const callCell = (row: Row, column: Column<RowData>): unknown => {
   const { cell } = column.columnDef;

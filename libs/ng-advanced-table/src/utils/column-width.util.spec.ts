@@ -2,7 +2,8 @@ import type { ColumnSizingState } from '@tanstack/angular-table';
 
 import type { TableColumnSizingState } from '../common/column-render.type';
 import type { Column } from '../common/table-features.type';
-import { computeFillFlexWidths, computeIntrinsicWidths, resolveIntrinsicColumnWidth } from './column-width.util';
+import { computeIntrinsicWidths, resolveIntrinsicColumnWidth } from './column-width.util';
+import { fillRegion } from './fill-width.util';
 
 type FixtureRow = Record<string, unknown>;
 
@@ -13,12 +14,12 @@ const createColumn = (id: string, size: number): Column<FixtureRow, unknown> =>
   }) as unknown as Column<FixtureRow, unknown>;
 
 describe('FEATURE: column width utilities', () => {
-  describe('GIVEN: computeFillFlexWidths', () => {
+  describe('GIVEN: fillRegion', () => {
     it('THEN: it clamps each resized width and never consults the flex-distribution deps when every visible column already has a resized width', () => {
       const columns = [createColumn('a', 999), createColumn('b', 999)];
       const columnSizing: ColumnSizingState = { a: 120, b: 80 };
 
-      const widths = computeFillFlexWidths(columns, columnSizing, {
+      const { widths } = fillRegion(columns, columnSizing, {
         container: 1,
         clamp: (_column, width) => width,
         getBounds: () => {
@@ -38,7 +39,7 @@ describe('FEATURE: column width utilities', () => {
           ['c', { min: 48, max: null }]
         ]);
 
-        const widths = computeFillFlexWidths(columns, columnSizing, {
+        const { widths } = fillRegion(columns, columnSizing, {
           container: 746,
           clamp: (_column, width) => width,
           getBounds: (column) => bounds.get(column.id) ?? { min: 48, max: null }
@@ -52,7 +53,7 @@ describe('FEATURE: column width utilities', () => {
       it('THEN: it gives the last flex column the exact rounding remainder', () => {
         const columns = [createColumn('x', 100), createColumn('y', 100), createColumn('z', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -70,7 +71,7 @@ describe('FEATURE: column width utilities', () => {
       it('THEN: flex columns receive exactly their minimum width', () => {
         const columns = [createColumn('a', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -88,7 +89,7 @@ describe('FEATURE: column width utilities', () => {
       it('THEN: its weight floors to one so it still receives a nonzero share of the surplus', () => {
         const columns = [createColumn('a', 0), createColumn('b', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -103,7 +104,7 @@ describe('FEATURE: column width utilities', () => {
     });
 
     it('THEN: it returns an empty widths record when there are no visible columns', () => {
-      const widths = computeFillFlexWidths(
+      const { widths } = fillRegion(
         [] as Column<FixtureRow, unknown>[],
         {},
         {
@@ -122,7 +123,7 @@ describe('FEATURE: column width utilities', () => {
         // floor(480/101)=4 and `b` the remainder.
         const columns = [createColumn('a', NaN), createColumn('b', 100)];
 
-        const widths = computeFillFlexWidths(
+        const { widths } = fillRegion(
           columns,
           {},
           {
@@ -133,6 +134,31 @@ describe('FEATURE: column width utilities', () => {
         );
 
         expect(widths).toStrictEqual({ a: 14, b: 486 });
+      });
+    });
+
+    describe('WHEN: the region is not measured and the user resized every column', () => {
+      it('THEN: it describes those widths in CSS and leaves nothing to share', () => {
+        const fill = fillRegion(
+          [createColumn('a', 100), createColumn('b', 100)],
+          { a: 120, b: 80 },
+          {
+            container: 0,
+            clamp: (_column, width) => width,
+            getBounds: () => ({ min: 48, max: null })
+          }
+        );
+
+        expect(fill).toStrictEqual({
+          css: {
+            widths: { a: '120px', b: '80px' },
+            table: {
+              width: 'round(0cqi, 1px)',
+              '--sys-nat-table-share': 'max(0px, )',
+              '--sys-nat-table-space': 'clamp(0px, round(100cqi, 1px) - 200px, 0px)'
+            }
+          }
+        });
       });
     });
   });

@@ -32,7 +32,7 @@ Each item renders one field per visible column, label first, value second:
 - `meta.hiddenHeaderLabel` renders the label screen-reader-only. That is the same contract as the table's hidden headers. Use it when the value is self-describing.
 - A non-string `header` def (component, template, or function) renders through `flexRender` as the field label.
 
-A `natTableCell` template projected into `<nat-list>` renders as that column's field value, exactly as it renders a table cell. See [Columns](/docs/columns). Without one, values render through the same `flexRender` pipeline as table cells. Strings, `flexRenderComponent`, and `TemplateRef` cells all work unchanged. The live example renders its status field with the same badge component the table cells use. Grid-coupled cell widgets (`ngGridCellWidget`) require the table's Aria grid context and cannot render inside a list.
+A `natTableCell` template projected into `<nat-list>` renders as that column's field value, exactly as it renders a table cell. See [Columns](/docs/columns). Without one, values render the same way as in table cells. Strings, `flexRenderComponent`, and `TemplateRef` cells all work unchanged. The live example renders its status field with the same badge component the table cells use. Grid-coupled cell widgets (`ngGridCellWidget`) require the table's Aria grid context and cannot render inside a list.
 
 ## Item templates
 

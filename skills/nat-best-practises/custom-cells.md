@@ -107,6 +107,8 @@ readonly opened = output<void>();
 <button type="button" (click)="opened.emit()">Open {{ invoice().customerName }}</button>
 ```
 
+A new `cell` or `header` function starts with a new component, which loses the focus and state of the old one. When a `computed()` rebuilds the columns, define those functions outside it, so that every rebuild passes the same ones.
+
 ## Row Actions
 
 - Keep per-row actions in a custom cell only when the action is tied to that row.
