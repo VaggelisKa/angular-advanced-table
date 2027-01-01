@@ -29,22 +29,29 @@ const DIRECTION = new InjectionToken<Direction>('DIRECTION');
   imports: [NatGrid, NatList, NatTable, TestTableSurface],
   template: `
     <nat-table-surface [direction]="direction()">
-      <nat-table [columns]="columns" [data]="rows" accessibleName="Table" />
+      <nat-table [columns]="columns()" [data]="rows()" accessibleName="Table" />
     </nat-table-surface>
     <nat-table-surface [direction]="direction()">
-      <nat-grid [columns]="columns" [data]="rows" accessibleName="Grid" />
+      <nat-grid [columns]="columns()" [data]="rows()" accessibleName="Grid" />
     </nat-table-surface>
     <nat-table-surface [direction]="direction()">
-      <nat-list [columns]="columns" [data]="rows" accessibleName="List" />
+      <nat-list [columns]="columns()" [data]="rows()" accessibleName="List" />
     </nat-table-surface>
     <nat-table-surface [direction]="direction()">
-      <nat-list [columns]="columns" [data]="rows" [enableItemNavigation]="true" accessibleName="List with navigation" />
+      <nat-list [columns]="columns()" [data]="rows()" [enableItemNavigation]="true" accessibleName="List with navigation" />
     </nat-table-surface>
   `
 })
 class DirectionHost {
-  protected readonly columns = [{ accessorKey: 'name', header: 'Name', meta: { label: 'Name' } }];
-  protected readonly rows = [{ id: '1', name: 'Ada' }];
+  public readonly columns = signal([
+    { accessorKey: 'name', header: 'Name', meta: { label: 'Name' } },
+    { accessorKey: 'id', header: 'Number', meta: { label: 'Number' } }
+  ]);
+
+  public readonly rows = signal([
+    { id: '1', name: 'Ada' },
+    { id: '2', name: 'Grace' }
+  ]);
 
   public readonly direction = signal(inject(DIRECTION));
 }
@@ -123,6 +130,43 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
         (app.components[0].instance as DirectionHost).direction.set(other);
         await app.whenStable();
         expect(directions()).toStrictEqual([other, other, other, other]);
+      });
+    });
+  });
+
+  describe('GIVEN: tables from the server with a `dir` that the app set by hand', () => {
+    let host: DirectionHost;
+
+    beforeEach(async () => {
+      await serve('ltr');
+      app = await bootstrapApplication(DirectionHost, config('ltr'));
+      await app.whenStable();
+      host = app.components[0].instance as DirectionHost;
+      elements().forEach((element) => {
+        element.setAttribute('dir', 'rtl');
+      });
+    });
+
+    describe('WHEN: rows and columns change', () => {
+      it('THEN: it stays', async () => {
+        host.rows.update((rows) => rows.toReversed());
+        host.columns.update((columns) => columns.toReversed());
+        await app?.whenStable();
+        elements().forEach((element) => {
+          expect(element.textContent).toMatch(/Grace.*Ada/u);
+        });
+        expect(directions()).toStrictEqual(['rtl', 'rtl', 'rtl', 'rtl']);
+      });
+    });
+
+    describe('WHEN: the direction of the tables changes', () => {
+      it('THEN: the new direction counts', async () => {
+        host.direction.set('rtl');
+        await app?.whenStable();
+        expect(directions()).toStrictEqual(['rtl', 'rtl', 'rtl', 'rtl']);
+        host.direction.set('ltr');
+        await app?.whenStable();
+        expect(directions()).toStrictEqual(['ltr', 'ltr', 'ltr', 'ltr']);
       });
     });
   });

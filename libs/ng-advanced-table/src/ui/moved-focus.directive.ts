@@ -1,20 +1,22 @@
-import type { OnChanges } from '@angular/core';
+import type { OnChanges, SimpleChange } from '@angular/core';
 import { Directive, ElementRef, Injector, NgZone, Renderer2, afterNextRender, inject, input } from '@angular/core';
 
 import { isPinnedCell } from '../utils/interaction.util';
 import { recordScrollPositions } from '../utils/scroll-position.util';
 import { innermostFocus, markVisibleFocus } from '../utils/shadow-focus.util';
 
+type MovedFocus = readonly [rows: unknown, columns: unknown, direction: 'ltr' | 'rtl'];
+
 /**
  * Moving a view detaches it, which drops focus to the page. Bind the values that decide the order: a
  * change captures focus before the nested repeaters run.
  *
- * Also owns `dir`. Hydration writes a bound attribute again, and for `dir` Chromium then styles every
- * cell again, even for the same value.
+ * Also writes `dir`, and like a bound attribute only when the direction changes. Hydration would write
+ * a bound one again, and for `dir` Chromium then styles every cell again, even for the same value.
  */
 @Directive({ selector: '[natMovedFocus]', exportAs: 'natMovedFocus' })
 export class NatMovedFocus implements OnChanges {
-  public readonly natMovedFocus = input.required<readonly [rows: unknown, columns: unknown, direction: 'ltr' | 'rtl']>();
+  public readonly natMovedFocus = input.required<MovedFocus>();
 
   /**
    * True while focus returns to a cell that should not scroll into view, because the reader did not
@@ -31,10 +33,12 @@ export class NatMovedFocus implements OnChanges {
     inject(NgZone).runOutsideAngular(() => markVisibleFocus(this.host));
   }
 
-  public ngOnChanges(): void {
+  public ngOnChanges({ natMovedFocus: { previousValue } }: { natMovedFocus: SimpleChange<MovedFocus | undefined> }): void {
     const [, , direction] = this.natMovedFocus();
 
-    if (this.host.getAttribute('dir') !== direction) this.renderer.setAttribute(this.host, 'dir', direction);
+    if (previousValue?.[2] !== direction && this.host.getAttribute('dir') !== direction) {
+      this.renderer.setAttribute(this.host, 'dir', direction);
+    }
 
     const document = this.host.ownerDocument;
     const active = document.activeElement;

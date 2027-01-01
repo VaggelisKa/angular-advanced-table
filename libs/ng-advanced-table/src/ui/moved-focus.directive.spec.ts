@@ -16,7 +16,7 @@ type Item = { id: string; rank: number };
   selector: 'test-moved-focus',
   imports: [NatGrid, NatList, NatTableCellTemplate, TestTableSurface],
   template: `
-    <nat-table-surface [state]="state()">
+    <nat-table-surface [direction]="direction()" [state]="state()">
       @if (list()) {
         <nat-list [columns]="columns()" [data]="items()" accessibleName="Items" enableItemNavigation>
           <ng-template let-value natTableCell="note"
@@ -36,6 +36,7 @@ type Item = { id: string; rank: number };
 })
 class MovedFocusHost {
   public readonly list = signal(false);
+  public readonly direction = signal<'ltr' | 'rtl'>('ltr');
   public readonly state = signal<Partial<NatTableUserState>>({});
   public readonly items = signal<Item[]>([
     { id: 'a', rank: 1 },
@@ -118,6 +119,23 @@ describe('FEATURE: Focus on moved grid cells', () => {
 
         expect(rowCell('b')).toBe(next);
         await vi.waitFor(() => expect(document.activeElement).toBe(next));
+      });
+    });
+
+    describe('WHEN: only the direction changes', () => {
+      it('THEN: focus stays on the cell without leaving it', async () => {
+        const cell = rowCell('b');
+        const moved = vi.fn();
+
+        cell.focus();
+        cell.addEventListener('blur', moved);
+        cell.addEventListener('focus', moved);
+        host.direction.set('rtl');
+        await fixture.whenStable();
+
+        expect(cell.closest('[dir]')?.getAttribute('dir')).toBe('rtl');
+        expect(document.activeElement).toBe(cell);
+        expect(moved).not.toHaveBeenCalled();
       });
     });
 
