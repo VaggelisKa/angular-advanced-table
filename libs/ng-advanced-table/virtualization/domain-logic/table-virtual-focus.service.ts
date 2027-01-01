@@ -8,6 +8,7 @@ import type { NatTableRowWindowHost } from 'ng-advanced-table';
 
 import type { NatTableVirtualNavigationRequest, NatTableVirtualizerController } from '../common/table-virtualization.type';
 import { readNatTableActiveBodyFocus, shouldClearNatTableFocusRetention } from '../utils/active-body-focus.util';
+import { focusedElement } from '../utils/focused-element.util';
 import { scrollNatTableCellHorizontallyIntoView } from '../utils/horizontal-scroll.util';
 import { resolveNatTablePendingFocusCells } from '../utils/pending-focus-cell.util';
 import {
@@ -181,7 +182,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
     this.pendingFocus.set({
       rowIndex: logicalTargetIndex,
       columnId,
-      focused: this.elementRef.nativeElement.ownerDocument.activeElement
+      focused: focusedElement(this.elementRef.nativeElement)
     });
 
     return logicalTargetIndex;
@@ -190,14 +191,14 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
   /** The sub-header itself stays mounted, and focus with it. */
   private resolveFocusedSubHeaderIndex(): number | null {
     const target = this.retainedSubHeader()?.target;
-    const isFocused = target === this.elementRef.nativeElement.ownerDocument.activeElement;
+    const isFocused = target === focusedElement(this.elementRef.nativeElement);
 
     return target && isFocused && this.state.bodyState() === NAT_TABLE_BODY_STATE.rows ? this.focusedLogicalIndex() : null;
   }
 
   private readActivePlaceholderFocus(): RetainedCellPosition | null {
     const host = this.elementRef.nativeElement;
-    const target = host.ownerDocument.activeElement;
+    const target = focusedElement(host);
 
     if (!target || !host.contains(target)) {
       return null;
@@ -289,7 +290,7 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       // table then, and the focused row has to stay mounted.
       const host = this.elementRef.nativeElement;
 
-      if (host.contains(host.ownerDocument.activeElement)) {
+      if (host.contains(focusedElement(host))) {
         return;
       }
 
@@ -456,9 +457,8 @@ export class NatTableVirtualFocusService<TData extends RowData = RowData> {
       return null;
     }
 
-    const host = this.elementRef.nativeElement;
-    const activeElement = host.ownerDocument.activeElement;
-    const focusDropped = !activeElement || activeElement === host.ownerDocument.body || !activeElement.isConnected;
+    const { activeElement, body } = this.elementRef.nativeElement.ownerDocument;
+    const focusDropped = !activeElement || activeElement === body || !activeElement.isConnected;
 
     if (!focusDropped) {
       return null;
