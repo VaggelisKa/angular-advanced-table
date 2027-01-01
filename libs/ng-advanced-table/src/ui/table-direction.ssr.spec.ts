@@ -214,8 +214,9 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
         await serve('rtl', true);
         const served = elements();
         const written = vi.fn();
+        const observer = new MutationObserver(written);
 
-        new MutationObserver(written).observe(document.body, { attributeFilter: ['dir'], subtree: true });
+        observer.observe(document.body, { attributeFilter: ['dir'], subtree: true });
         app = await bootstrapApplication(LaterHost, config('rtl', true));
         await app.whenStable();
         expect(document.querySelectorAll('[ngh]')).not.toHaveLength(0);
@@ -224,6 +225,7 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
         await vi.waitFor(() => expect(document.querySelectorAll('[ngh]')).toHaveLength(0));
         await app.whenStable();
 
+        observer.disconnect();
         expect(written).not.toHaveBeenCalled();
         expect(elements().every((element, index) => element === served[index])).toBe(true);
         expect(directions()).toStrictEqual(['rtl', 'rtl', 'rtl', 'rtl']);

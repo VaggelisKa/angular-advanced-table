@@ -3,7 +3,7 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
 const boundDirection =
-  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. Hand the direction to natMovedFocus.';
+  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. NatMovedFocus writes it without that.';
 
 export default [
   ...baseConfig,

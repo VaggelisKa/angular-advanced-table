@@ -133,7 +133,7 @@ describe('FEATURE: Focus on moved grid cells', () => {
         host.direction.set('rtl');
         await fixture.whenStable();
 
-        expect(cell.closest('[dir]')?.getAttribute('dir')).toBe('rtl');
+        expect(cell.closest('table, ul')?.getAttribute('dir')).toBe('rtl');
         expect(document.activeElement).toBe(cell);
         expect(moved).not.toHaveBeenCalled();
       });
