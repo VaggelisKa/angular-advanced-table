@@ -1,33 +1,6 @@
 import { DEFAULT_NAT_TABLE_KEYBINDINGS } from '../common/keybindings.const';
 import type { NatTableKeybindings, NatTableKeyboard, NatTableShortcut, NatTableShortcutValue } from '../common/keybindings.type';
-import {
-  areShortcutValuesOverlapping,
-  isSpaceShortcutKey,
-  normalizeShortcut,
-  normalizeShortcutKeyForComparison
-} from './shortcut-parsing.util';
-
-export const matchShortcut = (event: KeyboardEvent, shortcut: string | NatTableShortcut): boolean => {
-  const norm = normalizeShortcut(shortcut);
-
-  return (
-    normalizeShortcutKeyForComparison(event.key) === normalizeShortcutKeyForComparison(norm.key) &&
-    event.altKey === norm.altKey &&
-    event.ctrlKey === norm.ctrlKey &&
-    event.shiftKey === norm.shiftKey &&
-    event.metaKey === norm.metaKey
-  );
-};
-
-export const matchShortcutValue = (event: KeyboardEvent, value: NatTableShortcutValue | undefined): boolean => {
-  if (!value) return false;
-
-  if (Array.isArray(value)) {
-    return value.some((val) => matchShortcut(event, val));
-  }
-
-  return matchShortcut(event, value);
-};
+import { areShortcutValuesOverlapping, isSpaceShortcutKey, matchShortcutValue, normalizeShortcutValue } from './shortcut-parsing.util';
 
 export const mergeNatTableKeybindings = (...configs: NatTableKeybindings[]): Required<NatTableKeybindings> => {
   const keys = Object.keys(DEFAULT_NAT_TABLE_KEYBINDINGS) as (keyof NatTableKeybindings)[];
@@ -59,18 +32,8 @@ const serializeSingleShortcut = (norm: NatTableShortcut): string => {
   return parts.join('+');
 };
 
-export const serializeShortcutValue = (value: NatTableShortcutValue | undefined): string => {
-  if (!value) return '';
-
-  const values = Array.isArray(value) ? value : [value];
-  const serializedSet = new Set<string>();
-
-  for (const val of values) {
-    serializedSet.add(serializeSingleShortcut(normalizeShortcut(val)));
-  }
-
-  return Array.from(serializedSet).filter(Boolean).join(' ');
-};
+export const serializeShortcutValue = (value: NatTableShortcutValue | undefined): string =>
+  [...new Set(normalizeShortcutValue(value).map((shortcut) => serializeSingleShortcut(shortcut)))].filter(Boolean).join(' ');
 
 export const validateKeybindings = (bindings: Required<NatTableKeybindings>): string[] => {
   const warnings: string[] = [];
