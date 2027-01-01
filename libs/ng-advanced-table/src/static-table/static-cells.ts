@@ -11,13 +11,11 @@ import { StaticCell } from './static-row-cell';
 
 /** Keeps the cells of columns that move. New ones only have an element if the row copies them. */
 const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[], { body, drawn, table }: StaticCellSource): void => {
-  const { cells, fixed } = body;
-
-  let isArranged = fields.length === cells.length;
+  let isArranged = fields.length === body.cells.length;
 
   // A loop, because this runs for every cell on each update.
   for (let index = 0; index < fields.length; index++) {
-    const cell = cells[index];
+    const cell = body.cells[index];
     const field = fields[index];
 
     isArranged &&= cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader;
@@ -26,48 +24,27 @@ const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[
   if (isArranged) return;
 
   untracked(() => {
-    const unused = new Set(cells);
-    const arranged = fields.map((field, index) => {
-      const side = fixed && index < fixed.leading.length ? 0 : 2;
-      const group = field.state.rowHeader ? 1 : side;
-
+    const unused = new Set(body.cells);
+    const cells = fields.map((field, index) => {
       for (const cell of unused) {
-        if (cell.field.id === field.id && cell.group === group) {
+        // A row header is another element.
+        if (cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader) {
           unused.delete(cell);
 
           return cell;
         }
       }
 
-      const cell = new StaticCell(field, group);
-
-      if (drawn) {
-        cell.element = drawn[index].cloneNode(true) as HTMLElement;
-        cell.text = cell.element.firstElementChild?.firstChild as Text;
-        cell.anchor = cell.text.nextSibling as Comment | null;
-        cell.shownClasses = field.classes;
-        cell.styled = field;
-        cell.isText = true;
-      }
-
-      return cell;
+      return new StaticCell(field, drawn?.[index]);
     });
-
-    let end = container.element.nativeElement as ChildNode;
-
-    for (let group = 2; fixed && group >= 0; group--) {
-      const inGroup = (cell: StaticCell): boolean => cell.group === group;
-
-      end = placeCells(end, cells.filter(inGroup), arranged.filter(inGroup), true);
-    }
 
     for (const cell of unused) cell.clear();
 
     // Hydration reads the cells in the order of their views. The server plays no animations.
-    if (table.isServer) for (const { view } of arranged) view && container.insert(view);
-    else if (!fixed) placeCells(end, cells, arranged);
+    if (table.isServer) for (const { view } of cells) view && container.insert(view);
+    else placeCells(container.element.nativeElement as ChildNode, body.cells, cells);
 
-    body.cells = arranged;
+    body.cells = cells;
   });
 };
 
@@ -91,7 +68,10 @@ const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
       element.className = classes;
     }
 
-    if (!scroll && field.index !== styled?.index) element.setAttribute('aria-colindex', `${field.index + 1}`);
+    // Only the cells of a grid have one.
+    if (field.index !== styled?.index && element.hasAttribute('aria-colindex')) {
+      element.setAttribute('aria-colindex', `${field.index + 1}`);
+    }
   }
 
   // A sort replaces the state of its column, and the cells need nothing else from that.
@@ -166,7 +146,12 @@ export const bindCells = (
         if (cell.element) table.scroll?.replaceCells();
 
         cell.clear();
-        cell.view = container.createEmbeddedView(template as TemplateRef<unknown>, cell, body.isCopied ? undefined : index);
+        // The views around a copied cell don't tell Angular where this one goes, but `placeCell` does.
+        cell.view = container.createEmbeddedView(
+          template as TemplateRef<unknown>,
+          cell,
+          isNew || body.cells.some(({ text }) => text) ? undefined : index
+        );
         cell.element = cell.view.rootNodes[0] as HTMLElement;
       });
 

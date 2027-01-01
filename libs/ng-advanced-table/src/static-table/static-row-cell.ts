@@ -6,7 +6,7 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
 import type { Cell, Column, Row, Table } from '../common/table-features.type';
 import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
-import type { RowPlan, StaticField } from './static-cell.type';
+import type { StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 import type { NatStaticScroll } from './static-scroll.directive';
@@ -16,10 +16,6 @@ export type StaticRow = {
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
   cells: StaticCell[];
-  /** Only for a row of a `NatTable` that shows nothing but text. */
-  readonly fixed?: RowPlan['fixed'];
-  /** Whether Angular did not draw all of the cells. */
-  readonly isCopied?: boolean;
   liveContext<T>(context: T): T;
 };
 
@@ -97,11 +93,20 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The cell is the context of its own view, which saves an object per cell. */
   public readonly $implicit = this;
 
+  /** With a `drawn` cell of text, it starts as a copy of that one. */
   public constructor(
     public field: StaticField<TData>,
-    /** 0 for fixed text before the row headers, 1 for those, which are another element, and 2 for the rest. */
-    public readonly group: number
-  ) {}
+    drawn?: Element
+  ) {
+    if (!drawn) return;
+
+    this.element = drawn.cloneNode(true) as HTMLElement;
+    this.text = this.element.firstElementChild?.firstChild as Text;
+    this.anchor = this.text.nextSibling as Comment | null;
+    this.shownClasses = field.classes;
+    this.styled = field;
+    this.isText = true;
+  }
 
   public clear(): void {
     const { element, text, view } = this;
@@ -109,6 +114,7 @@ export class StaticCell<TData extends RowData = RowData> {
     // An app's `ngOnDestroy` can throw here.
     this.view = undefined;
     this.element = undefined;
+    this.text = undefined;
     this.styled = undefined;
 
     if (text) element?.remove();

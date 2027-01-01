@@ -1,6 +1,3 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-
 import { placeCells } from './cell-views.util';
 
 type IdCell = { element: HTMLElement };
@@ -18,43 +15,32 @@ const createCells = (ids: string): Map<string, IdCell> =>
 
 const pick = (cells: ReadonlyMap<string, IdCell>, ids: string): IdCell[] => [...ids].flatMap((id) => cells.get(id) ?? []);
 
-/** The ids of the cells that `change` adds to the row or moves in it. */
-const placedBy = (row: Element, change: () => void): string => {
+/** Lets a row of the cells `from` change to `to`. Another cell in it is still playing its leave animation. */
+const change = (from: string, to: string): { shown: string; moved: string; endsWithAnchor: boolean } => {
+  const row = document.createElement('tr');
+  const end = document.createComment('');
+  const cells = createCells('abcdef');
+  const [first, ...others] = pick(cells, from).map(({ element }) => element);
+
+  row.append(first, document.createElement('td'), ...others, end);
+
   const observer = new MutationObserver(() => {});
 
   observer.observe(row, { childList: true });
-  change();
+  placeCells(end, pick(cells, from), pick(cells, to));
 
-  const records = observer.takeRecords();
+  const moved = observer.takeRecords().flatMap(({ addedNodes }) => Array.from(addedNodes, (node) => (node as Element).id));
 
   observer.disconnect();
 
-  return records.flatMap(({ addedNodes }) => Array.from(addedNodes, (node) => (node as Element).id)).join('');
+  return {
+    shown: Array.from(row.children, ({ id }) => id)
+      .filter((id) => to.includes(id))
+      .join(''),
+    moved: moved.join(''),
+    endsWithAnchor: row.lastChild === end
+  };
 };
-
-const idsIn = (row: Element): string => Array.from(row.children, ({ id }) => id).join('');
-
-const arrangementsOf = (ids: string): string[] => [
-  '',
-  ...[...ids].flatMap((id) => arrangementsOf(ids.replace(id, '')).map((others) => id + others))
-];
-
-@Component({
-  selector: 'test-cells',
-  template: `
-    <table>
-      <tr data-testid="row">
-        @for (id of ids(); track id) {
-          <td [id]="id"></td>
-        }
-      </tr>
-    </table>
-  `
-})
-class Cells {
-  /** An array, as `@for` moves the items of a string in another way. */
-  public readonly ids = signal<string[]>([]);
-}
 
 describe('FEATURE: Placing cells', () => {
   describe.each([
@@ -66,56 +52,29 @@ describe('FEATURE: Placing cells', () => {
   ])('GIVEN: a row of cells and one that is still playing its leave animation', ({ to, moved, move }) => {
     describe(`WHEN: ${move}`, () => {
       it('THEN: it moves only those cells, so a control in another cell keeps focus', () => {
-        const row = document.createElement('tr');
-        const end = document.createComment('');
-        const cells = createCells('abcd');
-        const elements = pick(cells, 'abcd').map(({ element }) => element);
-
-        row.append(elements[0], document.createElement('td'), ...elements.slice(1), end);
-
-        const placed = placedBy(row, () => placeCells(end, pick(cells, 'abcd'), pick(cells, to)));
-
-        expect(
-          Array.from(row.children, ({ id }) => id)
-            .filter((id) => to.includes(id))
-            .join('')
-        ).toBe(to);
-        expect(placed).toBe(moved);
-        expect(row.lastChild).toBe(end);
+        expect(change('abcd', to)).toStrictEqual({ shown: to, moved, endsWithAnchor: true });
       });
     });
   });
 
-  describe('GIVEN: a row of text cells, where someone can have selected text', () => {
-    describe('WHEN: its columns get any other order, or columns are added and removed', () => {
-      it('THEN: the same cells move as with `@for`', () => {
-        TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
-        const fixture = TestBed.createComponent(Cells);
-        const drawn = (ids: string): void => {
-          fixture.componentInstance.ids.set([...ids]);
-          fixture.detectChanges();
-        };
+  describe('GIVEN: a row of text, where someone can have selected some of it', () => {
+    describe('WHEN: any one cell moves to any other place', () => {
+      it('THEN: no more than one cell moves, so the text in the others stays selected', () => {
+        const places = [0, 1, 2, 3, 4, 5];
+        const moves = places.flatMap((from) => places.filter((to) => to !== from).map((to) => ({ from, to })));
 
-        drawn('abcde');
+        expect(moves).toHaveLength(30);
 
-        const angularRow = (fixture.nativeElement as Element).querySelector('[data-testid="row"]') as Element;
-        const different = arrangementsOf('abcdef').filter((to) => {
-          const row = document.createElement('tr');
-          const end = document.createComment('');
-          const cells = createCells('abcdef');
+        for (const { from, to } of moves) {
+          const order = [...'abcdef'];
 
-          row.append(...pick(cells, 'abcde').map(({ element }) => element), end);
-          drawn('abcde');
+          order.splice(to, 0, ...order.splice(from, 1));
 
-          const expected = placedBy(angularRow, () => drawn(to));
-          const placed = placedBy(row, () => placeCells(end, pick(cells, 'abcde'), pick(cells, to), true));
+          const { shown, moved } = change('abcdef', order.join(''));
 
-          for (const [id, { element }] of cells) if (!to.includes(id)) element.remove();
-
-          return placed !== expected || idsIn(row) !== to || idsIn(angularRow) !== to;
-        });
-
-        expect(different).toStrictEqual([]);
+          expect(shown).toBe(order.join(''));
+          expect(moved).toHaveLength(1);
+        }
       });
     });
   });

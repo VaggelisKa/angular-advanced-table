@@ -56,7 +56,7 @@ describe.each([
     });
 
     describe('WHEN: another table shows the same rows next to a component, so that Angular draws all of their cells', () => {
-      it('THEN: both show the same text cells', async () => {
+      it('THEN: both show the same text cells, and Angular has nothing in them that a copy would miss', async () => {
         const drawn = TestBed.createComponent(TextRows);
 
         drawn.componentInstance.isGrid.set(isGrid);
@@ -72,15 +72,22 @@ describe.each([
           );
 
         expect(describeTexts(fixture)).toStrictEqual(describeTexts(drawn));
+
+        const nodes = drawn.debugElement.queryAll(
+          By.css(':is([data-testid="nat-table-cell-id"], [data-testid="nat-table-cell-id"] *)')
+        );
+
+        expect(nodes).toHaveLength(12);
+        expect(nodes.every(({ listeners, providerTokens }) => !listeners.length && !providerTokens.length)).toBe(true);
       });
     });
 
     describe('WHEN: a column moves in front of the row header', () => {
-      it('THEN: a table moves no other cell, so text that someone selected there stays selected', async () => {
+      it('THEN: each row moves only one cell, so text that someone selected in the others stays selected', async () => {
         const row = queryRequired(fixture, '[data-row-id="order-0"]');
-        const placed = new Set<string | undefined>();
+        const placed: Node[] = [];
         const observer = new MutationObserver((records) => {
-          for (const { addedNodes } of records) for (const node of addedNodes) placed.add((node as HTMLElement).dataset['columnId']);
+          placed.push(...records.flatMap(({ addedNodes }) => Array.from(addedNodes)));
         });
 
         observer.observe(row, { childList: true });
@@ -88,21 +95,17 @@ describe.each([
         observer.disconnect();
 
         expect(cells().slice(0, 3).map(text)).toStrictEqual(['A', 'order-0', '0 EUR']);
-        expect([...placed]).toStrictEqual([isGrid ? 'id' : 'team']);
+        expect(placed).toHaveLength(1);
       });
     });
 
     describe('WHEN: the columns are moved, hidden and shown again', () => {
-      it('THEN: the cells that stay keep their elements, except those that a table moves across its row header', async () => {
-        const [id, , oldTotal] = cells();
+      it('THEN: the cells that stay keep their elements', async () => {
+        const [id, , total] = cells();
 
         await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: { team: false } }));
-
-        const [total, movedId] = cells();
-
-        expect(text(total)).toBe('0 EUR');
-        expect(total === oldTotal).toBe(isGrid);
-        expect(movedId).toBe(id);
+        expect(cells()[0]).toBe(total);
+        expect(cells()[1]).toBe(id);
 
         await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: {} }));
         expect(cells().slice(0, 3).map(text)).toStrictEqual(['0 EUR', 'A', 'order-0']);
@@ -131,7 +134,7 @@ describe.each([
 
     describe('WHEN: one of its columns gets components and goes back to text', () => {
       it('THEN: they only replace its texts, and a grid keeps the focused cell', async () => {
-        const [id, team, total] = cells();
+        const [id, team] = cells();
 
         team.focus();
         await update(() => host.columns.set(columns.with(1, notes)));
@@ -145,23 +148,26 @@ describe.each([
 
         expect(queryAll(fixture, '[data-testid="note"]')).toHaveLength(0);
         expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
-        expect([cells()[0] === id, cells()[2] === total]).toStrictEqual([isGrid, isGrid]);
+        expect(cells()[0]).toBe(id);
       });
 
       it('THEN: a grid leaves a cell alone that a script filled, and a table draws it again', async () => {
         cell('order-0', 'team').textContent = 'From a script';
+        queryRequired(fixture, '[data-row-id="order-1"] [data-testid="nat-table-cell-team"] > *').textContent = 'From a script';
         await update(() => host.columns.set(columns.with(1, notes)));
 
-        expect(text(cell('order-0', 'team'))).toBe(isGrid ? 'From a script' : '');
-        expect(queryAll(fixture, '[data-row-id="order-0"] [data-testid="note"]')).toHaveLength(isGrid ? 0 : 1);
-        expect(queryAll(fixture, '[data-row-id="order-1"] [data-testid="note"]')).toHaveLength(1);
+        expect(['order-0', 'order-1', 'order-2'].map((id) => text(cell(id, 'team')))).toStrictEqual(
+          isGrid ? ['From a script', 'From a script', ''] : ['', '', '']
+        );
+        expect(queryAll(fixture, '[data-testid="note"]')).toHaveLength(isGrid ? 4 : 6);
       });
     });
 
     describe('WHEN: its rows show components, and one more column of them comes first', () => {
       it('THEN: Angular knows the components in the order of the columns', async () => {
         await update(() => host.columns.set(columns.with(1, notes)));
-        host.rows.set(orders(6, 9));
+        // Angular draws these rows, because nothing can be copied now.
+        await update(() => host.rows.set(orders(6, 9)));
         await update(() => host.columns.set([{ ...notes, id: 'first' }, ...columns.with(1, notes)]));
 
         const known = fixture.debugElement.queryAll(By.css('[data-testid="note"]'));
@@ -233,8 +239,8 @@ describe.each([
 
   describe('GIVEN: a value that no longer fits in a text cell', () => {
     describe('WHEN: it comes and goes', () => {
-      it('THEN: the cell shows each value, and a grid keeps the other cells', async () => {
-        const [id, team, total] = cells();
+      it('THEN: the cell shows each value, and its neighbor keeps its element', async () => {
+        const [id, team] = cells();
 
         await setTeam({ toString: () => 'object' });
         expect(text(cell('order-0', 'team'))).toBe('object');
@@ -247,7 +253,7 @@ describe.each([
         await setTeam('B');
         expect(text(cell('order-0', 'team'))).toBe('B');
         expect(cell('order-0', 'team').classList).toContain('is-plain');
-        expect([cell('order-0', 'id') === id, cell('order-0', 'total') === total]).toStrictEqual([isGrid, isGrid]);
+        expect(cell('order-0', 'id')).toBe(id);
         expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
       });
 

@@ -27,8 +27,6 @@ export class NatStaticRow {
   private context?: { $implicit: object; rowIndex: number; body: NatStaticRow };
   public values: unknown[] | null = null;
   public cells: StaticCell[] = [];
-  public fixed?: RowPlan['fixed'];
-  public isCopied = false;
   private previousRecord: unknown;
   private previousPlan: object | null = null;
   private detached = false;
@@ -81,31 +79,14 @@ export class NatStaticRow {
   }
 
   private show(row: Row, index: number, plan: RowPlan | null, templates: RowTemplates, skip: boolean): void {
-    const { container, values } = this;
-    const { isServer, scroll } = templates;
-    const fixed = values && plan?.fixed;
-
-    if (!fixed !== !this.fixed && this.cells.length) {
-      scroll?.replaceCells();
-      untracked(() => {
-        this.view?.destroy();
-
-        for (const cell of this.cells) cell.clear();
-      });
-      this.view = undefined;
-      this.cells = [];
-      this.isCopied = false;
-    }
-
-    this.fixed = fixed;
+    const { cells, container, values } = this;
 
     if (
       !this.view &&
-      values &&
       plan &&
-      (scroll ? fixed : values.length === plan.fields.length) &&
+      values?.length === plan.fields.length &&
       // Angular claims the cells that came from a server.
-      (this.cells.length || !(isServer || (container.element.nativeElement as Comment).previousElementSibling))
+      (cells.length || !(templates.isServer || (container.element.nativeElement as Comment).previousElementSibling))
     ) {
       if (skip) return;
 
@@ -119,7 +100,6 @@ export class NatStaticRow {
 
         return body.cells.map(({ element }) => element as Element);
       });
-      this.isCopied = true;
       bindCells(container, row, index, plan.fields as readonly StaticField[], { body: this, table: templates, drawn: plan.drawn });
 
       return;
@@ -131,7 +111,6 @@ export class NatStaticRow {
   private updateView(row: object, index: number, template: TemplateRef<unknown>, skip: boolean): void {
     if (!this.view) {
       this.context = { $implicit: row, rowIndex: index, body: this };
-      this.detached = false;
       // Angular updates query signals while inserting a view, which must not reach the table's
       // binding computation.
       this.view = untracked(() => this.container.createEmbeddedView(template, this.context));

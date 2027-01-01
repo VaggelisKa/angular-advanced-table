@@ -76,7 +76,7 @@ describe('FEATURE: Text cells that the server rendered', () => {
 
   describe('GIVEN: a table and a grid of text that got their row headers while the server rendered them', () => {
     describe('WHEN: the app takes them over, moves a column and shows the next page', () => {
-      it('THEN: the served cells stay until their records leave, except those that a table moves across its row header', async () => {
+      it('THEN: the served cells stay until their records leave', async () => {
         const logError = vi.spyOn(console, 'error');
         const html = await renderApplication(
           async (context) =>
@@ -118,9 +118,7 @@ describe('FEATURE: Text cells that the server rendered', () => {
         await app.whenStable();
         expect(texts()).toStrictEqual(textsInBoth(3, 9));
         expect(cells().map((cell) => served.includes(cell))).toStrictEqual(
-          [false, true].flatMap((isGrid) =>
-            orders(3, 9).flatMap(({ total }) => columns.map(({ meta }) => total < 60 && (isGrid || meta?.rowHeader === true)))
-          )
+          [...orders(3, 9), ...orders(3, 9)].flatMap(({ total }) => columns.map(() => total < 60))
         );
         expect(handleError).not.toHaveBeenCalled();
         expect(logError).not.toHaveBeenCalled();
