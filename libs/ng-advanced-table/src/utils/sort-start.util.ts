@@ -6,6 +6,8 @@ export type LastSort = {
   desc: boolean;
   /** Row indices. */
   order: number[];
+  /** Whether `order` came from the order before it, and not from the source order. */
+  isContinued: boolean;
 };
 
 /** `null` compares as the number 0. */
@@ -37,6 +39,23 @@ const isInOrder = (rowCount: number, compare: RowComparator): boolean => {
   return true;
 };
 
+/**
+ * After new data the last order means nothing, and the source order may already be close to the
+ * result. Compares rows far apart, because small changes only move rows a little. If nearly all
+ * pairs are in the wrong order it fits too: a later column was turned around.
+ */
+const stillFits = (order: readonly number[], compare: RowComparator): boolean => {
+  const step = Math.ceil(order.length / 64);
+  let balance = 0;
+
+  for (let index = step; index < order.length; index += step) {
+    balance += Math.sign(compare(order[index - step], order[index]));
+  }
+
+  // At least three quarters of the pairs agree.
+  return Math.abs(balance) * step * 2 >= order.length;
+};
+
 /** Rows that are almost in order sort several times faster, so start from the last order of the same columns. */
 export const continueLastSort = (
   last: LastSort,
@@ -49,10 +68,13 @@ export const continueLastSort = (
   } else if (last.desc !== desc) {
     // V8 also sorts a reversed order fast, but WebKit does not.
     last.order.reverse();
+  } else if (!stillFits(last.order, compare)) {
+    last.order = [];
   }
 
   last.id = id;
   last.desc = desc;
+  last.isContinued = last.order.length > 0;
 
   for (let index = last.order.length; index < rowCount; index += 1) {
     last.order.push(index);

@@ -91,7 +91,6 @@ const sortIndices = <TData extends RowData>(
 
   const id = entries.map((entry) => entry.id).join();
   const last = others.length ? lastSorts.several : lastSorts.single;
-  const continued = last.id === id;
   const order = continueLastSort(last, { id, desc }, rows.length, compare);
 
   // Only now the keys are known that decided between rows with equal first keys.
@@ -101,7 +100,7 @@ const sortIndices = <TData extends RowData>(
 
   last.id = null;
 
-  return continued ? sortFromSource() : order;
+  return last.isContinued ? sortFromSource() : order;
 };
 
 const sortFlatRows = <TData extends RowData>(
@@ -138,8 +137,8 @@ export const natGetSortedRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
   (table) => {
     const lastSorts: LastSorts = {
-      single: { id: null, desc: false, order: [] },
-      several: { id: null, desc: false, order: [] }
+      single: { id: null, desc: false, order: [], isContinued: false },
+      several: { id: null, desc: false, order: [], isContinued: false }
     };
 
     return tableMemo({
