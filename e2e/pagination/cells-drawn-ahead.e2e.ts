@@ -12,16 +12,16 @@ test.describe('FEATURE: The cells of the next page, drawn while the browser was 
       test.describe(`GIVEN: cells of a ${renderer} that come in with ${name}`, () => {
         test('WHEN: the next page comes, THEN: every cell plays it', async ({ page }) => {
           const surface = page.getByTestId('surface');
-          const cells = surface.getByTestId('nat-table-row').locator('td');
+          const cells = surface.getByTestId(/^nat-table-cell-/);
 
           await recordCreatedCells(page);
           await page.goto(`/?fixture=shadow-root&renderer=${renderer}&paged`);
           await expect(page.getByTestId('note-1')).toBeVisible();
-          await page.locator('app-root').evaluate(({ shadowRoot }, content) => {
+          await surface.evaluate((element, content) => {
             const sheet = new CSSStyleSheet();
 
             sheet.replaceSync(content);
-            shadowRoot?.adoptedStyleSheets.push(sheet);
+            (element.getRootNode() as ShadowRoot).adoptedStyleSheets.push(sheet);
           }, css);
 
           const ready = await cellsDrawnAhead(page);

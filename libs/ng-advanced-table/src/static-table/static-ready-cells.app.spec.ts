@@ -95,6 +95,7 @@ describe.each([
   const handleError = vi.fn();
   const rowIds = (): (string | undefined)[] =>
     queryAll(fixture, '[data-testid="nat-table-row"]').map(({ dataset }) => dataset['rowId']);
+  const body = (): HTMLElement => queryAll(fixture, `[data-testid="nat-table-${isGrid ? '' : 'static-'}body"]`)[0];
   const shownProbes = (): number => queryAll(fixture, '[data-testid="probe"]').length;
   const idsOf = (index: number): string[] => all.slice(index * pageSize, (index + 1) * pageSize).map(({ id }) => id);
 
@@ -184,7 +185,7 @@ describe.each([
         return [[...asked], created, handleError.mock.calls.length];
       };
       const expected = await turn();
-      const body = queryAll(fixture, 'tbody')[0].cloneNode(true);
+      const createdBody = body().cloneNode(true);
 
       fixture.destroy();
       await open(shown);
@@ -193,7 +194,7 @@ describe.each([
       const create = vi.spyOn(document, 'createElement');
 
       expect(await turn()).toStrictEqual(expected);
-      expect(queryAll(fixture, 'tbody')[0].isEqualNode(body)).toBe(true);
+      expect(body().isEqualNode(createdBody)).toBe(true);
       expect(create.mock.calls.some(([name]) => name === 'td' || name === 'th')).toBe(false);
       expect(probes.size).toBe(shownProbes());
     });

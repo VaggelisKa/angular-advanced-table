@@ -21,6 +21,7 @@ describe.each([
   const pageSize = 12;
   const shown = [...columns, notes];
   const rows = (): HTMLElement[] => queryAll(fixture, '[data-testid="nat-table-row"]');
+  const body = (): HTMLElement => queryAll(fixture, `[data-testid="nat-table-${isGrid ? '' : 'static-'}body"]`)[0];
   const texts = (): string[][] =>
     rows().map((row) => [...row.querySelectorAll('[data-testid^="nat-table-cell-"]')].map(({ textContent }) => textContent.trim()));
   const textsOf = (records: readonly Order[]): string[][] => records.map(({ id, team, total }) => [id, team, `${total} EUR`, '']);
@@ -105,7 +106,7 @@ describe.each([
         host.state.set({ pagination: { pageIndex: 3, pageSize } });
         await settle();
 
-        return queryAll(fixture, 'tbody')[0];
+        return body();
       };
       const created = (await turn(false)).cloneNode(true);
 
