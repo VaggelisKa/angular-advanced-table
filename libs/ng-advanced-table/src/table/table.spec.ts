@@ -5,6 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
+import type { RowSelectionState } from '@tanstack/angular-table';
+
 import type { NatTableAccessibilityText } from 'ng-advanced-table/locale';
 
 import { NAT_TABLE_MANAGED_CELL_WIDGET_ATTRIBUTE } from '../cell-interaction/cell-interaction.const';
@@ -1350,6 +1352,30 @@ describe('FEATURE: NatGrid', () => {
         );
 
         expect(selected).toHaveLength(1);
+      });
+    });
+
+    describe.each([
+      ['a plain object', (): RowSelectionState => ({})],
+      ['an object without a prototype', (): RowSelectionState => Object.create(null) as RowSelectionState]
+    ])('WHEN: the app adds a row in place to a selection that is %s', (_, createSelection) => {
+      it('THEN: it selects the row and announces the new count', async () => {
+        const rowSelection = Object.assign(createSelection(), { 'svc-00001': true });
+
+        await recreateHost({ enableRowSelection: true, state: { rowSelection } });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        rowSelection['svc-00002'] = true;
+        host.state.set({ rowSelection, columnSizing: { name: 210 } });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(queryAll(fixture, '[data-testid="nat-table-row"][aria-selected="true"]')).toHaveLength(2);
+        expect(queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-live-region"]').textContent.trim()).toBe(
+          '2 rows selected.'
+        );
       });
     });
 

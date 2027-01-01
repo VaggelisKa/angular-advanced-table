@@ -14,8 +14,8 @@ export type TableAccessibilitySnapshot = {
   readonly sortingKey: string;
   readonly globalFilter: string;
   readonly columnFiltersKey: string;
-  readonly rowSelectionKey: string;
-  readonly selectedRowCount: number;
+  /** A copy, because an app may change its selection in place. */
+  readonly selectedRowIds: readonly string[];
   readonly pagination: PaginationState;
   readonly pageCount: number;
   readonly visibleRows: number;
