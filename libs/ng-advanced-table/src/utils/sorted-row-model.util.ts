@@ -8,7 +8,7 @@ import { createComparator } from './sort-comparator.util';
 import type { KeyedSortingFn } from './sort-key.util';
 import { resolveKeyedSortingFn } from './sort-key.util';
 import type { LastSort } from './sort-start.util';
-import { continueLastSort, haveOneOrder } from './sort-start.util';
+import { continueLastSort, haveOneOrder, stillFits } from './sort-start.util';
 import { lazyByIndex, readValues } from './sort-values.util';
 
 type ValueAccess = Pick<ResolvedSortEntry<RowData>, 'value' | 'key' | 'keys'>;
@@ -91,6 +91,12 @@ const sortIndices = <TData extends RowData>(
 
   const id = entries.map((entry) => entry.id).join();
   const last = others.length ? lastSorts.several : lastSorts.single;
+  const continued = last.id === id && (!others.length || (last.order.length <= rows.length && stillFits(last.order, compare)));
+
+  if (!continued) {
+    last.id = null;
+  }
+
   const order = continueLastSort(last, { id, desc }, rows.length, compare);
 
   // Only now the keys are known that decided between rows with equal first keys.
@@ -100,7 +106,7 @@ const sortIndices = <TData extends RowData>(
 
   last.id = null;
 
-  return last.isContinued ? sortFromSource() : order;
+  return continued ? sortFromSource() : order;
 };
 
 const sortFlatRows = <TData extends RowData>(
@@ -137,8 +143,8 @@ export const natGetSortedRowModel =
   <TData extends RowData>(): ((table: Table<TData>) => () => RowModel<TData>) =>
   (table) => {
     const lastSorts: LastSorts = {
-      single: { id: null, desc: false, order: [], isContinued: false },
-      several: { id: null, desc: false, order: [], isContinued: false }
+      single: { id: null, desc: false, order: [] },
+      several: { id: null, desc: false, order: [] }
     };
 
     return tableMemo({

@@ -6,8 +6,6 @@ export type LastSort = {
   desc: boolean;
   /** Row indices. */
   order: number[];
-  /** Whether `order` came from the order before it, and not from the source order. */
-  isContinued: boolean;
 };
 
 /** `null` compares as the number 0. */
@@ -40,11 +38,11 @@ const isInOrder = (rowCount: number, compare: RowComparator): boolean => {
 };
 
 /**
- * After new data the last order means nothing, and the source order may already be close to the
- * result. Compares rows far apart, because small changes only move rows a little. If nearly all
- * pairs are in the wrong order it fits too: a later column was turned around.
+ * Whether `order` is still close to the result, or to its reverse. After new data it means nothing,
+ * and the source order may be closer. Compares rows far apart, because small changes only move rows
+ * a little.
  */
-const stillFits = (order: readonly number[], compare: RowComparator): boolean => {
+export const stillFits = (order: readonly number[], compare: RowComparator): boolean => {
   const step = Math.ceil(order.length / 64);
   let balance = 0;
 
@@ -68,13 +66,10 @@ export const continueLastSort = (
   } else if (last.desc !== desc) {
     // V8 also sorts a reversed order fast, but WebKit does not.
     last.order.reverse();
-  } else if (!stillFits(last.order, compare)) {
-    last.order = [];
   }
 
   last.id = id;
   last.desc = desc;
-  last.isContinued = last.order.length > 0;
 
   for (let index = last.order.length; index < rowCount; index += 1) {
     last.order.push(index);

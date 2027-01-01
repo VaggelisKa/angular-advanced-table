@@ -172,6 +172,44 @@ describe('FEATURE: natGetSortedRowModel on a table that was sorted before', () =
       });
     });
 
+    describe('WHEN: other rows arrive that are almost in order', () => {
+      it('THEN: it compares about as often as a new TanStack table, instead of starting from an order that means nothing', () => {
+        const compare = vi.spyOn(sortFns.basic, 'sort');
+        const random = createRandom(31);
+        const columns = createColumns({ group: { sortFn: 'basic' }, amount: { sortFn: 'basic' } });
+        const sorting = [
+          { id: 'group', desc: false },
+          { id: 'amount', desc: false }
+        ];
+        const buildData = (prefix: string): SortRow[] =>
+          buildRows(2000, 31, false).map((row) => ({ ...row, id: `${prefix}-${row.id}`, amount: random() }));
+        const table = createSortedTable(buildData('old'), columns, sorting, natGetSortedRowModel);
+
+        table.getSortedRowModel();
+
+        const inOrder = createSortedTable(buildData('new'), columns, sorting, natGetSortedRowModel)
+          .getSortedRowModel()
+          .rows.map((row) => row.original);
+        const data = [...inOrder.slice(1000), ...inOrder.slice(0, 1000)];
+        const newTable = createSortedTable(data, columns, sorting, tanStackSortedRowModel);
+
+        compare.mockClear();
+        table.setOptions((current) => ({ ...current, data }));
+        table.getSortedRowModel();
+
+        const replaced = compare.mock.calls.length;
+
+        compare.mockClear();
+        newTable.getSortedRowModel();
+
+        const fresh = compare.mock.calls.length;
+
+        compare.mockRestore();
+
+        expect(replaced).toBeLessThan(fresh * 1.1);
+      });
+    });
+
     describe('WHEN: the second column has values that no order fits, and both directions flip', () => {
       it('THEN: it compares about as often as a new TanStack table, instead of sorting twice', () => {
         const compare = vi.spyOn(sortFns.basic, 'sort');
@@ -205,7 +243,7 @@ describe('FEATURE: natGetSortedRowModel on a table that was sorted before', () =
 
         compare.mockRestore();
 
-        expect(flip).toBeLessThan(fresh * 1.3);
+        expect(flip).toBeLessThan(fresh * 1.1);
       });
     });
   });

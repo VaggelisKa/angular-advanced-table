@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 
 import { createRandom } from '../test-helpers/sorted-table.helper';
 import type { LastSort, RowComparator } from './sort-start.util';
-import { continueLastSort, haveOneOrder } from './sort-start.util';
+import { continueLastSort, haveOneOrder, stillFits } from './sort-start.util';
 
 const buildRandomValues = (seed: number): number[] => {
   const random = createRandom(seed);
@@ -46,17 +46,31 @@ describe('FEATURE: the row order a sort starts from', () => {
     });
   });
 
+  describe('GIVEN: the order of 1,000 sorted rows', () => {
+    const values = buildRandomValues(2);
+    const order = values.map((_, index) => index).sort((a, b) => values[a] - values[b]);
+
+    it.each<readonly [string, readonly number[], boolean]>([
+      ['one row changed', values.with(500, -1), true],
+      ['every row moved a little', values.map((value, index) => value + (index % 7) * 2000), true],
+      ['they were turned around', values.map((value) => -value), true],
+      ['the rows are others', buildRandomValues(3), false]
+    ])('WHEN: %s, THEN: it knows whether the order is worth starting from', (_, newValues, expected) => {
+      expect(stillFits(order, (a, b) => newValues[a] - newValues[b] || a - b)).toBe(expected);
+    });
+  });
+
   describe('GIVEN: the order of the last sort', () => {
-    const lastSort = (): LastSort => ({ id: 'name', desc: false, order: [2, 0, 1], isContinued: false });
+    const lastSort = (): LastSort => ({ id: 'name', desc: false, order: [2, 0, 1] });
     const comparing = (values: readonly number[], direction = 1): Mock<RowComparator> =>
       vi.fn((a, b) => direction * (values[a] - values[b]) || a - b);
 
     describe('WHEN: the same column is sorted again', () => {
-      it('THEN: it compares each row once, after it found that the source is not in order and the last order still fits', () => {
+      it('THEN: it compares each row once, after it found that the source is not in order', () => {
         const compare = comparing([20, 30, 10]);
 
         expect(continueLastSort(lastSort(), { id: 'name', desc: false }, 3, compare)).toStrictEqual([2, 0, 1]);
-        expect(compare).toHaveBeenCalledTimes(2 + 2 + 2);
+        expect(compare).toHaveBeenCalledTimes(2 + 2);
       });
     });
 
@@ -74,44 +88,16 @@ describe('FEATURE: the row order a sort starts from', () => {
       });
     });
 
-    describe('WHEN: a list of 1,000 rows is sorted again', () => {
-      const scattered = buildRandomValues(2);
-      const scatteredOrder = scattered.map((_, index) => index).sort((a, b) => scattered[a] - scattered[b]);
-
-      it.each<readonly [string, readonly number[], boolean]>([
-        ['one row changed', scattered.with(500, -1), true],
-        ['every row moved a little', scattered.map((value, index) => value + (index % 7) * 2000), true],
-        ['a later column was turned around', scattered.map((value) => -value), true],
-        ['the rows are others, in no order', buildRandomValues(3), false],
-        ['the rows are others, almost in order', scattered.map((_, index) => index).with(500, -1), false]
-      ])('THEN: if %s, it starts from the order that is closer', (_, values, isContinued) => {
-        const last: LastSort = { ...lastSort(), order: [...scatteredOrder] };
-        const compare = comparing(values);
-        const order = continueLastSort(last, { id: 'name', desc: false }, 1000, compare);
-
-        expect(last.isContinued).toBe(isContinued);
-        expect(order.map((index) => values[index])).toStrictEqual([...values].sort((a, b) => a - b));
-      });
-
-      it('THEN: new rows that are almost in order cost few comparisons', () => {
-        const compare = comparing(scattered.map((_, index) => index).with(500, -1));
-
-        continueLastSort({ ...lastSort(), order: [...scatteredOrder] }, { id: 'name', desc: false }, 1000, compare);
-
-        expect(compare.mock.calls.length).toBeLessThan(3000);
-      });
-    });
-
     describe('WHEN: there are more rows, fewer rows or another column', () => {
-      it.each<readonly [string, readonly number[], number[], boolean]>([
-        ['name', [20, 30, 10, 25, 5], [4, 2, 0, 3, 1], true],
-        ['name', [30, 10], [1, 0], false],
-        ['amount', [30, 10, 20], [1, 2, 0], false]
-      ])('THEN: it sorts all of them, by %s with values %j', (id, values, expected, isContinued) => {
+      it.each<readonly [string, readonly number[], number[]]>([
+        ['name', [20, 30, 10, 25, 5], [4, 2, 0, 3, 1]],
+        ['name', [30, 10], [1, 0]],
+        ['amount', [30, 10, 20], [1, 2, 0]]
+      ])('THEN: it sorts all of them, by %s with values %j', (id, values, expected) => {
         const last = lastSort();
 
         expect(continueLastSort(last, { id, desc: false }, values.length, comparing(values))).toStrictEqual(expected);
-        expect(last).toStrictEqual({ id, desc: false, order: expected, isContinued });
+        expect(last).toStrictEqual({ id, desc: false, order: expected });
       });
     });
   });
