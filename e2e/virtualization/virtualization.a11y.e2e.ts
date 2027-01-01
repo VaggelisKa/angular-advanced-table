@@ -56,10 +56,34 @@ const isFullyContained = async (container: Locator, target: Locator): Promise<bo
     return false;
   }
 
-  return [targetBox.x >= containerBox.x, targetBox.x + targetBox.width <= containerBox.x + containerBox.width].every(Boolean);
+  return [
+    targetBox.x >= containerBox.x,
+    targetBox.x + targetBox.width <= containerBox.x + containerBox.width,
+    targetBox.y >= containerBox.y - 1,
+    targetBox.y + targetBox.height <= containerBox.y + containerBox.height + 1
+  ].every(Boolean);
 };
 
 test.describe('FEATURE: Row virtualization accessibility', () => {
+  test.describe('GIVEN: a grid whose rows are taller than the configured row height', () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/?fixture=scroll-box&renderer=TallWindowedGrid');
+    });
+
+    test.describe('WHEN: Control or Command End is pressed', () => {
+      test('THEN: the last row has focus and is fully visible', async ({ page }) => {
+        const region = page.getByTestId('nat-table-region');
+        const target = region.locator('tr[data-row-index="99"] [data-column-id="id"]');
+
+        await region.locator('tr[data-row-index="0"] [data-column-id="id"]').click();
+        await page.keyboard.press('ControlOrMeta+End');
+
+        await expect(target).toBeFocused();
+        await expect.poll(async () => isFullyContained(region, target)).toBe(true);
+      });
+    });
+  });
+
   test.describe('GIVEN: the fetch-on-approach virtualization example is loaded', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/docs/virtualization');
