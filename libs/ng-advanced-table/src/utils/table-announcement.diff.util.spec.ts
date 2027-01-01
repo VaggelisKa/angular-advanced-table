@@ -21,8 +21,7 @@ const baseSnapshot = (overrides: Partial<TableAccessibilitySnapshot> = {}): Tabl
   sortingKey: '',
   globalFilter: '',
   columnFiltersKey: '',
-  rowSelectionKey: '',
-  selectedRowCount: 0,
+  selectedRowIds: [],
   pagination: { pageIndex: 0, pageSize: 10 },
   pageCount: 3,
   visibleRows: 5,
@@ -30,6 +29,8 @@ const baseSnapshot = (overrides: Partial<TableAccessibilitySnapshot> = {}): Tabl
   columns,
   ...overrides
 });
+
+const rowIds = (count: number): string[] => Array.from({ length: count }, (_, index) => `row-${index}`);
 
 describe('FEATURE: NatGrid announcement utilities', () => {
   describe('GIVEN: describeColumnVisibilityChange', () => {
@@ -113,7 +114,7 @@ describe('FEATURE: NatGrid announcement utilities', () => {
   describe('GIVEN: describeSelectionChange', () => {
     describe('WHEN: no rows are selected', () => {
       it('THEN: it reports a zero selected count', () => {
-        const snapshot = baseSnapshot({ selectedRowCount: 0, totalRows: 20 });
+        const snapshot = baseSnapshot({ selectedRowIds: rowIds(0), totalRows: 20 });
         const text: NatTableAccessibilityText = {
           selectionChange: ({ selectedCountText, totalRowsText }) => `${selectedCountText} of ${totalRowsText} selected`
         };
@@ -124,7 +125,7 @@ describe('FEATURE: NatGrid announcement utilities', () => {
 
     describe('WHEN: some rows are selected', () => {
       it('THEN: it interpolates the selected and total counts', () => {
-        const snapshot = baseSnapshot({ selectedRowCount: 3, totalRows: 20 });
+        const snapshot = baseSnapshot({ selectedRowIds: rowIds(3), totalRows: 20 });
         const text: NatTableAccessibilityText = {
           selectionChange: ({ selectedCountText, totalRowsText }) => `${selectedCountText} of ${totalRowsText} selected`
         };
@@ -135,7 +136,7 @@ describe('FEATURE: NatGrid announcement utilities', () => {
 
     describe('WHEN: every row is selected', () => {
       it('THEN: it reports the selected count equal to the total row count', () => {
-        const snapshot = baseSnapshot({ selectedRowCount: 20, totalRows: 20 });
+        const snapshot = baseSnapshot({ selectedRowIds: rowIds(20), totalRows: 20 });
         const text: NatTableAccessibilityText = {
           selectionChange: ({ selectedCountValue, totalRowsValue }) => `${selectedCountValue}/${totalRowsValue}`
         };
@@ -146,7 +147,7 @@ describe('FEATURE: NatGrid announcement utilities', () => {
 
     describe('WHEN: no selectionChange formatter is configured', () => {
       it('THEN: it returns an empty string', () => {
-        const snapshot = baseSnapshot({ selectedRowCount: 3 });
+        const snapshot = baseSnapshot({ selectedRowIds: rowIds(3) });
 
         expect(describeSelectionChange(snapshot, {}, formatNumber)).toBe('');
       });
@@ -223,13 +224,22 @@ describe('FEATURE: NatGrid announcement utilities', () => {
       });
     });
 
-    describe('WHEN: the row selection key changed', () => {
+    describe('WHEN: the selected rows changed', () => {
       it('THEN: it returns the selection announcement', () => {
-        const previous = baseSnapshot({ rowSelectionKey: '' });
-        const next = baseSnapshot({ rowSelectionKey: 'row-1', selectedRowCount: 1 });
+        const previous = baseSnapshot({ selectedRowIds: ['row-1', 'row-2'] });
+        const next = baseSnapshot({ selectedRowIds: ['row-1'] });
         const text: NatTableAccessibilityText = { selectionChange: ({ selectedCountValue }) => String(selectedCountValue) };
 
         expect(describeAccessibilityChange(previous, next, () => text, formatNumber)).toBe('1');
+      });
+    });
+
+    describe('WHEN: the same rows are selected in another order', () => {
+      it('THEN: it announces nothing', () => {
+        const previous = baseSnapshot({ selectedRowIds: ['row-1', 'row-2'] });
+        const next = baseSnapshot({ selectedRowIds: ['row-2', 'row-1'] });
+
+        expect(describeAccessibilityChange(previous, next, () => ({}), formatNumber)).toBeNull();
       });
     });
 
