@@ -2,6 +2,9 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
+const boundDirection =
+  'Hydration writes a bound attribute again, and for `dir` Chromium then styles every cell again. Hand the direction to natMovedFocus.';
+
 export default [
   ...baseConfig,
   ...angular,
@@ -15,6 +18,12 @@ export default [
     rules: { 'max-lines': 'off' }
   },
   {
+    files: ['**/*.html'],
+    rules: {
+      'no-restricted-syntax': ['error', { selector: 'BoundAttribute[name="dir"]', message: boundDirection }]
+    }
+  },
+  {
     // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
     files: ['**/*.ts'],
     rules: {
@@ -24,7 +33,8 @@ export default [
           selector: 'Property > Literal.key[value=/^\\[style\\.--nat-(table|list)-(?!cell-max-lines\\])/]',
           message:
             'A public token on a host overrides the value a consumer set on an ancestor (#243). Bind a --sys-nat-* token, or put a default in components/theme.css.'
-        }
+        },
+        { selector: 'Property > Literal.key[value=/^\\[(attr\\.)?dir\\]$/]', message: boundDirection }
       ]
     }
   },
