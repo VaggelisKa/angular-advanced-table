@@ -62,7 +62,7 @@ class DirectionHost {
   imports: [DirectionHost],
   template: `
     @defer (on immediate; hydrate when ready()) {
-      <test-direction />
+      <test-direction data-testid="tables" />
     } @placeholder {
       <p>Loading</p>
     }
@@ -213,16 +213,17 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
       it('THEN: it does not write the attribute again', async () => {
         await serve('rtl', true);
         const served = elements();
+        const tables = document.querySelector('[data-testid="tables"]');
         const written = vi.fn();
         const observer = new MutationObserver(written);
 
         observer.observe(document.body, { attributeFilter: ['dir'], subtree: true });
         app = await bootstrapApplication(LaterHost, config('rtl', true));
         await app.whenStable();
-        expect(document.querySelectorAll('[ngh]')).not.toHaveLength(0);
+        expect(tables?.hasAttribute('ngh')).toBe(true);
 
         (app.components[0].instance as LaterHost).ready.set(true);
-        await vi.waitFor(() => expect(document.querySelectorAll('[ngh]')).toHaveLength(0));
+        await vi.waitFor(() => expect(tables?.hasAttribute('ngh')).toBe(false));
         await app.whenStable();
 
         observer.disconnect();
