@@ -172,35 +172,46 @@ describe.each([
 
   describe('GIVEN: a table where most rows are nothing but text', () => {
     const withNotes = (...numbers: readonly number[]): Order[] =>
-      all.map((record, number) => (numbers.includes(number) ? { ...record, total: 0 } : record));
+      all.map((record, number) => (numbers.includes(number) ? { ...record, total: -1 } : record));
     const column: ColumnDef<Order> = {
       accessorKey: 'total',
       header: 'Total',
-      cell: (context) => (context.row.original.total ? `${context.row.original.total} EUR` : flexRenderComponent(Note))
+      cell: (context) => (context.row.original.total < 0 ? flexRenderComponent(Note) : `${context.row.original.total} EUR`)
     };
     const textsWithNotes = (records: readonly Order[]): string[][] =>
-      records.map(({ id, team, total }) => [id, team, total ? `${total} EUR` : '']);
+      records.map(({ id, team, total }) => [id, team, total < 0 ? '' : `${total} EUR`]);
 
-    beforeEach(async () => {
+    const openWith = async (records: Order[]): Promise<void> => {
       await open(() => {
         host.columns.set([columns[0], columns[1], column]);
-        host.rows.set(withNotes(1, 13));
+        host.rows.set(records);
       });
-      idle.run();
-    });
-
-    it('WHEN: another row gets a component, THEN: it keeps its cells', async () => {
-      const cells = [...rows()[3].children].slice(0, 2);
-
-      host.rows.set(withNotes(1, 3, 13));
+    };
+    const show = async (records: Order[]): Promise<void> => {
+      host.rows.set(records);
       await settle();
-
-      expect([...rows()[3].children].slice(0, 2)).toStrictEqual(cells);
-      expect(texts()).toStrictEqual(textsWithNotes(withNotes(1, 3).slice(0, pageSize)));
-    });
+    };
 
     it('WHEN: the reader goes to the next page, THEN: the click creates no cells', async () => {
+      await openWith(withNotes(1, 13));
+      idle.run();
+
       expect(await cellsCreatedBy(async () => goTo(1))).toBe(0);
+      expect(texts()).toStrictEqual(textsWithNotes(withNotes(13).slice(pageSize, 2 * pageSize)));
+    });
+
+    it('WHEN: a row of text gets a component while cells are ready, THEN: it keeps its own', async () => {
+      await openWith(all);
+      await show(withNotes(1));
+      await show(all);
+      await goTo(1);
+      idle.run();
+
+      const cells = [...rows()[1].children].slice(0, 2);
+
+      await show(withNotes(13));
+
+      expect([...rows()[1].children].slice(0, 2)).toStrictEqual(cells);
       expect(texts()).toStrictEqual(textsWithNotes(withNotes(13).slice(pageSize, 2 * pageSize)));
     });
   });
