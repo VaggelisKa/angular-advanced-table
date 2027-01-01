@@ -38,7 +38,7 @@ const DIRECTION = new InjectionToken<Direction>('DIRECTION');
       <nat-list [columns]="columns()" [data]="rows()" accessibleName="List" />
     </nat-table-surface>
     <nat-table-surface [direction]="direction()">
-      <nat-list [columns]="columns()" [data]="rows()" [enableItemNavigation]="true" accessibleName="List with navigation" />
+      <nat-list [columns]="columns()" [data]="rows()" [enableItemNavigation]="navigation()" accessibleName="List with navigation" />
     </nat-table-surface>
   `
 })
@@ -53,13 +53,29 @@ class DirectionHost {
     { id: '2', name: 'Grace' }
   ]);
 
+  public readonly navigation = signal(true);
   public readonly direction = signal(inject(DIRECTION));
 }
 
-const config = (direction: Direction): ApplicationConfig => ({
+@Component({
+  selector: 'test-later',
+  imports: [DirectionHost],
+  template: `
+    @defer (on immediate; hydrate when ready()) {
+      <test-direction />
+    } @placeholder {
+      <p>Loading</p>
+    }
+  `
+})
+class LaterHost {
+  public readonly ready = signal(false);
+}
+
+const config = (direction: Direction, later = false): ApplicationConfig => ({
   providers: [
     provideZonelessChangeDetection(),
-    provideClientHydration(withNoIncrementalHydration()),
+    later ? provideClientHydration() : provideClientHydration(withNoIncrementalHydration()),
     { provide: DIRECTION, useValue: direction }
   ]
 });
@@ -75,17 +91,18 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
   const client = { Element, HTMLElement };
   let app: ApplicationRef | undefined;
 
-  const serve = async (direction: Direction): Promise<void> => {
+  const serve = async (direction: Direction, later = false): Promise<void> => {
+    const host = later ? 'test-later' : 'test-direction';
     const html = await renderApplication(
       async (context) =>
         bootstrapApplication(
-          DirectionHost,
-          mergeApplicationConfig(config(direction), { providers: [provideServerRendering()] }),
+          later ? LaterHost : DirectionHost,
+          mergeApplicationConfig(config(direction, later), { providers: [provideServerRendering()] }),
           context
         ),
       {
         allowedHosts: ['example.test'],
-        document: '<!doctype html><html><head></head><body><test-direction></test-direction></body></html>',
+        document: `<!doctype html><html><head></head><body><${host}></${host}></body></html>`,
         url: 'https://example.test/direction'
       }
     );
@@ -167,6 +184,49 @@ describe('FEATURE: Direction of a table that the server rendered', () => {
         host.direction.set('ltr');
         await app?.whenStable();
         expect(directions()).toStrictEqual(['ltr', 'ltr', 'ltr', 'ltr']);
+      });
+    });
+  });
+
+  describe('GIVEN: a list from the server', () => {
+    describe('WHEN: it gets item navigation or loses it, which makes its element new', () => {
+      it('THEN: the new element has the direction too', async () => {
+        await serve('rtl');
+        app = await bootstrapApplication(DirectionHost, config('rtl'));
+        await app.whenStable();
+        const host = app.components[0].instance as DirectionHost;
+
+        for (const navigation of [false, true]) {
+          const old = elements()[3];
+
+          host.navigation.set(navigation);
+          await app.whenStable();
+          expect(elements()[3]).not.toBe(old);
+          expect(directions()).toStrictEqual(['rtl', 'rtl', 'rtl', 'rtl']);
+        }
+      });
+    });
+  });
+
+  describe('GIVEN: tables in a part of the page that the client takes over later', () => {
+    describe('WHEN: it does', () => {
+      it('THEN: it does not write the attribute again', async () => {
+        await serve('rtl', true);
+        const served = elements();
+        const written = vi.fn();
+
+        new MutationObserver(written).observe(document.body, { attributeFilter: ['dir'], subtree: true });
+        app = await bootstrapApplication(LaterHost, config('rtl', true));
+        await app.whenStable();
+        expect(document.querySelectorAll('[ngh]')).not.toHaveLength(0);
+
+        (app.components[0].instance as LaterHost).ready.set(true);
+        await vi.waitFor(() => expect(document.querySelectorAll('[ngh]')).toHaveLength(0));
+        await app.whenStable();
+
+        expect(written).not.toHaveBeenCalled();
+        expect(elements().every((element, index) => element === served[index])).toBe(true);
+        expect(directions()).toStrictEqual(['rtl', 'rtl', 'rtl', 'rtl']);
       });
     });
   });
