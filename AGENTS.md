@@ -9,7 +9,7 @@ Only rules that lint, tests, the build, or the surrounding code will not teach y
 ## Library
 
 - Search and filter controls, data fetching, and breakpoint handling belong to the consuming app. Do not add them to the library.
-- Support iOS 17+ and Safari 17+. CI only runs Chrome. Lint and the build reject newer CSS and JavaScript, but not newer browser APIs: check those yourself and add a fallback.
+- Support iOS 17+ and Safari 17+. CI only runs Chrome. Lint and the build reject most newer CSS and JavaScript, but no newer browser APIs: check those yourself and add a fallback.
 - Meet WCAG AA, including keyboard and focus behavior that axe cannot detect.
 
 ## Comments

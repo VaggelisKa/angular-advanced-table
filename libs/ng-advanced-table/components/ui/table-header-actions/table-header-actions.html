@@ -1,7 +1,3 @@
-<!-- Deliberately NOT an ngGridCellWidget: the header cell never registers a widget, because the
-     content query of GridCell cannot see into this flexRender-created view. The directive would
-     still set tabindex="0" while its cell is active, a focus stop that swallows Tab. The table's
-     cell-interaction layer owns the keyboard model of the header instead. -->
 <div [class.is-align-end]="isAlignedEnd()" class="header-content">
   <div class="header-actions-row">
     <div class="header-leading">

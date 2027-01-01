@@ -134,9 +134,9 @@ for (const line of added) console.error(`+ ${line}`);
 console.error(
   `${
     removed.length > 0
-      ? '\nA removed or changed line can break an app. Keep the old one, or ship the change as breaking, with\n' +
-        'a version plan that starts with `**Breaking:**`.\n'
+      ? '\nA removed or changed line breaks apps, unless the new one still takes and gives all that the old one did.\n' +
+        'Keep the old one, or ship a breaking change: a version plan that starts with `**Breaking:**`.\n'
       : ''
-  }\nIf the change is meant, build the package and run \`pnpm run api:update\`.\n`
+  }\nIf the change is meant, run \`pnpm run api:update\` and commit the record.\n`
 );
 process.exit(1);

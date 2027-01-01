@@ -17,8 +17,7 @@ const NESTED_TABLE_MATCH = {
     `Literal[value=${SHARED_ID}]:not([value=${OWN_CHILD}])`,
     `TemplateLiteral[quasis.0.value.raw=${SHARED_ID}]:not([quasis.0.value.raw=${OWN_CHILD}])`
   ].join(', ')})`,
-  message:
-    'A cell can hold another table with the same ids (#489). Start at the own element with `:scope > …`, or use queryOwnedNatTableElements.'
+  message: 'A cell can hold another table with the same ids (#489). Start at the own element: `:scope > …`.'
 };
 
 const noTemplateComment = {
@@ -28,7 +27,7 @@ const noTemplateComment = {
         if (!/^\s*(?:prettier-ignore|eslint-)/.test(comment.value)) {
           context.report({
             loc: comment.loc,
-            message: 'A comment in a template ships in the package. Put it in the class, next to what the template reads.'
+            message: 'A comment in a template ships in the package, twice. Put it in the class.'
           });
         }
       }
@@ -58,7 +57,7 @@ export default [
     rules: { 'no-restricted-syntax': ['error', PUBLIC_TOKEN_ON_HOST, NESTED_TABLE_MATCH] }
   },
   {
-    files: ['**/src/**/*.html'],
+    files: ['**/*.html'],
     plugins: { nat: { rules: { 'no-template-comment': noTemplateComment } } },
     rules: { 'nat/no-template-comment': 'error' }
   },

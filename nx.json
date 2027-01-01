@@ -8,7 +8,7 @@
       "!{projectRoot}/**/*.spec.ts",
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/eslint.config.mjs",
-      "!{projectRoot}/stylelint.config.mjs"
+      "!{projectRoot}/stylelint.*.mjs"
     ],
     "sharedGlobals": ["{workspaceRoot}/.browserslistrc", "{workspaceRoot}/tsconfig.base.json", "{workspaceRoot}/tsconfig.paths.json"],
     "libEntryPointShared": [
@@ -69,8 +69,7 @@
         "default",
         "^production",
         "{workspaceRoot}/stylelint.config.mjs",
-        "{workspaceRoot}/libs/ng-advanced-table/stylelint.config.mjs",
-        "{workspaceRoot}/libs/ng-advanced-table/stylelint.reduced-motion.mjs"
+        "{workspaceRoot}/libs/ng-advanced-table/stylelint.*.mjs"
       ],
       "options": {
         "lintFilePatterns": ["{projectRoot}/**/*.css"]

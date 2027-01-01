@@ -30,7 +30,7 @@
     "pack:dry-run": "node tools/strip-nx-manifest.mjs dist/libs/ng-advanced-table && npm pack --dry-run ./dist/libs/ng-advanced-table",
     "size:check": "node tools/check-package-size.mjs",
     "api:check": "node tools/check-public-api.mjs",
-    "api:update": "node tools/check-public-api.mjs --update",
+    "api:update": "pnpm run build:packages && node tools/check-public-api.mjs --update",
     "version:nightly": "node tools/set-nightly-version.mjs dist/libs/ng-advanced-table",
     "verify": "pnpm run test:mcp && pnpm run test:nightly-version && pnpm run test:migrations && pnpm run build:packages && pnpm run size:check && pnpm run api:check && pnpm run test:quick-start && pnpm run test:app-download && pnpm run build:showcase && pnpm run verify:showcase-prerender && pnpm run release:check && pnpm run pack:dry-run"
   },

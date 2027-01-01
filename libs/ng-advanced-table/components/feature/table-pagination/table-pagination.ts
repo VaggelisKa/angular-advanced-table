@@ -89,6 +89,10 @@ export class NatTablePagination<TData extends RowData = RowData> {
   protected readonly table = computed(() => this.controller()?.table);
   protected readonly tableElementId = computed(() => this.controller()?.tableElementId() ?? '');
 
+  /**
+   * Also sets `selected` on its option. On load, `[value]` on the select is set before the options exist,
+   * and the server leaves it out.
+   */
   protected readonly selectedPageSize = computed(() => this.table()?.atoms.pagination.get().pageSize ?? 0);
 
   private readonly resolvedPageSizeAccessibilityLabels = computed(() =>
