@@ -3,7 +3,7 @@ import { angular, angularTemplate, rxjs, boundaries } from 'lint-suite/eslint';
 import baseConfig, { angularOverrides } from '../../eslint.config.base.mjs';
 
 const SHARED_ID = '/data-(column|row)-(id|index)/';
-const OWN_CHILD = '/^:scope >/';
+const OWN_PATH = '/^:scope( > [^ ,]+)+$/';
 
 // `cell-max-lines` is the exception: it hands `meta.cellMaxLines` to the cell.
 const PUBLIC_TOKEN_ON_HOST = {
@@ -14,17 +14,17 @@ const PUBLIC_TOKEN_ON_HOST = {
 
 const NESTED_TABLE_MATCH = {
   selector: `CallExpression[callee.property.name=/^querySelector(All)?$/] > :matches(${[
-    `Literal[value=${SHARED_ID}]:not([value=${OWN_CHILD}])`,
-    `TemplateLiteral[quasis.0.value.raw=${SHARED_ID}]:not([quasis.0.value.raw=${OWN_CHILD}])`
+    `Literal[value=${SHARED_ID}]:not([value=${OWN_PATH}])`,
+    `TemplateLiteral:has(> TemplateElement[value.raw=${SHARED_ID}]):not([quasis.0.value.raw=${OWN_PATH}])`
   ].join(', ')})`,
-  message: 'A cell can hold another table with the same ids (#489). Start at the own element: `:scope > …`.'
+  message: 'A cell can hold another table with the same ids (#489). Name each step from the own element: `:scope > … > …`.'
 };
 
 const noTemplateComment = {
   create: (context) => ({
     Program() {
       for (const comment of context.sourceCode.getAllComments()) {
-        if (!/^\s*(?:prettier-ignore|eslint-)/.test(comment.value)) {
+        if (!/^\s*(?:prettier-ignore\s*$|eslint-disable)/.test(comment.value)) {
           context.report({
             loc: comment.loc,
             message: 'A comment in a template ships in the package, twice. Put it in the class.'

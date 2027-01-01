@@ -38,9 +38,10 @@ import { NatTableHeaderMenuTrigger } from '../table-header-menu/table-header-men
 @Component({
   selector: 'nat-table-header-actions',
   imports: [FlexRender, NatTableHeaderMenuTrigger],
-  // No `ngGridCellWidget` in it: the content query of GridCell cannot see into this view, which
-  // flexRender creates. The directive would still set tabindex="0" while its cell is active, a focus
-  // stop that swallows Tab. The table's cell-interaction layer owns the keyboard model of the header.
+  // Deliberately no `ngGridCellWidget` in it: the header cell never registers a widget, because the
+  // content query of GridCell cannot see into this view, which flexRender creates. The directive would
+  // still set tabindex="0" while its cell is active, a focus stop that swallows Tab. The table's
+  // cell-interaction layer owns the keyboard model of the header instead.
   templateUrl: './table-header-actions.html',
   styleUrl: './table-header-actions.css'
 })

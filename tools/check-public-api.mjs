@@ -16,14 +16,24 @@ const { values, positionals } = parseArgs({ allowPositionals: true, options: { u
 const typesDir = resolve(process.cwd(), positionals[0] ?? 'dist/libs/ng-advanced-table', 'types');
 const printer = ts.createPrinter({ removeComments: true, omitTrailingSemicolon: true });
 
+const print = (node, source) => printer.printNode(ts.EmitHint.Unspecified, node, source).replace(/\s+/g, ' ');
+
+/** Overloads share a name, and their order counts. */
+const nameOf = (member, source) => (member.name ? print(member.name, source) : ts.SyntaxKind[member.kind]);
+
+const sortBy = (nodes, key) => nodes.toSorted((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+
 const isPrivate = (member) =>
   (member.name && ts.isPrivateIdentifier(member.name)) || (ts.getCombinedModifierFlags(member) & ts.ModifierFlags.Private) !== 0;
 
 const isExported = (statement) =>
   ts.canHaveModifiers(statement) && (ts.getModifiers(statement) ?? []).some(({ kind }) => kind === ts.SyntaxKind.ExportKeyword);
 
-/** The compiler writes `Signal`, `i0.Signal` or `import('@angular/core').Signal` as it sees fit. */
-function withoutImportQualifiers(source) {
+/**
+ * The compiler writes `Signal`, `i0.Signal` or `import('@angular/core').Signal` as it sees fit. The order
+ * of a union or of the members of an object type can change with code that has nothing to do with it.
+ */
+function normalize(source) {
   const namespaces = new Set(
     source.statements
       .filter(ts.isImportDeclaration)
@@ -40,6 +50,14 @@ function withoutImportQualifiers(source) {
 
       const visited = ts.visitEachChild(node, visit, context);
 
+      if (ts.isUnionTypeNode(visited)) {
+        return context.factory.createUnionTypeNode(sortBy(visited.types, (type) => print(type, source)));
+      }
+
+      if (ts.isTypeLiteralNode(visited)) {
+        return context.factory.createTypeLiteralNode(sortBy(visited.members, (member) => nameOf(member, source)));
+      }
+
       return ts.isImportTypeNode(visited) && visited.qualifier && !visited.isTypeOf
         ? context.factory.createTypeReferenceNode(visited.qualifier, visited.typeArguments)
         : visited;
@@ -53,11 +71,11 @@ function withoutImportQualifiers(source) {
 
 function describeEntryPoint(fileName) {
   const original = ts.createSourceFile(fileName, readFileSync(join(typesDir, fileName), 'utf8'), ts.ScriptTarget.Latest, true);
-  const source = withoutImportQualifiers(original);
+  const source = normalize(original);
   const entryPoint = fileName.replace(/\.d\.ts$/, '').replace('ng-advanced-table-', 'ng-advanced-table/');
-  const print = (node) => printer.printNode(ts.EmitHint.Unspecified, node, original).replace(/\s+/g, ' ');
-  const lines = [];
-  const add = (line) => lines.push(`${entryPoint}: ${line}`);
+  const text = (node) => print(node, original);
+  const signatures = new Map();
+  const add = (line, key = line) => signatures.set(key, [...(signatures.get(key) ?? []), line]);
 
   const exportedNames = new Set(
     source.statements
@@ -72,10 +90,10 @@ function describeEntryPoint(fileName) {
     if (ts.isExportDeclaration(statement)) {
       const elements = statement.exportClause?.elements;
 
-      if (!elements) add(print(statement));
+      if (!elements) add(text(statement));
       for (const element of elements ?? []) {
         if (element.propertyName || statement.moduleSpecifier) {
-          add(`export { ${print(element).replace(/^type /, '')} }`);
+          add(`export { ${text(element).replace(/^type /, '')} }`);
         }
       }
       continue;
@@ -83,24 +101,24 @@ function describeEntryPoint(fileName) {
 
     const name = statement.name?.text ?? statement.declarationList?.declarations[0].name.text;
     const visibility = isExported(statement) || exportedNames.has(name) ? '' : '(not exported) ';
-    const describe = (text) => visibility + text.replace(/^(export )?(declare )?/, '');
+    const describe = (node) => visibility + text(node).replace(/^(export )?(declare )?/, '');
 
     if (!ts.isClassDeclaration(statement) && !ts.isInterfaceDeclaration(statement)) {
-      add(describe(print(statement)));
+      add(describe(statement), ts.isFunctionDeclaration(statement) ? name : undefined);
       continue;
     }
 
     const update = ts.isClassDeclaration(statement) ? ts.factory.updateClassDeclaration : ts.factory.updateInterfaceDeclaration;
     const { modifiers, typeParameters, heritageClauses } = statement;
 
-    add(describe(print(update(statement, modifiers, statement.name, typeParameters, heritageClauses, []))).replace(/ ?\{ ?\}$/, ''));
+    add(describe(update(statement, modifiers, statement.name, typeParameters, heritageClauses, [])).replace(/ ?\{ ?\}$/, ''));
 
     for (const member of statement.members) {
-      if (!isPrivate(member)) add(`${name} > ${print(member)}`);
+      if (!isPrivate(member)) add(`${name} > ${text(member)}`, `${name} > ${nameOf(member, original)}`);
     }
   }
 
-  return lines;
+  return [...signatures.values()].map((overloads) => `${entryPoint}: ${overloads.join('; ')}`);
 }
 
 const api = readdirSync(typesDir)

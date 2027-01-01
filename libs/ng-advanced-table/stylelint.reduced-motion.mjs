@@ -26,7 +26,7 @@ const rule = (enabled) => (root, result) => {
     if (!selectors || isInMedia(declaration, 'prefers-reduced-motion: no-preference')) return;
 
     const motion = declaration.prop.replace('-duration', '');
-    const isOff = declaration.prop === motion ? declaration.value === 'none' : /^0m?s$/.test(declaration.value);
+    const isOff = declaration.prop === motion ? declaration.value === 'none' : /^0m?s(?:,\s*0m?s)*$/.test(declaration.value);
     const isReduced = isInMedia(declaration, 'prefers-reduced-motion: reduce');
 
     for (const selector of selectors) {

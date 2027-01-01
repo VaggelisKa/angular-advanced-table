@@ -135,7 +135,8 @@ export class NatTableHeaderMenu {
     this.dismiss(next === null);
   }
 
-  /** Not a click on each item: `@angular/aria` fires none on Enter and Space. */
+  // The menu listens to `itemSelected` and not to clicks on its items: `@angular/aria` emits it on Enter
+  // and Space, and never fires a click.
   protected onItemSelected(value: string): void {
     const trigger = this.trigger();
 

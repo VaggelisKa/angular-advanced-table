@@ -12,7 +12,8 @@ const TABLE_WIDE_HAS = String.raw`/(?:\.table-region|\.data-table|:host|\btable|
 // WebKit goes through the whole page for this.
 const FOCUS_HAS_BEFORE_DESCENDANT = String.raw`/:has\((?=${NESTED}:focus)${NESTED}\)${REST_OF_COMPOUND}(?:\s*[>+~]|\s+[\w.:[*#])/`;
 
-const INSIDE_RESIZING = /\.is-resizing(?![\w-])(?:[^,]*[^\s,>+~])?\s+[^\s,>+~]/;
+// The handle of one column has the class too.
+const INSIDE_RESIZING = /(?<!\.column-resize-handle)\.is-resizing(?![\w-])(?:[^,]*[^\s,>+~])?\s+[^\s,>+~]/;
 
 const TABLE_OR_REGION = String.raw`/\.(?:table-region|data-table|has-sticky-header)(?![\w-])(?:(?!::)[\w.:-]|\[[^\]]*\]|\(${NESTED}\))*\s*(?:,|$)/`;
 
@@ -41,6 +42,7 @@ export default {
   plugins: ['stylelint-plugin-use-baseline', './stylelint.reduced-motion.mjs'],
   rules: {
     'nat/reduced-motion': true,
+    'max-nesting-depth': [0, { message: 'The other rules here read whole selectors, so write them out.' }],
     // Safari 17.2 has everything in it, 17.0 nearly everything. Anything else needs an `@supports` block
     // (#384), or a place here if the table works without it or the build adds the prefix.
     'plugin/use-baseline': [
