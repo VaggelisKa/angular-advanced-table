@@ -22,6 +22,8 @@ export type RowPlan = {
   readonly values: readonly PlannedValue[];
   readonly texts: ReadonlySet<Column<RowData>> | null;
   readonly immutable: boolean;
+  /** Only for the rows of a `NatTable` that show nothing but text. */
+  readonly fixed: { readonly leading: readonly unknown[] } | null;
   /** The cells that Angular drew for the rows to copy. */
   drawn?: readonly Element[];
 };

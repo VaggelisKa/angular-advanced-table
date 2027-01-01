@@ -6,12 +6,12 @@ import { placeCell, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
 import type { StaticField } from './static-cell.type';
 import { failedValue } from './static-cell.util';
-import type { StaticCellSource, StaticCellTable, StaticRow } from './static-row-cell';
+import type { StaticCellSource, StaticCellTable } from './static-row-cell';
 import { StaticCell } from './static-row-cell';
 
-/** Keeps the cells of columns that move, and leaves new ones without an element. */
-const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[], body: StaticRow, isServer: boolean): void => {
-  const { cells } = body;
+/** Keeps the cells of columns that move. New ones only have an element if the row copies them. */
+const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[], { body, drawn, table }: StaticCellSource): void => {
+  const { cells, fixed } = body;
 
   let isArranged = fields.length === cells.length;
 
@@ -27,22 +27,41 @@ const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[
 
   untracked(() => {
     const unused = new Set(cells);
-    const arranged = fields.map((field) => {
+    const arranged = fields.map((field, index) => {
+      const isLeading = !!fixed && index < fixed.leading.length;
+
       for (const cell of unused) {
-        // A row header is another element.
-        if (cell.field.id === field.id && cell.field.state.rowHeader === field.state.rowHeader) {
+        if (
+          cell.field.id === field.id &&
+          // A row header is another element.
+          cell.field.state.rowHeader === field.state.rowHeader &&
+          cell.isLeading === isLeading
+        ) {
           unused.delete(cell);
 
           return cell;
         }
       }
 
-      return new StaticCell(field);
+      const cell = new StaticCell(field, isLeading);
+
+      if (drawn) {
+        cell.element = drawn[index].cloneNode(true) as HTMLElement;
+        cell.text = cell.element.firstElementChild?.firstChild as Text;
+        cell.shownClasses = field.classes;
+        cell.styled = field;
+        cell.isText = true;
+      }
+
+      return cell;
     });
+
+    if (fixed) placeCells(container, cells, arranged, table.isServer, true);
 
     for (const cell of unused) cell.clear();
 
-    placeCells(container, cells, arranged, isServer);
+    if (!fixed) placeCells(container, cells, arranged, table.isServer);
+
     body.cells = arranged;
   });
 };
@@ -95,7 +114,12 @@ const showContent = (container: ViewContainerRef, cell: StaticCell, content: Tem
       view?.destroy();
     } else if (!view) {
       cell.view = container.createEmbeddedView(content, cell);
-      element.firstElementChild?.append(...(cell.view.rootNodes as Node[]));
+
+      const nodes = new DocumentFragment();
+
+      nodes.append(...(cell.view.rootNodes as Node[]));
+      // Angular left a comment where the content goes. A script that overwrites the cell removes it.
+      (document.createTreeWalker(element, NodeFilter.SHOW_COMMENT).nextNode() as Comment | null)?.before(nodes);
     }
   });
 };
@@ -107,11 +131,11 @@ export const bindCells = (
   fields: readonly StaticField[],
   source: StaticCellSource
 ): void => {
-  const { body, content, drawn, gap, table, templates } = source;
-  const { isServer, scroll } = table;
+  const { body, content, table, templates } = source;
+  const isNew = !body.cells.length;
   let planned = 0;
 
-  arrangeCells(container, fields, body, isServer);
+  arrangeCells(container, fields, source);
 
   for (let index = 0; index < fields.length; index++) {
     const cell = body.cells[index];
@@ -133,24 +157,17 @@ export const bindCells = (
     cell.isText = isText;
 
     if (!cell.element || isSwitched) {
-      if (drawn) {
-        cell.element = drawn[index].cloneNode(true) as HTMLElement;
-        cell.text = cell.element.firstElementChild?.firstChild as Text;
-        cell.shownClasses = field.classes;
-        cell.styled = field;
-      } else {
-        const template = field.span ? gap : templates?.[(isText ? 0 : 2) + (field.state.rowHeader ? 1 : 0)];
+      const template = templates?.[field.span ? 4 : (isText ? 0 : 2) + (field.state.rowHeader ? 1 : 0)];
 
-        untracked(() => {
-          if (cell.element) scroll?.replaceCells();
+      untracked(() => {
+        if (cell.element) table.scroll?.replaceCells();
 
-          cell.clear();
-          cell.view = container.createEmbeddedView(template as TemplateRef<unknown>, cell, isServer ? index : undefined);
-          cell.element = cell.view.rootNodes[0] as HTMLElement;
-        });
-      }
+        cell.clear();
+        cell.view = container.createEmbeddedView(template as TemplateRef<unknown>, cell, body.isCopied ? undefined : index);
+        cell.element = cell.view.rootNodes[0] as HTMLElement;
+      });
 
-      placeCell(container, body.cells, index);
+      if (!isNew) placeCell(container, body.cells, index);
     }
 
     showCell(cell, table);

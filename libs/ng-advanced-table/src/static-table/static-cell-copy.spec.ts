@@ -6,7 +6,7 @@ import { By } from '@angular/platform-browser';
 import type { NatTableUserState } from '../common/table-state.type';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
 import type { Order } from '../test-helpers/text-rows-host.helper';
-import { GridInCell, TextRows, columns, grids, notes } from '../test-helpers/text-rows-host.helper';
+import { GridInCell, TextRows, columns, grids, notes, orders } from '../test-helpers/text-rows-host.helper';
 
 describe.each([
   { table: 'NatTable', isGrid: false },
@@ -48,12 +48,16 @@ describe.each([
     });
 
     describe('WHEN: the columns are moved, hidden and shown again', () => {
-      it('THEN: the cells that stay keep their elements', async () => {
-        const [id, , total] = cells();
+      it('THEN: the cells that stay keep their elements, except those that a table moves across its row header', async () => {
+        const [id, , oldTotal] = cells();
 
         await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: { team: false } }));
-        expect(cells().slice(0, 2)).toStrictEqual([total, id]);
-        expect(cells()[0]).toBe(total);
+
+        const [total, movedId] = cells();
+
+        expect(text(total)).toBe('0 EUR');
+        expect(total === oldTotal).toBe(isGrid);
+        expect(movedId).toBe(id);
 
         await update(() => host.state.set({ columnOrder: ['total', 'team', 'id'], columnVisibility: {} }));
         expect(cells().slice(0, 3).map(text)).toStrictEqual(['0 EUR', 'A', 'order-0']);
@@ -96,7 +100,30 @@ describe.each([
 
         expect(queryAll(fixture, '[data-testid="note"]')).toHaveLength(0);
         expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
-        expect([cells()[0], cells()[2]]).toStrictEqual([id, total]);
+        expect([cells()[0] === id, cells()[2] === total]).toStrictEqual([isGrid, isGrid]);
+      });
+
+      it('THEN: a grid leaves a cell alone that a script filled, and a table draws it again', async () => {
+        cell('order-0', 'team').textContent = 'From a script';
+        await update(() => host.columns.set(columns.with(1, notes)));
+
+        expect(text(cell('order-0', 'team'))).toBe(isGrid ? 'From a script' : '');
+        expect(queryAll(fixture, '[data-row-id="order-0"] [data-testid="note"]')).toHaveLength(isGrid ? 0 : 1);
+        expect(queryAll(fixture, '[data-row-id="order-1"] [data-testid="note"]')).toHaveLength(1);
+      });
+    });
+
+    describe('WHEN: its rows show components, and one more column of them comes first', () => {
+      it('THEN: Angular knows the components in the order of the columns', async () => {
+        await update(() => host.columns.set(columns.with(1, notes)));
+        host.rows.set(orders(6, 9));
+        await update(() => host.columns.set([{ ...notes, id: 'first' }, ...columns.with(1, notes)]));
+
+        const known = fixture.debugElement.queryAll(By.css('[data-testid="note"]'));
+        const shown = queryAll(fixture, '[data-testid="note"]');
+
+        expect(known).toHaveLength(6);
+        expect(known.every(({ nativeElement }, index) => nativeElement === shown[index])).toBe(true);
       });
     });
 
@@ -168,7 +195,7 @@ describe.each([
 
   describe('GIVEN: a value that no longer fits in a text cell', () => {
     describe('WHEN: it comes and goes', () => {
-      it('THEN: the other cells stay, and the cell shows each value', async () => {
+      it('THEN: the cell shows each value, and a grid keeps the other cells', async () => {
         const [id, team, total] = cells();
 
         await setTeam({ toString: () => 'object' });
@@ -182,7 +209,7 @@ describe.each([
         await setTeam('B');
         expect(text(cell('order-0', 'team'))).toBe('B');
         expect(cell('order-0', 'team').classList).toContain('is-plain');
-        expect([cell('order-0', 'id'), cell('order-0', 'total')]).toStrictEqual([id, total]);
+        expect([cell('order-0', 'id') === id, cell('order-0', 'total') === total]).toStrictEqual([isGrid, isGrid]);
         expect(cells().map(text)).toStrictEqual(textsOf(host.rows()));
       });
 

@@ -5,13 +5,15 @@ type ViewCell = { readonly element?: Element; readonly view?: EmbeddedViewRef<un
 /**
  * Moves elements, not views: Angular plays the leave animations inside a view that moves and then
  * removes its element. Moving an element blurs a control in it, so a cell that keeps its place
- * stays put.
+ * stays put. With `likeFor` it moves the same cells as `@for`, because text that someone selected
+ * is lost in a cell that moves.
  */
 export const placeCells = (
   container: ViewContainerRef,
   previous: readonly ViewCell[],
   cells: readonly ViewCell[],
-  isServer: boolean
+  isServer: boolean,
+  likeFor = false
 ): void => {
   // Hydration reads the cells in the order of their views. The server plays no animations.
   if (isServer) {
@@ -20,19 +22,39 @@ export const placeCells = (
     return;
   }
 
-  const end = container.element.nativeElement as Node;
+  let end = container.element.nativeElement as Node;
+  const order = cells.flatMap(({ element }) => element ?? []);
   const rest = new Set<Node>(previous.flatMap(({ element }) => element ?? []));
 
-  for (const { element } of cells) {
-    if (!element) continue;
+  while (order.length) {
+    const [element] = order;
+    const live = [...rest];
+    const [next = end, second] = live;
+    const last = live.at(-1);
 
-    const [next = end, second] = rest;
+    if (last && last === order.at(-1)) {
+      end = last;
+      rest.delete(last);
+      order.pop();
+    } else if (likeFor ? live.slice(1, -1).includes(element) : second === element) {
+      // The cell in this place moved back. Take it out instead of moving every cell after it.
+      rest.delete(next);
+    } else {
+      if (next !== element) end.parentNode?.insertBefore(element, next);
 
-    // The cell in this place moved back. Take it out instead of moving every cell after it.
-    if (second === element) rest.delete(next);
-    else if (next !== element) end.parentNode?.insertBefore(element, next);
+      order.shift();
+      rest.delete(element);
 
-    rest.delete(element);
+      // The first and the last cell change places.
+      if (likeFor && last === element && next === order.at(-1)) {
+        rest.delete(next);
+        order.pop();
+
+        if (rest.size) end.parentNode?.insertBefore(next, end);
+
+        end = next;
+      }
+    }
   }
 };
 

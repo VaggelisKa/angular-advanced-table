@@ -6,7 +6,7 @@ import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
 import type { Cell, Column, Row, Table } from '../common/table-features.type';
 import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
-import type { StaticField } from './static-cell.type';
+import type { RowPlan, StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
 import type { NatStaticScroll } from './static-scroll.directive';
@@ -16,6 +16,10 @@ export type StaticRow = {
   /** What the row read to find out whether it changed: the value of each field without a callback. */
   readonly values: readonly unknown[] | null;
   cells: StaticCell[];
+  /** Only for a row of a `NatTable` that shows nothing but text. */
+  readonly fixed?: RowPlan['fixed'];
+  /** Whether Angular did not draw all of the cells. */
+  readonly isCopied?: boolean;
   liveContext<T>(context: T): T;
 };
 
@@ -61,9 +65,9 @@ export type StaticCellSource = {
     text: TemplateRef<unknown>,
     textHeader: TemplateRef<unknown>,
     rendered: TemplateRef<unknown>,
-    renderedHeader: TemplateRef<unknown>
+    renderedHeader: TemplateRef<unknown>,
+    gap?: TemplateRef<unknown>
   ];
-  readonly gap?: TemplateRef<unknown>;
   /** What a cell shows instead of text if it keeps its element. Without it, such a cell gets a new one. */
   readonly content?: TemplateRef<unknown>;
   /** Reads fields without subscribing to the row model. */
@@ -91,7 +95,11 @@ export class StaticCell<TData extends RowData = RowData> {
   /** The cell is the context of its own view, which saves an object per cell. */
   public readonly $implicit = this;
 
-  public constructor(public field: StaticField<TData>) {}
+  public constructor(
+    public field: StaticField<TData>,
+    /** Whether fixed text comes before the row headers. It gets a new cell when it crosses them. */
+    public readonly isLeading: boolean
+  ) {}
 
   public clear(): void {
     const { element, text, view } = this;
@@ -99,7 +107,6 @@ export class StaticCell<TData extends RowData = RowData> {
     // An app's `ngOnDestroy` can throw here.
     this.view = undefined;
     this.element = undefined;
-    this.text = undefined;
     this.styled = undefined;
 
     if (text) element?.remove();
