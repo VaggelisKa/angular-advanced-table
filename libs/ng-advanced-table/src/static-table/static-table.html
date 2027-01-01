@@ -142,7 +142,7 @@
                 [natStaticRowCells]="
                   cells.bind(row, rowIndex, fields, {
                     body,
-                    table: factory,
+                    table: factory.table,
                     templates: [text, textHeader, rendered, renderedHeader],
                     untrackedFields: useComponents && !!plan
                   })

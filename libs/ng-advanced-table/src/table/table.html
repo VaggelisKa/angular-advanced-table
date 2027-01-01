@@ -165,7 +165,8 @@
           @let bindings = factory.rich === !useComponents ? null : plan;
           <ng-template
             #factory="natStaticTemplate"
-            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)">
+            [natStaticTemplate]="factory.show(isVirtualized() ? [] : gridRows(), null, useComponents, richRows, textRows)"
+            isGrid>
             <ng-template [natStaticCells]="bodyRows()" let-body="body" let-row let-rowIndex="rowIndex">
               <ng-template #data let-cell natStaticCell>
                 <td
@@ -213,7 +214,7 @@
                 [natStaticRowCells]="
                   cells.bind(row, rowIndex, fields, {
                     body,
-                    table: factory,
+                    table: factory.table,
                     templates: [data, header, data, header, gap],
                     content: cellContent,
                     untrackedFields: useComponents && !!plan

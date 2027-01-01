@@ -4,10 +4,35 @@ import { untracked } from '@angular/core';
 import type { Row } from '../common/table-features.type';
 import { placeCell, placeCells } from '../utils/cell-views.util';
 import { styleCell } from './static-cell-style.util';
-import type { StaticField } from './static-cell.type';
+import type { RowPlan, StaticField } from './static-cell.type';
 import { failedValue } from './static-cell.util';
-import type { StaticCellSource, StaticCellTable } from './static-row-cell';
+import type { StaticCellSource, StaticCellTable, StaticRow } from './static-row-cell';
 import { StaticCell } from './static-row-cell';
+
+const drawnCells = new WeakMap<RowPlan, readonly Element[]>();
+
+/** The cells that all rows with this plan copy, which is faster than letting Angular draw them in each row. */
+export const drawCells = (template: TemplateRef<unknown>, row: Row, plan: RowPlan, values: readonly unknown[]): readonly Element[] => {
+  const known = drawnCells.get(plan);
+
+  if (known) return known;
+
+  // Cells of text read nothing else of their row.
+  const body: Pick<StaticRow, 'cells' | 'values'> = { values, cells: [] };
+
+  untracked(() => {
+    const view = template.createEmbeddedView({ $implicit: row, rowIndex: 0, body });
+
+    view.detectChanges();
+    view.destroy();
+  });
+
+  const cells = body.cells.map(({ element }) => element as Element);
+
+  drawnCells.set(plan, cells);
+
+  return cells;
+};
 
 /** Keeps the cells of columns that move. New ones only have an element if the row copies them. */
 const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[], { body, drawn, table }: StaticCellSource): void => {
@@ -49,14 +74,14 @@ const arrangeCells = (container: ViewContainerRef, fields: readonly StaticField[
 };
 
 /** Does for a copied cell what its template does for the others, and gives every cell the styles of its column. */
-const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
+const showCell = (cell: StaticCell, { isGrid }: StaticCellTable): void => {
   const { field, isText, styled, text } = cell;
   const element = cell.element as HTMLElement;
 
   if (text) {
     const classes = isText ? field.classes : field.renderedClasses;
     const value = isText ? String(cell.value) : '';
-    const shownText = isText && !scroll ? ` ${value} ` : value;
+    const shownText = isText && isGrid ? ` ${value} ` : value;
 
     if (shownText !== cell.shownText) {
       cell.shownText = shownText;
@@ -68,10 +93,7 @@ const showCell = (cell: StaticCell, { scroll }: StaticCellTable): void => {
       element.className = classes;
     }
 
-    // Only the cells of a grid have one.
-    if (field.index !== styled?.index && element.hasAttribute('aria-colindex')) {
-      element.setAttribute('aria-colindex', `${field.index + 1}`);
-    }
+    if (isGrid && field.index !== styled?.index) element.setAttribute('aria-colindex', `${field.index + 1}`);
   }
 
   // A sort replaces the state of its column, and the cells need nothing else from that.
@@ -139,19 +161,15 @@ export const bindCells = (
 
     cell.isText = isText;
 
-    if (!cell.element || isSwitched) {
-      const template = templates?.[field.span ? 4 : (isText ? 0 : 2) + (field.state.rowHeader ? 1 : 0)];
+    if (templates && (!cell.element || isSwitched)) {
+      const template = templates[field.span ? 4 : (isText ? 0 : 2) + (field.state.rowHeader ? 1 : 0)];
 
       untracked(() => {
         if (cell.element) table.scroll?.replaceCells();
 
         cell.clear();
         // The views around a copied cell don't tell Angular where this one goes, but `placeCell` does.
-        cell.view = container.createEmbeddedView(
-          template as TemplateRef<unknown>,
-          cell,
-          isNew || body.cells.some(({ text }) => text) ? undefined : index
-        );
+        cell.view = container.createEmbeddedView(template, cell, isNew || body.cells.some(({ text }) => text) ? undefined : index);
         cell.element = cell.view.rootNodes[0] as HTMLElement;
       });
 

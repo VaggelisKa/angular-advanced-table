@@ -1,20 +1,18 @@
-import { isPlatformServer } from '@angular/common';
 import type { AfterContentChecked, DoCheck, EmbeddedViewRef } from '@angular/core';
-import { Component, Directive, Injector, PLATFORM_ID, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
+import { Component, Directive, Injector, TemplateRef, ViewContainerRef, inject, input, untracked } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { Row } from '../common/table-features.type';
-import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import { NatTableState } from '../domain-logic/table.state';
 import type { RowPlan } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
 import { StaticContents } from './static-contents';
 import type { StaticCell, StaticRow } from './static-row-cell';
+import { StaticCellTable } from './static-row-cell';
 import { NatStaticRowCells } from './static-row-cells.directive';
 import type { Item } from './static-row-order';
 import { firstStep } from './static-row-order';
-import { NatStaticScroll } from './static-scroll.directive';
 import { StaticTextWatch } from './static-text-watch';
 
 /**
@@ -28,10 +26,7 @@ export class NatStaticTemplate implements AfterContentChecked, DoCheck {
   /** Whether the body started with rows of components. It keeps them when the columns change. */
   public rich?: boolean;
   public cells!: TemplateRef<unknown>;
-  /** `host` leaves out the table around a grid that is in one of its cells. */
-  public readonly scroll = inject(NatStaticScroll, { host: true, optional: true });
-  public readonly isServer = isPlatformServer(inject(PLATFORM_ID));
-  public readonly cellErrors = inject(NatTableCellErrors);
+  public readonly table = new StaticCellTable();
 
   private readonly container = inject(ViewContainerRef);
   private readonly template = inject(TemplateRef);

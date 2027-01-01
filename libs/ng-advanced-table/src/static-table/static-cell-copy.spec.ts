@@ -74,7 +74,7 @@ describe.each([
         expect(describeTexts(fixture)).toStrictEqual(describeTexts(drawn));
 
         const nodes = drawn.debugElement.queryAll(
-          By.css(':is([data-testid="nat-table-cell-id"], [data-testid="nat-table-cell-id"] *)')
+          By.css(':is([data-testid="nat-table-cell-id"], [data-testid="nat-table-cell-team"]):is(*, * > *)')
         );
 
         expect(nodes).toHaveLength(12);

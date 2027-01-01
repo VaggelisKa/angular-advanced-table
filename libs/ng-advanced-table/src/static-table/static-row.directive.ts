@@ -6,13 +6,14 @@ import type { RowData } from '@tanstack/angular-table';
 import type { Row } from '../common/table-features.type';
 import type { RowPlan, StaticField } from './static-cell.type';
 import { comparePlainValues } from './static-cell.util';
-import { bindCells } from './static-cells';
+import { bindCells, drawCells } from './static-cells';
 import { StaticContents } from './static-contents';
-import type { StaticCell, StaticCellTable, StaticRow } from './static-row-cell';
+import type { StaticCell, StaticCellTable } from './static-row-cell';
 import type { StaticTextWatch } from './static-text-watch';
 import { StaticTexts } from './static-texts';
 
-type RowTemplates = StaticCellTable & {
+type RowTemplates = {
+  readonly table: StaticCellTable;
   readonly cells: TemplateRef<unknown>;
   readonly watch: StaticTextWatch;
   readonly interrupted: boolean;
@@ -78,29 +79,23 @@ export class NatStaticRow {
     return null;
   }
 
+  /** Whether the cells came from a server. Angular has to claim those. */
+  private get isServed(): boolean {
+    return !!(this.container.element.nativeElement as Comment).previousElementSibling;
+  }
+
   private show(row: Row, index: number, plan: RowPlan | null, templates: RowTemplates, skip: boolean): void {
     const { cells, container, values } = this;
+    const { table } = templates;
 
-    if (
-      !this.view &&
-      plan &&
-      values?.length === plan.fields.length &&
-      // Angular claims the cells that came from a server.
-      (cells.length || !(templates.isServer || (container.element.nativeElement as Comment).previousElementSibling))
-    ) {
+    if (!this.view && plan && values?.length === plan.fields.length && (cells.length || !(table.isServer || this.isServed))) {
       if (skip) return;
 
-      // Copying cells is faster than letting Angular draw every one.
-      plan.drawn ??= untracked(() => {
-        const body: Pick<StaticRow, 'cells' | 'values'> = { values, cells: [] };
-        const view = templates.cells.createEmbeddedView({ $implicit: row, rowIndex: index, body });
-
-        view.detectChanges();
-        view.destroy();
-
-        return body.cells.map(({ element }) => element as Element);
+      bindCells(container, row, index, plan.fields as readonly StaticField[], {
+        body: this,
+        table,
+        drawn: drawCells(templates.cells, row, plan, values)
       });
-      bindCells(container, row, index, plan.fields as readonly StaticField[], { body: this, table: templates, drawn: plan.drawn });
 
       return;
     }

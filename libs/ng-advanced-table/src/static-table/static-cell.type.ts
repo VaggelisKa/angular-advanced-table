@@ -24,8 +24,6 @@ export type RowPlan = {
   readonly immutable: boolean;
   /** Only for the rows of a `NatTable` that show nothing but text. */
   readonly fixed: object | null;
-  /** The cells that Angular drew for the rows to copy. */
-  drawn?: readonly Element[];
 };
 
 export type StaticField<TData extends RowData = RowData> = {

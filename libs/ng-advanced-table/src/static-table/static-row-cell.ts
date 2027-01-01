@@ -1,15 +1,17 @@
+import { isPlatformServer } from '@angular/common';
 import type { EmbeddedViewRef, TemplateRef } from '@angular/core';
+import { HostAttributeToken, PLATFORM_ID, inject } from '@angular/core';
 
 import type { RowData } from '@tanstack/angular-table';
 
 import type { NatTableCellTemplateContext } from '../common/cell-template.type';
 import type { NatTableCellTone } from '../common/column-meta.type';
 import type { Cell, Column, Row, Table } from '../common/table-features.type';
-import type { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
+import { NatTableCellErrors } from '../domain-logic/table-cell-errors.service';
 import type { StaticField } from './static-cell.type';
 import { failedValue, readField, readStaticCell } from './static-cell.util';
 import type { StaticContents } from './static-contents';
-import type { NatStaticScroll } from './static-scroll.directive';
+import { NatStaticScroll } from './static-scroll.directive';
 
 export type StaticRow = {
   readonly contents: StaticContents;
@@ -45,25 +47,25 @@ class StaticTemplateContext<TData extends RowData> implements NatTableCellTempla
   }
 }
 
-export type StaticCellTable = {
-  readonly cellErrors: NatTableCellErrors;
-  readonly isServer: boolean;
-  /** Only a `NatTable` has it, because the rows of a grid keep their cells. */
-  readonly scroll: NatStaticScroll | null;
-};
+/** What the cells of a table share. */
+export class StaticCellTable {
+  public readonly cellErrors = inject(NatTableCellErrors);
+  public readonly isServer = isPlatformServer(inject(PLATFORM_ID));
+  /** The text of a grid has spaces around it, and its cells have an `aria-colindex`. */
+  public readonly isGrid = inject(new HostAttributeToken('isGrid'), { optional: true }) !== null;
+  /** Unused in a grid, because its cells keep their elements. */
+  public readonly scroll = inject(NatStaticScroll, { optional: true });
+}
 
-export type StaticCellSource = {
+type StaticCellKinds =
+  /** The cells to copy, for a row with nothing but text. */
+  | { readonly drawn: readonly Element[]; readonly templates?: undefined }
+  /** For text, text in a row header, content, content in a row header, and a gap. */
+  | { readonly drawn?: undefined; readonly templates: readonly TemplateRef<unknown>[] };
+
+export type StaticCellSource = StaticCellKinds & {
   readonly body: StaticRow;
   readonly table: StaticCellTable;
-  /** The cells to copy, for a row that has no templates. */
-  readonly drawn?: readonly Element[];
-  readonly templates?: readonly [
-    text: TemplateRef<unknown>,
-    textHeader: TemplateRef<unknown>,
-    rendered: TemplateRef<unknown>,
-    renderedHeader: TemplateRef<unknown>,
-    gap?: TemplateRef<unknown>
-  ];
   /** What a cell shows instead of text if it keeps its element. Without it, such a cell gets a new one. */
   readonly content?: TemplateRef<unknown>;
   /** Reads fields without subscribing to the row model. */
