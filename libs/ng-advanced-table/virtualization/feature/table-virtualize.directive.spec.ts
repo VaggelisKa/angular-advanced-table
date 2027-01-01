@@ -8,6 +8,7 @@ import { NatGrid, NatTableService } from 'ng-advanced-table';
 import type { NatTableDataStatus, NatTableRowActivateEvent, NatTableRowRenderedEvent } from 'ng-advanced-table';
 
 import type { NatTableVirtualRangeChange, NatTableVirtualizationOptions } from '../common/table-virtualization.type';
+import { draftColumn } from '../test-helpers/first-rows-host.helper';
 import { buildRows, columns } from '../test-helpers/table-data.helper';
 import type { Row } from '../test-helpers/table-data.helper';
 import { queryAll, queryRequired } from '../test-helpers/table-dom.helper';
@@ -210,7 +211,7 @@ class VirtualPager {
 })
 class PaginatedVirtualTableHost {
   protected readonly rows = buildRows(100);
-  protected readonly columns = columns;
+  public columns = columns;
 }
 
 @Component({
@@ -1575,6 +1576,7 @@ describe('FEATURE: opt-in NatGrid row virtualization', () => {
         const fixture: ComponentFixture<PaginatedVirtualTableHost> = TestBed.createComponent(PaginatedVirtualTableHost);
 
         vi.stubGlobal('requestIdleCallback', (work: IdleRequestCallback) => waiting.push(work));
+        fixture.componentInstance.columns = [...columns, draftColumn];
         await fixture.whenStable();
 
         const region = queryRequired<HTMLElement>(fixture, '[data-testid="nat-table-region"]');
