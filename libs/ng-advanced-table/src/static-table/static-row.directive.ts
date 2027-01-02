@@ -33,7 +33,8 @@ export class NatStaticRow implements StaticRow {
   public values: unknown[] | null = null;
   public cells: StaticCell[] = [];
   private previousRecord: unknown;
-  private previousPlan: object | null = null;
+  /** `undefined` when an error may have kept the row from rendering it. */
+  private previousPlan?: object | null;
   private detached = false;
   private group?: StaticContents;
   private texts?: StaticTexts;
@@ -48,10 +49,9 @@ export class NatStaticRow implements StaticRow {
     this.row = row as Row;
     this.rowIndex = index;
 
-    if (this.view && !plan && !this.previousPlan) return row.id;
+    if (this.view && !plan && this.previousPlan === null) return row.id;
 
-    // This row may not have rendered its last plan.
-    if (templates.interrupted) this.previousPlan = null;
+    if (templates.interrupted) this.previousPlan = undefined;
 
     const immutable = plan?.immutable === true;
     // Without values the row shows something other than text, so do not skip it.
